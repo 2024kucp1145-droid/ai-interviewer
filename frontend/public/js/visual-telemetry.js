@@ -77,7 +77,8 @@
     }
 
     var heroBackdrop = document.querySelector('.nano-hero-backdrop');
-    var heroArt = document.querySelector('.wp-hero-art-card');
+    var heroArt = document.querySelector('.mpl-tablet-frame') || document.querySelector('.wp-hero-art-card');
+    var sageSlab = document.querySelector('.mpl-sage-slab');
     var heroContour = document.querySelector('.wp-contour-bg');
     var topPill = document.querySelector('.wp-hero-art-pill.top-left');
     var botPill = document.querySelector('.wp-hero-art-pill.bottom-right');
@@ -95,8 +96,11 @@
             heroContour.style.transform = 'translate3d(0, ' + (clamped * 22).toFixed(2) + 'px, 0)';
           }
           if (heroArt) {
-            var artTilt = Math.min(8, clamped * 16).toFixed(2);
-            heroArt.style.transform = 'translate3d(0, ' + (-(clamped * 20)).toFixed(2) + 'px, 0) rotateX(' + artTilt + 'deg)';
+            var artTilt = Math.min(4, clamped * 9).toFixed(2);
+            heroArt.style.transform = 'translate3d(0, ' + (-(clamped * 16)).toFixed(2) + 'px, 0) rotateX(' + artTilt + 'deg)';
+          }
+          if (sageSlab) {
+            sageSlab.style.transform = 'translate3d(0, ' + (clamped * 10).toFixed(2) + 'px, 0)';
           }
           if (topPill) {
             topPill.style.transform = 'translate3d(0, ' + (-(clamped * 14)).toFixed(2) + 'px, 0)';
@@ -112,15 +116,14 @@
       // Dedicated Scroll-Scrubbed Storyboard Scene (#wp-scroll-scene)
       var sceneEl = document.getElementById('wp-scroll-scene');
       if (sceneEl) {
-        var cards = sceneEl.querySelectorAll('.wp-scene-card');
+        var cards = sceneEl.querySelectorAll('.mpl-step-card, .wp-scene-card');
         var lineFill = document.getElementById('wp-scroll-line-fill');
         var pctEl = document.getElementById('wp-scroll-pct');
         try {
           M.scroll(function (progress) {
-            // Map visible traversal smoothly [0.10..0.48] -> [0..1]
-            var rawT = Math.max(0, Math.min(1, (progress - 0.10) / 0.38));
+            var rawT = Math.max(0, Math.min(1, (progress - 0.08) / 0.40));
             var t = 1 - Math.pow(1 - rawT, 3);
-            var mobile = window.innerWidth <= 860;
+            var mobile = window.innerWidth <= 960;
 
             if (pctEl) pctEl.textContent = Math.round(t * 100) + '% Synced';
             if (lineFill) {
@@ -128,11 +131,11 @@
             }
 
             cards.forEach(function (card, idx) {
-              var spreadX = mobile ? 0 : (idx === 0 ? 48 * (1 - t) : (idx === 2 ? -48 * (1 - t) : 0));
-              var rotZ = mobile ? 0 : (idx === 0 ? -3.5 * (1 - t) : (idx === 2 ? 3.5 * (1 - t) : 0));
-              var liftY = (1 - t) * (idx === 1 ? 28 : 16);
-              var sc = (0.93 + 0.07 * t).toFixed(4);
-              card.style.opacity = (0.55 + 0.45 * t).toFixed(3);
+              var spreadX = mobile ? 0 : (idx === 0 ? 40 * (1 - t) : (idx === 2 ? -40 * (1 - t) : 0));
+              var rotZ = mobile ? 0 : (idx === 0 ? -2.5 * (1 - t) : (idx === 2 ? 2.5 * (1 - t) : 0));
+              var liftY = (1 - t) * (idx === 1 ? 24 : 14);
+              var sc = (0.94 + 0.06 * t).toFixed(4);
+              card.style.opacity = (0.62 + 0.38 * t).toFixed(3);
               card.style.transform = 'translate3d(' + spreadX.toFixed(2) + 'px, ' + liftY.toFixed(2) + 'px, 0) rotate(' + rotZ.toFixed(2) + 'deg) scale(' + sc + ')';
               if (t >= 0.15 + idx * 0.30) {
                 card.classList.add('is-active');
@@ -204,7 +207,7 @@
 
     if (typeof M.inView === 'function') {
       var revealTargets = document.querySelectorAll(
-        '.telemetry-card, .workflow-step, .bolt-bottom-banner, .front-pricing-card, .front-stat-card, .about-pipe-node, .plan-card, .article-card, .wp-plan-card, .wp-testimonial-card, .wp-code-showcase-frame, .wp-orbital-stage'
+        '.telemetry-card, .workflow-step, .bolt-bottom-banner, .front-pricing-card, .front-stat-card, .about-pipe-node, .plan-card, .article-card, .wp-plan-card, .wp-testimonial-card, .wp-code-showcase-frame, .wp-orbital-stage, .mpl-benefit-col, .mpl-plan-card, .mpl-sculpture-frame, .mpl-warm-card, .mpl-spec-table-wrap'
       );
       if (revealTargets.length > 0) {
         M.inView(revealTargets, function (el) {
@@ -230,7 +233,7 @@
     }
 
     if (typeof M.hover === 'function') {
-      var liftCards = document.querySelectorAll('.hero-metric-pill, .workflow-step, .telemetry-card, .about-pipe-node, .wp-plan-card, .wp-testimonial-card, .wp-orbit-node, .wp-scene-card');
+      var liftCards = document.querySelectorAll('.hero-metric-pill, .workflow-step, .telemetry-card, .about-pipe-node, .wp-plan-card, .wp-testimonial-card, .wp-orbit-node, .wp-scene-card, .mpl-plan-card, .mpl-step-card');
       if (liftCards.length > 0) {
         M.hover(liftCards, function (el) {
           M.animate(el, { y: -4 }, { type: 'spring', stiffness: 360, damping: 24 });

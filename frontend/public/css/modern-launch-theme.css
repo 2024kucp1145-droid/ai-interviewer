@@ -1,0 +1,1082 @@
+/* ==========================================================================
+   RoundOne AI — "Modern Product Launch (Community)" Figma Sites Design System
+   Faithfully implements the Figma Sites template (hydlv4CtYaXe9bKjvKUz6V):
+   Editorial Light Canvas (#FFFFFF), Forest Olive Primary (#485C11),
+   Muted Sage Hero Backdrop (#8E9C78), Botanical Tint (#DFECC6),
+   Hairline Dividers (#E9E9E9), Crimson Text Display Serif + DM Sans Body
+   + Full Dark Theme Adaptation ([data-theme="dark"]).
+   ========================================================================== */
+
+:root {
+  --mpl-bg: #ffffff;
+  --mpl-surface: #ffffff;
+  --mpl-surface-warm: #f6f4ee;
+  --mpl-surface-soft: #f4f7ef;
+  --mpl-ink: #000000;
+  --mpl-ink-strong: #111111;
+  --mpl-muted: #6f6f6f;
+  --mpl-divider: #e9e9e9;
+  --mpl-olive: #485c11;
+  --mpl-olive-hover: #38490b;
+  --mpl-sage: #8e9c78;
+  --mpl-botanical: #dfecc6;
+  --mpl-serif: 'Crimson Text', Georgia, 'Times New Roman', serif;
+  --mpl-sans: 'DM Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mpl-mono: 'JetBrains Mono', 'Roboto Mono', monospace;
+}
+
+[data-theme="dark"] {
+  --mpl-bg: #0c0f0a;
+  --mpl-surface: #131710;
+  --mpl-surface-warm: #191c14;
+  --mpl-surface-soft: #171c12;
+  --mpl-ink: #f2f4ec;
+  --mpl-ink-strong: #ffffff;
+  --mpl-muted: #a1a896;
+  --mpl-divider: rgba(223, 236, 198, 0.14);
+  --mpl-olive: #8ea84f;
+  --mpl-olive-hover: #9fb95f;
+  --mpl-sage: #5c6b47;
+  --mpl-botanical: rgba(142, 156, 120, 0.18);
+
+  --accent: #8ea84f;
+  --accent-hover: #9fb95f;
+  --bg: #0c0f0a;
+  --surface: #131710;
+  --surface-elevated: #1a2016;
+}
+
+[data-theme="light"] {
+  --accent: #485c11;
+  --accent-hover: #38490b;
+  --accent-dark: #2c3908;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-elevated: #f6f8f2;
+}
+
+/* Base Canvas & Container Flow for Unauthenticated Visitor Showcase */
+body:not(.is-authenticated) {
+  background: var(--mpl-bg) !important;
+  color: var(--mpl-ink) !important;
+  font-family: var(--mpl-sans) !important;
+}
+
+body:not(.is-authenticated) main {
+  max-width: 100% !important;
+  padding: 0 !important;
+  overflow-x: clip;
+  background: var(--mpl-bg) !important;
+}
+
+.motion-scroll-bar {
+  background: linear-gradient(90deg, var(--mpl-olive), var(--mpl-sage)) !important;
+}
+
+/* ==========================================================================
+   Top Editorial Navigation Bar
+   ========================================================================== */
+body:not(.is-authenticated) header {
+  background: rgba(255, 255, 255, 0.92) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--mpl-divider) !important;
+  padding: 0.9rem clamp(1.25rem, 4vw, 3.5rem) !important;
+  color: var(--mpl-ink) !important;
+}
+
+[data-theme="dark"] body:not(.is-authenticated) header {
+  background: rgba(12, 15, 10, 0.9) !important;
+  border-bottom-color: var(--mpl-divider) !important;
+}
+
+body:not(.is-authenticated) header .brand,
+body:not(.is-authenticated) header #site-brand-title {
+  color: var(--mpl-ink-strong) !important;
+  font-family: var(--mpl-sans);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+body:not(.is-authenticated) header .brand-mark {
+  background: var(--mpl-olive) !important;
+  color: #ffffff !important;
+  border-radius: 9px;
+}
+
+[data-theme="dark"] body:not(.is-authenticated) header .brand-mark {
+  color: #0c0f0a !important;
+}
+
+body:not(.is-authenticated) header .brand-badge {
+  background: var(--mpl-botanical) !important;
+  color: var(--mpl-olive) !important;
+  border: 1px solid rgba(72, 92, 17, 0.18) !important;
+  font-family: var(--mpl-mono);
+}
+
+[data-theme="dark"] body:not(.is-authenticated) header .brand-badge {
+  color: #d6e4b6 !important;
+  border-color: rgba(167, 192, 122, 0.25) !important;
+}
+
+body:not(.is-authenticated) header #front-nav-tabs {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  gap: 0.35rem;
+}
+
+body:not(.is-authenticated) header #front-nav-tabs .nav-btn {
+  color: var(--mpl-muted) !important;
+  font-weight: 600;
+  font-size: 0.84rem;
+  border-radius: 999px !important;
+  padding: 0.42rem 0.9rem !important;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+body:not(.is-authenticated) header #front-nav-tabs .nav-btn:hover {
+  color: var(--mpl-ink-strong) !important;
+  background: var(--mpl-surface-soft) !important;
+}
+
+body:not(.is-authenticated) header #front-nav-tabs .nav-btn.active {
+  background: var(--mpl-botanical) !important;
+  color: var(--mpl-olive) !important;
+  font-weight: 700;
+}
+
+[data-theme="dark"] body:not(.is-authenticated) header #front-nav-tabs .nav-btn.active {
+  color: #e4f0ca !important;
+}
+
+body:not(.is-authenticated) header .theme-segment-switch {
+  background: var(--mpl-surface-soft) !important;
+  border: 1px solid var(--mpl-divider) !important;
+  border-radius: 999px !important;
+}
+
+body:not(.is-authenticated) header .theme-seg-btn {
+  color: var(--mpl-muted) !important;
+  border-radius: 999px !important;
+}
+
+body:not(.is-authenticated) header .theme-seg-btn.active,
+body:not(.is-authenticated) header .theme-seg-btn.active i,
+body:not(.is-authenticated) header .theme-seg-btn.active span {
+  background: var(--mpl-olive) !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] body:not(.is-authenticated) header .theme-seg-btn.active,
+[data-theme="dark"] body:not(.is-authenticated) header .theme-seg-btn.active i,
+[data-theme="dark"] body:not(.is-authenticated) header .theme-seg-btn.active span {
+  color: #0c0f0a !important;
+}
+
+body:not(.is-authenticated) header #btn-open-feedback,
+body:not(.is-authenticated) header #btn-auth-switch {
+  background: transparent !important;
+  border: 1px solid var(--mpl-divider) !important;
+  color: var(--mpl-ink-strong) !important;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+}
+
+body:not(.is-authenticated) header #btn-open-feedback:hover,
+body:not(.is-authenticated) header #btn-auth-switch:hover {
+  background: var(--mpl-surface-soft) !important;
+}
+
+body:not(.is-authenticated) header #btn-header-trial {
+  background: var(--mpl-olive) !important;
+  border-color: var(--mpl-olive) !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
+  padding-left: 1.05rem !important;
+  padding-right: 1.05rem !important;
+}
+
+[data-theme="dark"] body:not(.is-authenticated) header #btn-header-trial {
+  color: #0c0f0a !important;
+}
+
+/* ==========================================================================
+   Editorial Section Shell & Hairline Dividers
+   ========================================================================== */
+.mpl-section {
+  width: 100%;
+  padding: clamp(2.8rem, 5.5vw, 5.2rem) clamp(1.25rem, 4vw, 3.5rem);
+  background: var(--mpl-bg);
+  color: var(--mpl-ink);
+  position: relative;
+  scroll-margin-top: 96px;
+}
+
+.mpl-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.mpl-divider-top {
+  border-top: 1px solid var(--mpl-divider);
+}
+
+.mpl-eyebrow {
+  font-family: var(--mpl-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--mpl-olive);
+  margin-bottom: 0.9rem;
+  display: inline-block;
+}
+
+[data-theme="dark"] .mpl-eyebrow {
+  color: #b5cc82;
+}
+
+.mpl-serif-h2 {
+  font-family: var(--mpl-serif);
+  font-weight: 400;
+  font-size: clamp(2.25rem, 4.8vw, 3.85rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+  color: var(--mpl-ink-strong);
+  margin: 0 0 1rem;
+}
+
+.mpl-lead {
+  font-family: var(--mpl-sans);
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--mpl-muted);
+  margin: 0;
+}
+
+/* Signature Pill Buttons (#485C11 Olive + #DFECC6 Botanical Mist) */
+.mpl-btn-olive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background: var(--mpl-olive) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--mpl-olive) !important;
+  border-radius: 999px !important;
+  padding: 0.85rem 1.55rem !important;
+  font-family: var(--mpl-sans);
+  font-size: 0.86rem !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+  text-decoration: none !important;
+  transition: background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+[data-theme="dark"] .mpl-btn-olive {
+  color: #0c0f0a !important;
+}
+
+.mpl-btn-olive:hover {
+  background: var(--mpl-olive-hover) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(72, 92, 17, 0.22);
+}
+
+.mpl-btn-botanical {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  background: var(--mpl-botanical) !important;
+  color: var(--mpl-ink-strong) !important;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  padding: 0.82rem 1.45rem !important;
+  font-family: var(--mpl-sans);
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+  text-decoration: none !important;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+[data-theme="dark"] .mpl-btn-botanical {
+  color: #e4f0ca !important;
+  border-color: rgba(167, 192, 122, 0.28) !important;
+}
+
+.mpl-btn-botanical:hover {
+  transform: translateY(-2px);
+  filter: brightness(0.96);
+}
+
+/* ==========================================================================
+   Section 1: Editorial Hero ("Screen everything." + Dark Tablet over Sage Slab)
+   ========================================================================== */
+.mpl-hero {
+  padding-top: clamp(2.4rem, 5vw, 4.5rem);
+  padding-bottom: clamp(2rem, 4vw, 3.5rem);
+  text-align: center;
+}
+
+.mpl-hero-title {
+  font-family: var(--mpl-serif);
+  font-weight: 400;
+  font-size: clamp(3.15rem, 8.6vw, 7.6rem);
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+  color: var(--mpl-ink-strong);
+  margin: 0 auto 1.25rem;
+  max-width: 1080px;
+}
+
+.mpl-hero-sub-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  margin-bottom: clamp(2.4rem, 5vw, 4rem);
+}
+
+.mpl-hero-cta-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Signature Figma Sites Stage: Dark Device Frame nested half-over Sage Rounded Slab */
+.mpl-device-stage {
+  position: relative;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-bottom: clamp(2.2rem, 5vw, 3.8rem);
+}
+
+.mpl-sage-slab {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 58%;
+  background: var(--mpl-sage);
+  border-radius: 28px;
+  z-index: 0;
+}
+
+.mpl-tablet-frame {
+  position: relative;
+  z-index: 2;
+  max-width: 820px;
+  margin: 0 auto;
+  border-radius: 26px;
+  padding: 14px;
+  background: #141414;
+  box-shadow: 0 36px 80px rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.mpl-tablet-screen {
+  position: relative;
+  border-radius: 15px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9.8;
+  background: #edf1e6;
+}
+
+.mpl-tablet-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mpl-tablet-overlay-top {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+
+.mpl-tablet-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  color: #111111;
+  font-size: 0.73rem;
+  font-weight: 700;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="dark"] .mpl-tablet-pill {
+  background: rgba(18, 22, 15, 0.88);
+  color: #f2f4ec;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* ==========================================================================
+   Section 2: "Trusted by" Logo Strip
+   ========================================================================== */
+.mpl-trusted-strip {
+  padding: 2rem clamp(1.25rem, 4vw, 3.5rem) 2.6rem;
+  background: var(--mpl-bg);
+}
+
+.mpl-trusted-label {
+  font-family: var(--mpl-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--mpl-muted);
+  margin-bottom: 1.5rem;
+}
+
+.mpl-logos-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 1.5rem;
+  align-items: center;
+  justify-items: center;
+}
+
+.mpl-logo-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--mpl-sans);
+  font-weight: 700;
+  font-size: 0.96rem;
+  letter-spacing: -0.02em;
+  color: var(--mpl-muted);
+  opacity: 0.82;
+}
+
+/* ==========================================================================
+   Section 3: Benefits 4-Column Minimal Editorial Grid
+   ========================================================================== */
+.mpl-benefits-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  margin-top: 2.75rem;
+  padding-top: 2.25rem;
+  border-top: 1px solid var(--mpl-divider);
+}
+
+.mpl-benefit-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.mpl-benefit-icon {
+  font-size: 1.25rem;
+  color: var(--mpl-ink-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+}
+
+.mpl-benefit-title {
+  font-family: var(--mpl-serif);
+  font-size: 1.22rem;
+  font-weight: 600;
+  color: var(--mpl-ink-strong);
+  margin: 0;
+  line-height: 1.2;
+}
+
+.mpl-benefit-text {
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--mpl-muted);
+  margin: 0;
+}
+
+/* ==========================================================================
+   Section 4: Split Workflow + Interactive Live Sandbox ("See the Big Picture")
+   ========================================================================== */
+.mpl-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+}
+
+.mpl-numbered-list {
+  margin: 1.75rem 0 2rem;
+  border-top: 1px solid var(--mpl-divider);
+}
+
+.mpl-numbered-row {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--mpl-divider);
+  transition: padding-left 0.18s ease;
+}
+
+.mpl-numbered-row:hover {
+  padding-left: 0.35rem;
+}
+
+.mpl-row-num {
+  font-family: var(--mpl-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--mpl-muted);
+}
+
+.mpl-row-text {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--mpl-ink-strong);
+  line-height: 1.45;
+}
+
+.mpl-warm-card {
+  background: var(--mpl-surface-warm);
+  border: 1px solid var(--mpl-divider);
+  border-radius: 26px;
+  padding: clamp(1.25rem, 2.5vw, 1.85rem);
+}
+
+.mpl-warm-card .bolt-prompt-box {
+  background: var(--mpl-surface) !important;
+  border-color: var(--mpl-divider) !important;
+  margin-bottom: 1rem;
+}
+
+.mpl-warm-card .bolt-prompt-btn {
+  background: var(--mpl-olive) !important;
+  border-radius: 8px !important;
+}
+
+[data-theme="dark"] .mpl-warm-card .bolt-prompt-btn {
+  color: #0c0f0a !important;
+}
+
+/* Keep Interactive 3D Stage crisp inside warm container */
+.mpl-warm-card .hero-3d-viewport {
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.16) !important;
+  transform: none !important;
+}
+
+.mpl-warm-card .hero-float-voice,
+.mpl-warm-card .hero-float-integrity {
+  position: static !important;
+  transform: none !important;
+  margin: 0 !important;
+  width: 100%;
+  box-shadow: none !important;
+  border: 1px solid var(--mpl-divider) !important;
+  background: var(--mpl-surface) !important;
+}
+
+.mpl-warm-card .hero-3d-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 !important;
+}
+
+/* ==========================================================================
+   Section 5: Comparison Spec Table + Visual Telemetry ("Why Choose RoundOne?")
+   ========================================================================== */
+.mpl-centered-head {
+  text-align: center;
+  max-width: 680px;
+  margin: 0 auto 2.5rem;
+}
+
+.mpl-spec-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--mpl-divider);
+  border-radius: 22px;
+  background: var(--mpl-surface);
+  margin-bottom: 2.5rem;
+}
+
+.mpl-spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 600px;
+  text-align: left;
+  font-size: 0.85rem;
+}
+
+.mpl-spec-table th {
+  padding: 1.25rem 1.4rem;
+  font-family: var(--mpl-serif);
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: var(--mpl-ink-strong);
+  border-bottom: 1px solid var(--mpl-divider);
+}
+
+.mpl-spec-table th.is-primary-col {
+  background: var(--mpl-surface-soft);
+  color: var(--mpl-olive);
+}
+
+.mpl-spec-table th:not(.is-primary-col) {
+  background: var(--mpl-surface-warm);
+  color: var(--mpl-muted);
+}
+
+[data-theme="dark"] .mpl-spec-table th.is-primary-col {
+  color: #cbe097;
+}
+
+.mpl-spec-table td {
+  padding: 0.95rem 1.4rem;
+  border-bottom: 1px solid var(--mpl-divider);
+  color: var(--mpl-muted);
+}
+
+.mpl-spec-table tr:last-child td {
+  border-bottom: none;
+}
+
+.mpl-spec-table td.is-primary-col {
+  background: var(--mpl-surface-soft);
+  color: var(--mpl-ink-strong);
+  font-weight: 600;
+}
+
+.mpl-check-ok {
+  color: var(--mpl-olive);
+  font-weight: 700;
+  margin-right: 0.35rem;
+}
+
+[data-theme="dark"] .mpl-check-ok {
+  color: #b5cc82;
+}
+
+/* Restyle Telemetry Cards to fit Botanical Editorial Palette */
+.mpl-section .telemetry-card {
+  border-radius: 20px !important;
+  border: 1px solid var(--mpl-divider) !important;
+  background: var(--mpl-surface) !important;
+  box-shadow: none !important;
+}
+
+.mpl-section .telemetry-vol-btn.active {
+  background: var(--mpl-olive) !important;
+  border-color: var(--mpl-olive) !important;
+  color: #ffffff !important;
+}
+
+[data-theme="dark"] .mpl-section .telemetry-vol-btn.active {
+  color: #0c0f0a !important;
+}
+
+/* ==========================================================================
+   Section 6: Editorial Pull-Quote + Warm Architectural Sculpture
+   ========================================================================== */
+.mpl-quote-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: center;
+}
+
+.mpl-sculpture-frame {
+  border-radius: 26px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3.3;
+  background: var(--mpl-surface-warm);
+  border: 1px solid var(--mpl-divider);
+}
+
+.mpl-sculpture-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mpl-blockquote {
+  font-family: var(--mpl-serif);
+  font-size: clamp(1.65rem, 3.1vw, 2.55rem);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--mpl-ink-strong);
+  margin: 0 0 1.75rem;
+}
+
+.mpl-quote-author {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--mpl-ink-strong);
+}
+
+.mpl-quote-role {
+  font-family: var(--mpl-mono);
+  font-size: 0.74rem;
+  color: var(--mpl-muted);
+  margin-top: 0.2rem;
+}
+
+/* ==========================================================================
+   Section 7: "Map Your Success" — Scroll-Scrubbed 01 / 02 / 03 Scene
+   ========================================================================== */
+.mpl-steps-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-bottom: 2.25rem;
+}
+
+.mpl-scroll-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--mpl-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.36rem 0.85rem;
+  border-radius: 999px;
+  background: var(--mpl-botanical);
+  color: var(--mpl-olive);
+}
+
+[data-theme="dark"] .mpl-scroll-badge {
+  color: #cbe097;
+}
+
+.mpl-scroll-connector {
+  width: 78%;
+  height: 22px;
+  margin: 0 auto 1.25rem;
+  display: block;
+}
+
+.mpl-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.mpl-step-card {
+  background: var(--mpl-surface);
+  border: 1px solid var(--mpl-divider);
+  border-top: 3px solid var(--mpl-divider);
+  border-radius: 18px;
+  padding: 1.75rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  will-change: transform, opacity;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.mpl-step-card.is-active {
+  border-top-color: var(--mpl-olive);
+  border-color: rgba(72, 92, 17, 0.28);
+  box-shadow: 0 18px 42px rgba(72, 92, 17, 0.08);
+}
+
+[data-theme="dark"] .mpl-step-card.is-active {
+  border-top-color: #9fb95f;
+  border-color: rgba(159, 185, 95, 0.36);
+}
+
+.mpl-step-big-num {
+  font-family: var(--mpl-mono);
+  font-size: clamp(2.6rem, 4.5vw, 3.8rem);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--mpl-muted);
+  opacity: 0.72;
+  letter-spacing: -0.04em;
+}
+
+.mpl-step-card.is-active .mpl-step-big-num {
+  color: var(--mpl-olive);
+  opacity: 1;
+}
+
+[data-theme="dark"] .mpl-step-card.is-active .mpl-step-big-num {
+  color: #b5cc82;
+}
+
+.mpl-step-title {
+  font-family: var(--mpl-sans);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--mpl-ink-strong);
+  margin: 0;
+}
+
+.mpl-step-desc {
+  font-size: 0.85rem;
+  color: var(--mpl-muted);
+  line-height: 1.55;
+  margin: 0;
+}
+
+.mpl-step-visual {
+  margin-top: auto;
+  background: var(--mpl-surface-soft);
+  border: 1px solid var(--mpl-divider);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.mpl-chip {
+  font-family: var(--mpl-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.22rem 0.52rem;
+  border-radius: 6px;
+  background: var(--mpl-botanical);
+  color: var(--mpl-olive);
+}
+
+[data-theme="dark"] .mpl-chip {
+  color: #d6e4b6;
+}
+
+.wp-scene-eq {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+}
+
+.wp-scene-eq span {
+  display: block;
+  width: 3.5px;
+  border-radius: 99px;
+  background: var(--mpl-olive);
+}
+
+[data-theme="dark"] .wp-scene-eq span {
+  background: #9fb95f;
+}
+
+/* ==========================================================================
+   Section 8: Launch Pricing Triad + Final Editorial CTA + Clean Footer
+   ========================================================================== */
+.mpl-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.35rem;
+  align-items: stretch;
+  margin-top: 2rem;
+}
+
+.mpl-plan-card {
+  background: var(--mpl-surface);
+  border: 1px solid var(--mpl-divider);
+  border-radius: 22px;
+  padding: 2rem 1.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.mpl-plan-card.is-featured {
+  background: var(--mpl-surface-soft);
+  border: 1.5px solid var(--mpl-olive);
+  box-shadow: 0 22px 50px rgba(72, 92, 17, 0.1);
+}
+
+[data-theme="dark"] .mpl-plan-card.is-featured {
+  border-color: #9fb95f;
+}
+
+.mpl-plan-price {
+  font-family: var(--mpl-serif);
+  font-size: 2.75rem;
+  line-height: 1;
+  color: var(--mpl-ink-strong);
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.mpl-plan-unit {
+  font-family: var(--mpl-mono);
+  font-size: 0.78rem;
+  color: var(--mpl-muted);
+}
+
+.mpl-plan-list {
+  list-style: none;
+  margin: 0.35rem 0 auto;
+  padding: 0 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-size: 0.84rem;
+  color: var(--mpl-muted);
+}
+
+.mpl-plan-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mpl-plan-list i {
+  color: var(--mpl-olive);
+}
+
+[data-theme="dark"] .mpl-plan-list i {
+  color: #b5cc82;
+}
+
+/* Final "Connect with us" Editorial CTA */
+.mpl-final-cta {
+  text-align: center;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.mpl-final-cta .mpl-btn-olive {
+  width: min(100%, 440px);
+  padding: 0.98rem 2rem !important;
+  font-size: 0.92rem !important;
+}
+
+/* Clean Editorial Footer */
+body:not(.is-authenticated) footer#site-dynamic-footer {
+  background: var(--mpl-bg) !important;
+  color: var(--mpl-ink) !important;
+  border-top: 1px solid var(--mpl-divider) !important;
+  padding: 2.8rem clamp(1.25rem, 4vw, 3.5rem) 2rem !important;
+  display: block !important;
+  margin-top: 0 !important;
+}
+
+.mpl-footer-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.mpl-footer-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 2rem;
+  padding-bottom: 2.2rem;
+  border-bottom: 1px solid var(--mpl-divider);
+}
+
+.mpl-footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mpl-footer-nav a,
+body:not(.is-authenticated) footer#site-dynamic-footer a {
+  color: var(--mpl-ink-strong) !important;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+body:not(.is-authenticated) footer#site-dynamic-footer a:hover {
+  color: var(--mpl-olive) !important;
+}
+
+.mpl-footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 1.5rem;
+  font-family: var(--mpl-mono);
+  font-size: 0.74rem;
+  color: var(--mpl-muted);
+}
+
+/* Unauthenticated Pricing / Blog / About tab containers */
+body:not(.is-authenticated) #front-tab-pricing,
+body:not(.is-authenticated) #front-tab-blog,
+body:not(.is-authenticated) #front-tab-about {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 2.5rem clamp(1.25rem, 4vw, 3.5rem) 2rem;
+}
+
+body:not(.is-authenticated) #front-tab-pricing .bolt-title,
+body:not(.is-authenticated) #front-tab-blog .bolt-title,
+body:not(.is-authenticated) #front-tab-about .bolt-title {
+  font-family: var(--mpl-serif);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (<= 960px & <= 640px)
+   ========================================================================== */
+@media (max-width: 960px) {
+  .mpl-benefits-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mpl-split-grid,
+  .mpl-quote-split,
+  .mpl-steps-grid,
+  .mpl-pricing-grid {
+    grid-template-columns: 1fr;
+  }
+  .mpl-logos-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mpl-scroll-connector {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .mpl-benefits-grid {
+    grid-template-columns: 1fr;
+  }
+  .mpl-logos-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mpl-tablet-frame {
+    padding: 8px;
+    border-radius: 18px;
+  }
+  .mpl-tablet-overlay-top {
+    display: none;
+  }
+  .mpl-sage-slab {
+    border-radius: 18px;
+  }
+}

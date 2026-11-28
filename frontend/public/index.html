@@ -7,10 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/app-theme.css">
   <link rel="stylesheet" href="/css/visual-upgrade.css">
-  <link rel="stylesheet" href="/css/whitepace-theme.css">
+  <link rel="stylesheet" href="/css/modern-launch-theme.css">
   <script src="/js/theme.js"></script>
 </head>
 <body>
@@ -135,223 +135,147 @@
              ======================================================== -->
         <div id="front-tab-home" class="front-tab-view" style="display: block;">
 
-          <!-- BAND 1 (WHITEPACE DEEP NAVY #043873): Cinematic Full-Viewport Hero -->
-          <div class="wp-band wp-band-navy wp-hero-cinema">
-            <div class="nano-hero-backdrop" aria-hidden="true"></div>
-            <!-- Animated particle dots grid -->
-            <div class="wp-particle-grid" aria-hidden="true">
-              <span></span><span></span><span></span><span></span><span></span>
-              <span></span><span></span><span></span><span></span><span></span>
-              <span></span><span></span><span></span><span></span><span></span>
-            </div>
-            <!-- Curved contour lines -->
-            <svg class="wp-contour-bg" viewBox="0 0 1440 700" preserveAspectRatio="none" fill="none" aria-hidden="true">
-              <path d="M-120 500 C 260 310, 580 570, 980 340 C 1240 200, 1440 280, 1600 140" stroke="#C4DEFD" stroke-width="1.6" stroke-opacity="0.28"/>
-              <path d="M-60 580 C 300 400, 620 640, 1020 410 C 1280 270, 1480 350, 1640 210" stroke="#4F9CF9" stroke-width="1.1" stroke-opacity="0.22"/>
-              <ellipse cx="1180" cy="160" rx="320" ry="320" stroke="#4F9CF9" stroke-width="0.8" stroke-opacity="0.12"/>
-              <ellipse cx="1180" cy="160" rx="220" ry="220" stroke="#FFE492" stroke-width="0.6" stroke-opacity="0.1"/>
-            </svg>
-            <div class="wp-inner">
-              <!-- Eyebrow pill -->
-              <div class="wp-hero-cinema-eyebrow hero-stagger" onclick="handleStartTrialClick()">
-                <span class="pulse-live-dot"></span>
-                <span>AI Technical Interviewer &mdash; Live Now</span>
-                <i class="bi bi-arrow-right"></i>
+          <!-- SECTION 1: HERO ("Screen everything." + Dark Tablet over Sage Slab) -->
+          <section class="mpl-section mpl-hero">
+            <div class="mpl-inner">
+              <h1 class="mpl-hero-title hero-stagger">Screen everything.</h1>
+
+              <div class="mpl-hero-sub-row hero-stagger">
+                <p class="mpl-lead" style="max-width: 560px;">
+                  Autonomous AI technical interviews, live code grading across 4,111+ LeetCode problems, and verified 30-second scorecards.
+                </p>
+                <div class="mpl-hero-cta-group">
+                  <button type="button" class="mpl-btn-olive" onclick="handleStartTrialClick()">
+                    Claim 10 Free AI Interviews <i class="bi bi-arrow-up-right"></i>
+                  </button>
+                  <a href="#interactive-studio-band" class="mpl-btn-botanical">
+                    Try Live Sandbox <i class="bi bi-play-fill"></i>
+                  </a>
+                </div>
               </div>
 
-              <!-- Split: tagline left, visual right -->
-              <section class="wp-hero-cinema-grid">
-                <div class="wp-hero-cinema-left">
-                  <h1 class="wp-hero-cinema-h1 hero-stagger">
-                    Hire the Best<br>
-                    Engineers,
-                    <span class="wp-brush">Autonomously
-                      <svg class="wp-brush-svg" viewBox="0 0 320 24" preserveAspectRatio="none" fill="none" aria-hidden="true">
-                        <path d="M4 18 C 90 5, 230 4, 316 15" stroke="#FFE492" stroke-width="10" stroke-linecap="round" stroke-opacity="0.92"/>
-                      </svg>
-                    </span>
-                  </h1>
-
-                  <p class="wp-hero-cinema-sub hero-stagger">
-                    Voice AI interviews, live code execution &amp; instant scorecards. <strong>No humans needed.</strong>
-                  </p>
-
-                  <div class="hero-cta-row hero-stagger" style="margin-top: 2rem;">
-                    <button type="button" class="btn btn-primary wp-cta-primary" onclick="handleStartTrialClick()">
-                      Claim 10 Free AI Interviews <i class="bi bi-arrow-right"></i>
-                    </button>
-                    <a href="#interactive-studio-band" class="btn wp-cta-ghost">
-                      Watch Demo <i class="bi bi-play-circle-fill"></i>
-                    </a>
-                  </div>
-
-                  <!-- Trust strip -->
-                  <div class="wp-hero-trust-strip hero-stagger">
-                    <span><i class="bi bi-shield-check"></i> 4,111+ LeetCode DSA Bank</span>
-                    <span><i class="bi bi-lightning-charge-fill"></i> 30s Scorecard</span>
-                    <span><i class="bi bi-stars"></i> $0.50 / Round</span>
-                  </div>
-                </div>
-
-                <!-- Right: Nano Banana 3D Hero Stage + Floating Glassmorphic SaaS Telemetry -->
-                <div class="wp-hero-cinema-right hero-stagger">
-                  <div class="wp-hero-art-card">
-                    <img src="/img/wp-hero-stage.jpg" alt="RoundOne AI Technical Interview Visual" class="wp-hero-art-img" />
-                  </div>
-
-                  <!-- Floating mini-cards -->
-                  <div class="wp-cinema-float-card wp-float-score hero-float-a">
-                    <div class="wp-float-score-ring">
-                      <svg viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="18" stroke="rgba(79,156,249,0.2)" stroke-width="4"/><circle cx="22" cy="22" r="18" stroke="#10b981" stroke-width="4" stroke-dasharray="113" stroke-dashoffset="20" stroke-linecap="round" transform="rotate(-90 22 22)"/></svg>
-                      <span class="wp-float-score-num">94</span>
-                    </div>
-                    <div>
-                      <div class="wp-float-label">Fit Score</div>
-                      <div class="wp-float-sub">Strong Hire &check;</div>
-                    </div>
-                  </div>
-
-                  <div class="wp-cinema-float-card wp-float-voice hero-float-b">
-                    <span class="pulse-live-dot"></span>
-                    <div class="wp-cinema-eq-mini" aria-hidden="true">
-                      <span></span><span></span><span></span><span></span><span></span>
-                    </div>
-                    <div class="wp-float-label">Alex &bull; AI Voice Live</div>
-                  </div>
-
-                  <div class="wp-cinema-float-card wp-float-dsa hero-float-c">
-                    <i class="bi bi-database-fill-check" style="color:#FFE492; font-size:1.1rem;"></i>
-                    <div>
-                      <div class="wp-float-label">DSA Bank</div>
-                      <div class="wp-float-sub">4,111+ Problems</div>
+              <!-- Hero Centerpiece: Dark-Bezel Tablet over Signature Sage #8E9C78 Backdrop -->
+              <div class="mpl-device-stage hero-stagger">
+                <div class="mpl-sage-slab" aria-hidden="true"></div>
+                <div class="mpl-tablet-frame">
+                  <div class="mpl-tablet-screen">
+                    <img src="/img/mpl-hero-stage.jpg" alt="RoundOne AI Live Technical Interview Interface" class="mpl-tablet-img" />
+                    <div class="mpl-tablet-overlay-top">
+                      <span class="mpl-tablet-pill">
+                        <span class="pulse-live-dot"></span>
+                        <span>Alex &middot; Live Voice Probe (380ms)</span>
+                      </span>
+                      <span class="mpl-tablet-pill">
+                        <i class="bi bi-check-circle-fill" style="color: #485c11;"></i>
+                        <span>94 / 100 &middot; Strong Hire</span>
+                      </span>
                     </div>
                   </div>
                 </div>
-              </section>
+              </div>
             </div>
-          </div>
+          </section>
 
-          <!-- BAND 2 (CRISP SURFACE — SCROLL ANIMATION SCENE): Figma-Style Scrubbed Pipeline Unfold -->
-          <div id="wp-scroll-scene" class="wp-band wp-band-surface">
-            <div class="wp-inner">
-              <div class="wp-scroll-head">
+          <!-- SECTION 2: TRUSTED STACK LOGO STRIP -->
+          <section class="mpl-trusted-strip" aria-label="Built on production infrastructure">
+            <div class="mpl-inner">
+              <div class="mpl-trusted-label">Engineered for modern hiring teams</div>
+              <div class="mpl-logos-row">
+                <span class="mpl-logo-item"><i class="bi bi-soundwave"></i> WebRTC Voice</span>
+                <span class="mpl-logo-item"><i class="bi bi-code-square"></i> 4,111+ DSA Bank</span>
+                <span class="mpl-logo-item"><i class="bi bi-database-fill-check"></i> PostgreSQL</span>
+                <span class="mpl-logo-item"><i class="bi bi-stripe"></i> Instant Billing</span>
+                <span class="mpl-logo-item"><i class="bi bi-shield-lock-fill"></i> Proctor Guard</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 3: BENEFITS ("We've cracked the code.") -->
+          <section id="mpl-benefits-section" class="mpl-section mpl-divider-top">
+            <div class="mpl-inner">
+              <div class="mpl-eyebrow">Benefits</div>
+              <h2 class="mpl-serif-h2">We&rsquo;ve cracked the code.</h2>
+              <p class="mpl-lead" style="max-width: 560px;">
+                RoundOne delivers real engineering signal, without scheduling bottlenecks or manual phone screens.
+              </p>
+
+              <div class="mpl-benefits-grid">
+                <div class="mpl-benefit-col">
+                  <div class="mpl-benefit-icon"><i class="bi bi-mic"></i></div>
+                  <h3 class="mpl-benefit-title">Live Voice AI</h3>
+                  <p class="mpl-benefit-text">Natural sub-450ms follow-up questions tailored dynamically to each candidate&rsquo;s solution.</p>
+                </div>
+
+                <div class="mpl-benefit-col">
+                  <div class="mpl-benefit-icon"><i class="bi bi-terminal"></i></div>
+                  <h3 class="mpl-benefit-title">Blind Code Judge</h3>
+                  <p class="mpl-benefit-text">Execute JavaScript, Python, C++, Java &amp; SQL live against public and hidden edge suites.</p>
+                </div>
+
+                <div class="mpl-benefit-col">
+                  <div class="mpl-benefit-icon"><i class="bi bi-eye"></i></div>
+                  <h3 class="mpl-benefit-title">Vision Anti-Cheat</h3>
+                  <p class="mpl-benefit-text">Continuous gaze, multi-person, device &amp; copy-paste proctoring locks session integrity.</p>
+                </div>
+
+                <div class="mpl-benefit-col">
+                  <div class="mpl-benefit-icon"><i class="bi bi-file-earmark-check"></i></div>
+                  <h3 class="mpl-benefit-title">Verified Scorecards</h3>
+                  <p class="mpl-benefit-text">Receive quote-backed 0&ndash;100 skill rubrics, code replay, and PDF dossiers in 30 seconds.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- SECTION 4: SPLIT WORKFLOW ("See the Big Picture") + INTERACTIVE LIVE SANDBOX -->
+          <section id="interactive-studio-band" class="mpl-section mpl-divider-top">
+            <div class="mpl-inner">
+              <div class="mpl-split-grid">
                 <div>
-                  <div class="wp-scroll-eyebrow">How it works</div>
-                  <h2 class="wp-section-heading" style="margin-bottom: 0.35rem;">
-                    Zero to Scorecard in <span class="wp-brush">60 Seconds<svg class="wp-brush-svg" viewBox="0 0 260 22" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M4 16 C 80 5, 190 4, 256 14" stroke="#FFE492" stroke-width="9" stroke-linecap="round"/></svg></span>
-                  </h2>
-                  <p class="wp-section-lead" style="margin: 0;">Scroll to watch an autonomous technical round unfold.</p>
-                </div>
-                <span class="wp-scroll-badge">
-                  <i class="bi bi-magic"></i>
-                  <span id="wp-scroll-pct">0% Synced</span>
-                </span>
-              </div>
-
-              <div class="wp-scroll-stage">
-                <svg class="wp-scroll-connector" viewBox="0 0 900 22" preserveAspectRatio="none" fill="none" aria-hidden="true">
-                  <line x1="20" y1="11" x2="880" y2="11" stroke="rgba(79, 156, 249, 0.22)" stroke-width="3" stroke-dasharray="7 7"/>
-                  <line id="wp-scroll-line-fill" x1="20" y1="11" x2="880" y2="11" stroke="#4F9CF9" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="900" stroke-dashoffset="900"/>
-                </svg>
-
-                <div class="wp-scene-grid">
-                  <!-- Card 1: Role Config -->
-                  <div class="wp-scene-card" data-scene-idx="0">
-                    <div class="wp-scene-icon-wrap">
-                      <i class="bi bi-sliders2"></i>
-                    </div>
-                    <div class="wp-scene-step-row">
-                      <span class="wp-scene-num">01</span>
-                      <span class="wp-scene-timing">Setup</span>
-                    </div>
-                    <h3 class="wp-scene-title">Configure Role</h3>
-                    <p class="wp-scene-desc">Pick stack, difficulty &amp; DSA topics in seconds.</p>
-                    <div class="wp-scene-visual" style="margin-top: auto;">
-                      <div class="wp-scene-chips">
-                        <span class="wp-scene-chip">Python</span>
-                        <span class="wp-scene-chip">Arrays</span>
-                        <span class="wp-scene-chip">DP</span>
-                      </div>
-                      <i class="bi bi-stars" style="color: var(--wp-azure); font-size: 1.2rem;"></i>
-                    </div>
-                  </div>
-
-                  <!-- Card 2: Live Interview -->
-                  <div class="wp-scene-card" data-scene-idx="1">
-                    <div class="wp-scene-icon-wrap wp-scene-icon-azure">
-                      <i class="bi bi-soundwave"></i>
-                    </div>
-                    <div class="wp-scene-step-row">
-                      <span class="wp-scene-num">02</span>
-                      <span class="wp-scene-timing">&lt; 450ms</span>
-                    </div>
-                    <h3 class="wp-scene-title">AI Conducts Live</h3>
-                    <p class="wp-scene-desc">Voice probes, code execution &amp; dynamic follow-ups.</p>
-                    <div class="wp-scene-visual" style="margin-top: auto;">
-                      <div class="wp-scene-eq" aria-hidden="true">
-                        <span></span><span></span><span></span><span></span><span></span>
-                      </div>
-                      <span class="cmp-chip win"><i class="bi bi-check2"></i> Live</span>
-                    </div>
-                  </div>
-
-                  <!-- Card 3: Scorecard -->
-                  <div class="wp-scene-card" data-scene-idx="2">
-                    <div class="wp-scene-icon-wrap wp-scene-icon-gold">
-                      <i class="bi bi-award-fill"></i>
-                    </div>
-                    <div class="wp-scene-step-row">
-                      <span class="wp-scene-num">03</span>
-                      <span class="wp-scene-timing">30s Output</span>
-                    </div>
-                    <h3 class="wp-scene-title">Instant Verdict</h3>
-                    <p class="wp-scene-desc">Rubric scorecard, code replay &amp; PDF in one click.</p>
-                    <div class="wp-scene-visual" style="margin-top: auto;">
-                      <div class="wp-scene-score-row" style="padding-top:0; margin-top:0;">
-                        <span class="wp-scene-score-num">94</span>
-                        <span class="wp-scene-score-label">Strong Hire <i class="bi bi-check-circle-fill" style="color:#10b981;"></i></span>
-                      </div>
-                      <i class="bi bi-file-earmark-check-fill" style="color: #10b981; font-size: 1.45rem;"></i>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- BAND 3 (SOFT ICE BLUE TINT): Clean Minimal Interactive Live Sandbox -->
-          <div id="interactive-studio-band" class="wp-band wp-band-soft">
-            <div class="wp-inner">
-              <div class="hero-split-grid" style="padding: 0 !important; align-items: center;">
-                <div class="hero-copy-col">
-                  <h2 class="wp-section-heading">
-                    Watch AI <span class="wp-brush">Screen Live<svg class="wp-brush-svg" viewBox="0 0 240 22" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M4 16 C 72 5, 175 4, 236 14" stroke="#FFE492" stroke-width="9" stroke-linecap="round"/></svg></span>
-                  </h2>
-                  <p class="wp-section-lead">
-                    Test real code compilation, voice follow-ups, and our <strong>4,111+ LeetCode DSA Bank</strong> right in the browser.
+                  <div class="mpl-eyebrow">Live Workspace</div>
+                  <h2 class="mpl-serif-h2">See the Big Picture</h2>
+                  <p class="mpl-lead">
+                    Test real code compilation, voice probes, and our <strong>4,111+ LeetCode DSA Bank</strong> right in your browser.
                   </p>
 
-                  <div class="bolt-prompt-container">
-                    <div class="bolt-prompt-box">
-                      <i class="bi bi-terminal" style="color: var(--accent); flex-shrink: 0;"></i>
-                      <input type="text" id="bolt-prompt-input" class="bolt-prompt-input" placeholder="Try a role (e.g. Senior React, Python Backend)..." onkeydown="if(event.key==='Enter') handleBoltPromptSubmit()">
-                      <button type="button" class="bolt-prompt-btn" onclick="handleBoltPromptSubmit()">
-                        <span>Launch</span>
-                        <i class="bi bi-arrow-right"></i>
-                      </button>
+                  <div class="mpl-numbered-list">
+                    <div class="mpl-numbered-row">
+                      <span class="mpl-row-num">01</span>
+                      <span class="mpl-row-text">Match JDs automatically to DSA &amp; system design rubrics.</span>
+                    </div>
+                    <div class="mpl-numbered-row">
+                      <span class="mpl-row-num">02</span>
+                      <span class="mpl-row-text">Probe complexity trade-offs with conversational AI voice.</span>
+                    </div>
+                    <div class="mpl-numbered-row">
+                      <span class="mpl-row-num">03</span>
+                      <span class="mpl-row-text">Grade real code runtime, memory &amp; hidden edge cases live.</span>
+                    </div>
+                    <div class="mpl-numbered-row">
+                      <span class="mpl-row-num">04</span>
+                      <span class="mpl-row-text">Share PII-safe 0&ndash;100 hiring dossiers &amp; HMAC webhooks.</span>
                     </div>
                   </div>
 
-                  <div class="hero-cta-row">
-                    <button type="button" class="btn btn-outline btn-sm" onclick="openQuestionBankModal()">
+                  <div style="display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center;">
+                    <button type="button" class="mpl-btn-botanical" onclick="openQuestionBankModal()">
                       <i class="bi bi-code-square"></i> 4,111+ LeetCode DSA Bank
                     </button>
                   </div>
                 </div>
 
-                <!-- Right Column: Interactive Live Interview & Code Sandbox -->
-                <div class="hero-3d-col">
-              <div class="hero-3d-stage" id="hero-3d-stage" aria-label="Interactive Live Interview &amp; Code Sandbox">
+                <!-- Right: Warm Alabaster Frame housing Interactive Code & Voice Sandbox -->
+                <div class="mpl-warm-card">
+                  <div class="bolt-prompt-box">
+                    <i class="bi bi-terminal" style="color: var(--mpl-olive); flex-shrink: 0;"></i>
+                    <input type="text" id="bolt-prompt-input" class="bolt-prompt-input" placeholder="Try a role (e.g. Senior React, Python Backend)..." onkeydown="if(event.key==='Enter') handleBoltPromptSubmit()">
+                    <button type="button" class="bolt-prompt-btn" onclick="handleBoltPromptSubmit()">
+                      <span>Launch</span>
+                      <i class="bi bi-arrow-right"></i>
+                    </button>
+                  </div>
+
+                  <div class="hero-3d-stage" id="hero-3d-stage" aria-label="Interactive Live Interview &amp; Code Sandbox">
 
                 <!-- 3D Depth Back Chip: Live AI Interviewer Voice -->
                 <div class="hero-float-voice" aria-hidden="true">
@@ -490,55 +414,60 @@ function twoSum(nums, target) {
             </div>
               </div>
             </div>
-          </div>
+          </section>
 
-          <!-- BAND 4 (WHITEPACE DEEP NAVY #043873): Orbital Integration Split -->
-          <div class="wp-band wp-band-navy">
-            <svg class="wp-contour-bg" viewBox="0 0 1440 520" preserveAspectRatio="none" fill="none" aria-hidden="true">
-              <path d="M-100 390 C 260 220, 580 460, 980 240 C 1240 110, 1440 200, 1600 90" stroke="#C4DEFD" stroke-width="1.4" stroke-opacity="0.22"/>
-              <path d="M-100 440 C 280 270, 600 510, 1000 290 C 1260 160, 1460 250, 1620 140" stroke="#4F9CF9" stroke-width="1.1" stroke-opacity="0.18"/>
-            </svg>
-            <div class="wp-inner">
-              <div class="wp-split-section">
-                <div class="wp-orbital-stage" aria-label="RoundOne AI Signal Ecosystem">
-                  <svg class="wp-orbital-rings" viewBox="0 0 400 400" fill="none" aria-hidden="true">
-                    <circle cx="200" cy="200" r="168" stroke="rgba(196,222,253,0.45)" stroke-width="1.8" stroke-dasharray="6 6"/>
-                    <circle cx="200" cy="200" r="112" stroke="rgba(79,156,249,0.65)" stroke-width="1.5" stroke-dasharray="4 6"/>
-                  </svg>
-                  <div class="wp-orbit-hub">
-                    <i class="bi bi-cpu-fill"></i>
-                    <span>RoundOne</span>
-                  </div>
-                  <div class="wp-orbit-node n1"><i class="bi bi-mic-fill"></i><span>Voice AI</span></div>
-                  <div class="wp-orbit-node n2"><i class="bi bi-filetype-py"></i><span>Python</span></div>
-                  <div class="wp-orbit-node n3"><i class="bi bi-database-check"></i><span>SQL</span></div>
-                  <div class="wp-orbit-node n4"><i class="bi bi-shield-lock-fill"></i><span>Proctor</span></div>
-                  <div class="wp-orbit-node n5"><i class="bi bi-filetype-js"></i><span>Node.js</span></div>
-                  <div class="wp-orbit-node n6"><i class="bi bi-file-earmark-pdf-fill"></i><span>Rubric</span></div>
-                </div>
-
-                <div>
-                  <h2 class="wp-section-heading">
-                    Screen Every Skill <span class="wp-brush">Together<svg class="wp-brush-svg" viewBox="0 0 220 22" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M4 16 C 65 5, 160 4, 216 14" stroke="#FFE492" stroke-width="9" stroke-linecap="round"/></svg></span>
-                  </h2>
-                  <p class="wp-section-lead">
-                    Voice follow-ups, multi-language compilation, proctoring telemetry, and instant ATS webhooks converge into one 0&ndash;100 candidate dossier.
-                  </p>
-                  <div class="hero-cta-row">
-                    <button type="button" class="btn btn-primary wp-cta-primary" onclick="handleStartTrialClick()">
-                      Read More <i class="bi bi-arrow-right"></i>
-                    </button>
-                  </div>
-                </div>
+          <!-- SECTION 5: "Why Choose RoundOne?" Comparison Table + Visual ROI & Funnel Telemetry -->
+          <section id="mpl-specs-section" class="mpl-section mpl-divider-top">
+            <div class="mpl-inner">
+              <div class="mpl-centered-head">
+                <div class="mpl-eyebrow">Specs</div>
+                <h2 class="mpl-serif-h2">Why Choose RoundOne?</h2>
+                <p class="mpl-lead">
+                  Replace manual phone screens and rigid quiz links with autonomous voice interviews, live code execution, and proctor-verified dossiers.
+                </p>
               </div>
-            </div>
-          </div>
 
-          <!-- BAND 5 (CRISP SURFACE): Interactive ROI & Funnel Telemetry + Built-In Stack -->
-          <div class="wp-band wp-band-surface">
-            <div class="wp-inner">
-          <!-- Visual Telemetry & Interactive Benchmark Visualizer -->
-          <section id="visual-telemetry-suite" class="telemetry-suite" aria-label="Cost and Screening Visualizations">
+              <div class="mpl-spec-table-wrap">
+                <table class="mpl-spec-table" aria-label="Platform comparison matrix">
+                  <thead>
+                    <tr>
+                      <th class="is-primary-col">RoundOne AI</th>
+                      <th>Screening Agencies</th>
+                      <th>Manual Eng Calls</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> Real-time voice + live IDE probing</td>
+                      <td><span class="mpl-check-ok">&check;</span> Scripted recruiter phone screens</td>
+                      <td>Senior engineer calendar drain</td>
+                    </tr>
+                    <tr>
+                      <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> 4,111+ DSA &amp; multi-lang sandbox</td>
+                      <td>Offline PDF / static tests only</td>
+                      <td>Ad-hoc shared editor setup</td>
+                    </tr>
+                    <tr>
+                      <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> Gaze, multi-face &amp; paste proctoring</td>
+                      <td>No vision or clipboard lockdown</td>
+                      <td>Relies on visual gut check</td>
+                    </tr>
+                    <tr>
+                      <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> 30-second quote-backed 0&ndash;100 dossier</td>
+                      <td>24&ndash;72 hr turnaround delay</td>
+                      <td>Inconsistent freeform notes</td>
+                    </tr>
+                    <tr>
+                      <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> $0.50/round pay-as-you-go flexibility</td>
+                      <td>15&ndash;25% placement fees</td>
+                      <td>$180+ loaded engineering hour</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Visual Telemetry & Interactive Benchmark Visualizer -->
+              <section id="visual-telemetry-suite" class="telemetry-suite" aria-label="Cost and Screening Visualizations">
             <div class="telemetry-suite-header">
               <div>
                 <h2>Visual ROI &amp; Screening Telemetry</h2>
@@ -669,146 +598,156 @@ function twoSum(nums, target) {
               </div>
             </div>
           </section>
+            </div>
+          </section>
 
-              <div class="wp-sponsors-bar">
-                <div class="wp-sponsors-label">Powered For Engineering Velocity</div>
-                <div class="wp-sponsors-row">
-                  <span class="wp-sponsor-item"><i class="bi bi-broadcast-pin"></i> WebRTC Voice</span>
-                  <span class="wp-sponsor-item"><i class="bi bi-code-slash"></i> Multi-Lang Sandbox</span>
-                  <span class="wp-sponsor-item"><i class="bi bi-shield-check"></i> Proctor Lock</span>
-                  <span class="wp-sponsor-item"><i class="bi bi-stripe"></i> Instant Billing</span>
-                  <span class="wp-sponsor-item"><i class="bi bi-webhook"></i> HMAC Webhooks</span>
+          <!-- SECTION 6: EDITORIAL QUOTE + ARCHITECTURAL VISUAL -->
+          <section class="mpl-section mpl-divider-top">
+            <div class="mpl-inner">
+              <div class="mpl-quote-split">
+                <div class="mpl-sculpture-frame">
+                  <img src="/img/mpl-editorial-feature.jpg" alt="Architectural limestone and sage sculptural equilibrium representing autonomous interview calibration">
+                </div>
+                <div>
+                  <div class="mpl-eyebrow">Engineering Precision</div>
+                  <blockquote class="mpl-blockquote">
+                    &ldquo;I was skeptical, but RoundOne replaced our entire first-round screening backlog. We can review runtime tradeoffs, probe depth, and verified proctoring signals across every candidate in thirty seconds.&rdquo;
+                  </blockquote>
+                  <div class="mpl-quote-author">Rohan Kulkarni</div>
+                  <div class="mpl-quote-role">VP Engineering &middot; FinStack Infrastructure</div>
                 </div>
               </div>
             </div>
-          </div>
+          </section>
 
-          <!-- BAND 6 (SOFT ICE BLUE TINT): WHITEPACE PRICING TRIAD -->
-          <div class="wp-band wp-band-soft">
-            <div class="wp-inner">
-              <div style="text-align: center; max-width: 580px; margin: 0 auto;">
-                <h2 class="wp-section-heading">
-                  Choose <span class="wp-brush">Your Plan<svg class="wp-brush-svg" viewBox="0 0 210 22" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M4 16 C 65 5, 155 4, 206 14" stroke="#FFE492" stroke-width="9" stroke-linecap="round"/></svg></span>
-                </h2>
-                <p class="wp-section-lead" style="margin-bottom: 0;">10 free interviews on signup &middot; zero lock-in.</p>
+          <!-- SECTION 7: "Map Your Success" Scroll-Scrubbed Scene + Launch Pricing Triad -->
+          <section id="wp-scroll-scene" class="mpl-section mpl-divider-top">
+            <div class="mpl-inner">
+              <div class="mpl-steps-header">
+                <div>
+                  <div class="mpl-eyebrow">Autonomous Flow</div>
+                  <h2 class="mpl-serif-h2" style="margin-bottom: 0;">Map Your Success</h2>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                  <span class="mpl-scroll-badge">
+                    <i class="bi bi-vinyl"></i> Scroll Flow: <strong id="wp-scroll-pct">0%</strong>
+                  </span>
+                  <button type="button" class="mpl-btn-botanical" onclick="handleStartTrialClick()">
+                    Discover More <i class="bi bi-arrow-right"></i>
+                  </button>
+                </div>
               </div>
 
-              <div class="wp-pricing-triad">
-                <div class="wp-plan-card">
-                  <div class="wp-plan-name">Pay-As-You-Go</div>
-                  <div class="wp-plan-price"><span>$0.50</span><span class="wp-plan-unit">/ round</span></div>
-                  <div class="wp-plan-desc">On-demand non-expiring credits</div>
-                  <ul class="wp-plan-list">
-                    <li><i class="bi bi-check2-circle"></i> <span>10 Free AI Interviews</span></li>
-                    <li><i class="bi bi-check2-circle"></i> <span>4,111+ DSA Problem Bank</span></li>
-                    <li><i class="bi bi-check2-circle"></i> <span>Webcam &amp; keystroke proctor</span></li>
-                  </ul>
-                  <button type="button" class="btn wp-plan-btn-outline" onclick="handleStartTrialClick()">Get Started</button>
-                </div>
+              <svg class="mpl-scroll-connector" viewBox="0 0 900 22" fill="none" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M20 11 L880 11" stroke="rgba(72, 92, 17, 0.22)" stroke-width="2" stroke-dasharray="6 6"/>
+                <path id="wp-scroll-line-fill" d="M20 11 L880 11" stroke="#485C11" stroke-width="2.6" stroke-linecap="round"/>
+              </svg>
 
-                <div class="wp-plan-card is-featured">
-                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem;">
-                    <div class="wp-plan-name" style="margin: 0;">Starter</div>
-                    <span class="badge" style="background: rgba(255,228,146,0.18); color: #FFE492; border-color: rgba(255,228,146,0.45);">Most Popular</span>
+              <div class="mpl-steps-grid">
+                <article class="mpl-step-card is-active">
+                  <div class="mpl-step-big-num">01</div>
+                  <h3 class="mpl-step-title">Ingest Role &amp; Rubric</h3>
+                  <p class="mpl-step-desc">Paste a job description or pick from 4,111+ DSA &amp; system design blueprints with zero prompt tuning.</p>
+                  <div class="mpl-step-visual">
+                    <span class="mpl-chip">JD &rarr; RUBRIC</span>
+                    <span style="font-family: var(--mpl-mono); font-size: 0.72rem; color: var(--mpl-muted);">O(n) &middot; System Design</span>
                   </div>
-                  <div class="wp-plan-price"><span>$49</span><span class="wp-plan-unit">/ month</span></div>
-                  <div class="wp-plan-desc">120 autonomous interviews / mo</div>
-                  <ul class="wp-plan-list">
-                    <li><i class="bi bi-check2-circle"></i> <span>120 AI Interviews included</span></li>
-                    <li><i class="bi bi-check2-circle"></i> <span>Branded careers portal</span></li>
-                    <li><i class="bi bi-check2-circle"></i> <span>Priority low-latency voice AI</span></li>
-                  </ul>
-                  <button type="button" class="btn btn-primary" onclick="handleStartTrialClick()" style="width: 100%; padding: 0.72rem 1rem;">Get Started</button>
-                </div>
+                </article>
 
-                <div class="wp-plan-card">
-                  <div class="wp-plan-name">Scale</div>
-                  <div class="wp-plan-price"><span>$149</span><span class="wp-plan-unit">/ month</span></div>
-                  <div class="wp-plan-desc">450 interviews + team RBAC</div>
-                  <ul class="wp-plan-list">
-                    <li><i class="bi bi-check2-circle"></i> <span>450 AI Interviews included</span></li>
-                    <li><i class="bi bi-check2-circle"></i> <span>Team seats &amp; HMAC webhooks</span></li>
-                    <li><i class="bi bi-check2-circle"></i> <span>Custom JDs &amp; REST API</span></li>
-                  </ul>
-                  <button type="button" class="btn wp-plan-btn-outline" onclick="handleStartTrialClick()">Get Started</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- BAND 7 (CRISP SURFACE): WHITEPACE "WHAT TEAMS SAY" SPLIT TESTIMONIALS -->
-          <div class="wp-band wp-band-surface">
-            <div class="wp-inner">
-              <div style="text-align: center; max-width: 580px; margin: 0 auto;">
-                <h2 class="wp-section-heading">
-                  What Engineering <span class="wp-brush">Teams Say<svg class="wp-brush-svg" viewBox="0 0 220 22" preserveAspectRatio="none" fill="none" aria-hidden="true"><path d="M4 16 C 70 5, 160 4, 216 14" stroke="#FFE492" stroke-width="9" stroke-linecap="round"/></svg></span>
-                </h2>
-              </div>
-
-              <div class="wp-testimonials-grid">
-                <div class="wp-testimonial-card">
-                  <div>
-                    <div class="wp-quote-mark">&ldquo;</div>
-                    <p class="wp-quote-text">Cut senior backend first-round phone screens from 18 hours a week to zero.</p>
-                  </div>
-                  <div class="wp-testimonial-author">
-                    <div class="wp-avatar-circle">RK</div>
-                    <div>
-                      <div style="font-size: 0.85rem; font-weight: 700;">Rohan Kulkarni</div>
-                      <div style="font-size: 0.72rem; opacity: 0.72;">VP Engineering, FinStack</div>
+                <article class="mpl-step-card">
+                  <div class="mpl-step-big-num">02</div>
+                  <h3 class="mpl-step-title">Live Voice &amp; Code Screen</h3>
+                  <p class="mpl-step-desc">Candidates speak aloud and compile Python, JS, C++, Java, Go, or SQL under proctored lock.</p>
+                  <div class="mpl-step-visual">
+                    <span class="mpl-chip">380ms VOICE</span>
+                    <div class="wp-scene-eq" aria-hidden="true">
+                      <span style="height: 10px;"></span>
+                      <span style="height: 18px;"></span>
+                      <span style="height: 12px;"></span>
+                      <span style="height: 20px;"></span>
+                      <span style="height: 14px;"></span>
                     </div>
                   </div>
+                </article>
+
+                <article class="mpl-step-card">
+                  <div class="mpl-step-big-num">03</div>
+                  <h3 class="mpl-step-title">Ship Verified Dossiers</h3>
+                  <p class="mpl-step-desc">Review quote-backed 0&ndash;100 scorecards, runtime traces, and webhook alerts within 30 seconds.</p>
+                  <div class="mpl-step-visual">
+                    <span class="mpl-chip">96/100 HIRE</span>
+                    <span style="font-family: var(--mpl-mono); font-size: 0.72rem; color: var(--mpl-olive);">0 Pastes &middot; Verified</span>
+                  </div>
+                </article>
+              </div>
+
+              <!-- Transparent Pricing Triad -->
+              <div style="margin-top: clamp(3rem, 6vw, 4.5rem); padding-top: clamp(2.5rem, 5vw, 3.5rem); border-top: 1px solid var(--mpl-divider);">
+                <div class="mpl-centered-head" style="margin-bottom: 2rem;">
+                  <div class="mpl-eyebrow">Transparent Plans</div>
+                  <h2 class="mpl-serif-h2">Start Screening Free</h2>
+                  <p class="mpl-lead">10 autonomous interviews included on signup &middot; zero credit card or lock-in.</p>
                 </div>
 
-                <div class="wp-testimonial-card is-azure">
-                  <div>
-                    <div class="wp-quote-mark">&ldquo;</div>
-                    <p class="wp-quote-text">Candidates get live voice follow-ups and we get verified O(n) scorecards in 30 seconds.</p>
+                <div class="mpl-pricing-grid">
+                  <div class="mpl-plan-card">
+                    <div style="font-family: var(--mpl-sans); font-weight: 700; font-size: 0.95rem; color: var(--mpl-ink-strong);">Pay-As-You-Go</div>
+                    <div class="mpl-plan-price"><span>$0.50</span><span class="mpl-plan-unit">/ round</span></div>
+                    <p style="font-size: 0.84rem; color: var(--mpl-muted); margin: 0;">Non-expiring on-demand credits</p>
+                    <ul class="mpl-plan-list">
+                      <li><i class="bi bi-check2"></i> <span>10 Free AI Interviews on signup</span></li>
+                      <li><i class="bi bi-check2"></i> <span>4,111+ DSA Problem Bank</span></li>
+                      <li><i class="bi bi-check2"></i> <span>Webcam &amp; keystroke proctor</span></li>
+                    </ul>
+                    <button type="button" class="mpl-btn-botanical" onclick="handleStartTrialClick()" style="width: 100%;">Get Started</button>
                   </div>
-                  <div class="wp-testimonial-author">
-                    <div class="wp-avatar-circle">AL</div>
-                    <div>
-                      <div style="font-size: 0.85rem; font-weight: 700;">Ananya Lin</div>
-                      <div style="font-size: 0.72rem; opacity: 0.85;">Staff Recruiter, CloudScale</div>
-                    </div>
-                  </div>
-                </div>
 
-                <div class="wp-testimonial-card is-azure">
-                  <div>
-                    <div class="wp-quote-mark">&ldquo;</div>
-                    <p class="wp-quote-text">Gaze &amp; copy-paste proctoring caught two cheaters before our final panel ever met them.</p>
-                  </div>
-                  <div class="wp-testimonial-author">
-                    <div class="wp-avatar-circle">DM</div>
-                    <div>
-                      <div style="font-size: 0.85rem; font-weight: 700;">Devika Menon</div>
-                      <div style="font-size: 0.72rem; opacity: 0.85;">CTO, VectorLabs</div>
+                  <div class="mpl-plan-card is-featured">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                      <span style="font-family: var(--mpl-sans); font-weight: 700; font-size: 0.95rem; color: var(--mpl-ink-strong);">Starter</span>
+                      <span class="mpl-chip">Most Popular</span>
                     </div>
+                    <div class="mpl-plan-price"><span>$49</span><span class="mpl-plan-unit">/ month</span></div>
+                    <p style="font-size: 0.84rem; color: var(--mpl-muted); margin: 0;">120 autonomous interviews / mo</p>
+                    <ul class="mpl-plan-list">
+                      <li><i class="bi bi-check2"></i> <span>120 AI Interviews included</span></li>
+                      <li><i class="bi bi-check2"></i> <span>Branded careers portal</span></li>
+                      <li><i class="bi bi-check2"></i> <span>Priority low-latency voice AI</span></li>
+                    </ul>
+                    <button type="button" class="mpl-btn-olive" onclick="handleStartTrialClick()" style="width: 100%;">Claim 10 Free AI Interviews <i class="bi bi-arrow-right"></i></button>
+                  </div>
+
+                  <div class="mpl-plan-card">
+                    <div style="font-family: var(--mpl-sans); font-weight: 700; font-size: 0.95rem; color: var(--mpl-ink-strong);">Scale</div>
+                    <div class="mpl-plan-price"><span>$149</span><span class="mpl-plan-unit">/ month</span></div>
+                    <p style="font-size: 0.84rem; color: var(--mpl-muted); margin: 0;">450 interviews + team RBAC</p>
+                    <ul class="mpl-plan-list">
+                      <li><i class="bi bi-check2"></i> <span>450 AI Interviews included</span></li>
+                      <li><i class="bi bi-check2"></i> <span>Team seats &amp; HMAC webhooks</span></li>
+                      <li><i class="bi bi-check2"></i> <span>Custom JDs &amp; REST API</span></li>
+                    </ul>
+                    <button type="button" class="mpl-btn-botanical" onclick="handleStartTrialClick()" style="width: 100%;">Get Started</button>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+          </section>
 
-          <!-- FINAL NAVY CTA -->
-          <div class="wp-band wp-band-navy wp-cta-band">
-            <div class="nano-banner-bg" aria-hidden="true"></div>
-            <div class="wp-inner" style="text-align: center; padding-top: 3.6rem; padding-bottom: 3.6rem;">
-              <h2 class="wp-section-heading" style="margin-bottom: 0.55rem;">Try RoundOne AI today</h2>
-              <p class="wp-section-lead" style="max-width: 480px; margin: 0 auto 1.5rem;">
-                Get started for free. Screen 10 engineers autonomously before paying a cent.
-              </p>
-              <button type="button" class="btn btn-primary wp-cta-primary" onclick="handleStartTrialClick()" style="padding: 0.9rem 1.95rem;">
-                Claim 10 Free AI Interviews <i class="bi bi-arrow-right"></i>
-              </button>
-              <div class="wp-cta-platforms" aria-hidden="true">
-                <span><i class="bi bi-mic-fill"></i> Voice AI</span>
-                <span><i class="bi bi-terminal-fill"></i> Live IDE</span>
-                <span><i class="bi bi-shield-lock-fill"></i> Anti-Cheat</span>
+          <!-- SECTION 8: FINAL EDITORIAL CTA -->
+          <section class="mpl-section mpl-divider-top">
+            <div class="mpl-inner">
+              <div class="mpl-final-cta">
+                <div class="mpl-eyebrow">Ready to Launch</div>
+                <h2 class="mpl-serif-h2">Screen engineers today.</h2>
+                <p class="mpl-lead" style="max-width: 500px; margin: 0 auto 1.85rem;">
+                  Schedule your first autonomous technical interviews in under 90 seconds. Ten complimentary rounds included.
+                </p>
+                <button type="button" class="mpl-btn-olive" onclick="handleStartTrialClick()">
+                  Get Started <i class="bi bi-arrow-up-right"></i>
+                </button>
               </div>
             </div>
-          </div>
+          </section>
         </div>
 
         <!-- ========================================================
@@ -3601,55 +3540,34 @@ function twoSum(nums, target) {
   </main>
 
   <footer id="site-dynamic-footer">
-    <div class="wp-footer-inner">
-      <div class="wp-footer-cols">
+    <div class="mpl-footer-inner">
+      <div class="mpl-footer-top">
         <div>
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:0.75rem;">
-            <span class="brand-mark" style="background:#4F9CF9;color:#fff;"><i class="bi bi-cpu-fill"></i></span>
-            <strong id="site-footer-brand" style="font-size:1.1rem;">RoundOne AI</strong>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:0.55rem;">
+            <span class="brand-mark"><i class="bi bi-cpu-fill"></i></span>
+            <strong id="site-footer-brand" style="font-size:1.05rem;">RoundOne AI</strong>
           </div>
-          <p id="site-footer-tagline" style="font-size:0.8rem;line-height:1.55;margin:0;opacity:0.82;">&copy; 2026 • Autonomous Technical Screening Platform</p>
+          <p id="site-footer-tagline" style="font-size:0.8rem;line-height:1.5;margin:0;color:var(--mpl-muted);">Autonomous Technical Screening &amp; Hiring Platform</p>
           <a id="site-support-link" href="mailto:support@roundone.ai" style="display:none;"></a>
         </div>
 
-        <div>
-          <div class="wp-footer-col-title">Product</div>
-          <ul class="wp-footer-links">
-            <li><a href="#home" onclick="switchFrontTab('home')">Live Sandbox</a></li>
-            <li><a href="#pricing" onclick="switchFrontTab('pricing')">Pricing ($0.50/round)</a></li>
-            <li><a href="/pricing.html">Full Pricing Calculator</a></li>
-          </ul>
-        </div>
+        <ul class="mpl-footer-nav">
+          <li><a href="#mpl-benefits-section">Benefits</a></li>
+          <li><a href="#mpl-specs-section">Specifications</a></li>
+          <li><a href="#wp-scroll-scene">How-to</a></li>
+          <li><a href="#pricing" onclick="switchFrontTab('pricing')">Pricing</a></li>
+          <li><a href="/blog.html">Guides</a></li>
+          <li><a href="/privacy.html">Privacy</a></li>
+          <li><a href="/terms.html">Terms</a></li>
+        </ul>
 
-        <div>
-          <div class="wp-footer-col-title">Resources</div>
-          <ul class="wp-footer-links">
-            <li><a href="/blog.html">Guides &amp; Research</a></li>
-            <li><a href="javascript:void(0)" onclick="openQuestionBankModal()">4,111+ DSA Bank</a></li>
-            <li><a href="#about" onclick="switchFrontTab('about')">About Us</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <div class="wp-footer-col-title">Company</div>
-          <ul class="wp-footer-links">
-            <li><a href="/privacy.html">Privacy Policy</a></li>
-            <li><a href="/terms.html">Terms of Service</a></li>
-            <li><a href="javascript:void(0)" onclick="openFeedbackModal()">Feedback</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <div class="wp-footer-col-title">Try It Today</div>
-          <p style="font-size:0.78rem;line-height:1.5;margin:0 0 0.85rem;opacity:0.82;">Start free with 10 AI interviews for your team.</p>
-          <button type="button" class="btn btn-primary btn-sm" onclick="handleStartTrialClick()" style="background:#4F9CF9;border-color:#4F9CF9;color:#fff;">
-            Start Today <i class="bi bi-arrow-right"></i>
-          </button>
-        </div>
+        <button type="button" class="mpl-btn-olive" onclick="handleStartTrialClick()" style="padding: 0.65rem 1.25rem !important;">
+          Claim 10 Free Rounds <i class="bi bi-arrow-up-right"></i>
+        </button>
       </div>
 
-      <div class="wp-footer-bottom">
-        <div>&copy; 2026 RoundOne AI. Built for engineering hiring rigor.</div>
+      <div class="mpl-footer-bottom">
+        <div>&copy; RoundOne AI &middot; 2026 &middot; All Rights Reserved</div>
         <div id="dynamic-footer-links" style="display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap;"></div>
       </div>
     </div>

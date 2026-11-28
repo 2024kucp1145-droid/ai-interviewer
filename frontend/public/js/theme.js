@@ -1,6 +1,6 @@
 // Unified Theme Manager for Dark & Light Mode
 (function initTheme() {
-  const saved = localStorage.getItem('ai_interviewer_theme') || 'dark';
+  const saved = localStorage.getItem('ai_interviewer_theme') || 'light';
   document.documentElement.setAttribute('data-theme', saved);
 })();
 
