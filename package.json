@@ -6,12 +6,16 @@
   "scripts": {
     "start": "node backend/src/server.js",
     "dev": "node --watch backend/src/server.js",
+    "vercel-build": "node scripts/build-vercel.mjs",
     "test": "node tests/run_tests.js",
     "mcp": "node mcp/server.js",
     "mcp:http": "node mcp/server.js --http",
     "mcp:test": "node tests/test_mcp_server.js",
     "db:migrate:pg": "node backend/src/db/migrateToPostgres.js",
     "db:test:pg": "node tests/test_postgres.js"
+  },
+  "engines": {
+    "node": "22.x"
   },
   "type": "module",
   "dependencies": {

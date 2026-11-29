@@ -65,8 +65,17 @@ import {
 } from './services/captchaService.js';
 
 dotenv.config();
-validateJwtSecret();
-validateVaultSecret();
+if (process.env.VERCEL) {
+  try {
+    validateJwtSecret();
+    validateVaultSecret();
+  } catch (err) {
+    console.warn(`⚠️ [Vercel Notice] ${err.message} Add JWT_SECRET & ENCRYPTION_MASTER_KEY in Vercel Environment Variables.`);
+  }
+} else {
+  validateJwtSecret();
+  validateVaultSecret();
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

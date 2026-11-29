@@ -13,9 +13,9 @@ node_modules
 .github
 tests
 docs
-scripts
 legacy_manual_system_backup
 mcp
+docker
 Dockerfile
 .dockerignore
 render.yaml
