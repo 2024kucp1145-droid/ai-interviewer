@@ -1,20 +1,12 @@
 @import "tailwindcss/theme.css";
 @import "tailwindcss/utilities.css";
 
-@source "../public/index.html";
-@source "./**/*.{js,jsx}";
-
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-@theme {
-  --color-olive: #485C11;
-  --color-olive-hover: #37470c;
-  --color-sage: #8E9C78;
-  --color-botanical: #DFECC6;
-  --color-alabaster: #F6F4EE;
-  --color-obsidian: #0C0F0A;
-  --color-obsidian-card: #131710;
-  --font-serif: "Crimson Text", Georgia, serif;
-  --font-sans: "DM Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+@layer base {
+  .tw-reset-scope *,
+  .tw-reset-scope *::before,
+  .tw-reset-scope *::after {
+    box-sizing: border-box;
+  }
 }

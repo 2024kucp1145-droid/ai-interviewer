@@ -4,12 +4,27 @@ import { getPostgresPool } from '../db/postgres.js';
 let syncInterval = null;
 let isSyncing = false;
 
+async function withTimeout(promise, ms, fallbackValue) {
+  let timer;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(fallbackValue), ms);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 /**
  * Persist an organization and user directly to Supabase PostgreSQL so signups and
  * OAuth sessions remain durable across Vercel serverless cold starts.
  */
 export async function persistOrgAndUserToPostgres(org, user) {
   if (!isPostgresConfigured()) return false;
+  return withTimeout((async () => {
   try {
     const pool = getPostgresPool();
     if (org?.id) {
@@ -70,6 +85,7 @@ export async function persistOrgAndUserToPostgres(org, user) {
     console.warn('⚠️ Postgres user/org persistence notice:', err.message);
     return false;
   }
+  })(), 4000, false);
 }
 
 /**
@@ -78,6 +94,7 @@ export async function persistOrgAndUserToPostgres(org, user) {
  */
 export async function hydrateUserFromPostgres({ email = null, id = null } = {}) {
   if (!isPostgresConfigured() || (!email && !id)) return null;
+  return withTimeout((async () => {
   try {
     const pool = getPostgresPool();
     const res = email
@@ -170,6 +187,7 @@ export async function hydrateUserFromPostgres({ email = null, id = null } = {}) 
     console.warn('⚠️ Postgres user hydration notice:', err.message);
     return null;
   }
+  })(), 4000, null);
 }
 
 /**

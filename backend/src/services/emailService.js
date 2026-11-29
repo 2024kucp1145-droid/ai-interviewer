@@ -100,10 +100,13 @@ export async function sendPlatformEmail({ to, subject, html }) {
   const config = getEmailConfig();
   const cleanEmail = (to || '').toLowerCase().trim();
 
-  // 1. Supabase Native Auth Delivery
+  // 1. Supabase Native Auth Delivery (non-blocking 5s timeout guard)
   if (config.provider === 'supabase') {
     try {
-      const sbRes = await sendSupabaseMagicLink(cleanEmail);
+      const sbRes = await Promise.race([
+        sendSupabaseMagicLink(cleanEmail),
+        new Promise((resolve) => setTimeout(() => resolve({ sent: false, error: 'Supabase email dispatch timeout' }), 5000))
+      ]);
       if (sbRes.sent) {
         console.log(`✓ [Supabase Auth] Magic link email dispatched to: ${cleanEmail}`);
         return { sent: true, provider: 'supabase' };

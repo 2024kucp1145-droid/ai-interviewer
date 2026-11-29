@@ -4,12 +4,14 @@
 
 import { generateAdaptiveQuestion } from '../interview/questionBank.js';
 
-const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3-flash-preview';
 const FREE_MODEL_FALLBACK_CHAIN = Array.from(new Set([
   DEFAULT_GEMINI_MODEL,
-  'gemini-2.5-flash',
   'gemini-3-flash-preview',
-  'gemini-3.5-flash'
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash',
+  'gemini-3.1-flash-lite',
+  'gemini-4-hydrogen'
 ].filter(Boolean)));
 
 function geminiEndpointFor(model) {
@@ -63,14 +65,14 @@ export class GeminiProvider {
   /**
    * Unified generation with multi-model free-tier cascade, timeout, and retries
    */
-  async generate({ systemPrompt, messages, temperature = 0.4, timeoutMs = 20000, maxRetries = 2, context = {} }) {
+  async generate({ systemPrompt, messages, temperature = 0.4, timeoutMs = 20000, maxRetries = 3, context = {} }) {
     if (!this.apiKey) {
       return this._simulateResponse(systemPrompt, messages, context);
     }
 
     const models = this._candidateModels();
     let attempt = 0;
-    let delay = 800;
+    let delay = 350;
 
     while (attempt <= maxRetries) {
       const model = models[attempt % models.length];

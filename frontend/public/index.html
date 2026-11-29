@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/app-theme.css">
   <link rel="stylesheet" href="/css/visual-upgrade.css">
   <link rel="stylesheet" href="/css/modern-launch-theme.css">
@@ -136,13 +136,17 @@
              ======================================================== -->
         <div id="front-tab-home" class="front-tab-view" style="display: block;">
 
-          <!-- SECTION 1: HERO ("Screen everything." + Dark Tablet over Sage Slab) -->
+          <!-- SECTION 1: HERO (Interactive AI Technical Interview Studio Stage) -->
           <section class="mpl-section mpl-hero">
             <div class="mpl-inner">
+              <div class="mpl-eyebrow hero-stagger">
+                <span class="pulse-live-dot"></span>
+                <span>Autonomous Technical Interviews &middot; Gemini 3 &amp; 2.5 Flash</span>
+              </div>
               <h1 class="mpl-hero-title hero-stagger">Screen everything.</h1>
 
               <div class="mpl-hero-sub-row hero-stagger">
-                <p class="mpl-lead" style="max-width: 560px;">
+                <p class="mpl-lead" style="max-width: 580px;">
                   Autonomous AI technical interviews, live code grading across 4,111+ LeetCode problems, and verified 30-second scorecards.
                 </p>
                 <div class="mpl-hero-cta-group">
@@ -155,21 +159,82 @@
                 </div>
               </div>
 
-              <!-- Hero Centerpiece: Dark-Bezel Tablet over Signature Sage #8E9C78 Backdrop -->
+              <!-- Hero Centerpiece: True-to-Product Dual-Pane Live Interview Window -->
               <div class="mpl-device-stage hero-stagger">
-                <div class="mpl-sage-slab" aria-hidden="true"></div>
-                <div class="mpl-tablet-frame">
+                <div class="mpl-studio-window mpl-tablet-frame">
                   <div class="mpl-tablet-screen">
-                    <img src="/img/mpl-hero-stage.jpg" alt="RoundOne AI Live Technical Interview Interface" class="mpl-tablet-img" />
-                    <div class="mpl-tablet-overlay-top">
-                      <span class="mpl-tablet-pill">
+                    <div class="studio-chrome-bar">
+                      <div class="studio-chrome-dots" aria-hidden="true">
+                        <i style="background: #ef4444;"></i>
+                        <i style="background: #f59e0b;"></i>
+                        <i style="background: #10b981;"></i>
+                      </div>
+                      <span class="studio-chrome-url">
+                        <i class="bi bi-lock-fill" style="color: var(--mpl-olive);"></i>
+                        <span>roundone.ai/live/sr-backend-409</span>
+                      </span>
+                      <span class="studio-chrome-status">
                         <span class="pulse-live-dot"></span>
-                        <span>Alex &middot; Live Voice Probe (380ms)</span>
+                        <span>380ms Voice &middot; Verified</span>
                       </span>
-                      <span class="mpl-tablet-pill">
-                        <i class="bi bi-check-circle-fill" style="color: #485c11;"></i>
-                        <span>94 / 100 &middot; Strong Hire</span>
-                      </span>
+                    </div>
+
+                    <div class="studio-grid-body">
+                      <div class="studio-voice-pane">
+                        <div class="studio-interviewer-head">
+                          <div class="studio-avatar-badge">
+                            <div class="studio-avatar-icon"><i class="bi bi-soundwave"></i></div>
+                            <div>
+                              <div style="font-size: 0.86rem; font-weight: 700; color: var(--mpl-ink-strong);">Alex &middot; AI Staff Interviewer</div>
+                              <div style="font-size: 0.72rem; font-family: var(--mpl-mono); color: var(--mpl-muted);">Adaptive Depth Probe &bull; Round #8421</div>
+                            </div>
+                          </div>
+                          <span class="mpl-chip">94 / 100 Hire</span>
+                        </div>
+
+                        <div class="studio-bubble-ai">
+                          <div class="studio-bubble-label"><i class="bi bi-mic-fill"></i> Live Follow-up Question</div>
+                          <p class="studio-bubble-text">&ldquo;Your HashMap solution runs in O(n) time. If the stream exceeds RAM and keys are skewed, how do you shard state safely?&rdquo;</p>
+                        </div>
+
+                        <div class="studio-rubric-mini">
+                          <div class="studio-rubric-row">
+                            <span>Algorithmic Rigor</span>
+                            <div class="studio-rubric-track"><div class="studio-rubric-fill" style="width: 96%;"></div></div>
+                            <span style="font-family: var(--mpl-mono); color: var(--mpl-ink-strong);">96%</span>
+                          </div>
+                          <div class="studio-rubric-row">
+                            <span>System Trade-offs</span>
+                            <div class="studio-rubric-track"><div class="studio-rubric-fill" style="width: 92%;"></div></div>
+                            <span style="font-family: var(--mpl-mono); color: var(--mpl-ink-strong);">92%</span>
+                          </div>
+                          <div class="studio-rubric-row">
+                            <span>Code Clarity</span>
+                            <div class="studio-rubric-track"><div class="studio-rubric-fill" style="width: 94%;"></div></div>
+                            <span style="font-family: var(--mpl-mono); color: var(--mpl-ink-strong);">94%</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="studio-code-pane">
+                        <div class="studio-code-head">
+                          <span><i class="bi bi-filetype-ts" style="color: #60a5fa;"></i> solution.ts &middot; LeetCode #146 LRU / Two Sum</span>
+                          <span style="color: #34d399;">Node 22 Sandbox</span>
+                        </div>
+                        <pre class="studio-code-pre"><span class="tok-kw">export function</span> <span class="tok-fn">twoSum</span>(nums: <span class="tok-kw">number</span>[], target: <span class="tok-kw">number</span>) {
+  <span class="tok-kw">const</span> seen = <span class="tok-kw">new</span> Map&lt;<span class="tok-kw">number</span>, <span class="tok-kw">number</span>&gt;();
+  <span class="tok-kw">for</span> (<span class="tok-kw">let</span> i = 0; i &lt; nums.length; i++) {
+    <span class="tok-kw">const</span> need = target - nums[i];
+    <span class="tok-kw">if</span> (seen.has(need)) <span class="tok-kw">return</span> [seen.get(need)!, i];
+    seen.set(nums[i], i); <span class="tok-cm">// O(1) lookup</span>
+  }
+  <span class="tok-kw">return</span> [];
+}</pre>
+                        <div class="studio-test-strip">
+                          <span style="color: #34d399; font-weight: 700;"><i class="bi bi-check-circle-fill"></i> 3/3 Hidden Edge Cases Passed</span>
+                          <span style="color: #94a3b8;">Runtime: 1.4ms &bull; O(n) Time &bull; 0 Pastes</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -546,8 +611,8 @@ function twoSum(nums, target) {
                     <svg class="donut-gauge-svg" viewBox="0 0 110 110" aria-hidden="true">
                       <defs>
                         <linearGradient id="telemetryCobaltGradHome" x1="0%" y1="0%" x2="100%" y2="100%">
-                          <stop offset="0%" stop-color="#485C11"/>
-                          <stop offset="100%" stop-color="#8E9C78"/>
+                          <stop offset="0%" stop-color="#059669"/>
+                          <stop offset="100%" stop-color="#34D399"/>
                         </linearGradient>
                       </defs>
                       <circle class="donut-track" cx="55" cy="55" r="46"></circle>
@@ -603,12 +668,35 @@ function twoSum(nums, target) {
             </div>
           </section>
 
-          <!-- SECTION 6: EDITORIAL QUOTE + ARCHITECTURAL VISUAL -->
+          <!-- SECTION 6: EDITORIAL QUOTE + VERIFIED DOSSIER SNAPSHOT -->
           <section class="mpl-section mpl-divider-top">
             <div class="mpl-inner">
               <div class="mpl-quote-split">
-                <div class="mpl-sculpture-frame">
-                  <img src="/img/mpl-editorial-feature.jpg" alt="Architectural limestone and sage sculptural equilibrium representing autonomous interview calibration">
+                <div class="mpl-sculpture-frame" style="padding: 1.5rem; background: var(--mpl-card);">
+                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--mpl-divider);">
+                    <div>
+                      <div style="font-family: var(--mpl-mono); font-size: 0.7rem; color: var(--mpl-muted); text-transform: uppercase;">Verified Candidate Dossier</div>
+                      <div style="font-size: 1.05rem; font-weight: 700; color: var(--mpl-ink-strong);">Priya Nair &middot; Staff Distributed Systems</div>
+                    </div>
+                    <span class="mpl-chip">96 / 100 &middot; Strong Hire</span>
+                  </div>
+                  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.65rem; margin-bottom: 1rem;">
+                    <div style="padding: 0.75rem; border-radius: 10px; background: var(--mpl-cream); border: 1px solid var(--mpl-divider);">
+                      <div style="font-family: var(--mpl-mono); font-size: 0.68rem; color: var(--mpl-muted);">CODE EXEC</div>
+                      <div style="font-size: 1.05rem; font-weight: 800; color: var(--mpl-olive);">12 / 12</div>
+                    </div>
+                    <div style="padding: 0.75rem; border-radius: 10px; background: var(--mpl-cream); border: 1px solid var(--mpl-divider);">
+                      <div style="font-family: var(--mpl-mono); font-size: 0.68rem; color: var(--mpl-muted);">VOICE DEPTH</div>
+                      <div style="font-size: 1.05rem; font-weight: 800; color: var(--mpl-ink-strong);">9.5 / 10</div>
+                    </div>
+                    <div style="padding: 0.75rem; border-radius: 10px; background: var(--mpl-cream); border: 1px solid var(--mpl-divider);">
+                      <div style="font-family: var(--mpl-mono); font-size: 0.68rem; color: var(--mpl-muted);">PROCTORING</div>
+                      <div style="font-size: 1.05rem; font-weight: 800; color: var(--mpl-olive);">0 Flags</div>
+                    </div>
+                  </div>
+                  <div style="padding: 0.85rem 1rem; border-radius: 10px; background: var(--mpl-cream); border: 1px solid var(--mpl-divider); font-size: 0.83rem; line-height: 1.52; color: var(--mpl-ink-body);">
+                    <strong style="color: var(--mpl-ink-strong);">AI Evidence Quote:</strong> &ldquo;Correctly partitioned the token bucket by tenant prefix with Redis Lua atomicity and fell back to local sliding counters under partition.&rdquo;
+                  </div>
                 </div>
                 <div>
                   <div class="mpl-eyebrow">Engineering Precision</div>
@@ -641,8 +729,8 @@ function twoSum(nums, target) {
               </div>
 
               <svg class="mpl-scroll-connector" viewBox="0 0 900 22" fill="none" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M20 11 L880 11" stroke="rgba(72, 92, 17, 0.22)" stroke-width="2" stroke-dasharray="6 6"/>
-                <path id="wp-scroll-line-fill" d="M20 11 L880 11" stroke="#485C11" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M20 11 L880 11" stroke="rgba(16, 185, 129, 0.22)" stroke-width="2" stroke-dasharray="6 6"/>
+                <path id="wp-scroll-line-fill" d="M20 11 L880 11" stroke="#10B981" stroke-width="2.6" stroke-linecap="round"/>
               </svg>
 
               <div class="mpl-steps-grid">
@@ -2803,14 +2891,14 @@ function twoSum(nums, target) {
           <button class="btn btn-ghost btn-sm" onclick="closeAuthModal()" title="Close (Esc)"><i class="bi bi-x-lg"></i></button>
         </div>
 
-        <!-- Free Trial Banner (Botanical Olive Theme Sync) -->
-        <div style="background: var(--accent-light); border: 1px solid rgba(72,92,17,0.22); border-radius: 12px; padding: 0.6rem 0.85rem; margin-bottom: 0.85rem; display: flex; align-items: center; gap: 0.6rem;">
-          <div style="width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--accent-contrast); display: flex; align-items: center; justify-content: center; font-size: 0.8rem; flex-shrink: 0;">
+        <!-- Free Trial Banner (SiteSync Emerald Theme) -->
+        <div style="background: var(--accent-light); border: 1px solid rgba(16,185,129,0.24); border-radius: 12px; padding: 0.65rem 0.85rem; margin-bottom: 0.85rem; display: flex; align-items: center; gap: 0.65rem;">
+          <div style="width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: var(--primary-ink, #fff); display: flex; align-items: center; justify-content: center; font-size: 0.85rem; flex-shrink: 0;">
             <i class="bi bi-stars"></i>
           </div>
           <div>
-            <div style="font-weight: 700; font-size: 0.78rem; color: var(--text);">Claim 10 Free AI Interviews</div>
-            <div style="font-size: 0.7rem; color: var(--text-muted);">Instant workspace access &middot; Powered by Gemini 2.5 Flash</div>
+            <div style="font-weight: 700; font-size: 0.8rem; color: var(--text);">Claim 10 Free AI Interviews</div>
+            <div style="font-size: 0.72rem; color: var(--text-muted);">Instant workspace access &middot; Powered by Gemini 3 &amp; 2.5 Flash</div>
           </div>
         </div>
 
