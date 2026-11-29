@@ -1,6 +1,40 @@
 import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-const { PDFParse } = require('pdf-parse');
+
+let cachedPdfParseClass = null;
+
+function ensurePdfCanvasPolyfills() {
+  if (typeof globalThis.DOMMatrix === 'undefined') {
+    globalThis.DOMMatrix = class DOMMatrix {
+      constructor() { this.a = 1; this.b = 0; this.c = 0; this.d = 1; this.e = 0; this.f = 0; }
+      multiply() { return new globalThis.DOMMatrix(); }
+      inverse() { return new globalThis.DOMMatrix(); }
+      translate() { return new globalThis.DOMMatrix(); }
+      scale() { return new globalThis.DOMMatrix(); }
+      transformPoint(p = {}) { return { x: p.x || 0, y: p.y || 0, z: 0, w: 1 }; }
+    };
+  }
+  if (typeof globalThis.ImageData === 'undefined') {
+    globalThis.ImageData = class ImageData {
+      constructor(width = 1, height = 1) {
+        this.width = width;
+        this.height = height;
+        this.data = new Uint8ClampedArray(width * height * 4);
+      }
+    };
+  }
+  if (typeof globalThis.Path2D === 'undefined') {
+    globalThis.Path2D = class Path2D {};
+  }
+}
+
+function getPdfParseClass() {
+  if (!cachedPdfParseClass) {
+    ensurePdfCanvasPolyfills();
+    const require = createRequire(import.meta.url);
+    ({ PDFParse: cachedPdfParseClass } = require('pdf-parse'));
+  }
+  return cachedPdfParseClass;
+}
 
 // Comprehensive technical and professional skill catalog
 const SKILL_CATALOG = [
@@ -98,6 +132,7 @@ export async function extractTextFromBuffer(buffer, mimeType = 'application/pdf'
 
   // PDF extraction
   try {
+    const PDFParse = getPdfParseClass();
     const parser = new PDFParse({ data: buffer });
     const result = await parser.getText();
     await parser.destroy();
