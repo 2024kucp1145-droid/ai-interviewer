@@ -1,8 +1,176 @@
-import { db } from '../db/database.js';
+import { db, isPostgresConfigured } from '../db/database.js';
 import { getPostgresPool } from '../db/postgres.js';
 
 let syncInterval = null;
 let isSyncing = false;
+
+/**
+ * Persist an organization and user directly to Supabase PostgreSQL so signups and
+ * OAuth sessions remain durable across Vercel serverless cold starts.
+ */
+export async function persistOrgAndUserToPostgres(org, user) {
+  if (!isPostgresConfigured()) return false;
+  try {
+    const pool = getPostgresPool();
+    if (org?.id) {
+      await pool.query(`
+        INSERT INTO organizations (id, name, website, industry, company_size, country, plan, included_interviews)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        ON CONFLICT (id) DO UPDATE SET
+          name = COALESCE(NULLIF(EXCLUDED.name, ''), organizations.name),
+          website = COALESCE(EXCLUDED.website, organizations.website),
+          industry = COALESCE(EXCLUDED.industry, organizations.industry),
+          company_size = COALESCE(EXCLUDED.company_size, organizations.company_size),
+          country = COALESCE(EXCLUDED.country, organizations.country),
+          plan = COALESCE(EXCLUDED.plan, organizations.plan),
+          included_interviews = COALESCE(EXCLUDED.included_interviews, organizations.included_interviews)
+      `, [
+        org.id,
+        org.name || 'My Organization',
+        org.website || null,
+        org.industry || null,
+        org.company_size || null,
+        org.country || null,
+        org.plan || 'free_trial',
+        org.included_interviews ?? 10
+      ]);
+    }
+    if (user?.id && user?.email) {
+      await pool.query(`
+        INSERT INTO users (id, org_id, full_name, phone, job_title, email, password_hash, role, org_role, is_verified, approval_status, last_login_at)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, CURRENT_TIMESTAMP)
+        ON CONFLICT (email) DO UPDATE SET
+          full_name = COALESCE(NULLIF(EXCLUDED.full_name, ''), users.full_name),
+          phone = COALESCE(NULLIF(EXCLUDED.phone, ''), users.phone),
+          job_title = COALESCE(NULLIF(EXCLUDED.job_title, ''), users.job_title),
+          password_hash = CASE
+            WHEN EXCLUDED.password_hash IS NOT NULL AND EXCLUDED.password_hash <> '' AND EXCLUDED.password_hash <> 'supabase_managed_auth'
+            THEN EXCLUDED.password_hash
+            ELSE users.password_hash
+          END,
+          is_verified = GREATEST(users.is_verified, EXCLUDED.is_verified),
+          approval_status = COALESCE(EXCLUDED.approval_status, users.approval_status),
+          last_login_at = CURRENT_TIMESTAMP
+      `, [
+        user.id,
+        user.org_id || org?.id || 'org_default',
+        user.full_name || user.fullName || 'Hiring Manager',
+        user.phone || null,
+        user.job_title || user.jobTitle || 'Recruiter',
+        user.email.toLowerCase().trim(),
+        user.password_hash || 'supabase_managed_auth',
+        user.role || 'owner',
+        user.org_role || user.role || 'owner',
+        user.is_verified ? 1 : 0,
+        user.approval_status || 'approved'
+      ]);
+    }
+    return true;
+  } catch (err) {
+    console.warn('⚠️ Postgres user/org persistence notice:', err.message);
+    return false;
+  }
+}
+
+/**
+ * Hydrate a user & their organization from Supabase PostgreSQL into local SQLite on demand
+ * (critical for Vercel cold starts where /tmp SQLite begins empty).
+ */
+export async function hydrateUserFromPostgres({ email = null, id = null } = {}) {
+  if (!isPostgresConfigured() || (!email && !id)) return null;
+  try {
+    const pool = getPostgresPool();
+    const res = email
+      ? await pool.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1) LIMIT 1', [email.trim()])
+      : await pool.query('SELECT * FROM users WHERE id = $1 LIMIT 1', [id]);
+    const pgUser = res.rows[0];
+    if (!pgUser) return null;
+
+    const orgRes = await pool.query('SELECT * FROM organizations WHERE id = $1 LIMIT 1', [pgUser.org_id]);
+    const pgOrg = orgRes.rows[0] || {
+      id: pgUser.org_id,
+      name: 'My Organization',
+      plan: 'free_trial',
+      included_interviews: 10
+    };
+
+    db.transaction(() => {
+      db.prepare(`
+        INSERT INTO organizations (id, name, website, industry, company_size, country, plan, included_interviews)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          name = excluded.name,
+          plan = excluded.plan,
+          included_interviews = excluded.included_interviews
+      `).run(
+        pgOrg.id,
+        pgOrg.name || 'My Organization',
+        pgOrg.website || null,
+        pgOrg.industry || null,
+        pgOrg.company_size || null,
+        pgOrg.country || null,
+        pgOrg.plan || 'free_trial',
+        pgOrg.included_interviews ?? 10
+      );
+
+      const existingByEmail = db.prepare('SELECT id FROM users WHERE LOWER(email) = LOWER(?)').get(pgUser.email);
+      if (existingByEmail && existingByEmail.id !== pgUser.id) {
+        db.prepare(`
+          UPDATE users SET
+            org_id = ?,
+            full_name = ?,
+            phone = ?,
+            job_title = ?,
+            password_hash = ?,
+            role = ?,
+            org_role = ?,
+            is_verified = ?,
+            approval_status = ?,
+            last_login_at = CURRENT_TIMESTAMP
+          WHERE id = ?
+        `).run(
+          pgOrg.id,
+          pgUser.full_name || 'Hiring Manager',
+          pgUser.phone || '',
+          pgUser.job_title || 'Recruiter',
+          pgUser.password_hash || 'supabase_managed_auth',
+          pgUser.role || 'owner',
+          pgUser.org_role || pgUser.role || 'owner',
+          pgUser.is_verified ? 1 : 0,
+          pgUser.approval_status || 'approved',
+          existingByEmail.id
+        );
+      } else {
+        db.prepare(`
+          INSERT INTO users (id, org_id, full_name, phone, job_title, email, password_hash, role, org_role, is_verified, verification_code, approval_status, last_login_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+          ON CONFLICT(id) DO UPDATE SET
+            password_hash = excluded.password_hash,
+            is_verified = excluded.is_verified,
+            approval_status = excluded.approval_status
+        `).run(
+          pgUser.id,
+          pgOrg.id,
+          pgUser.full_name || 'Hiring Manager',
+          pgUser.phone || '',
+          pgUser.job_title || 'Recruiter',
+          pgUser.email.toLowerCase().trim(),
+          pgUser.password_hash || 'supabase_managed_auth',
+          pgUser.role || 'owner',
+          pgUser.org_role || pgUser.role || 'owner',
+          pgUser.is_verified ? 1 : 0,
+          pgUser.verification_code || null,
+          pgUser.approval_status || 'approved'
+        );
+      }
+    })();
+
+    return db.prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?)').get(pgUser.email);
+  } catch (err) {
+    console.warn('⚠️ Postgres user hydration notice:', err.message);
+    return null;
+  }
+}
 
 /**
  * Pulls admin changes from Supabase PostgreSQL into SQLite.
@@ -175,7 +343,7 @@ export async function pullFromSupabase() {
         updateRepStmt.run(
           r.id, r.interview_id,
           typeof r.json === 'object' ? JSON.stringify(r.json) : r.json,
-          r.model || 'gemini-1.5-flash',
+          r.model || 'gemini-2.5-flash',
           r.reviewed_by, r.reviewer_note, r.manual_decision,
           r.created_at || new Date().toISOString()
         );
@@ -280,7 +448,7 @@ export async function pushToSupabase() {
         VALUES ($1, $2, $3, $4, $5)
         ON CONFLICT (id) DO NOTHING
       `, [
-        r.id, r.interview_id, safeJson(r.raw_json || r.json), r.model || 'gemini-1.5-pro', r.created_at
+        r.id, r.interview_id, safeJson(r.raw_json || r.json), r.model || 'gemini-2.5-flash', r.created_at
       ]);
     }
 

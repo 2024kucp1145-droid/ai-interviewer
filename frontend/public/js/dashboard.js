@@ -120,7 +120,7 @@ function updateUserBadge() {
       : (currentOrg.included_interviews !== undefined ? currentOrg.included_interviews : 10);
     userDisplayEl.innerHTML = `
       <span style="display:inline-flex; align-items:center; gap:0.4rem; font-weight:600; color:var(--text);">
-        <span style="width:24px; height:24px; border-radius:50%; background:var(--accent-light); color:var(--accent); font-weight:700; font-size:0.68rem; display:inline-flex; align-items:center; justify-content:center; border:1px solid rgba(99,102,241,0.35);">
+        <span style="width:24px; height:24px; border-radius:50%; background:var(--accent-light); color:var(--accent); font-weight:700; font-size:0.68rem; display:inline-flex; align-items:center; justify-content:center; border:1px solid rgba(72,92,17,0.28);">
           ${escapeHtml((currentUser.full_name || currentUser.fullName || currentUser.email || 'U')[0].toUpperCase())}
         </span>
         <span style="font-size:0.76rem; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(currentOrg.name || 'Workspace')}">${escapeHtml(currentUser.full_name || currentUser.fullName || currentUser.email)}</span>
@@ -239,6 +239,8 @@ window.toggleAuthMode = function(mode) {
       ? 'Employer Registration'
       : (mode === 'magic' ? 'Passwordless Magic Link' : 'Employer Sign In');
   }
+
+  window.dispatchEvent(new CustomEvent('roundone:auth-mode', { detail: { mode } }));
 };
 
 // Handle Sign In / Out button click in navbar
@@ -8497,6 +8499,8 @@ const SUPABASE_OAUTH_CATALOG = [
 ];
 
 function renderSupabaseProviders(cfg) {
+  window.__ROUNDONE_SUPABASE_CFG__ = cfg;
+  window.dispatchEvent(new CustomEvent('roundone:supabase-config', { detail: cfg }));
   const sbSocial = document.getElementById('supabase-social-auth');
   const grid = document.getElementById('supabase-oauth-buttons');
   const passkeyBtn = document.getElementById('btn-passkey-signin');
@@ -8761,6 +8765,27 @@ async function initSupabaseAuth() {
           autoRefreshToken: true
         }
       });
+
+      // Surface any OAuth redirect errors clearly to the user
+      const urlParams = new URLSearchParams(window.location.search);
+      const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+      const oauthErr = urlParams.get('error_description') || hashParams.get('error_description') || urlParams.get('error');
+      if (oauthErr) {
+        if (typeof window.openAuthModal === 'function') window.openAuthModal('login');
+        if (typeof window.showAuthAlert === 'function') window.showAuthAlert(oauthErr);
+        history.replaceState(null, '', window.location.pathname);
+      }
+
+      // Exchange PKCE auth code if Supabase redirected with ?code=
+      const pkceCode = urlParams.get('code');
+      if (pkceCode && typeof supabaseClient.auth.exchangeCodeForSession === 'function') {
+        try {
+          await supabaseClient.auth.exchangeCodeForSession(pkceCode);
+          history.replaceState(null, '', window.location.pathname);
+        } catch (codeErr) {
+          console.warn('Supabase PKCE exchange notice:', codeErr?.message || codeErr);
+        }
+      }
 
       // Handle OAuth / Magic Link redirect callback
       const { data: sessData } = await supabaseClient.auth.getSession();

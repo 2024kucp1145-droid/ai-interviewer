@@ -8,7 +8,7 @@ node_modules/
 *.db-wal
 *.log
 dist/
-public/
+/public/
 .vercel/
 .DS_Store
 .gemini/

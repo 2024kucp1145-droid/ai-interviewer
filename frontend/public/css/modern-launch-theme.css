@@ -690,6 +690,56 @@ body:not(.is-authenticated) header #btn-header-trial {
   color: #0c0f0a !important;
 }
 
+/* Site-Wide Color Sync for Telemetry Bars, Funnel, KPI Boxes & Auth Modal */
+.mpl-section .telemetry-kpi-box {
+  background: var(--mpl-surface-warm) !important;
+  border-color: var(--mpl-divider) !important;
+}
+
+.mpl-section .telemetry-kpi-num.emerald,
+.mpl-section .telemetry-kpi-num.cobalt,
+.mpl-section .viz-bar-row.is-winner .viz-bar-meta,
+.mpl-section .viz-bar-row.is-winner .viz-bar-val {
+  color: var(--mpl-olive) !important;
+}
+
+[data-theme="dark"] .mpl-section .telemetry-kpi-num.emerald,
+[data-theme="dark"] .mpl-section .telemetry-kpi-num.cobalt,
+[data-theme="dark"] .mpl-section .viz-bar-row.is-winner .viz-bar-meta,
+[data-theme="dark"] .mpl-section .viz-bar-row.is-winner .viz-bar-val {
+  color: #b5cc82 !important;
+}
+
+.mpl-section .viz-bar-fill.is-cobalt {
+  background: linear-gradient(90deg, var(--mpl-olive), var(--mpl-sage)) !important;
+  box-shadow: 0 0 10px rgba(72, 92, 17, 0.22) !important;
+}
+
+.mpl-section .viz-bar-fill.is-amber {
+  background: linear-gradient(90deg, #b78834, #d2a854) !important;
+}
+
+.mpl-section .funnel-bar-fill {
+  background: linear-gradient(90deg, var(--mpl-olive), var(--mpl-sage)) !important;
+}
+
+.mpl-section .funnel-row.stage-final .funnel-bar-fill {
+  background: linear-gradient(90deg, #344709, #485c11) !important;
+}
+
+/* Seamless Auth Modal Integration with React + Tailwind Supabase Panel */
+.auth-modal-card {
+  border-radius: 22px !important;
+  border: 1px solid var(--mpl-divider) !important;
+  background: var(--mpl-surface) !important;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.28) !important;
+}
+
+#auth-modal:has(#react-auth-supabase-tabs[data-react-mounted="1"]) #supabase-social-auth,
+#auth-modal:has(#react-auth-supabase-tabs[data-react-mounted="1"]) .auth-mode-tabs {
+  display: none !important;
+}
+
 /* ==========================================================================
    Section 6: Editorial Pull-Quote + Warm Architectural Sculpture
    ========================================================================== */

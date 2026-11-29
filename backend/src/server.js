@@ -49,7 +49,11 @@ import {
   sendInterviewCompletionEmail,
   sendWaitlistConfirmationEmail
 } from './services/emailService.js';
-import { startSupabaseLiveSync } from './services/supabaseLiveSync.js';
+import {
+  startSupabaseLiveSync,
+  persistOrgAndUserToPostgres,
+  hydrateUserFromPostgres
+} from './services/supabaseLiveSync.js';
 import {
   getSupabasePublicConfig,
   getSupabaseRuntimeConfig,
@@ -431,6 +435,9 @@ app.post('/auth/signup', async (req, res) => {
     const cleanEmail = email.toLowerCase().trim();
     const otpCode = generate6DigitOtp();
     let user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+    if (!user) {
+      user = await hydrateUserFromPostgres({ email: cleanEmail });
+    }
 
     if (user) {
       if (!comparePassword(password, user.password_hash)) {
@@ -547,6 +554,10 @@ app.post('/auth/signup', async (req, res) => {
       ipAddress: req.ip
     });
 
+    const persistedOrg = db.prepare('SELECT * FROM organizations WHERE id = ?').get(orgId);
+    const persistedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    await persistOrgAndUserToPostgres(persistedOrg, persistedUser);
+
     const token = signToken({ id: userId, org_id: orgId, email: cleanEmail, role: userRole });
     if (!authCfg.requireEmailOtp && initialApprovalStatus === 'approved') {
       return res.json({
@@ -602,7 +613,7 @@ app.post('/auth/signup', async (req, res) => {
 });
 
 // Verify recruiter signup OTP
-app.post('/auth/verify', requireAuth, (req, res) => {
+app.post('/auth/verify', requireAuth, async (req, res) => {
   try {
     const { code, otp, otpToken } = req.body || {};
     const cleanEmail = (req.user.email || '').toLowerCase().trim();
@@ -643,6 +654,8 @@ app.post('/auth/verify', requireAuth, (req, res) => {
 
     markRecruiterOtpUsed(otpToken);
     const org = db.prepare('SELECT * FROM organizations WHERE id = ?').get(user.org_id);
+    const verifiedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) || user;
+    await persistOrgAndUserToPostgres(org, verifiedUser);
     const token = signToken({ id: user.id, org_id: user.org_id, email: user.email, role: user.role });
 
     res.json({
@@ -758,27 +771,14 @@ app.post('/auth/login', async (req, res) => {
 
     const cleanEmail = email.toLowerCase().trim();
     let user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
-
-    // If user does not exist in local SQLite (e.g. Vercel container restart wiped local DB),
-    // automatically provision account with this password so the user is never locked out of Step 1.
     if (!user) {
-      const orgId = 'org_' + crypto.randomUUID();
-      const userId = 'usr_' + crypto.randomUUID();
-      const passHash = hashPassword(password);
+      user = await hydrateUserFromPostgres({ email: cleanEmail });
+    }
 
-      db.transaction(() => {
-        db.prepare(`
-          INSERT INTO organizations (id, name, plan, included_interviews)
-          VALUES (?, 'My Organization', 'free_trial', 10)
-        `).run(orgId);
-
-        db.prepare(`
-          INSERT INTO users (id, org_id, full_name, phone, job_title, email, password_hash, role, is_verified, approval_status, last_login_at)
-          VALUES (?, ?, 'Hiring Manager', '', 'Recruiter', ?, ?, 'owner', 0, 'approved', CURRENT_TIMESTAMP)
-        `).run(userId, orgId, cleanEmail, passHash);
-      })();
-
-      user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
+    if (!user) {
+      return res.status(401).json({
+        error: 'No workspace account found for this email. Click "Create Account" or sign in with Google/GitHub via Supabase.'
+      });
     } else if (!comparePassword(password, user.password_hash)) {
       return res.status(401).json({
         error: 'Incorrect password. Click "Verify Email & Set This Password" below to confirm your email via OTP and update your password.',
@@ -1085,9 +1085,13 @@ app.post('/auth/reset-password-verify', (req, res) => {
   }
 });
 
-app.get('/auth/me', requireAuth, (req, res) => {
+app.get('/auth/me', requireAuth, async (req, res) => {
   try {
-    const user = db.prepare("SELECT id, full_name, email, phone, job_title, role, COALESCE(org_role, role, 'owner') as org_role, is_verified, approval_status FROM users WHERE id = ?").get(req.user.id);
+    let user = db.prepare("SELECT id, full_name, email, phone, job_title, role, COALESCE(org_role, role, 'owner') as org_role, is_verified, approval_status FROM users WHERE id = ?").get(req.user.id);
+    if (!user) {
+      await hydrateUserFromPostgres({ id: req.user.id, email: req.user.email });
+      user = db.prepare("SELECT id, full_name, email, phone, job_title, role, COALESCE(org_role, role, 'owner') as org_role, is_verified, approval_status FROM users WHERE id = ?").get(req.user.id);
+    }
     const org = db.prepare('SELECT * FROM organizations WHERE id = ?').get(req.user.org_id);
     res.json({ user, org });
   } catch (err) {
@@ -1180,6 +1184,8 @@ app.post('/api/auth/supabase/sync', async (req, res) => {
       role,
       orgName: companyName
     });
+    const fullLocalUser = db.prepare('SELECT * FROM users WHERE id = ?').get(synced.user.id) || synced.user;
+    await persistOrgAndUserToPostgres(synced.org, fullLocalUser);
 
     const jwtToken = signToken({
       id: synced.user.id,

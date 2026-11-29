@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node backend/src/server.js",
     "dev": "node --watch backend/src/server.js",
+    "build": "node scripts/build-frontend.mjs",
     "vercel-build": "node scripts/build-vercel.mjs",
     "test": "node tests/run_tests.js",
     "mcp": "node mcp/server.js",
@@ -15,7 +16,7 @@
     "db:test:pg": "node tests/test_postgres.js"
   },
   "engines": {
-    "node": "22.x"
+    "node": ">=22"
   },
   "type": "module",
   "dependencies": {
@@ -38,6 +39,14 @@
     "zod": "^4.6.7"
   },
   "allowScripts": {
-    "better-sqlite3@13.0.3": true
+    "better-sqlite3@13.0.3": true,
+    "esbuild@0.28.2": true
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5"
   }
 }

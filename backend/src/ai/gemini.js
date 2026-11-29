@@ -4,61 +4,81 @@
 
 import { generateAdaptiveQuestion } from '../interview/questionBank.js';
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const FREE_MODEL_FALLBACK_CHAIN = Array.from(new Set([
+  DEFAULT_GEMINI_MODEL,
+  'gemini-2.5-flash',
+  'gemini-3-flash-preview',
+  'gemini-3.5-flash'
+].filter(Boolean)));
+
+function geminiEndpointFor(model) {
+  return `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+}
 
 export class GeminiProvider {
-  constructor(apiKey = null) {
+  constructor(apiKey = null, model = null) {
     this.apiKey = apiKey || process.env.GEMINI_API_KEY || '';
+    this.primaryModel = model || process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
+  }
+
+  _candidateModels() {
+    return Array.from(new Set([this.primaryModel, ...FREE_MODEL_FALLBACK_CHAIN].filter(Boolean)));
   }
 
   /**
-   * Validate key with a minimal ping test
+   * Validate key with a minimal ping test across supported free-tier models
    */
   async validateKey(testKey = null) {
     const key = testKey || this.apiKey;
     if (!key) return { valid: false, error: 'No API key provided' };
-    
-    try {
-      const response = await fetch(`${GEMINI_API_URL}?key=${key}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: 'Hello, respond with {"status": "ok"}' }] }]
-        }),
-        signal: AbortSignal.timeout(10000)
-      });
 
-      if (!response.ok) {
+    let lastError = 'Key validation failed';
+    for (const model of this._candidateModels()) {
+      try {
+        const response = await fetch(`${geminiEndpointFor(model)}?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: 'Hello, respond with {"status": "ok"}' }] }]
+          }),
+          signal: AbortSignal.timeout(10000)
+        });
+
+        if (response.ok) {
+          return { valid: true, model };
+        }
         const errorData = await response.json().catch(() => ({}));
-        return { valid: false, error: errorData.error?.message || `HTTP ${response.status}` };
+        lastError = errorData.error?.message || `HTTP ${response.status}`;
+        if (response.status === 401 || response.status === 403) {
+          return { valid: false, error: lastError };
+        }
+      } catch (err) {
+        lastError = err.message;
       }
-      return { valid: true };
-    } catch (err) {
-      return { valid: false, error: err.message };
     }
+    return { valid: false, error: lastError };
   }
 
   /**
-   * Unified generation with timeout and 2 retries
+   * Unified generation with multi-model free-tier cascade, timeout, and retries
    */
   async generate({ systemPrompt, messages, temperature = 0.4, timeoutMs = 20000, maxRetries = 2, context = {} }) {
     if (!this.apiKey) {
       return this._simulateResponse(systemPrompt, messages, context);
     }
 
+    const models = this._candidateModels();
     let attempt = 0;
-    let delay = 1000;
+    let delay = 800;
 
     while (attempt <= maxRetries) {
+      const model = models[attempt % models.length];
       try {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-        // Format Gemini request
         const contents = [];
-        
-        // Add conversation messages
         for (const msg of messages) {
           contents.push({
             role: msg.role === 'ai' ? 'model' : 'user',
@@ -80,7 +100,7 @@ export class GeminiProvider {
           };
         }
 
-        const response = await fetch(`${GEMINI_API_URL}?key=${this.apiKey}`, {
+        const response = await fetch(`${geminiEndpointFor(model)}?key=${encodeURIComponent(this.apiKey)}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(requestBody),
@@ -91,7 +111,7 @@ export class GeminiProvider {
 
         if (!response.ok) {
           const errBody = await response.text();
-          throw new Error(`Gemini API Error ${response.status}: ${errBody}`);
+          throw new Error(`Gemini API Error ${response.status} (${model}): ${errBody}`);
         }
 
         const data = await response.json();
@@ -102,17 +122,17 @@ export class GeminiProvider {
           text: text ? text.trim() : '{}',
           inputTokens: usage.promptTokenCount || 0,
           outputTokens: usage.candidatesTokenCount || 0,
-          model: GEMINI_MODEL
+          model
         };
       } catch (err) {
         attempt++;
-        console.warn(`[GeminiProvider] Attempt ${attempt} failed: ${err.message}`);
+        console.warn(`[GeminiProvider] Attempt ${attempt} (${model}) failed: ${err.message}`);
         if (attempt > maxRetries) {
           console.warn('[GeminiProvider] Retries exhausted. Falling back to intelligent simulator.');
           return this._simulateResponse(systemPrompt, messages, context);
         }
         await new Promise((res) => setTimeout(res, delay));
-        delay *= 2; // Exponential backoff
+        delay *= 2;
       }
     }
   }
