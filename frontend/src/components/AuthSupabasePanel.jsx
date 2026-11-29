@@ -15,11 +15,30 @@ const TAB_ITEMS = [
   { id: 'magic', label: 'Magic Link', icon: 'bi-magic' }
 ];
 
+function resolveVisibleProviders(cfg) {
+  if (!cfg || !cfg.isConfigured) {
+    return PROVIDERS.slice(0, 2);
+  }
+  const enabled = cfg.enabledProviders || {};
+  const verified = cfg.verifiedOAuthProviders || null;
+  const filtered = PROVIDERS.filter((p) => {
+    if (!enabled[p.id]) return false;
+    if (verified && Object.prototype.hasOwnProperty.call(verified, p.id)) {
+      return Boolean(verified[p.id]);
+    }
+    return true;
+  });
+  return filtered.length > 0 ? filtered : PROVIDERS.slice(0, 2);
+}
+
 export default function AuthSupabasePanel() {
   const [activeTab, setActiveTab] = useState(
     () => (typeof window !== 'undefined' && window.__activeAuthTab) || 'login'
   );
   const [busyProvider, setBusyProvider] = useState('');
+  const [supabaseCfg, setSupabaseCfg] = useState(
+    () => (typeof window !== 'undefined' && window.__ROUNDONE_SUPABASE_CFG__) || null
+  );
 
   useEffect(() => {
     const syncFromDom = (ev) => {
@@ -28,13 +47,30 @@ export default function AuthSupabasePanel() {
         setActiveTab(next);
       }
     };
+    const syncCfg = (ev) => {
+      if (ev?.detail) {
+        setSupabaseCfg(ev.detail);
+      }
+    };
     window.addEventListener('roundone:auth-mode', syncFromDom);
     window.addEventListener('roundone:auth-tab-changed', syncFromDom);
+    window.addEventListener('roundone:supabase-config', syncCfg);
+    if (window.__ROUNDONE_SUPABASE_CFG__) {
+      setSupabaseCfg(window.__ROUNDONE_SUPABASE_CFG__);
+    }
     return () => {
       window.removeEventListener('roundone:auth-mode', syncFromDom);
       window.removeEventListener('roundone:auth-tab-changed', syncFromDom);
+      window.removeEventListener('roundone:supabase-config', syncCfg);
     };
   }, []);
+
+  const visibleProviders = resolveVisibleProviders(supabaseCfg);
+  const gridColsClass = visibleProviders.length === 1
+    ? 'grid-cols-1'
+    : visibleProviders.length === 2
+      ? 'grid-cols-2'
+      : 'grid-cols-3';
 
   const handleTabSwitch = (tab) => {
     setActiveTab(tab);
@@ -113,8 +149,8 @@ export default function AuthSupabasePanel() {
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5">
-          {PROVIDERS.map((p) => (
+        <div className={`grid ${gridColsClass} gap-1.5`}>
+          {visibleProviders.map((p) => (
             <button
               key={p.id}
               type="button"
@@ -128,15 +164,17 @@ export default function AuthSupabasePanel() {
           ))}
         </div>
 
-        <button
-          type="button"
-          disabled={Boolean(busyProvider)}
-          onClick={triggerPasskey}
-          className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-300/70 bg-emerald-50/90 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100/80 disabled:opacity-60 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25 cursor-pointer"
-        >
-          <i className="bi bi-fingerprint text-sm" />
-          <span>{busyProvider === 'passkey' ? 'Verifying Passkey...' : 'Continue with Passkey (Biometric)'}</span>
-        </button>
+        {(supabaseCfg?.passkeysEnabled !== false) && (
+          <button
+            type="button"
+            disabled={Boolean(busyProvider)}
+            onClick={triggerPasskey}
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-300/70 bg-emerald-50/90 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100/80 disabled:opacity-60 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25 cursor-pointer"
+          >
+            <i className="bi bi-fingerprint text-sm" />
+            <span>{busyProvider === 'passkey' ? 'Verifying Passkey...' : 'Continue with Passkey (Biometric)'}</span>
+          </button>
+        )}
 
         <div className="mt-2.5 flex items-center gap-2 text-center font-mono text-[10px] tracking-wider text-slate-400 dark:text-zinc-500 uppercase">
           <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />

@@ -76,6 +76,61 @@ let cachedAuthSettingsAt = 0;
 let cachedAuthSettingsUrl = '';
 const AUTH_SETTINGS_TTL_MS = 60_000;
 
+let cachedVerifiedOAuth = null;
+let cachedVerifiedOAuthAt = 0;
+let cachedVerifiedOAuthUrl = '';
+const VERIFIED_OAUTH_TTL_MS = 300_000;
+
+async function inspectVerifiedOAuthProviders(supabaseUrl, external = {}) {
+  const now = Date.now();
+  if (
+    cachedVerifiedOAuth &&
+    cachedVerifiedOAuthUrl === supabaseUrl &&
+    (now - cachedVerifiedOAuthAt) < VERIFIED_OAUTH_TTL_MS
+  ) {
+    return cachedVerifiedOAuth;
+  }
+
+  const oauthKeys = ['google', 'github', 'linkedin_oidc', 'discord', 'facebook', 'zoom', 'azure', 'gitlab', 'slack_oidc', 'apple'];
+  const verified = {};
+  const misconfigured = [];
+
+  await Promise.all(oauthKeys.map(async (provider) => {
+    if (!external[provider]) return;
+    try {
+      const probeUrl = `${supabaseUrl}/auth/v1/authorize?provider=${encodeURIComponent(provider)}&redirect_to=${encodeURIComponent(supabaseUrl)}`;
+      const res = await fetch(probeUrl, {
+        method: 'GET',
+        redirect: 'manual',
+        signal: AbortSignal.timeout(4000)
+      });
+      const loc = res.headers.get('location') || '';
+      if (!loc) {
+        verified[provider] = true;
+        return;
+      }
+      const parsed = new URL(loc);
+      const clientId = (parsed.searchParams.get('client_id') || '').trim();
+      const hasPlaceholderEmail = clientId.includes('@');
+      const hasBorrowedGithubId = provider !== 'github' && /^Ov23/i.test(clientId);
+      if (!clientId || hasPlaceholderEmail || hasBorrowedGithubId) {
+        verified[provider] = false;
+        misconfigured.push(provider);
+      } else {
+        verified[provider] = true;
+      }
+    } catch (_) {
+      verified[provider] = true;
+    }
+  }));
+
+  const result = { verified, misconfigured };
+  cachedVerifiedOAuth = result;
+  cachedVerifiedOAuthAt = now;
+  cachedVerifiedOAuthUrl = supabaseUrl;
+  return result;
+}
+
 /**
  * Fetch live enabled OAuth & auth providers directly from Supabase GoTrue `/auth/v1/settings`.
  * Cached briefly to keep login modals fast while reflecting dashboard changes quickly.
@@ -149,6 +204,9 @@ export async function getSupabaseRuntimeConfig({ forceRefresh = false } = {}) {
     return {
       ...base,
       enabledProviders: {},
+      verifiedOAuthProviders: {},
+      misconfiguredOAuthProviders: [],
+      supabaseCallbackUrl: '',
       passkeysEnabled: false,
       disableSignup: false,
       supabaseCaptchaEnabled: false
@@ -156,9 +214,13 @@ export async function getSupabaseRuntimeConfig({ forceRefresh = false } = {}) {
   }
 
   const authSettings = await getSupabaseAuthSettings({ forceRefresh });
+  const oauthAudit = await inspectVerifiedOAuthProviders(base.supabaseUrl, authSettings.external || {});
   return {
     ...base,
     enabledProviders: authSettings.external || {},
+    verifiedOAuthProviders: oauthAudit.verified,
+    misconfiguredOAuthProviders: oauthAudit.misconfigured,
+    supabaseCallbackUrl: `${base.supabaseUrl}/auth/v1/callback`,
     passkeysEnabled: authSettings.passkeysEnabled,
     disableSignup: authSettings.disableSignup,
     supabaseCaptchaEnabled: authSettings.supabaseCaptchaEnabled,

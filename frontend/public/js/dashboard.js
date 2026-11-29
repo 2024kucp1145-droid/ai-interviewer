@@ -8513,7 +8513,14 @@ function renderSupabaseProviders(cfg) {
 
   if (!sbSocial || !grid) return;
 
-  const activeOAuth = SUPABASE_OAUTH_CATALOG.filter((p) => Boolean(enabledMap[p.key]));
+  const verifiedMap = cfg?.verifiedOAuthProviders;
+  const activeOAuth = SUPABASE_OAUTH_CATALOG.filter((p) => {
+    if (!enabledMap[p.key]) return false;
+    if (verifiedMap && Object.prototype.hasOwnProperty.call(verifiedMap, p.key)) {
+      return Boolean(verifiedMap[p.key]);
+    }
+    return true;
+  });
   if (activeOAuth.length === 0 && !cfg?.passkeysEnabled) {
     sbSocial.style.display = 'none';
     return;
