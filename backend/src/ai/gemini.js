@@ -4,7 +4,8 @@
 
 import { generateAdaptiveQuestion } from '../interview/questionBank.js';
 
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 export class GeminiProvider {
   constructor(apiKey = null) {
@@ -101,7 +102,7 @@ export class GeminiProvider {
           text: text ? text.trim() : '{}',
           inputTokens: usage.promptTokenCount || 0,
           outputTokens: usage.candidatesTokenCount || 0,
-          model: 'gemini-1.5-flash'
+          model: GEMINI_MODEL
         };
       } catch (err) {
         attempt++;

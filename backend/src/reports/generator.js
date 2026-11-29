@@ -295,7 +295,7 @@ ${transcriptFormatted}
       json = excluded.json,
       model = excluded.model,
       created_at = CURRENT_TIMESTAMP
-  `).run(reportId, interviewId, JSON.stringify(validatedReport), aiResult.model || 'gemini-1.5-flash');
+  `).run(reportId, interviewId, JSON.stringify(validatedReport), aiResult.model || 'gemini-2.5-flash');
 
   // Mark interview state as report_ready
   db.prepare(`UPDATE interviews SET state = 'report_ready' WHERE id = ?`).run(interviewId);
