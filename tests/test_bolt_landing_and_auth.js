@@ -18,6 +18,7 @@ const indexHtml = fs.readFileSync(path.join(__dirname, '../frontend/public/index
 
 assert.ok(indexHtml.includes('id="bolt-hero-showcase"'), 'index.html must include #bolt-hero-showcase');
 assert.ok(indexHtml.includes('id="react-pendulum-hero"'), 'index.html must include #react-pendulum-hero');
+assert.ok(indexHtml.includes('id="react-microslats-section"'), 'index.html must include #react-microslats-section');
 assert.ok(indexHtml.includes('id="front-tab-auth"'), 'index.html must include dedicated #front-tab-auth view');
 assert.ok(indexHtml.includes('id="btn-header-trial"'), 'index.html must include #btn-header-trial in header');
 assert.ok(indexHtml.includes('id="form-login"'), 'index.html must include #form-login');
@@ -25,8 +26,9 @@ assert.ok(indexHtml.includes('id="form-signup"'), 'index.html must include #form
 assert.ok(!indexHtml.includes('id="btn-open-feedback"'), 'Feedback button must be removed');
 assert.ok(!indexHtml.includes('id="form-magic-link"'), 'Magic link form must be removed');
 assert.ok(!indexHtml.includes('id="su-company"'), 'Company field must be removed from Sign Up');
-assert.ok(!indexHtml.includes('id="interactive-studio-band"'), 'Removed simulator screen and lower bands while awaiting template');
-console.log('   ✓ index.html contains Pendulum hero, dedicated auth tab, and streamlined header');
+assert.ok(!indexHtml.includes('id="auth-captcha-container"'), 'CAPTCHA widget must be removed');
+assert.ok(!indexHtml.includes('id="interactive-studio-band"'), 'Removed simulator screen and lower bands');
+console.log('   ✓ index.html contains Pendulum hero, MicroSlats section, dedicated auth tab, and streamlined header');
 
 // 2. Inspect dashboard.js for no annoying popup on open and dismissible auth view
 console.log('\n2. Checking frontend/public/js/dashboard.js auth behavior...');
@@ -63,6 +65,7 @@ const req = http.get('http://localhost:3001/', (res) => {
   res.on('end', () => {
     assert.ok(data.includes('bolt-hero-showcase'), 'Live server serves bolt-hero-showcase');
     assert.ok(data.includes('react-pendulum-hero'), 'Live server serves react-pendulum-hero');
+    assert.ok(data.includes('react-microslats-section'), 'Live server serves react-microslats-section');
     assert.ok(data.includes('front-tab-auth'), 'Live server serves dedicated front-tab-auth');
     assert.ok(data.includes('btn-header-trial'), 'Live server serves Free Trial header button');
     console.log('   ✓ Live server http://localhost:3001/ serves Pendulum + dedicated Auth tab cleanly');

@@ -11,6 +11,7 @@ import { WatermelonBentoGrid } from './components/watermelon/bento-grid.tsx';
 import { OnboardingChecklist } from './components/watermelon/onboarding-checklist.tsx';
 import { CardSplitAccordion } from './components/watermelon/card-split-accordion.tsx';
 import { Site as PendulumHeroSite } from './components/Site.tsx';
+import MicroSlatsSection from './components/MicroSlatsSection.tsx';
 
 function mountComponent(elementId, Component) {
   const el = document.getElementById(elementId);
@@ -21,6 +22,7 @@ function mountComponent(elementId, Component) {
 
 function mountAllReactWidgets() {
   mountComponent('react-pendulum-hero', PendulumHeroSite);
+  mountComponent('react-microslats-section', MicroSlatsSection);
   mountComponent('react-hero-studio-dock', WatermelonHeroStudio);
   mountComponent('react-watermelon-bento', WatermelonBentoGrid);
   mountComponent('react-watermelon-checklist', OnboardingChecklist);
