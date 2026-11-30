@@ -7,11 +7,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@500;600;700;900&family=Bricolage+Grotesque:wght@600;700;800&family=DM+Serif+Display&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=Syne:wght@700;800&family=Unbounded:wght@600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/app-theme.css">
   <link rel="stylesheet" href="/css/visual-upgrade.css">
   <link rel="stylesheet" href="/css/modern-launch-theme.css">
   <link rel="stylesheet" href="/css/tailwind-ui.css">
+  <link rel="stylesheet" href="/js/react-ui.bundle.css">
   <script src="/js/theme.js"></script>
 </head>
 <body>
@@ -136,8 +137,11 @@
              ======================================================== -->
         <div id="front-tab-home" class="front-tab-view" style="display: block;">
 
-          <!-- SECTION 1: HERO (Interactive AI Technical Interview Studio Stage) -->
-          <section class="mpl-section mpl-hero">
+          <!-- SECTION 1: PENDULUM 3D SWINGING HERO -->
+          <div id="react-pendulum-hero"></div>
+
+          <!-- SECTION 1B: LIVE PRODUCT STUDIO WINDOW -->
+          <section class="mpl-section mpl-hero" style="padding-top: clamp(2.5rem, 4.5vw, 3.75rem);">
             <div class="mpl-inner">
               <div class="mpl-eyebrow hero-stagger">
                 <span class="pulse-live-dot"></span>
@@ -145,18 +149,10 @@
               </div>
               <h1 class="mpl-hero-title hero-stagger">Screen everything.</h1>
 
-              <div class="mpl-hero-sub-row hero-stagger">
+              <div class="mpl-hero-sub-row hero-stagger" style="margin-bottom: clamp(1.5rem, 3vw, 2.25rem);">
                 <p class="mpl-lead" style="max-width: 580px;">
                   Autonomous AI technical interviews, live code grading across 4,111+ LeetCode problems, and verified 30-second scorecards.
                 </p>
-                <div class="mpl-hero-cta-group">
-                  <button type="button" class="mpl-btn-olive" onclick="handleStartTrialClick()">
-                    Claim 10 Free AI Interviews <i class="bi bi-arrow-up-right"></i>
-                  </button>
-                  <a href="#interactive-studio-band" class="mpl-btn-botanical">
-                    Try Live Sandbox <i class="bi bi-play-fill"></i>
-                  </a>
-                </div>
               </div>
 
               <!-- Hero Centerpiece: True-to-Product Dual-Pane Live Interview Window -->

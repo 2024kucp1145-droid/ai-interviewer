@@ -4,6 +4,7 @@ import AiInterviewOperatorHub from './components/AiInterviewOperatorHub.jsx';
 import AuthSupabasePanel from './components/AuthSupabasePanel.jsx';
 import WatermelonVoicePanel from './components/WatermelonVoicePanel.jsx';
 import WatermelonAgentStudio from './components/WatermelonAgentStudio.jsx';
+import { Site as PendulumHeroSite } from './components/Site.tsx';
 
 function mountComponent(elementId, Component) {
   const el = document.getElementById(elementId);
@@ -13,6 +14,7 @@ function mountComponent(elementId, Component) {
 }
 
 function mountAllReactWidgets() {
+  mountComponent('react-pendulum-hero', PendulumHeroSite);
   mountComponent('react-operator-hub', AiInterviewOperatorHub);
   mountComponent('react-auth-supabase-tabs', AuthSupabasePanel);
   mountComponent('react-watermelon-voice-panel', WatermelonVoicePanel);
