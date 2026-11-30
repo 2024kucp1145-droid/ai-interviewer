@@ -1,7 +1,7 @@
 /* ==========================================================================
    RoundOne AI - Hybrid Motion.dev (v12) + Anime.js (v4) Visual Telemetry
-   Powers scroll-linked parallax, viewport springs, interactive ROI bars,
-   screening funnel animations, and About-tab SVG allocation gauges.
+   Powers full-page scroll-linked choreography, viewport springs, staggered
+   micro-interactions, interactive ROI bars, screening funnels & About gauges.
    ========================================================================== */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
@@ -14,7 +14,6 @@
 
   var currentVolume = 100;
   var chartsAnimatedOnce = false;
-  var aboutAnimatedOnce = false;
   var initialized = false;
 
   function reducedMotion() {
@@ -42,6 +41,13 @@
     return null;
   }
 
+  function animeStagger(val) {
+    if (typeof window !== 'undefined' && window.anime && typeof window.anime.stagger === 'function') {
+      return window.anime.stagger(val);
+    }
+    return function (_el, i) { return i * val; };
+  }
+
   function animateNumber(el, targetVal, formatter, durationMs) {
     if (!el) return;
     if (reducedMotion()) {
@@ -63,131 +69,78 @@
     });
   }
 
+  function initHeaderScrollState() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    var hdr = document.querySelector('body > header');
+    if (!hdr) return;
+    var onScroll = function () {
+      hdr.classList.toggle('is-scrolled', window.scrollY > 24);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
   function initScrollAndParallax() {
     if (!hasMotion() || reducedMotion()) return;
     var M = window.Motion;
 
+    // 1. Global reading & scroll progress bar synced to Pendulum Ember gradient
     var progressBar = document.querySelector('.motion-scroll-bar');
     if (progressBar && typeof M.scroll === 'function') {
       try {
         M.scroll(M.animate(progressBar, { scaleX: [0, 1] }, { ease: 'linear' }));
-      } catch (e) {
-        // Fallback if scroll binding unsupported
-      }
+      } catch (e) {}
     }
 
-    var heroBackdrop = document.querySelector('.nano-hero-backdrop');
-    var heroArt = document.querySelector('.mpl-tablet-frame') || document.querySelector('.wp-hero-art-card');
-    var sageSlab = document.querySelector('.mpl-sage-slab');
-    var heroContour = document.querySelector('.wp-contour-bg');
-    var topPill = document.querySelector('.wp-hero-art-pill.top-left');
-    var botPill = document.querySelector('.wp-hero-art-pill.bottom-right');
-
-    if (typeof M.scroll === 'function') {
+    // 2. Smooth 3D perspective settle on Section 1B Studio Window as visitor scrolls from Pendulum
+    var studioFrame = document.querySelector('.mpl-tablet-frame');
+    if (studioFrame && typeof M.scroll === 'function') {
       try {
         M.scroll(function (progress) {
-          var clamped = Math.max(0, Math.min(1, progress || 0));
-          if (heroBackdrop) {
-            var shiftY = -(clamped * 28).toFixed(2);
-            var scale = (1 + clamped * 0.06).toFixed(4);
-            heroBackdrop.style.transform = 'translate3d(0, ' + shiftY + 'px, 0) scale(' + scale + ')';
-          }
-          if (heroContour) {
-            heroContour.style.transform = 'translate3d(0, ' + (clamped * 22).toFixed(2) + 'px, 0)';
-          }
-          if (heroArt) {
-            var artTilt = Math.min(4, clamped * 9).toFixed(2);
-            heroArt.style.transform = 'translate3d(0, ' + (-(clamped * 16)).toFixed(2) + 'px, 0) rotateX(' + artTilt + 'deg)';
-          }
-          if (sageSlab) {
-            sageSlab.style.transform = 'translate3d(0, ' + (clamped * 10).toFixed(2) + 'px, 0)';
-          }
-          if (topPill) {
-            topPill.style.transform = 'translate3d(0, ' + (-(clamped * 14)).toFixed(2) + 'px, 0)';
-          }
-          if (botPill) {
-            botPill.style.transform = 'translate3d(0, ' + (clamped * 14).toFixed(2) + 'px, 0)';
-          }
-        });
-      } catch (e) {
-        // Safe fallback
-      }
+          var p = Math.max(0, Math.min(1, progress || 0));
+          var tilt = ((1 - p) * 2.2).toFixed(2);
+          var lift = ((1 - p) * 14).toFixed(2);
+          var scale = (0.985 + p * 0.015).toFixed(4);
+          studioFrame.style.transform = 'perspective(1400px) translate3d(0, ' + lift + 'px, 0) rotateX(' + tilt + 'deg) scale(' + scale + ')';
+        }, { target: studioFrame, offset: ['start end', 'center center'] });
+      } catch (e) {}
+    }
 
-      // Dedicated Scroll-Scrubbed Storyboard Scene (#wp-scroll-scene)
-      var sceneEl = document.getElementById('wp-scroll-scene');
-      if (sceneEl) {
-        var cards = sceneEl.querySelectorAll('.mpl-step-card, .wp-scene-card');
-        var lineFill = document.getElementById('wp-scroll-line-fill');
-        var pctEl = document.getElementById('wp-scroll-pct');
-        try {
-          M.scroll(function (progress) {
-            var rawT = Math.max(0, Math.min(1, (progress - 0.08) / 0.40));
-            var t = 1 - Math.pow(1 - rawT, 3);
-            var mobile = window.innerWidth <= 960;
+    // 3. Dedicated Scroll-Scrubbed Storyboard Scene (#wp-scroll-scene)
+    var sceneEl = document.getElementById('wp-scroll-scene');
+    if (sceneEl && typeof M.scroll === 'function') {
+      var cards = sceneEl.querySelectorAll('.mpl-step-card, .wp-scene-card');
+      var lineFill = document.getElementById('wp-scroll-line-fill');
+      var pctEl = document.getElementById('wp-scroll-pct');
+      try {
+        M.scroll(function (progress) {
+          var rawT = Math.max(0, Math.min(1, (progress - 0.06) / 0.42));
+          var t = 1 - Math.pow(1 - rawT, 3);
+          var mobile = window.innerWidth <= 960;
 
-            if (pctEl) pctEl.textContent = Math.round(t * 100) + '% Synced';
-            if (lineFill) {
-              lineFill.style.strokeDashoffset = String(Math.round(900 * (1 - t)));
+          if (pctEl) pctEl.textContent = Math.round(t * 100) + '% Synced';
+          if (lineFill) {
+            lineFill.style.strokeDashoffset = String(Math.round(900 * (1 - t)));
+          }
+
+          cards.forEach(function (card, idx) {
+            var spreadX = mobile ? 0 : (idx === 0 ? 32 * (1 - t) : (idx === 2 ? -32 * (1 - t) : 0));
+            var rotZ = mobile ? 0 : (idx === 0 ? -1.8 * (1 - t) : (idx === 2 ? 1.8 * (1 - t) : 0));
+            var liftY = (1 - t) * (idx === 1 ? 20 : 12);
+            var sc = (0.95 + 0.05 * t).toFixed(4);
+            card.style.opacity = (0.68 + 0.32 * t).toFixed(3);
+            card.style.transform = 'translate3d(' + spreadX.toFixed(2) + 'px, ' + liftY.toFixed(2) + 'px, 0) rotate(' + rotZ.toFixed(2) + 'deg) scale(' + sc + ')';
+            if (t >= 0.14 + idx * 0.28) {
+              card.classList.add('is-active');
+            } else {
+              card.classList.remove('is-active');
             }
-
-            cards.forEach(function (card, idx) {
-              var spreadX = mobile ? 0 : (idx === 0 ? 40 * (1 - t) : (idx === 2 ? -40 * (1 - t) : 0));
-              var rotZ = mobile ? 0 : (idx === 0 ? -2.5 * (1 - t) : (idx === 2 ? 2.5 * (1 - t) : 0));
-              var liftY = (1 - t) * (idx === 1 ? 24 : 14);
-              var sc = (0.94 + 0.06 * t).toFixed(4);
-              card.style.opacity = (0.62 + 0.38 * t).toFixed(3);
-              card.style.transform = 'translate3d(' + spreadX.toFixed(2) + 'px, ' + liftY.toFixed(2) + 'px, 0) rotate(' + rotZ.toFixed(2) + 'deg) scale(' + sc + ')';
-              if (t >= 0.15 + idx * 0.30) {
-                card.classList.add('is-active');
-              } else {
-                card.classList.remove('is-active');
-              }
-            });
-          }, { target: sceneEl, offset: ['start end', 'end start'] });
-        } catch (e) {
-          // Graceful fallback if target scroll unsupported
-        }
-      }
-
-      // Orbital ring gentle scroll spin
-      var orbitStage = document.querySelector('.wp-orbital-stage');
-      var orbitRings = document.querySelector('.wp-orbital-rings');
-      if (orbitStage && orbitRings) {
-        try {
-          M.scroll(function (progress) {
-            var deg = ((progress || 0) * 52).toFixed(2);
-            orbitRings.style.transform = 'rotate(' + deg + 'deg)';
-          }, { target: orbitStage, offset: ['start end', 'end start'] });
-        } catch (e) {
-          // Safe fallback
-        }
-      }
+          });
+        }, { target: sceneEl, offset: ['start end', 'end start'] });
+      } catch (e) {}
     }
 
-    // Brush-stroke SVG auto-draw on viewport enter
-    if (typeof M.inView === 'function') {
-      var brushPaths = document.querySelectorAll('.wp-brush-svg path');
-      if (brushPaths.length > 0) {
-        M.inView(brushPaths, function (pathEl) {
-          if (pathEl.dataset.drawn === '1') return;
-          pathEl.dataset.drawn = '1';
-          try {
-            var len = pathEl.getTotalLength ? Math.ceil(pathEl.getTotalLength()) : 280;
-            pathEl.style.strokeDasharray = String(len);
-            pathEl.style.strokeDashoffset = String(len);
-            animeCall(pathEl, {
-              strokeDashoffset: [len, 0],
-              duration: 720,
-              ease: 'outCubic'
-            });
-          } catch (e) {
-            // Safe fallback
-          }
-        }, { amount: 0.4 });
-      }
-    }
-
-    // Animated equalizer bars inside Scene Card 2
+    // 4. Anime.js equalizer bars inside Step 02 Voice card
     var sceneBars = document.querySelectorAll('.wp-scene-eq span');
     if (sceneBars.length > 0) {
       sceneBars.forEach(function (bar, idx) {
@@ -206,8 +159,105 @@
     var M = window.Motion;
 
     if (typeof M.inView === 'function') {
+      // A. Hero Studio Rubric meters fill on viewport enter (fallback & active)
+      var rubricTracks = document.querySelectorAll('.studio-rubric-mini');
+      if (rubricTracks.length > 0) {
+        M.inView(rubricTracks, function (box) {
+          if (box.dataset.rubricAnimated === '1') return;
+          box.dataset.rubricAnimated = '1';
+          var fills = box.querySelectorAll('.studio-rubric-fill');
+          fills.forEach(function (fill, idx) {
+            var target = fill.style.width || '90%';
+            fill.style.width = '0%';
+            animeCall(fill, {
+              width: target,
+              duration: 780,
+              delay: idx * 95,
+              ease: 'outExpo'
+            });
+          });
+        }, { amount: 0.2 });
+      }
+
+      // B. Trusted Stack Strip staggered Anime.js cascade
+      var trustStrip = document.querySelector('.mpl-trusted-strip');
+      if (trustStrip) {
+        M.inView(trustStrip, function () {
+          if (trustStrip.dataset.animated === '1') return;
+          trustStrip.dataset.animated = '1';
+          var logos = trustStrip.querySelectorAll('.mpl-logo-item');
+          if (logos.length > 0) {
+            animeCall(logos, {
+              translateY: [14, 0],
+              opacity: [0, 1],
+              duration: 560,
+              delay: animeStagger(65),
+              ease: 'outCubic'
+            });
+          }
+        }, { amount: 0.25 });
+      }
+
+      // C. Benefits grid + icon kinetic pop via Anime.js + Motion
+      var benefitsSection = document.getElementById('mpl-benefits-section');
+      if (benefitsSection) {
+        M.inView(benefitsSection, function () {
+          if (benefitsSection.dataset.animated === '1') return;
+          benefitsSection.dataset.animated = '1';
+          var icons = benefitsSection.querySelectorAll('.mpl-benefit-icon');
+          if (icons.length > 0) {
+            animeCall(icons, {
+              scale: [0.82, 1],
+              rotate: [-6, 0],
+              duration: 580,
+              delay: animeStagger(80),
+              ease: 'outBack'
+            });
+          }
+        }, { amount: 0.18 });
+      }
+
+      // D. Numbered steps in Section 4 ("See the Big Picture")
+      var numList = document.querySelector('.mpl-numbered-list');
+      if (numList) {
+        M.inView(numList, function () {
+          if (numList.dataset.animated === '1') return;
+          numList.dataset.animated = '1';
+          var rows = numList.querySelectorAll('.mpl-numbered-row');
+          if (rows.length > 0) {
+            animeCall(rows, {
+              translateX: [-14, 0],
+              opacity: [0.35, 1],
+              duration: 520,
+              delay: animeStagger(75),
+              ease: 'outCubic'
+            });
+          }
+        }, { amount: 0.22 });
+      }
+
+      // E. Comparison table rows stagger
+      var specTable = document.querySelector('.mpl-spec-table');
+      if (specTable) {
+        M.inView(specTable, function () {
+          if (specTable.dataset.animated === '1') return;
+          specTable.dataset.animated = '1';
+          var trs = specTable.querySelectorAll('tbody tr');
+          if (trs.length > 0) {
+            animeCall(trs, {
+              translateY: [10, 0],
+              opacity: [0.4, 1],
+              duration: 460,
+              delay: animeStagger(60),
+              ease: 'outCubic'
+            });
+          }
+        }, { amount: 0.2 });
+      }
+
+      // F. General card & surface smooth spring reveal
       var revealTargets = document.querySelectorAll(
-        '.telemetry-card, .workflow-step, .bolt-bottom-banner, .front-pricing-card, .front-stat-card, .about-pipe-node, .plan-card, .article-card, .wp-plan-card, .wp-testimonial-card, .wp-code-showcase-frame, .wp-orbital-stage, .mpl-benefit-col, .mpl-plan-card, .mpl-sculpture-frame, .mpl-warm-card, .mpl-spec-table-wrap'
+        '.telemetry-card, .bolt-bottom-banner, .front-pricing-card, .front-stat-card, .about-pipe-node, .mpl-benefit-col, .mpl-plan-card, .mpl-sculpture-frame, .mpl-warm-card, .mpl-spec-table-wrap, .mpl-final-cta'
       );
       if (revealTargets.length > 0) {
         M.inView(revealTargets, function (el) {
@@ -215,12 +265,13 @@
           el.dataset.motionRevealed = '1';
           M.animate(
             el,
-            { y: [18, 0], opacity: [0.45, 1] },
-            { duration: 0.52, ease: [0.16, 1, 0.3, 1] }
+            { y: [16, 0], opacity: [0.55, 1] },
+            { duration: 0.48, ease: [0.16, 1, 0.3, 1] }
           );
-        }, { amount: 0.14 });
+        }, { amount: 0.12 });
       }
 
+      // G. Visual Telemetry charts trigger
       var suiteEl = document.getElementById('visual-telemetry-suite');
       if (suiteEl) {
         M.inView(suiteEl, function () {
@@ -228,12 +279,15 @@
             chartsAnimatedOnce = true;
             animateTelemetryCharts();
           }
-        }, { amount: 0.18 });
+        }, { amount: 0.16 });
       }
     }
 
+    // Tactile Motion spring hover lift across interactive cards & pills
     if (typeof M.hover === 'function') {
-      var liftCards = document.querySelectorAll('.hero-metric-pill, .workflow-step, .telemetry-card, .about-pipe-node, .wp-plan-card, .wp-testimonial-card, .wp-orbit-node, .wp-scene-card, .mpl-plan-card, .mpl-step-card');
+      var liftCards = document.querySelectorAll(
+        '.mpl-logo-item, .mpl-benefit-col, .telemetry-card, .about-pipe-node, .mpl-plan-card, .mpl-step-card, .front-pricing-card, .front-stat-card'
+      );
       if (liftCards.length > 0) {
         M.hover(liftCards, function (el) {
           M.animate(el, { y: -4 }, { type: 'spring', stiffness: 360, damping: 24 });
@@ -244,20 +298,11 @@
       }
     }
 
-    var orbitNodes = document.querySelectorAll('.wp-orbit-node');
-    if (orbitNodes.length > 0 && !reducedMotion()) {
-      orbitNodes.forEach(function (node, idx) {
-        animeCall(node, {
-          translateY: [0, idx % 2 === 0 ? -6 : 6, 0],
-          duration: 2800 + idx * 350,
-          loop: true,
-          ease: 'inOutSine'
-        });
-      });
-    }
-
+    // Tactile Motion press squish across all primary CTAs & controls
     if (typeof M.press === 'function') {
-      var pressBtns = document.querySelectorAll('.telemetry-vol-btn, .hero-cta-row .btn, .bolt-bottom-banner .btn');
+      var pressBtns = document.querySelectorAll(
+        '.telemetry-vol-btn, .pd-cta-primary, .pd-cta-secondary, .mpl-btn-olive, .mpl-btn-botanical, .bolt-prompt-btn, #btn-header-trial'
+      );
       if (pressBtns.length > 0) {
         M.press(pressBtns, function (el) {
           M.animate(el, { scale: 0.96 }, { duration: 0.1 });
@@ -383,7 +428,6 @@
 
   function refreshTab(tabName) {
     if (tabName === 'about') {
-      aboutAnimatedOnce = true;
       setTimeout(animateAboutCharts, 60);
     } else if (tabName === 'home') {
       setTimeout(animateTelemetryCharts, 60);
@@ -393,10 +437,10 @@
   function init() {
     if (initialized) return;
     initialized = true;
+    initHeaderScrollState();
     initScrollAndParallax();
     initMotionRevealsAndGestures();
 
-    // Ensure funnel/bar charts display gracefully if visible or fallback after short delay
     setTimeout(function () {
       if (!chartsAnimatedOnce && document.getElementById('visual-telemetry-suite')) {
         var rect = document.getElementById('visual-telemetry-suite').getBoundingClientRect();

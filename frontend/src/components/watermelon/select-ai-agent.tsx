@@ -98,7 +98,7 @@ export const SelectAIAgent: React.FC<SelectAIAgentProps> = ({
                   damping: 30,
                   mass: 0.8,
                 }}
-                className="mb-2.5 flex w-fit gap-1.5 rounded-full border border-slate-200 bg-white/95 p-1.5 shadow-md backdrop-blur-xl dark:border-white/15 dark:bg-zinc-900"
+                className="mb-2.5 flex w-fit gap-1.5 rounded-full border border-[#3a1306]/15 bg-[#fffdf9]/95 p-1.5 shadow-md backdrop-blur-xl dark:border-[#ffe8d6]/15 dark:bg-[#1a0d07]"
               >
                 {agents.map((agent) => (
                   <button
@@ -111,8 +111,8 @@ export const SelectAIAgent: React.FC<SelectAIAgentProps> = ({
                     }}
                     className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition-all active:scale-95 cursor-pointer ${
                       selectedAgent.id === agent.id
-                        ? 'bg-emerald-600 text-white shadow-xs dark:bg-emerald-500 dark:text-zinc-950'
-                        : 'text-slate-600 hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800'
+                        ? 'bg-[#e8551a] text-[#fff8f1] shadow-xs dark:bg-[#ff6a2b] dark:text-[#1a0a04]'
+                        : 'text-[#6c4637] hover:bg-[#fdf1e4] dark:text-[#dec5b8] dark:hover:bg-[#2a150d]'
                     }`}
                   >
                     <span className="shrink-0">{agent.icon}</span>
@@ -125,7 +125,7 @@ export const SelectAIAgent: React.FC<SelectAIAgentProps> = ({
 
           <motion.div
             layout
-            className="rounded-2xl border border-slate-200 bg-slate-50/90 p-4 shadow-2xs transition-all dark:border-white/10 dark:bg-zinc-900/90"
+            className="rounded-2xl border border-[#3a1306]/12 bg-[#fdf4eb]/90 p-4 shadow-2xs transition-all dark:border-[#ffe8d6]/12 dark:bg-[#180b06]/95"
           >
             <div className="flex items-center gap-3">
               <motion.button
@@ -133,13 +133,13 @@ export const SelectAIAgent: React.FC<SelectAIAgentProps> = ({
                 layoutId={`agent-${selectedAgent.id}`}
                 title={`Switch AI Interview Model (${selectedAgent.name})`}
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-100 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300"
+                className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#e8551a]/25 bg-[#ffefe5] text-[#c94410] transition hover:bg-[#ffe1cf] dark:border-[#ff6a2b]/30 dark:bg-[#ff6a2b]/15 dark:text-[#ff834f]"
               >
                 {selectedAgent.icon}
               </motion.button>
 
               <div className="flex-1 min-w-0">
-                <div className="mb-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                <div className="mb-0.5 font-mono text-[10px] font-semibold text-[#c94410] dark:text-[#ff834f]">
                   MODEL: {selectedAgent.name.toUpperCase()} &middot; CLICK ICON TO SWITCH
                 </div>
                 <input
@@ -150,7 +150,7 @@ export const SelectAIAgent: React.FC<SelectAIAgentProps> = ({
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') handleSubmit();
                   }}
-                  className="w-full border-none bg-transparent text-sm font-medium text-zinc-900 outline-none placeholder:text-slate-400 dark:text-white dark:placeholder:text-zinc-500"
+                  className="w-full border-none bg-transparent text-sm font-medium text-[#241008] outline-none placeholder:text-[#8c6352] dark:text-[#fff8f1] dark:placeholder:text-[#9c796b]"
                 />
               </div>
             </div>
@@ -161,12 +161,12 @@ export const SelectAIAgent: React.FC<SelectAIAgentProps> = ({
                 onClick={() =>
                   setAppType((t) => (t === modeOptions[0] ? modeOptions[1] : modeOptions[0]))
                 }
-                className="flex items-center gap-2 overflow-hidden rounded-full border border-slate-200 bg-white px-3.5 py-1.5 shadow-2xs transition-all hover:border-emerald-500/40 active:scale-95 dark:border-white/10 dark:bg-zinc-800 cursor-pointer"
+                className="flex items-center gap-2 overflow-hidden rounded-full border border-[#3a1306]/15 bg-white px-3.5 py-1.5 shadow-2xs transition-all hover:border-[#ff6a2b]/45 active:scale-95 dark:border-[#ffe8d6]/12 dark:bg-[#2a150d] cursor-pointer"
               >
                 <div className="relative h-5 overflow-hidden">
                   <AnimatedText
                     text={appType}
-                    className="text-xs font-semibold whitespace-nowrap text-slate-700 dark:text-zinc-200"
+                    className="text-xs font-semibold whitespace-nowrap text-[#4e2b1e] dark:text-[#fff8f1]"
                   />
                 </div>
 
@@ -177,7 +177,7 @@ export const SelectAIAgent: React.FC<SelectAIAgentProps> = ({
                     stiffness: 260,
                     damping: 26,
                   }}
-                  className="flex flex-col -space-y-1 text-slate-400 dark:text-zinc-500"
+                  className="flex flex-col -space-y-1 text-[#8c6352] dark:text-[#a68476]"
                 >
                   <ChevronUp size={12} strokeWidth={3} />
                   <ChevronDown size={12} strokeWidth={3} />
@@ -188,7 +188,7 @@ export const SelectAIAgent: React.FC<SelectAIAgentProps> = ({
                 type="button"
                 title="Generate AI Interview Rubric"
                 onClick={handleSubmit}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm transition-all hover:scale-105 hover:bg-emerald-700 active:scale-90 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400 cursor-pointer"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#e8551a] text-[#fff8f1] shadow-sm transition-all hover:scale-105 hover:bg-[#c94410] active:scale-90 dark:bg-[#ff6a2b] dark:text-[#1a0a04] dark:hover:bg-[#ff834f] cursor-pointer"
               >
                 <ArrowRight size={17} strokeWidth={2.5} />
               </button>

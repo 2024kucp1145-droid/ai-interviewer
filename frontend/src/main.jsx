@@ -4,6 +4,8 @@ import AiInterviewOperatorHub from './components/AiInterviewOperatorHub.jsx';
 import AuthSupabasePanel from './components/AuthSupabasePanel.jsx';
 import WatermelonVoicePanel from './components/WatermelonVoicePanel.jsx';
 import WatermelonAgentStudio from './components/WatermelonAgentStudio.jsx';
+import WatermelonHeroStudio from './components/WatermelonHeroStudio.jsx';
+import WatermelonPlanController from './components/WatermelonPlanController.jsx';
 import { Site as PendulumHeroSite } from './components/Site.tsx';
 
 function mountComponent(elementId, Component) {
@@ -15,10 +17,12 @@ function mountComponent(elementId, Component) {
 
 function mountAllReactWidgets() {
   mountComponent('react-pendulum-hero', PendulumHeroSite);
+  mountComponent('react-hero-studio-dock', WatermelonHeroStudio);
   mountComponent('react-operator-hub', AiInterviewOperatorHub);
   mountComponent('react-auth-supabase-tabs', AuthSupabasePanel);
   mountComponent('react-watermelon-voice-panel', WatermelonVoicePanel);
   mountComponent('react-watermelon-showcase', WatermelonAgentStudio);
+  mountComponent('react-pricing-control', WatermelonPlanController);
 }
 
 if (document.readyState === 'loading') {

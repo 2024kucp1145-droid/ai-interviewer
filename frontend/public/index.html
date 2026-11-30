@@ -155,15 +155,16 @@
                 </p>
               </div>
 
-              <!-- Hero Centerpiece: True-to-Product Dual-Pane Live Interview Window -->
+              <!-- Hero Centerpiece: Interactive Watermelon + Motion Dual-Pane Live Interview Window -->
               <div class="mpl-device-stage hero-stagger">
                 <div class="mpl-studio-window mpl-tablet-frame">
-                  <div class="mpl-tablet-screen">
+                  <div id="react-hero-studio-dock"></div>
+                  <div class="mpl-tablet-screen" id="static-studio-fallback">
                     <div class="studio-chrome-bar">
                       <div class="studio-chrome-dots" aria-hidden="true">
                         <i style="background: #ef4444;"></i>
                         <i style="background: #f59e0b;"></i>
-                        <i style="background: #10b981;"></i>
+                        <i style="background: #ff6a2b;"></i>
                       </div>
                       <span class="studio-chrome-url">
                         <i class="bi bi-lock-fill" style="color: var(--mpl-olive);"></i>
@@ -214,8 +215,8 @@
 
                       <div class="studio-code-pane">
                         <div class="studio-code-head">
-                          <span><i class="bi bi-filetype-ts" style="color: #60a5fa;"></i> solution.ts &middot; LeetCode #146 LRU / Two Sum</span>
-                          <span style="color: #34d399;">Node 22 Sandbox</span>
+                          <span><i class="bi bi-filetype-ts" style="color: #ffb088;"></i> solution.ts &middot; LeetCode #1 Two Sum</span>
+                          <span style="color: #ff834f;">Node 22 Sandbox</span>
                         </div>
                         <pre class="studio-code-pre"><span class="tok-kw">export function</span> <span class="tok-fn">twoSum</span>(nums: <span class="tok-kw">number</span>[], target: <span class="tok-kw">number</span>) {
   <span class="tok-kw">const</span> seen = <span class="tok-kw">new</span> Map&lt;<span class="tok-kw">number</span>, <span class="tok-kw">number</span>&gt;();
@@ -227,8 +228,8 @@
   <span class="tok-kw">return</span> [];
 }</pre>
                         <div class="studio-test-strip">
-                          <span style="color: #34d399; font-weight: 700;"><i class="bi bi-check-circle-fill"></i> 3/3 Hidden Edge Cases Passed</span>
-                          <span style="color: #94a3b8;">Runtime: 1.4ms &bull; O(n) Time &bull; 0 Pastes</span>
+                          <span style="color: #ffb088; font-weight: 700;"><i class="bi bi-check-circle-fill" style="color: #ff6a2b;"></i> 3/3 Hidden Edge Cases Passed</span>
+                          <span style="color: #dec5b8;">Runtime: 1.4ms &bull; O(n) Time &bull; 0 Pastes</span>
                         </div>
                       </div>
                     </div>
@@ -356,7 +357,7 @@
                     <div class="sim-dots" aria-hidden="true">
                       <span class="sim-dot" style="background: #ef4444;"></span>
                       <span class="sim-dot" style="background: #f59e0b;"></span>
-                      <span class="sim-dot" style="background: #10b981;"></span>
+                      <span class="sim-dot" style="background: #ff6a2b;"></span>
                     </div>
                     <div class="sim-tabs-strip" role="tablist" aria-label="Interactive product preview tabs">
                       <button type="button" class="sim-tab-btn active" id="sim-btn-code" onclick="switchSimTab('code')">
@@ -375,11 +376,11 @@
                   <div id="sim-panel-code" class="sim-tab-panel" style="display: block;">
                     <div class="sim-editor-toolbar">
                       <span class="sim-editor-filename">
-                        <i class="bi bi-filetype-js" style="color: #60a5fa;"></i>
+                        <i class="bi bi-filetype-js" style="color: #ffb088;"></i>
                         solution.js &middot; LeetCode #1: Two Sum
                       </span>
                       <div style="display: flex; align-items: center; gap: 0.4rem;">
-                        <button type="button" class="btn btn-sm" onclick="resetSandboxCode()" title="Reset editor code" style="height: 28px; padding: 0 0.55rem; background: #1e293b; border-color: #334155; color: #cbd5e1; font-size: 0.7rem;">
+                        <button type="button" class="btn btn-sm" onclick="resetSandboxCode()" title="Reset editor code" style="height: 28px; padding: 0 0.55rem; background: #2a150d; border-color: rgba(255, 224, 200, 0.16); color: #f8ede3; font-size: 0.7rem;">
                           <i class="bi bi-arrow-counterclockwise"></i>
                         </button>
                         <button type="button" id="btn-run-sandbox" class="btn btn-primary btn-sm" onclick="runDemoSandboxCode()" style="height: 28px; padding: 0 0.7rem; font-size: 0.72rem;">
@@ -609,8 +610,8 @@ function twoSum(nums, target) {
                     <svg class="donut-gauge-svg" viewBox="0 0 110 110" aria-hidden="true">
                       <defs>
                         <linearGradient id="telemetryCobaltGradHome" x1="0%" y1="0%" x2="100%" y2="100%">
-                          <stop offset="0%" stop-color="#059669"/>
-                          <stop offset="100%" stop-color="#34D399"/>
+                          <stop offset="0%" stop-color="#E8551A"/>
+                          <stop offset="100%" stop-color="#FFB088"/>
                         </linearGradient>
                       </defs>
                       <circle class="donut-track" cx="55" cy="55" r="46"></circle>
@@ -727,8 +728,8 @@ function twoSum(nums, target) {
               </div>
 
               <svg class="mpl-scroll-connector" viewBox="0 0 900 22" fill="none" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M20 11 L880 11" stroke="rgba(16, 185, 129, 0.22)" stroke-width="2" stroke-dasharray="6 6"/>
-                <path id="wp-scroll-line-fill" d="M20 11 L880 11" stroke="#10B981" stroke-width="2.6" stroke-linecap="round"/>
+                <path d="M20 11 L880 11" stroke="rgba(255, 106, 43, 0.24)" stroke-width="2" stroke-dasharray="6 6"/>
+                <path id="wp-scroll-line-fill" d="M20 11 L880 11" stroke="#FF6A2B" stroke-width="2.6" stroke-linecap="round"/>
               </svg>
 
               <div class="mpl-steps-grid">
@@ -771,11 +772,13 @@ function twoSum(nums, target) {
 
               <!-- Transparent Pricing Triad -->
               <div style="margin-top: clamp(3rem, 6vw, 4.5rem); padding-top: clamp(2.5rem, 5vw, 3.5rem); border-top: 1px solid var(--mpl-divider);">
-                <div class="mpl-centered-head" style="margin-bottom: 2rem;">
+                <div class="mpl-centered-head" style="margin-bottom: 1.5rem;">
                   <div class="mpl-eyebrow">Transparent Plans</div>
                   <h2 class="mpl-serif-h2">Start Screening Free</h2>
                   <p class="mpl-lead">10 autonomous interviews included on signup &middot; zero credit card or lock-in.</p>
                 </div>
+
+                <div id="react-pricing-control"></div>
 
                 <div class="mpl-pricing-grid">
                   <div class="mpl-plan-card">
@@ -795,7 +798,7 @@ function twoSum(nums, target) {
                       <span style="font-family: var(--mpl-sans); font-weight: 700; font-size: 0.95rem; color: var(--mpl-ink-strong);">Starter</span>
                       <span class="mpl-chip">Most Popular</span>
                     </div>
-                    <div class="mpl-plan-price"><span>$49</span><span class="mpl-plan-unit">/ month</span></div>
+                    <div class="mpl-plan-price"><span id="mpl-price-starter">$49</span><span class="mpl-plan-unit" id="mpl-unit-starter">/ month</span></div>
                     <p style="font-size: 0.84rem; color: var(--mpl-muted); margin: 0;">120 autonomous interviews / mo</p>
                     <ul class="mpl-plan-list">
                       <li><i class="bi bi-check2"></i> <span>120 AI Interviews included</span></li>
@@ -807,7 +810,7 @@ function twoSum(nums, target) {
 
                   <div class="mpl-plan-card">
                     <div style="font-family: var(--mpl-sans); font-weight: 700; font-size: 0.95rem; color: var(--mpl-ink-strong);">Scale</div>
-                    <div class="mpl-plan-price"><span>$149</span><span class="mpl-plan-unit">/ month</span></div>
+                    <div class="mpl-plan-price"><span id="mpl-price-scale">$149</span><span class="mpl-plan-unit" id="mpl-unit-scale">/ month</span></div>
                     <p style="font-size: 0.84rem; color: var(--mpl-muted); margin: 0;">450 interviews + team RBAC</p>
                     <ul class="mpl-plan-list">
                       <li><i class="bi bi-check2"></i> <span>450 AI Interviews included</span></li>
@@ -1040,8 +1043,8 @@ function twoSum(nums, target) {
                   <svg class="donut-gauge-svg" viewBox="0 0 110 110" aria-hidden="true">
                     <defs>
                       <linearGradient id="telemetryCobaltGradAbout" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#2563eb"/>
-                        <stop offset="100%" stop-color="#10b981"/>
+                        <stop offset="0%" stop-color="#E8551A"/>
+                        <stop offset="100%" stop-color="#FFB088"/>
                       </linearGradient>
                     </defs>
                     <circle class="donut-track" cx="55" cy="55" r="46"></circle>

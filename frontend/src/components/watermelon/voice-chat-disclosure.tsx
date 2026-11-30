@@ -30,12 +30,12 @@ function makeAvatarSvg(initials: string, bg: string, fg: string) {
 }
 
 const DEFAULT_USERS: User[] = [
-  { id: 1, name: 'Alex AI', img: makeAvatarSvg('AX', '#059669', '#FFFFFF'), active: true },
-  { id: 2, name: 'DSA Judge', img: makeAvatarSvg('DJ', '#0F172A', '#34D399') },
-  { id: 3, name: 'Sys Arch', img: makeAvatarSvg('SA', '#047857', '#ECFDF5') },
-  { id: 4, name: 'Proctor', img: makeAvatarSvg('PG', '#18181B', '#10B981') },
-  { id: 5, name: 'Rubric', img: makeAvatarSvg('RB', '#065F46', '#FFFFFF') },
-  { id: 6, name: 'Live STT', img: makeAvatarSvg('ST', '#10B981', '#031B14'), active: true },
+  { id: 1, name: 'Alex AI', img: makeAvatarSvg('AX', '#FF6A2B', '#FFF8F1'), active: true },
+  { id: 2, name: 'DSA Judge', img: makeAvatarSvg('DJ', '#241008', '#FFB088') },
+  { id: 3, name: 'Sys Arch', img: makeAvatarSvg('SA', '#C94410', '#FFF8F1') },
+  { id: 4, name: 'Proctor', img: makeAvatarSvg('PG', '#3A1306', '#FF6A2B') },
+  { id: 5, name: 'Rubric', img: makeAvatarSvg('RB', '#8A2A06', '#FFF8F1') },
+  { id: 6, name: 'Live STT', img: makeAvatarSvg('ST', '#FF834F', '#241008'), active: true },
 ];
 
 export const VoiceChatDisclosure: React.FC<VoiceChatDisclosureProps> = ({
@@ -58,7 +58,7 @@ export const VoiceChatDisclosure: React.FC<VoiceChatDisclosureProps> = ({
           {!isOpen && (
             <motion.div
               layout="position"
-              className="absolute -top-3 -left-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 shadow-lg dark:bg-emerald-500"
+              className="absolute -top-3 -left-3 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-[#e8551a] shadow-lg dark:bg-[#ff6a2b]"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -67,7 +67,7 @@ export const VoiceChatDisclosure: React.FC<VoiceChatDisclosureProps> = ({
                 {bars.map((i) => (
                   <motion.div
                     key={i}
-                    className="w-[2.5px] rounded-full bg-white dark:bg-zinc-950"
+                    className="w-[2.5px] rounded-full bg-[#fff8f1] dark:bg-[#1a0a04]"
                     initial={{ height: 6 }}
                     animate={{ height: [3, 14, 6] }}
                     transition={{
@@ -94,7 +94,7 @@ export const VoiceChatDisclosure: React.FC<VoiceChatDisclosureProps> = ({
               setIsOpen(true);
             }
           }}
-          className="max-w-full cursor-pointer overflow-hidden border border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-zinc-900"
+          className="max-w-full cursor-pointer overflow-hidden border border-[#3a1306]/15 bg-[#fffdf9] shadow-sm dark:border-[#ffe8d6]/15 dark:bg-[#1e0e08]"
           style={{
             width: isOpen ? 'min(320px, 100%)' : 264,
             height: isOpen ? 'auto' : 84,
@@ -115,22 +115,22 @@ export const VoiceChatDisclosure: React.FC<VoiceChatDisclosureProps> = ({
                         layoutId={`avatar-img-${user.id}`}
                         src={user.img}
                         alt={user.name}
-                        className="h-12 w-12 rounded-full border-3 border-white object-cover shadow-sm dark:border-zinc-900"
+                        className="h-12 w-12 rounded-full border-3 border-[#fff8f1] object-cover shadow-sm dark:border-[#1e0e08]"
                       />
                     </motion.div>
                   ))}
                 </div>
 
-                <div className="ml-3 flex items-center gap-1 text-base font-semibold text-slate-600 dark:text-zinc-300">
+                <div className="ml-3 flex items-center gap-1 text-base font-semibold text-[#5b3829] dark:text-[#dec5b8]">
                   <span>+{Math.max(0, users.length - 4)}</span>
                   <IoChevronDown />
                 </div>
               </div>
             ) : (
               <motion.div layout className="flex flex-col">
-                <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-3 dark:border-white/10 dark:bg-zinc-800/80">
+                <div className="flex items-center justify-between border-b border-[#3a1306]/12 bg-[#fdf4eb] px-5 py-3 dark:border-[#ffe8d6]/12 dark:bg-[#2a150d]">
                   <div className="w-7" />
-                  <h3 className="m-0 text-sm font-bold text-zinc-900 dark:text-zinc-100 line-clamp-1">
+                  <h3 className="m-0 text-sm font-bold text-[#241008] dark:text-[#fff8f1] line-clamp-1">
                     {title}
                   </h3>
                   <button
@@ -140,10 +140,10 @@ export const VoiceChatDisclosure: React.FC<VoiceChatDisclosureProps> = ({
                       e.stopPropagation();
                       setIsOpen(false);
                     }}
-                    className="rounded-full bg-slate-200/80 p-1.5 hover:bg-slate-300/70 dark:bg-zinc-700 dark:hover:bg-zinc-600 cursor-pointer"
+                    className="rounded-full bg-[#3a1306]/10 p-1.5 hover:bg-[#3a1306]/20 dark:bg-[#ffe8d6]/15 dark:hover:bg-[#ffe8d6]/25 cursor-pointer"
                   >
                     {closeIcon({
-                      className: 'text-slate-700 size-4 dark:text-zinc-200',
+                      className: 'text-[#3a1306] size-4 dark:text-[#fff8f1]',
                     })}
                   </button>
                 </div>
@@ -160,16 +160,16 @@ export const VoiceChatDisclosure: React.FC<VoiceChatDisclosureProps> = ({
                           layoutId={`avatar-img-${user.id}`}
                           src={user.img}
                           alt={user.name}
-                          className="h-12 w-12 rounded-full border border-slate-200 object-cover shadow-xs dark:border-white/10"
+                          className="h-12 w-12 rounded-full border border-[#3a1306]/12 object-cover shadow-xs dark:border-[#ffe8d6]/15"
                         />
 
                         {user.active && (
-                          <motion.div className="absolute -top-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-md dark:bg-zinc-800">
+                          <motion.div className="absolute -top-1.5 -right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-white shadow-md dark:bg-[#2a150d]">
                             <div className="flex items-center gap-[2px]">
                               {bars.map((i) => (
                                 <motion.div
                                   key={i}
-                                  className="w-[2px] rounded-full bg-emerald-600 dark:bg-emerald-400"
+                                  className="w-[2px] rounded-full bg-[#e8551a] dark:bg-[#ff6a2b]"
                                   animate={{ height: [2, 10, 5] }}
                                   transition={{
                                     duration: 1,
@@ -183,7 +183,7 @@ export const VoiceChatDisclosure: React.FC<VoiceChatDisclosureProps> = ({
                         )}
                       </div>
 
-                      <span className="w-full truncate px-1 text-center text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                      <span className="w-full truncate px-1 text-center text-xs font-semibold text-[#4e2b1e] dark:text-[#dec5b8]">
                         {user.name}
                       </span>
                     </motion.div>
@@ -197,11 +197,11 @@ export const VoiceChatDisclosure: React.FC<VoiceChatDisclosureProps> = ({
                       e.stopPropagation();
                       onCtaClick?.();
                     }}
-                    className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700 active:scale-[0.98] dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400 cursor-pointer"
+                    className="w-full rounded-xl bg-[#e8551a] py-2.5 text-sm font-bold text-[#fff8f1] transition hover:bg-[#c94410] active:scale-[0.98] dark:bg-[#ff6a2b] dark:text-[#1a0a04] dark:hover:bg-[#ff834f] cursor-pointer"
                   >
                     {ctaText}
                   </button>
-                  <p className="mt-2.5 mb-0 text-center text-xs text-slate-500 dark:text-zinc-400">
+                  <p className="mt-2.5 mb-0 text-center text-xs text-[#7c5343] dark:text-[#a68476]">
                     {helperText}
                   </p>
                 </div>

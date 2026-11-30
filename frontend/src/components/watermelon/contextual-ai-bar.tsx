@@ -42,11 +42,11 @@ export const ContextualAIBar: React.FC<ContextualAIBarProps> = ({
     <motion.div
       layout
       transition={spring}
-      className="relative flex w-full items-center justify-between overflow-hidden rounded-full border border-slate-200 bg-white p-1 shadow-2xs dark:border-white/10 dark:bg-zinc-900"
+      className="relative flex w-full items-center justify-between overflow-hidden rounded-full border border-[#3a1306]/15 bg-[#fffdf9] p-1 shadow-2xs dark:border-[#ffe8d6]/15 dark:bg-[#1a0d07]"
     >
       <motion.div
         layout
-        className="flex shrink-0 items-center gap-1 rounded-full bg-slate-100 p-0.5 dark:bg-zinc-800"
+        className="flex shrink-0 items-center gap-1 rounded-full bg-[#fdf1e4] p-0.5 dark:bg-[#2a150d]"
       >
         <motion.button
           type="button"
@@ -59,10 +59,10 @@ export const ContextualAIBar: React.FC<ContextualAIBarProps> = ({
             <motion.div
               layoutId="ctx-active-pill"
               transition={spring}
-              className="absolute inset-0 rounded-full bg-white shadow-2xs dark:bg-zinc-700"
+              className="absolute inset-0 rounded-full bg-white shadow-2xs dark:bg-[#3a1d12]"
             />
           )}
-          <div className="relative z-10 text-zinc-900 dark:text-zinc-100">{musicIcon}</div>
+          <div className="relative z-10 text-[#241008] dark:text-[#fff8f1]">{musicIcon}</div>
         </motion.button>
 
         <motion.button
@@ -76,12 +76,12 @@ export const ContextualAIBar: React.FC<ContextualAIBarProps> = ({
             <motion.div
               layoutId="ctx-active-pill"
               transition={spring}
-              className="absolute inset-0 rounded-full bg-emerald-600 shadow-2xs dark:bg-emerald-500"
+              className="absolute inset-0 rounded-full bg-[#e8551a] shadow-2xs dark:bg-[#ff6a2b]"
             />
           )}
           <div
             className={`relative z-10 ${
-              isExpanded ? 'text-white dark:text-zinc-950' : 'text-emerald-700 dark:text-emerald-400'
+              isExpanded ? 'text-[#fff8f1] dark:text-[#1a0a04]' : 'text-[#c94410] dark:text-[#ff834f]'
             }`}
           >
             {sparkleIcon}
@@ -120,7 +120,7 @@ export const ContextualAIBar: React.FC<ContextualAIBarProps> = ({
                 if (e.key === 'Enter') submitQuery();
               }}
               placeholder={placeholder}
-              className="w-full flex-1 border-none bg-transparent text-xs font-medium text-zinc-900 placeholder:text-slate-400 outline-none dark:text-zinc-100 dark:placeholder:text-zinc-500"
+              className="w-full flex-1 border-none bg-transparent text-xs font-medium text-[#241008] placeholder:text-[#8c6352] outline-none dark:text-[#fff8f1] dark:placeholder:text-[#9c796b]"
             />
 
             <motion.button
@@ -130,7 +130,7 @@ export const ContextualAIBar: React.FC<ContextualAIBarProps> = ({
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.92 }}
               transition={spring}
-              className="shrink-0 rounded-full bg-emerald-600 p-1.5 text-white shadow-2xs hover:bg-emerald-700 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400 cursor-pointer"
+              className="shrink-0 rounded-full bg-[#e8551a] p-1.5 text-[#fff8f1] shadow-2xs hover:bg-[#c94410] dark:bg-[#ff6a2b] dark:text-[#1a0a04] dark:hover:bg-[#ff834f] cursor-pointer"
             >
               <ArrowRight size={15} strokeWidth={2.5} />
             </motion.button>
@@ -151,7 +151,7 @@ const ToolIcon = ({ children }: { children: React.ReactNode }) => (
       damping: 26,
       mass: 1.1,
     }}
-    className="cursor-pointer text-zinc-800 dark:text-zinc-100"
+    className="cursor-pointer text-[#241008] dark:text-[#fff8f1]"
   >
     {children}
   </motion.div>

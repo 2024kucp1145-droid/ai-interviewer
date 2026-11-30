@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { motion } from 'motion/react';
 
 const PROVIDERS = [
   { id: 'google', label: 'Google', iconClass: 'bi bi-google text-rose-500' },
@@ -110,9 +111,9 @@ export default function AuthSupabasePanel() {
 
   return (
     <div className="tw-reset-scope mb-3.5">
-      {/* Cool Pill Tabs */}
+      {/* Watermelon Spring Pill Tabs */}
       <div
-        className="mb-3 grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-slate-100/90 p-1 dark:border-white/10 dark:bg-zinc-900"
+        className="mb-3 grid grid-cols-3 gap-1.5 rounded-xl border border-[#3a1306]/12 bg-[#fdf4eb] p-1 dark:border-[#ffe8d6]/12 dark:bg-[#1a0d07]"
         role="tablist"
         aria-label="Authentication methods"
       >
@@ -125,26 +126,33 @@ export default function AuthSupabasePanel() {
               role="tab"
               aria-selected={isActive}
               onClick={() => handleTabSwitch(tab.id)}
-              className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
+              className={`relative flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
                 isActive
-                  ? 'bg-emerald-600 text-white shadow-xs dark:bg-emerald-500 dark:text-zinc-950'
-                  : 'text-slate-600 hover:bg-white/80 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white'
+                  ? 'text-[#fff8f1] dark:text-[#1a0a04]'
+                  : 'text-[#6c4637] hover:bg-white/80 hover:text-[#241008] dark:text-[#b99687] dark:hover:bg-[#2a150d] dark:hover:text-[#fff8f1]'
               }`}
             >
-              <i className={`bi ${tab.icon}`} />
-              <span>{tab.label}</span>
+              {isActive && (
+                <motion.span
+                  layoutId="auth-mode-pill"
+                  transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                  className="absolute inset-0 rounded-lg bg-[#e8551a] shadow-xs dark:bg-[#ff6a2b]"
+                />
+              )}
+              <i className={`relative z-10 bi ${tab.icon}`} />
+              <span className="relative z-10">{tab.label}</span>
             </button>
           );
         })}
       </div>
 
       {/* Supabase OAuth + Passkey Panel */}
-      <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-3 dark:border-white/10 dark:bg-zinc-900/70">
+      <div className="rounded-xl border border-[#3a1306]/12 bg-[#fdf4eb]/90 p-3 dark:border-[#ffe8d6]/12 dark:bg-[#1a0d07]/85">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <span className="font-mono text-[10px] font-semibold tracking-wider text-slate-500 dark:text-zinc-400 uppercase">
+          <span className="font-mono text-[10px] font-semibold tracking-wider text-[#7c5343] dark:text-[#a68476] uppercase">
             {activeTab === 'signup' ? 'Instant Sign Up via Supabase' : 'Instant Sign In via Supabase'}
           </span>
-          <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+          <span className="rounded-full bg-[#ffefe5] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#8a2a06] border border-[#e8551a]/25 dark:bg-[#ff6a2b]/15 dark:text-[#ffb088] dark:border-[#ff6a2b]/25">
             10 Free Rounds
           </span>
         </div>
@@ -156,7 +164,7 @@ export default function AuthSupabasePanel() {
               type="button"
               disabled={Boolean(busyProvider)}
               onClick={() => triggerOAuth(p.id)}
-              className="flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2 py-2 text-[11px] font-semibold text-zinc-800 shadow-2xs transition hover:border-emerald-500/60 hover:bg-emerald-50/40 disabled:opacity-60 dark:border-white/10 dark:bg-zinc-800/90 dark:text-zinc-100 dark:hover:border-emerald-400/50 dark:hover:bg-zinc-800 cursor-pointer"
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-[#3a1306]/12 bg-white px-2 py-2 text-[11px] font-semibold text-[#241008] shadow-2xs transition hover:border-[#ff6a2b]/60 hover:bg-[#ffefe5]/50 disabled:opacity-60 dark:border-[#ffe8d6]/12 dark:bg-[#2a150d] dark:text-[#fff8f1] dark:hover:border-[#ff6a2b]/60 dark:hover:bg-[#361b11] cursor-pointer"
             >
               <i className={p.iconClass} />
               <span>{busyProvider === p.id ? '...' : p.label}</span>
@@ -169,17 +177,17 @@ export default function AuthSupabasePanel() {
             type="button"
             disabled={Boolean(busyProvider)}
             onClick={triggerPasskey}
-            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-300/70 bg-emerald-50/90 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100/80 disabled:opacity-60 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25 cursor-pointer"
+            className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-[#e8551a]/30 bg-[#ffefe5]/90 px-3 py-2 text-xs font-semibold text-[#8a2a06] transition hover:bg-[#ffe1cf] disabled:opacity-60 dark:border-[#ff6a2b]/30 dark:bg-[#ff6a2b]/15 dark:text-[#ffb088] dark:hover:bg-[#ff6a2b]/25 cursor-pointer"
           >
             <i className="bi bi-fingerprint text-sm" />
             <span>{busyProvider === 'passkey' ? 'Verifying Passkey...' : 'Continue with Passkey (Biometric)'}</span>
           </button>
         )}
 
-        <div className="mt-2.5 flex items-center gap-2 text-center font-mono text-[10px] tracking-wider text-slate-400 dark:text-zinc-500 uppercase">
-          <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+        <div className="mt-2.5 flex items-center gap-2 text-center font-mono text-[10px] tracking-wider text-[#8c6352] dark:text-[#9c796b] uppercase">
+          <span className="h-px flex-1 bg-[#3a1306]/12 dark:bg-[#ffe8d6]/12" />
           <span>{activeTab === 'magic' ? 'OR PASSWORDLESS LINK' : 'OR WORK EMAIL & PASSWORD'}</span>
-          <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+          <span className="h-px flex-1 bg-[#3a1306]/12 dark:bg-[#ffe8d6]/12" />
         </div>
       </div>
     </div>

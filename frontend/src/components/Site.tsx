@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SITE, type Site as SiteData } from "@/data/site";
 import { FONTS } from "@/data/fonts";
 import { PendulumHero } from "@/components/PendulumHero";
@@ -14,6 +14,18 @@ export function Site() {
 
   const c = hero.colors;
   const vars = { "--bg": c.bg, "--ink": c.ink, "--paper": c.paper, "--tile": c.tile, "--pd-font": FONTS[font].css } as React.CSSProperties;
+
+  // Synchronize active Pendulum palette with global CSS tokens so the rest of the page blends seamlessly.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement.style;
+    root.setProperty("--pd-bg", c.bg);
+    root.setProperty("--pd-ink", c.ink);
+    root.setProperty("--pd-paper", c.paper);
+    root.setProperty("--pd-tile", c.tile);
+    root.setProperty("--pd-bg2", c.bg2 || c.tile);
+    window.dispatchEvent(new CustomEvent("roundone:pendulum-theme", { detail: c }));
+  }, [c]);
 
   const openTrial = () => {
     if (typeof window !== "undefined" && typeof (window as any).handleStartTrialClick === "function") {

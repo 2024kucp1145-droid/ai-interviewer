@@ -9,13 +9,13 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 2.5px;
-  background: linear-gradient(90deg, var(--accent) 0%, #60a5fa 60%, #10b981 100%);
+  height: 3px;
+  background: linear-gradient(90deg, var(--pd-bg, #ff6a2b) 0%, #ffb088 55%, var(--pd-ink, #3a1306) 100%);
   transform-origin: 0% 50%;
   transform: scaleX(0);
   z-index: 9999;
   pointer-events: none;
-  opacity: 0.92;
+  opacity: 0.96;
 }
 
 /* ==========================================================================
@@ -313,7 +313,7 @@
 }
 
 [data-theme="light"] .telemetry-kpi-box {
-  background: #f8fafc;
+  background: #fdf4eb;
 }
 
 .telemetry-kpi-num {
@@ -326,15 +326,15 @@
 }
 
 .telemetry-kpi-num.emerald {
-  color: #10b981;
+  color: #ff6a2b;
 }
 
 [data-theme="light"] .telemetry-kpi-num.emerald {
-  color: #059669;
+  color: #e8551a;
 }
 
 .telemetry-kpi-num.cobalt {
-  color: var(--accent);
+  color: var(--text);
 }
 
 .telemetry-kpi-label {
@@ -373,45 +373,53 @@
 }
 
 .viz-bar-row.is-winner .viz-bar-meta {
-  color: var(--accent);
+  color: #e8551a;
+}
+
+[data-theme="dark"] .viz-bar-row.is-winner .viz-bar-meta {
+  color: #ff834f;
 }
 
 .viz-bar-row.is-winner .viz-bar-val {
-  color: #10b981;
+  color: #e8551a;
   font-weight: 700;
 }
 
-[data-theme="light"] .viz-bar-row.is-winner .viz-bar-val {
-  color: #059669;
+[data-theme="dark"] .viz-bar-row.is-winner .viz-bar-val {
+  color: #ff6a2b;
 }
 
 .viz-bar-track {
   width: 100%;
   height: 10px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.14);
+  background: rgba(58, 19, 6, 0.10);
   overflow: hidden;
   position: relative;
+}
+
+[data-theme="dark"] .viz-bar-track {
+  background: rgba(255, 224, 200, 0.10);
 }
 
 .viz-bar-fill {
   height: 100%;
   border-radius: 999px;
   width: 0%;
-  background: rgba(148, 163, 184, 0.55);
+  background: rgba(140, 99, 82, 0.45);
 }
 
 .viz-bar-fill.is-cobalt {
-  background: linear-gradient(90deg, #2563eb, #10b981);
-  box-shadow: 0 0 12px rgba(59, 130, 246, 0.32);
+  background: linear-gradient(90deg, #e8551a, #ff834f);
+  box-shadow: 0 0 12px rgba(255, 106, 43, 0.28);
 }
 
 .viz-bar-fill.is-amber {
-  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  background: linear-gradient(90deg, #b85d19, #ea9a48);
 }
 
 .viz-bar-fill.is-slate {
-  background: rgba(100, 116, 139, 0.55);
+  background: rgba(108, 70, 55, 0.48);
 }
 
 /* Funnel & Donut Integrity Visualization */
@@ -505,22 +513,26 @@
 
 .funnel-bar-bg {
   height: 16px;
-  background: rgba(148, 163, 184, 0.12);
+  background: rgba(58, 19, 6, 0.10);
   border-radius: 6px;
   overflow: hidden;
   display: flex;
   align-items: center;
 }
 
+[data-theme="dark"] .funnel-bar-bg {
+  background: rgba(255, 224, 200, 0.10);
+}
+
 .funnel-bar-fill {
   height: 100%;
   border-radius: 6px;
   width: 0%;
-  background: linear-gradient(90deg, rgba(59, 130, 246, 0.85), rgba(96, 165, 250, 0.95));
+  background: linear-gradient(90deg, rgba(232, 85, 26, 0.72), rgba(255, 131, 79, 0.92));
 }
 
 .funnel-row.stage-final .funnel-bar-fill {
-  background: linear-gradient(90deg, #059669, #10b981);
+  background: linear-gradient(90deg, #c94410, #ff6a2b);
 }
 
 .funnel-count {
@@ -541,7 +553,7 @@
 }
 
 .signal-mini-box {
-  background: rgba(148, 163, 184, 0.06);
+  background: rgba(255, 106, 43, 0.06);
   border: 1px solid var(--border);
   border-radius: 9px;
   padding: 0.5rem 0.6rem;
@@ -549,7 +561,7 @@
 }
 
 [data-theme="light"] .signal-mini-box {
-  background: #f8fafc;
+  background: #fdf4eb;
 }
 
 .signal-mini-val {
@@ -577,7 +589,7 @@
 }
 
 .about-pipe-node {
-  background: rgba(148, 163, 184, 0.06);
+  background: rgba(255, 106, 43, 0.06);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 0.85rem 0.75rem;
@@ -586,14 +598,14 @@
 }
 
 [data-theme="light"] .about-pipe-node {
-  background: #f8fafc;
+  background: #fdf4eb;
 }
 
 .about-pipe-icon {
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: rgba(59, 130, 246, 0.14);
+  background: rgba(255, 106, 43, 0.14);
   color: var(--accent);
   display: inline-flex;
   align-items: center;
@@ -612,12 +624,12 @@
   font-family: var(--font-mono);
   font-size: 0.7rem;
   font-weight: 700;
-  color: #10b981;
+  color: #ff6a2b;
   margin-top: 0.2rem;
 }
 
 [data-theme="light"] .about-pipe-stat {
-  color: #059669;
+  color: #e8551a;
 }
 
 /* Scannable Table Highlight Tags */
@@ -633,13 +645,13 @@
 }
 
 .cmp-chip.win {
-  background: rgba(16, 185, 129, 0.14);
-  color: #10b981;
+  background: rgba(255, 106, 43, 0.15);
+  color: #ff834f;
 }
 
 [data-theme="light"] .cmp-chip.win {
-  background: rgba(5, 150, 105, 0.12);
-  color: #047857;
+  background: rgba(232, 85, 26, 0.12);
+  color: #c94410;
 }
 
 .cmp-chip.muted {

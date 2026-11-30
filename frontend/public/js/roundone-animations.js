@@ -126,8 +126,8 @@
         { value: 1.0, duration: 650, ease: 'inOutSine' }
       ],
       boxShadow: [
-        { value: '0 0 24px rgba(16, 185, 129, 0.75)', duration: 650 },
-        { value: '0 0 6px rgba(16, 185, 129, 0.25)', duration: 650 }
+        { value: '0 0 24px rgba(255, 106, 43, 0.72)', duration: 650 },
+        { value: '0 0 6px rgba(255, 106, 43, 0.24)', duration: 650 }
       ],
       loop: true,
       alternate: true

@@ -113,20 +113,20 @@ export const TranscribeVoiceMessage: React.FC<VoiceMessageProps> = ({
           onClick={() => setShowTranscription(!showTranscription)}
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all duration-200 cursor-pointer ${
             showTranscription
-              ? 'border-emerald-500/40 bg-emerald-50 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-500/15 dark:text-emerald-300'
-              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700'
+              ? 'border-[#e8551a]/40 bg-[#ffefe5] text-[#c94410] dark:border-[#ff6a2b]/35 dark:bg-[#ff6a2b]/15 dark:text-[#ff834f]'
+              : 'border-[#3a1306]/15 bg-white text-[#4e2b1e] hover:bg-[#fdf1e4] dark:border-[#ffe8d6]/12 dark:bg-[#2a150d] dark:text-[#dec5b8] dark:hover:bg-[#361b11]'
           }`}
         >
           <TbMessageFilled size={18} />
         </button>
 
         {/* Main Player Pill */}
-        <div className="flex flex-1 min-w-0 items-center justify-between gap-2.5 rounded-full border border-slate-200 bg-white px-3 py-2 shadow-2xs dark:border-white/10 dark:bg-zinc-800">
+        <div className="flex flex-1 min-w-0 items-center justify-between gap-2.5 rounded-full border border-[#3a1306]/15 bg-white px-3 py-2 shadow-2xs dark:border-[#ffe8d6]/12 dark:bg-[#2a150d]">
           <button
             type="button"
             aria-label={isPlaying ? 'Pause AI voice' : 'Play AI voice'}
             onClick={handlePlayToggle}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white transition active:scale-90 dark:bg-emerald-500 dark:text-zinc-950 cursor-pointer"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#e8551a] text-[#fff8f1] transition active:scale-90 dark:bg-[#ff6a2b] dark:text-[#1a0a04] cursor-pointer"
           >
             {isPlaying ? (
               <TbPlayerPauseFilled size={15} />
@@ -143,7 +143,7 @@ export const TranscribeVoiceMessage: React.FC<VoiceMessageProps> = ({
                 initial={{ height: h * 0.7 }}
                 animate={{ height: h }}
                 transition={{ duration: 0.1 }}
-                className="w-[2.5px] shrink-0 rounded-full bg-slate-300 dark:bg-zinc-600"
+                className="w-[2.5px] shrink-0 rounded-full bg-[#e4cabd] dark:bg-[#5c392a]"
               />
             ))}
 
@@ -159,14 +159,14 @@ export const TranscribeVoiceMessage: React.FC<VoiceMessageProps> = ({
                   initial={{ height: h * 0.7 }}
                   animate={{ height: h }}
                   transition={{ duration: 0.1 }}
-                  className="w-[2.5px] shrink-0 rounded-full bg-emerald-600 dark:bg-emerald-400"
+                  className="w-[2.5px] shrink-0 rounded-full bg-[#e8551a] dark:bg-[#ff6a2b]"
                 />
               ))}
             </div>
           </div>
 
           {/* Timer */}
-          <div className="relative flex h-5 w-7 shrink-0 items-center justify-end font-mono text-xs font-bold text-slate-500 dark:text-zinc-400">
+          <div className="relative flex h-5 w-7 shrink-0 items-center justify-end font-mono text-xs font-bold text-[#7c5343] dark:text-[#b99687]">
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.span
                 key={remainingTime}
@@ -192,9 +192,9 @@ export const TranscribeVoiceMessage: React.FC<VoiceMessageProps> = ({
             animate={{ opacity: 1, height: 'auto', marginTop: 10 }}
             exit={{ opacity: 0, height: 0, marginTop: 0 }}
             transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-            className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-white/10 dark:bg-zinc-900/90"
+            className="overflow-hidden rounded-xl border border-[#3a1306]/12 bg-[#fdf4eb] px-3.5 py-2.5 dark:border-[#ffe8d6]/12 dark:bg-[#1a0d07]/95"
           >
-            <p className="m-0 flex flex-wrap text-xs leading-relaxed font-medium text-zinc-900 dark:text-zinc-100">
+            <p className="m-0 flex flex-wrap text-xs leading-relaxed font-medium text-[#241008] dark:text-[#fff8f1]">
               {renderAnimatedWords()}
             </p>
           </motion.div>

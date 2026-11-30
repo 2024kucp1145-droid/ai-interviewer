@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion } from 'motion/react';
 import { Sparkles, Wrench, Code2, Mic, Award } from 'lucide-react';
 import { ContextualAIBar } from '@/components/watermelon/contextual-ai-bar';
 
@@ -94,20 +95,20 @@ export default function AiInterviewOperatorHub() {
   };
 
   return (
-    <div className="tw-reset-scope w-full border-b border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-zinc-900/60 px-4 py-3.5 sm:px-5">
+    <div className="tw-reset-scope w-full border-b border-[#3a1306]/12 dark:border-[#ffe8d6]/12 bg-[#fdf4eb]/85 dark:bg-[#1a0d07]/90 px-4 py-3.5 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
         <div className="flex items-center gap-2">
-          <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-emerald-600 text-white shadow-xs">
+          <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#e8551a] text-[#fff8f1] shadow-xs dark:bg-[#ff6a2b] dark:text-[#1a0a04]">
             <i className="bi bi-stars text-xs" />
           </span>
-          <span className="text-xs font-bold tracking-tight text-zinc-950 dark:text-zinc-100">
+          <span className="text-xs font-bold tracking-tight text-[#241008] dark:text-[#fff8f1]">
             Role Blueprint
           </span>
-          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/25">
+          <span className="rounded-full bg-[#ffefe5] px-2 py-0.5 text-[10px] font-semibold text-[#8a2a06] border border-[#e8551a]/25 dark:bg-[#ff6a2b]/15 dark:text-[#ffb088] dark:border-[#ff6a2b]/25">
             Gemini 3 Flash
           </span>
         </div>
-        <span className="font-mono text-[11px] font-medium text-slate-500 dark:text-zinc-400">
+        <span className="font-mono text-[11px] font-medium text-[#7c5343] dark:text-[#a68476]">
           {active.duration} &middot; {active.mode}
         </span>
       </div>
@@ -122,13 +123,20 @@ export default function AiInterviewOperatorHub() {
               role="tab"
               aria-selected={isActive}
               onClick={() => applyPreset(preset)}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+              className={`relative rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
                 isActive
-                  ? 'bg-emerald-600 text-white shadow-xs dark:bg-emerald-500 dark:text-zinc-950'
-                  : 'bg-white text-slate-700 border border-slate-200 hover:border-emerald-500/50 hover:text-emerald-700 dark:bg-zinc-900 dark:text-zinc-300 dark:border-white/10 dark:hover:border-emerald-400/50 dark:hover:text-emerald-300'
+                  ? 'text-[#fff8f1] dark:text-[#1a0a04]'
+                  : 'bg-white text-[#4e2b1e] border border-[#3a1306]/15 hover:border-[#ff6a2b]/50 hover:text-[#c94410] dark:bg-[#2a150d] dark:text-[#dec5b8] dark:border-[#ffe8d6]/12 dark:hover:border-[#ff6a2b]/50 dark:hover:text-[#ff834f]'
               }`}
             >
-              {preset.label}
+              {isActive && (
+                <motion.span
+                  layoutId="operator-role-pill"
+                  transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                  className="absolute inset-0 rounded-lg bg-[#e8551a] shadow-xs dark:bg-[#ff6a2b]"
+                />
+              )}
+              <span className="relative z-10">{preset.label}</span>
             </button>
           );
         })}
@@ -146,27 +154,27 @@ export default function AiInterviewOperatorHub() {
               key="code"
               type="button"
               onClick={() => launchTab('code')}
-              className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer"
+              className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#361b11] cursor-pointer"
             >
-              <Code2 size={13} className="text-emerald-600 dark:text-emerald-400" />
+              <Code2 size={13} className="text-[#e8551a] dark:text-[#ff834f]" />
               <span>Code</span>
             </button>,
             <button
               key="voice"
               type="button"
               onClick={() => launchTab('voice')}
-              className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer"
+              className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#361b11] cursor-pointer"
             >
-              <Mic size={13} className="text-emerald-600 dark:text-emerald-400" />
+              <Mic size={13} className="text-[#e8551a] dark:text-[#ff834f]" />
               <span>Voice</span>
             </button>,
             <button
               key="score"
               type="button"
               onClick={() => launchTab('scorecard')}
-              className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer"
+              className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#361b11] cursor-pointer"
             >
-              <Award size={13} className="text-emerald-600 dark:text-emerald-400" />
+              <Award size={13} className="text-[#e8551a] dark:text-[#ff834f]" />
               <span>Rubric</span>
             </button>
           ]}
@@ -174,25 +182,25 @@ export default function AiInterviewOperatorHub() {
         <button
           type="button"
           onClick={openTrialWithPreset}
-          className="rounded-full bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400 transition cursor-pointer whitespace-nowrap"
+          className="rounded-full bg-[#241008] px-3.5 py-2 text-xs font-semibold text-[#fff8f1] hover:bg-[#3a1a0d] dark:bg-[#ff6a2b] dark:text-[#1a0a04] dark:hover:bg-[#ff834f] transition cursor-pointer whitespace-nowrap"
         >
           Use Blueprint &rarr;
         </button>
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 dark:border-white/10 pt-2">
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#3a1306]/10 dark:border-[#ffe8d6]/10 pt-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {active.topics.map((topic) => (
             <span
               key={topic}
-              className="rounded-md bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-slate-600 border border-slate-200 dark:bg-zinc-900 dark:text-zinc-300 dark:border-white/10"
+              className="rounded-md bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-[#5b3829] border border-[#3a1306]/12 dark:bg-[#2a150d] dark:text-[#dec5b8] dark:border-[#ffe8d6]/12"
             >
               {topic}
             </span>
           ))}
         </div>
-        <p className="m-0 text-[11px] leading-snug text-slate-600 dark:text-zinc-400">
-          <span className="font-semibold text-emerald-700 dark:text-emerald-400">AI Probe:</span> &ldquo;{active.probe}&rdquo;
+        <p className="m-0 text-[11px] leading-snug text-[#5b3829] dark:text-[#b99687]">
+          <span className="font-semibold text-[#c94410] dark:text-[#ff834f]">AI Probe:</span> &ldquo;{active.probe}&rdquo;
         </p>
       </div>
     </div>
