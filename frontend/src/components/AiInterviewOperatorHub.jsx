@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { Sparkles, Wrench, Code2, Mic, Award } from 'lucide-react';
+import { ContextualAIBar } from '@/components/watermelon/contextual-ai-bar';
 
 const ROLE_PRESETS = [
   {
@@ -59,15 +61,27 @@ export default function AiInterviewOperatorHub() {
       input.value = preset.prompt;
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
+    window.dispatchEvent(new CustomEvent('roundone:voice-probe', {
+      detail: { q: preset.probe, role: preset.label }
+    }));
   };
 
-  const launchPresetStudio = () => {
-    applyPreset(active);
+  const launchTab = (tabName) => {
     if (typeof window.switchSimTab === 'function') {
-      window.switchSimTab('code');
+      window.switchSimTab(tabName);
     }
-    const sandbox = document.getElementById('sandbox-code-editor');
-    if (sandbox) sandbox.focus();
+  };
+
+  const handleContextualSubmit = (customText) => {
+    const input = document.getElementById('bolt-prompt-input');
+    if (input) {
+      input.value = customText;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    window.dispatchEvent(new CustomEvent('roundone:voice-probe', {
+      detail: { q: `Walk through core architecture trade-offs for: ${customText}`, role: 'Custom Role' }
+    }));
+    launchTab('voice');
   };
 
   const openTrialWithPreset = () => {
@@ -120,36 +134,64 @@ export default function AiInterviewOperatorHub() {
         })}
       </div>
 
-      <div className="mt-2.5 flex flex-col gap-2 border-t border-slate-200/80 dark:border-white/10 pt-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {active.topics.map((topic) => (
-              <span
-                key={topic}
-                className="rounded-md bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-slate-600 border border-slate-200 dark:bg-zinc-900 dark:text-zinc-300 dark:border-white/10"
-              >
-                {topic}
-              </span>
-            ))}
-          </div>
-          <div className="flex items-center gap-1.5">
+      {/* Watermelon Contextual AI Bar + Quick Sandbox Controls */}
+      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <ContextualAIBar
+          placeholder="Refine rubric with AI (e.g. Go + Kafka)..."
+          musicIcon={<Wrench size={14} />}
+          sparkleIcon={<Sparkles size={14} />}
+          onSubmitPrompt={handleContextualSubmit}
+          tools={[
             <button
+              key="code"
               type="button"
-              onClick={launchPresetStudio}
-              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:border-emerald-500/50 hover:text-emerald-700 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:text-emerald-300 transition cursor-pointer"
+              onClick={() => launchTab('code')}
+              className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer"
             >
-              <i className="bi bi-play-fill text-emerald-600 dark:text-emerald-400" /> Test Judge
-            </button>
+              <Code2 size={13} className="text-emerald-600 dark:text-emerald-400" />
+              <span>Code</span>
+            </button>,
             <button
+              key="voice"
               type="button"
-              onClick={openTrialWithPreset}
-              className="rounded-lg bg-zinc-900 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-zinc-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400 transition cursor-pointer"
+              onClick={() => launchTab('voice')}
+              className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer"
             >
-              Use Blueprint &rarr;
+              <Mic size={13} className="text-emerald-600 dark:text-emerald-400" />
+              <span>Voice</span>
+            </button>,
+            <button
+              key="score"
+              type="button"
+              onClick={() => launchTab('scorecard')}
+              className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer"
+            >
+              <Award size={13} className="text-emerald-600 dark:text-emerald-400" />
+              <span>Rubric</span>
             </button>
-          </div>
+          ]}
+        />
+        <button
+          type="button"
+          onClick={openTrialWithPreset}
+          className="rounded-full bg-zinc-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-emerald-500 dark:text-zinc-950 dark:hover:bg-emerald-400 transition cursor-pointer whitespace-nowrap"
+        >
+          Use Blueprint &rarr;
+        </button>
+      </div>
+
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/80 dark:border-white/10 pt-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {active.topics.map((topic) => (
+            <span
+              key={topic}
+              className="rounded-md bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-slate-600 border border-slate-200 dark:bg-zinc-900 dark:text-zinc-300 dark:border-white/10"
+            >
+              {topic}
+            </span>
+          ))}
         </div>
-        <p className="m-0 text-[11.5px] leading-relaxed text-slate-600 dark:text-zinc-400">
+        <p className="m-0 text-[11px] leading-snug text-slate-600 dark:text-zinc-400">
           <span className="font-semibold text-emerald-700 dark:text-emerald-400">AI Probe:</span> &ldquo;{active.probe}&rdquo;
         </p>
       </div>

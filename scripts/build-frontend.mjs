@@ -22,6 +22,10 @@ await esbuild.build({
   format: 'iife',
   jsx: 'automatic',
   target: ['es2020'],
+  tsconfig: path.join(root, 'tsconfig.json'),
+  alias: {
+    '@': path.join(root, 'frontend', 'src')
+  },
   outfile: path.join(root, 'frontend', 'public', 'js', 'react-ui.bundle.js')
 });
 

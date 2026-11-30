@@ -8224,6 +8224,7 @@ window.simulateAlexFollowup = function() {
 
   speechEl.innerHTML = '<strong style="color:var(--accent);">AI Follow-up Question:</strong> "' + current.q + '"';
   candEl.innerHTML = '<span style="color:var(--text-subtle); font-style:italic;">Candidate thinking & speaking...</span>';
+  window.dispatchEvent(new CustomEvent('roundone:voice-probe', { detail: { q: current.q } }));
 
   setTimeout(() => {
     candEl.innerHTML = '"' + current.a + '"';

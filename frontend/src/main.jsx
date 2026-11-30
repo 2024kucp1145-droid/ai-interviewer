@@ -2,21 +2,25 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import AiInterviewOperatorHub from './components/AiInterviewOperatorHub.jsx';
 import AuthSupabasePanel from './components/AuthSupabasePanel.jsx';
+import WatermelonVoicePanel from './components/WatermelonVoicePanel.jsx';
+import WatermelonAgentStudio from './components/WatermelonAgentStudio.jsx';
 
-function mountIsland(id, Component) {
-  const host = document.getElementById(id);
-  if (!host || host.dataset.reactMounted === '1') return;
-  host.dataset.reactMounted = '1';
-  createRoot(host).render(<Component />);
+function mountComponent(elementId, Component) {
+  const el = document.getElementById(elementId);
+  if (!el || el.dataset.reactMounted === '1') return;
+  el.dataset.reactMounted = '1';
+  createRoot(el).render(<Component />);
 }
 
-function bootstrapRoundOneReactUI() {
-  mountIsland('react-operator-hub', AiInterviewOperatorHub);
-  mountIsland('react-auth-supabase-tabs', AuthSupabasePanel);
+function mountAllReactWidgets() {
+  mountComponent('react-operator-hub', AiInterviewOperatorHub);
+  mountComponent('react-auth-supabase-tabs', AuthSupabasePanel);
+  mountComponent('react-watermelon-voice-panel', WatermelonVoicePanel);
+  mountComponent('react-watermelon-showcase', WatermelonAgentStudio);
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bootstrapRoundOneReactUI);
+  document.addEventListener('DOMContentLoaded', mountAllReactWidgets);
 } else {
-  bootstrapRoundOneReactUI();
+  mountAllReactWidgets();
 }

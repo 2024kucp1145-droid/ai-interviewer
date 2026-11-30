@@ -1,6 +1,8 @@
 @import "tailwindcss/theme.css";
 @import "tailwindcss/utilities.css";
 
+@source ".";
+
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @layer base {
@@ -8,5 +10,16 @@
   .tw-reset-scope *::before,
   .tw-reset-scope *::after {
     box-sizing: border-box;
+    border-style: solid;
+    border-width: 0;
+  }
+  .tw-reset-scope button,
+  .tw-reset-scope [type="button"],
+  .tw-reset-scope [type="submit"] {
+    background-color: transparent;
+    background-image: none;
+    color: inherit;
+    font: inherit;
+    margin: 0;
   }
 }
