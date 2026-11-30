@@ -510,26 +510,6 @@
                     <button type="button" class="btn btn-outline" id="btn-toggle-signup" onclick="toggleAuthMode('signup')">Create Account</button>
                   </div>
 
-                  <!-- Shared CAPTCHA Human Verification Widget -->
-                  <div id="auth-captcha-container" class="captcha-shield-box" style="display: none;">
-                    <div class="captcha-shield-header">
-                      <span class="captcha-status-pill">
-                        <i class="bi bi-shield-fill-check"></i> Bot &amp; CAPTCHA Protection ON
-                      </span>
-                      <span id="auth-captcha-provider-label" style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">Verified Check</span>
-                    </div>
-                    <div id="auth-captcha-external" style="display: none; margin-top: 0.3rem;"></div>
-                    <div id="auth-captcha-builtin" style="display: none;">
-                      <div class="captcha-challenge-row">
-                        <span class="captcha-prompt-badge" id="captcha-prompt-text">Loading...</span>
-                        <input type="text" id="captcha-answer-input" class="captcha-answer-input" placeholder="Answer" inputmode="numeric" autocomplete="off">
-                        <button type="button" class="btn btn-outline btn-sm" onclick="refreshAuthCaptcha()" title="New CAPTCHA Challenge" aria-label="Refresh CAPTCHA Challenge">
-                          <i class="bi bi-arrow-clockwise"></i>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
                   <!-- Streamlined Create Account Form (Name, Email, Password) -->
                   <form id="form-signup" style="display: none;">
                     <label for="su-name">Full Name</label>

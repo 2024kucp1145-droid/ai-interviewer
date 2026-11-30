@@ -390,7 +390,7 @@ async function verifyAuthCaptchaIfApplicable(req) {
     req.body?.captchaChallengeToken
   );
 
-  if (!hasCaptchaPayload && !captchaCfg.strictApiEnforcement && !captchaCfg.hasTurnstileKeys && !captchaCfg.hasHcaptchaKeys) {
+  if (!hasCaptchaPayload && !captchaCfg.strictApiEnforcement) {
     return { valid: true };
   }
 

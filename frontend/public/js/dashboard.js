@@ -8554,111 +8554,14 @@ function loadExternalScript(src) {
 }
 
 window.refreshAuthCaptcha = async function() {
-  const box = document.getElementById('auth-captcha-container');
-  const extEl = document.getElementById('auth-captcha-external');
-  const builtinEl = document.getElementById('auth-captcha-builtin');
-  const labelEl = document.getElementById('auth-captcha-provider-label');
-  const promptEl = document.getElementById('captcha-prompt-text');
-  const ansInput = document.getElementById('captcha-answer-input');
-  if (!box) return;
-
-  try {
-    const res = await fetch('/api/auth/captcha/challenge');
-    const ct = res.headers.get('content-type') || '';
-    if (!res.ok || !ct.includes('application/json')) return;
-    const data = await res.json();
-
-    authCaptchaState.enabled = Boolean(data.enabled);
-    authCaptchaState.provider = data.provider || 'builtin';
-    authCaptchaState.siteKey = data.siteKey || '';
-    authCaptchaState.token = '';
-    authCaptchaState.challengeToken = data.challengeToken || '';
-
-    if (!authCaptchaState.enabled) {
-      box.style.display = 'none';
-      return;
-    }
-
-    box.style.display = 'block';
-    if (ansInput) ansInput.value = '';
-
-    if (authCaptchaState.provider === 'turnstile' && authCaptchaState.siteKey) {
-      if (labelEl) labelEl.textContent = 'Cloudflare Turnstile';
-      if (builtinEl) builtinEl.style.display = 'none';
-      if (extEl) {
-        extEl.style.display = 'block';
-        extEl.innerHTML = '<div id="cf-turnstile-mount"></div>';
-        await loadExternalScript('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit');
-        if (window.turnstile) {
-          window.turnstile.render('#cf-turnstile-mount', {
-            sitekey: authCaptchaState.siteKey,
-            theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
-            callback: (tok) => { authCaptchaState.token = tok; },
-            'expired-callback': () => { authCaptchaState.token = ''; }
-          });
-        }
-      }
-      return;
-    }
-
-    if (authCaptchaState.provider === 'hcaptcha' && authCaptchaState.siteKey) {
-      if (labelEl) labelEl.textContent = 'hCaptcha';
-      if (builtinEl) builtinEl.style.display = 'none';
-      if (extEl) {
-        extEl.style.display = 'block';
-        extEl.innerHTML = '<div id="hcaptcha-mount"></div>';
-        await loadExternalScript('https://js.hcaptcha.com/1/api.js?render=explicit');
-        if (window.hcaptcha) {
-          window.hcaptcha.render('hcaptcha-mount', {
-            sitekey: authCaptchaState.siteKey,
-            theme: document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark',
-            callback: (tok) => { authCaptchaState.token = tok; },
-            'expired-callback': () => { authCaptchaState.token = ''; }
-          });
-        }
-      }
-      return;
-    }
-
-    // Built-in Signed Human Challenge
-    if (labelEl) labelEl.textContent = 'Human Verification Shield';
-    if (extEl) extEl.style.display = 'none';
-    if (builtinEl) builtinEl.style.display = 'block';
-    if (promptEl) promptEl.textContent = data.prompt || 'Verify';
-  } catch (err) {
-    // Non-fatal
-  }
+  // CAPTCHA UI has been intentionally removed from the streamlined auth view.
+  authCaptchaState.enabled = false;
+  authCaptchaState.token = '';
+  authCaptchaState.challengeToken = '';
 };
 
 window.getAuthCaptchaPayload = function() {
-  if (!authCaptchaState.enabled) {
-    return { headers: {}, payload: {} };
-  }
-
-  if (authCaptchaState.provider === 'turnstile' || authCaptchaState.provider === 'hcaptcha') {
-    if (!authCaptchaState.token) {
-      throw new Error('Please complete the CAPTCHA verification check first.');
-    }
-    return {
-      headers: { 'x-captcha-ui': '1' },
-      payload: { captchaToken: authCaptchaState.token }
-    };
-  }
-
-  const ansEl = document.getElementById('captcha-answer-input');
-  const ans = ansEl ? ansEl.value.trim() : '';
-  if (!ans) {
-    if (ansEl) ansEl.focus();
-    throw new Error('Please solve the CAPTCHA security check before continuing.');
-  }
-
-  return {
-    headers: { 'x-captcha-ui': '1' },
-    payload: {
-      captchaChallengeToken: authCaptchaState.challengeToken,
-      captchaAnswer: ans
-    }
-  };
+  return { headers: {}, payload: {} };
 };
 
 let lastSyncedSupabaseToken = null;
