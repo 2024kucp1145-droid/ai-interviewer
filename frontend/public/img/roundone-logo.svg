@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 240" width="100%" height="100%">
+  <defs>
+    <!-- Background subtle glow -->
+    <radialGradient id="auraGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.25"/>
+      <stop offset="70%" stop-color="#06b6d4" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#090d16" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Metallic Cyan-Blue Laser Gradient -->
+    <linearGradient id="primaryGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="40%" stop-color="#3b82f6"/>
+      <stop offset="80%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#a5f3fc"/>
+    </linearGradient>
+
+    <!-- Accent Neon Purple to Cyan -->
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+
+    <!-- Inner Core Glow -->
+    <linearGradient id="coreGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Dark Canvas Base (Optional, renders cleanly on dark and transparent) -->
+  <rect width="800" height="240" rx="24" fill="#090d16"/>
+  <circle cx="120" cy="120" r="110" fill="url(#auraGlow)"/>
+
+  <!-- ==================== LOGO ICON EMBLEM ==================== -->
+  <g transform="translate(120, 120)">
+    <!-- Outer Orbital Track (The "Round") -->
+    <circle cx="0" cy="0" r="68" fill="none" stroke="rgba(56, 189, 248, 0.15)" stroke-width="3" stroke-dasharray="6 8"/>
+    
+    <!-- Outer Orbit Arc Segment with glowing cap -->
+    <path d="M -48,-48 A 68 68 0 1 0 52,-44" fill="none" stroke="url(#primaryGrad)" stroke-width="7" stroke-linecap="round" filter="url(#softGlow)"/>
+
+    <!-- Orbital Satellite Node -->
+    <circle cx="-48" cy="-48" r="4.5" fill="#38bdf8"/>
+
+    <!-- Inner Continuous Ring with Waveform Crests -->
+    <path d="M -38,18 A 42 42 0 1 1 28,31" fill="none" stroke="url(#accentGrad)" stroke-width="4.5" stroke-linecap="round"/>
+
+    <!-- The Geometric Monolith "1" Symbol (Centered & Modern) -->
+    <!-- Base serif / angled head -->
+    <path d="M -16,-24 L 2,-42 L 2,42 L -14,42 M 2,42 L 18,42" fill="none" stroke="url(#primaryGrad)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    
+    <!-- Inner Core Laser Beam for the "1" -->
+    <path d="M -13,-22 L 2,-38 L 2,39" fill="none" stroke="url(#coreGrad)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Audio / Voice Pulse Bars on Left & Right -->
+    <line x1="-36" y1="-8" x2="-36" y2="8" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+    <line x1="-28" y1="-16" x2="-28" y2="16" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
+    
+    <line x1="28" y1="-16" x2="28" y2="16" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" opacity="0.9"/>
+    <line x1="36" y1="-8" x2="36" y2="8" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+  </g>
+
+  <!-- ==================== TYPOGRAPHY ==================== -->
+  <g transform="translate(235, 138)">
+    <!-- "Round" Wordmark -->
+    <text font-family="'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif" font-size="62" font-weight="800" fill="#ffffff" letter-spacing="-1.5">Round</text>
+    
+    <!-- "One" Wordmark (Electric Gradient) -->
+    <text x="195" font-family="'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif" font-size="62" font-weight="800" fill="url(#primaryGrad)" letter-spacing="-1.5">One</text>
+
+    <!-- "AI" Badge Pill -->
+    <g transform="translate(345, -50)">
+      <rect width="78" height="38" rx="10" fill="rgba(56, 189, 248, 0.12)" stroke="url(#primaryGrad)" stroke-width="1.8"/>
+      <text x="39" y="26" font-family="'JetBrains Mono', 'Inter', monospace" font-size="22" font-weight="900" fill="#38bdf8" text-anchor="middle" letter-spacing="1">AI</text>
+    </g>
+
+    <!-- Tagline beneath wordmark -->
+    <text x="2" y="32" font-family="'Inter', -apple-system, sans-serif" font-size="14.5" font-weight="500" fill="#94a3b8" letter-spacing="3.2">AUTONOMOUS SCREENING PLATFORM</text>
+  </g>
+</svg>

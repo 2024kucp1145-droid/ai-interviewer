@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800;900&family=JetBrains+Mono:wght@700;800&family=Inter:wght@500;600;700&display=swap');
+  
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  
+  body {
+    width: 1400px;
+    height: 700px;
+    background: radial-gradient(circle at 30% 50%, #0d1527 0%, #060911 70%, #020408 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Cyber Grid & Ambient Lighting */
+  .grid-bg {
+    position: absolute;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.85) 0%, transparent 75%);
+  }
+
+  .ambient-glow-left {
+    position: absolute;
+    width: 480px;
+    height: 480px;
+    left: 100px;
+    top: 110px;
+    background: radial-gradient(circle, rgba(59, 130, 246, 0.22) 0%, rgba(6, 182, 212, 0.08) 50%, transparent 75%);
+    filter: blur(40px);
+    pointer-events: none;
+  }
+
+  .ambient-glow-right {
+    position: absolute;
+    width: 500px;
+    height: 350px;
+    right: 150px;
+    top: 180px;
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.16) 0%, rgba(168, 85, 247, 0.05) 60%, transparent 80%);
+    filter: blur(50px);
+    pointer-events: none;
+  }
+
+  .logo-container {
+    display: flex;
+    align-items: center;
+    gap: 48px;
+    position: relative;
+    z-index: 10;
+  }
+
+  /* Emblem / Icon */
+  .emblem-wrapper {
+    position: relative;
+    width: 170px;
+    height: 170px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .emblem-glass-card {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    border-radius: 42px;
+    backdrop-filter: blur(16px);
+    box-shadow: 
+      0 20px 50px rgba(0, 0, 0, 0.65),
+      0 0 35px rgba(59, 130, 246, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+
+  .emblem-svg {
+    width: 120px;
+    height: 120px;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Wordmark */
+  .wordmark-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .brand-row {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+
+  .brand-round {
+    font-size: 86px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -2.5px;
+    text-shadow: 0 4px 18px rgba(0,0,0,0.5);
+  }
+
+  .brand-one {
+    font-size: 86px;
+    font-weight: 800;
+    letter-spacing: -2.5px;
+    background: linear-gradient(135deg, #38bdf8 0%, #3b82f6 50%, #60a5fa 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 24px rgba(56, 189, 248, 0.45));
+  }
+
+  .ai-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 18px;
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.16) 0%, rgba(99, 102, 241, 0.16) 100%);
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    border-radius: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 28px;
+    font-weight: 800;
+    color: #38bdf8;
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+    transform: translateY(-16px);
+  }
+
+  .tagline {
+    font-family: 'Inter', sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    color: #94a3b8;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .tagline-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #38bdf8;
+    box-shadow: 0 0 10px #38bdf8;
+    display: inline-block;
+  }
+</style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div class="ambient-glow-left"></div>
+  <div class="ambient-glow-right"></div>
+
+  <div class="logo-container">
+    <!-- Emblem -->
+    <div class="emblem-wrapper">
+      <div class="emblem-glass-card"></div>
+      <svg class="emblem-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="orbGrad" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#38bdf8"/>
+            <stop offset="0.5" stop-color="#3b82f6"/>
+            <stop offset="1" stop-color="#6366f1"/>
+          </linearGradient>
+          <linearGradient id="laserOne" x1="45" y1="20" x2="75" y2="100" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#ffffff"/>
+            <stop offset="0.3" stop-color="#38bdf8"/>
+            <stop offset="1" stop-color="#2563eb"/>
+          </linearGradient>
+          <filter id="laserGlow" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="4" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+
+        <!-- Orbital Ring with break (Round) -->
+        <circle cx="60" cy="60" r="48" stroke="rgba(56, 189, 248, 0.2)" stroke-width="2.5" stroke-dasharray="4 6"/>
+        <path d="M 24 30 A 48 48 0 1 0 96 32" stroke="url(#orbGrad)" stroke-width="5" stroke-linecap="round" filter="url(#laserGlow)"/>
+        
+        <!-- Glowing Orbit Satellite Node -->
+        <circle cx="24" cy="30" r="4" fill="#a5f3fc" filter="url(#laserGlow)"/>
+
+        <!-- Audio Pulse Waves (AI Voice Screening) -->
+        <line x1="30" y1="52" x2="30" y2="68" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" opacity="0.75"/>
+        <line x1="36" y1="46" x2="36" y2="74" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"/>
+        <line x1="84" y1="46" x2="84" y2="74" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"/>
+        <line x1="90" y1="52" x2="90" y2="68" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" opacity="0.75"/>
+
+        <!-- The Iconic Geometric "1" (One) -->
+        <path d="M 46 42 L 61 28 L 61 92 M 48 92 L 74 92" stroke="url(#laserOne)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" filter="url(#laserGlow)"/>
+        <!-- Core Precision Laser Line -->
+        <path d="M 49 43 L 61 31 L 61 89" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <!-- Wordmark & Tagline -->
+    <div class="wordmark-col">
+      <div class="brand-row">
+        <span class="brand-round">Round</span>
+        <span class="brand-one">One</span>
+        <span class="ai-pill">AI</span>
+      </div>
+      <div class="tagline">
+        <span>Autonomous Screening</span>
+        <span class="tagline-dot"></span>
+        <span>Voice &amp; Code Intelligence</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
