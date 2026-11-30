@@ -67,7 +67,8 @@ export function getSupabasePublicConfig() {
   return {
     isConfigured: creds.isConfigured,
     supabaseUrl: creds.url,
-    supabaseAnonKey: creds.anonKey
+    supabaseAnonKey: creds.anonKey,
+    publicAppUrl: (process.env.PUBLIC_APP_URL || process.env.APP_URL || 'https://ai-interviewer-omega-topaz.vercel.app').replace(/\/$/, '')
   };
 }
 

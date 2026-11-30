@@ -41,8 +41,17 @@ export function Site() {
           <button type="button" className="pd-cta-primary" onClick={openTrial}>
             Claim 10 Free AI Interviews <i className="bi bi-arrow-up-right" />
           </button>
-          <a className="pd-cta-secondary" href="#interactive-studio-band">
-            Try Live Sandbox <i className="bi bi-play-fill" />
+          <a
+            className="pd-cta-secondary"
+            href="#pricing"
+            onClick={(e) => {
+              e.preventDefault();
+              if (typeof (window as any).switchFrontTab === "function") {
+                (window as any).switchFrontTab("pricing");
+              }
+            }}
+          >
+            View Pricing <i className="bi bi-tags" />
           </a>
         </div>
       </PendulumHero>

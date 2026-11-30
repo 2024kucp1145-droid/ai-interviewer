@@ -172,14 +172,14 @@ window.clearAuthAlert = function() {
   }
 };
 
-// Modal open & close
+// Auth Tab Navigation & Modal Compatibility Helpers
 window.openAuthModal = function(initialMode = 'login') {
   clearAuthAlert();
-  if (authModal) authModal.style.display = 'flex';
+  if (authModal) authModal.style.display = 'none';
   if (!authToken) {
     goToStep(1);
     if (typeof toggleAuthMode === 'function') {
-      toggleAuthMode(initialMode || 'login');
+      toggleAuthMode(initialMode === 'signup' ? 'signup' : 'login');
     }
     if (typeof refreshAuthCaptcha === 'function') {
       refreshAuthCaptcha();
@@ -193,6 +193,11 @@ window.openAuthModal = function(initialMode = 'login') {
       const titleEl = document.getElementById('auth-modal-title');
       if (titleEl) titleEl.textContent = 'Accept Team Invitation';
     }
+    const showcaseEl = document.getElementById('bolt-hero-showcase');
+    if (showcaseEl) showcaseEl.style.display = 'block';
+    if (typeof window.switchFrontTab === 'function') {
+      window.switchFrontTab('auth');
+    }
   }
 };
 
@@ -200,61 +205,60 @@ window.closeAuthModal = function() {
   if (authModal) {
     authModal.style.display = 'none';
   }
+  const authTab = document.getElementById('front-tab-auth');
+  if (authTab && authTab.style.display !== 'none' && !authToken && typeof window.switchFrontTab === 'function') {
+    window.switchFrontTab('home');
+  }
 };
 
-// Allow dismissing modal with backdrop click or Esc key
-if (authModal) {
-  authModal.addEventListener('click', (e) => {
-    if (e.target === authModal) {
-      window.closeAuthModal();
-    }
-  });
-}
+// Allow dismissing auth view with Esc key
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && authModal && authModal.style.display === 'flex') {
+  const authTab = document.getElementById('front-tab-auth');
+  const isAuthOpen = (authModal && authModal.style.display === 'flex') || (authTab && authTab.style.display === 'block');
+  if (e.key === 'Escape' && isAuthOpen && !authToken) {
     window.closeAuthModal();
   }
 });
 
 // Wizard Steps
 function goToStep(stepNum) {
-  document.getElementById('auth-step-1').style.display = stepNum === 1 ? 'block' : 'none';
-  document.getElementById('auth-step-2').style.display = stepNum === 2 ? 'block' : 'none';
-  document.getElementById('auth-step-3').style.display = stepNum === 3 ? 'block' : 'none';
+  const s1 = document.getElementById('auth-step-1');
+  const s2 = document.getElementById('auth-step-2');
+  const s3 = document.getElementById('auth-step-3');
+  if (s1) s1.style.display = stepNum === 1 ? 'block' : 'none';
+  if (s2) s2.style.display = stepNum === 2 ? 'block' : 'none';
+  if (s3) s3.style.display = stepNum === 3 ? 'block' : 'none';
 
   const t1 = document.getElementById('step-tab-1');
   const t2 = document.getElementById('step-tab-2');
   const t3 = document.getElementById('step-tab-3');
 
-  t1.className = 'wizard-step-item' + (stepNum === 1 ? ' active' : (stepNum > 1 ? ' completed' : ''));
-  t2.className = 'wizard-step-item' + (stepNum === 2 ? ' active' : (stepNum > 2 ? ' completed' : ''));
-  t3.className = 'wizard-step-item' + (stepNum === 3 ? ' active' : '');
+  if (t1) t1.className = 'wizard-step-item' + (stepNum === 1 ? ' active' : (stepNum > 1 ? ' completed' : ''));
+  if (t2) t2.className = 'wizard-step-item' + (stepNum === 2 ? ' active' : (stepNum > 2 ? ' completed' : ''));
+  if (t3) t3.className = 'wizard-step-item' + (stepNum === 3 ? ' active' : '');
 }
 
-// Toggle sign up vs login vs magic link
+// Toggle sign in vs create account
 window.toggleAuthMode = function(mode) {
+  if (mode !== 'signup') mode = 'login';
   authMode = mode;
   clearAuthAlert();
   const suBtn = document.getElementById('btn-toggle-signup');
   const liBtn = document.getElementById('btn-toggle-login');
-  const mlBtn = document.getElementById('btn-toggle-magic');
   const suForm = document.getElementById('form-signup');
   const liForm = document.getElementById('form-login');
-  const mlForm = document.getElementById('form-magic-link');
   const titleEl = document.getElementById('auth-modal-title');
 
   if (suBtn) suBtn.className = mode === 'signup' ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
   if (liBtn) liBtn.className = mode === 'login' ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
-  if (mlBtn) mlBtn.className = mode === 'magic' ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
 
   if (suForm) suForm.style.display = mode === 'signup' ? 'block' : 'none';
   if (liForm) liForm.style.display = mode === 'login' ? 'block' : 'none';
-  if (mlForm) mlForm.style.display = mode === 'magic' ? 'block' : 'none';
 
   if (titleEl) {
     titleEl.textContent = mode === 'signup'
-      ? 'Employer Registration'
-      : (mode === 'magic' ? 'Passwordless Magic Link' : 'Employer Sign In');
+      ? 'Create Your RoundOne Account'
+      : 'Sign In to RoundOne AI';
   }
 
   window.dispatchEvent(new CustomEvent('roundone:auth-mode', { detail: { mode } }));
@@ -684,8 +688,9 @@ window.backToAuthStep1 = function() {
 document.getElementById('form-signup').addEventListener('submit', async (e) => {
   e.preventDefault();
   clearAuthAlert();
-  const companyName = (document.getElementById('su-company')?.value || '').trim();
+  const rawCompany = (document.getElementById('su-company')?.value || '').trim();
   const fullName = document.getElementById('su-name').value.trim();
+  const companyName = rawCompany || (fullName ? `${fullName.split(/\s+/)[0]}'s Workspace` : 'My Workspace');
   const jobTitle = (document.getElementById('su-title')?.value || 'Recruiter').trim();
   const email = document.getElementById('su-email').value.trim();
   const phone = (document.getElementById('su-phone')?.value || '').trim();
@@ -700,12 +705,6 @@ document.getElementById('form-signup').addEventListener('submit', async (e) => {
     showAuthAlert('Passwords do not match. Please make sure both password fields are identical.');
     document.getElementById('su-confirm-password')?.focus();
     return;
-  }
-
-  // Pre-fill Step 3 company field if applicable
-  const coNameInput = document.getElementById('co-name');
-  if (coNameInput && companyName && !coNameInput.value) {
-    coNameInput.value = companyName;
   }
 
   let captchaData;
@@ -767,7 +766,7 @@ document.getElementById('form-signup').addEventListener('submit', async (e) => {
     currentUser = data.user;
     currentOrg = data.org;
 
-    authModal.style.display = 'none';
+    closeAuthModal();
     updateUserBadge();
     updateVisitorUiState(true);
     loadJobs();
@@ -854,7 +853,7 @@ window.resetPasswordFromLogin = async function() {
     currentUser = data.user;
     currentOrg = data.org;
 
-    authModal.style.display = 'none';
+    closeAuthModal();
     updateUserBadge();
     updateVisitorUiState(true);
     loadJobs();
@@ -942,7 +941,7 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
     currentUser = data.user;
     currentOrg = data.org;
 
-    authModal.style.display = 'none';
+    closeAuthModal();
     updateUserBadge();
     updateVisitorUiState(true);
     loadJobs();
@@ -1094,24 +1093,20 @@ document.getElementById('form-verify').addEventListener('submit', async (e) => {
     document.getElementById('verify-code').value = '';
     setVerifyStatusBanner('');
 
+    closeAuthModal();
     updateUserBadge();
     updateVisitorUiState(true);
     loadJobs();
     if (typeof loadRegisteredUsers === 'function') loadRegisteredUsers();
 
-    if (wasSignup) {
-      goToStep(3);
-    } else {
-      authModal.style.display = 'none';
-      const pendingRole = sessionStorage.getItem('pending_wizard_role');
-      if (pendingRole) {
-        sessionStorage.removeItem('pending_wizard_role');
-        setTimeout(() => {
-          if (typeof startInterviewCreationWizardWithRole === 'function') {
-            startInterviewCreationWizardWithRole(pendingRole);
-          }
-        }, 350);
-      }
+    const pendingRole = sessionStorage.getItem('pending_wizard_role');
+    if (pendingRole) {
+      sessionStorage.removeItem('pending_wizard_role');
+      setTimeout(() => {
+        if (typeof startInterviewCreationWizardWithRole === 'function') {
+          startInterviewCreationWizardWithRole(pendingRole);
+        }
+      }, 350);
     }
   } catch (err) {
     alert(err.message);
@@ -1170,8 +1165,8 @@ window.resendVerificationCode = async function() {
   }
 };
 
-// Step 3: Form Company Profile
-document.getElementById('form-company').addEventListener('submit', async (e) => {
+// Step 3: Form Company Profile (optional if standalone element exists)
+document.getElementById('form-company')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const companyName = document.getElementById('co-name').value.trim();
   const website = document.getElementById('co-website').value.trim();
@@ -1188,7 +1183,7 @@ document.getElementById('form-company').addEventListener('submit', async (e) => 
     if (!res.ok) throw new Error(data.error || 'Failed to save company profile');
 
     currentOrg = data.org;
-    authModal.style.display = 'none';
+    closeAuthModal();
     updateUserBadge();
     updateVisitorUiState(true);
     loadJobs();
@@ -7915,7 +7910,6 @@ window.exportRegisteredUsersCsv = function() {
     { id: 'billing-checkout-modal',  close: 'closeBillingModal',            safe: true  },
     { id: 'report-modal',            close: 'closeReportModal',             safe: true  },
     { id: 'waitlist-modal',          close: 'closeWaitlistModal',           safe: true  },
-    { id: 'feedback-modal',          close: 'closeFeedbackModal',           safe: true  },
     { id: 'modal-share-link',        close: 'closeShareModal',              safe: true  },
     { id: 'modal-questions-preview', close: 'closeQuestionsPreviewModal',   safe: true  },
     { id: 'modal-question-bank',     close: 'closeQuestionBankModal',       safe: true  },
@@ -8301,12 +8295,12 @@ window.switchFrontMode = function(mode) {
 };
 
 
-// --- Front Page Tab Switching (Home, Pricing, Blog, About Us) ---
+// --- Front Page Tab Switching (Home, Pricing, Blog, About Us, Auth) ---
 window.switchFrontTab = function(tabName) {
-  const tabs = ['home', 'pricing', 'blog', 'about'];
+  const tabs = ['home', 'pricing', 'blog', 'about', 'auth'];
   if (!tabs.includes(tabName)) tabName = 'home';
 
-  // Toggle active button in front-nav-tabs
+  // Toggle active button in front-nav-tabs & switch views cleanly
   tabs.forEach(t => {
     const btn = document.getElementById('nav-btn-' + t);
     const view = document.getElementById('front-tab-' + t);
@@ -8425,8 +8419,12 @@ window.openFrontArticle = function(slug) {
 // On page load, check URL hash for initial tab and initialize ambient scroll light
 window.addEventListener('DOMContentLoaded', () => {
   const hash = window.location.hash.replace('#', '');
-  if (['home', 'pricing', 'blog', 'about'].includes(hash)) {
-    window.switchFrontTab(hash);
+  if (['home', 'pricing', 'blog', 'about', 'auth'].includes(hash)) {
+    if (hash === 'auth') {
+      if (!authToken) window.openAuthModal?.('login');
+    } else {
+      window.switchFrontTab(hash);
+    }
   }
   initAmbientScrollLight();
 });
@@ -8505,42 +8503,12 @@ const SUPABASE_OAUTH_CATALOG = [
   {
     key: 'google',
     label: 'Google',
-    iconHtml: '<svg width="15" height="15" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"/><path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12.3 0 15.1s.7 5.4 1.9 7.8l3.7-2.9z"/><path fill="#34A853" d="M12 23.5c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.4-6.4-5.2L1.9 16.5C3.7 20.2 7.5 23.5 12 23.5z"/></svg>'
+    iconHtml: '<svg width="17" height="17" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"/><path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12.3 0 15.1s.7 5.4 1.9 7.8l3.7-2.9z"/><path fill="#34A853" d="M12 23.5c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.4-6.4-5.2L1.9 16.5C3.7 20.2 7.5 23.5 12 23.5z"/></svg>'
   },
   {
     key: 'github',
     label: 'GitHub',
-    iconHtml: '<i class="bi bi-github" style="font-size: 0.95rem;"></i>'
-  },
-  {
-    key: 'linkedin_oidc',
-    label: 'LinkedIn',
-    iconHtml: '<i class="bi bi-linkedin" style="color: #0a66c2; font-size: 0.95rem;"></i>'
-  },
-  {
-    key: 'discord',
-    label: 'Discord',
-    iconHtml: '<i class="bi bi-discord" style="color: #5865f2; font-size: 0.95rem;"></i>'
-  },
-  {
-    key: 'facebook',
-    label: 'Facebook',
-    iconHtml: '<i class="bi bi-facebook" style="color: #1877f2; font-size: 0.95rem;"></i>'
-  },
-  {
-    key: 'zoom',
-    label: 'Zoom',
-    iconHtml: '<i class="bi bi-camera-video-fill" style="color: #2d8cff; font-size: 0.92rem;"></i>'
-  },
-  {
-    key: 'slack_oidc',
-    label: 'Slack',
-    iconHtml: '<i class="bi bi-slack" style="color: #e01e5a; font-size: 0.92rem;"></i>'
-  },
-  {
-    key: 'apple',
-    label: 'Apple',
-    iconHtml: '<i class="bi bi-apple" style="font-size: 0.95rem;"></i>'
+    iconHtml: '<i class="bi bi-github" style="font-size: 1.05rem;"></i>'
   }
 ];
 
@@ -8549,39 +8517,25 @@ function renderSupabaseProviders(cfg) {
   window.dispatchEvent(new CustomEvent('roundone:supabase-config', { detail: cfg }));
   const sbSocial = document.getElementById('supabase-social-auth');
   const grid = document.getElementById('supabase-oauth-buttons');
-  const passkeyBtn = document.getElementById('btn-passkey-signin');
-  const magicBtn = document.getElementById('btn-toggle-magic');
-
-  const enabledMap = cfg?.enabledProviders || {};
-  if (magicBtn) {
-    magicBtn.style.display = (cfg?.isConfigured && enabledMap.email !== false) ? 'inline-flex' : 'none';
-  }
-
   if (!sbSocial || !grid) return;
 
+  const enabledMap = cfg?.enabledProviders || { google: true, github: true };
   const verifiedMap = cfg?.verifiedOAuthProviders;
   const activeOAuth = SUPABASE_OAUTH_CATALOG.filter((p) => {
-    if (!enabledMap[p.key]) return false;
+    if (enabledMap[p.key] === false) return false;
     if (verifiedMap && Object.prototype.hasOwnProperty.call(verifiedMap, p.key)) {
       return Boolean(verifiedMap[p.key]);
     }
     return true;
   });
-  if (activeOAuth.length === 0 && !cfg?.passkeysEnabled) {
-    sbSocial.style.display = 'none';
-    return;
-  }
+  const providersToRender = activeOAuth.length > 0 ? activeOAuth : SUPABASE_OAUTH_CATALOG;
 
-  grid.innerHTML = activeOAuth.map((p) => `
+  grid.innerHTML = providersToRender.map((p) => `
     <button type="button" class="oauth-provider-btn" onclick="loginWithSupabaseProvider('${p.key}')">
       ${p.iconHtml}
       <span>${p.label}</span>
     </button>
   `).join('');
-
-  if (passkeyBtn) {
-    passkeyBtn.style.display = cfg?.passkeysEnabled ? 'flex' : 'none';
-  }
 
   sbSocial.style.display = 'block';
 }
@@ -8746,11 +8700,23 @@ async function fetchDirectSupabaseAuthConfig() {
       isConfigured: true,
       supabaseUrl,
       supabaseAnonKey,
-      enabledProviders: { google: true, github: true, linkedin_oidc: true, discord: true, facebook: true, zoom: true, email: true },
-      passkeysEnabled: true
+      enabledProviders: { google: true, github: true, email: true },
+      passkeysEnabled: false
     };
   }
 }
+
+window.getCanonicalOAuthRedirectUrl = function() {
+  const origin = window.location.origin;
+  const host = (window.location.hostname || '').toLowerCase();
+  if (host === 'localhost' || host === '127.0.0.1') {
+    return origin;
+  }
+  if (host.endsWith('-fealyourfear99-2639s-projects.vercel.app') && supabaseRuntimeConfig?.publicAppUrl) {
+    return supabaseRuntimeConfig.publicAppUrl;
+  }
+  return origin;
+};
 
 async function syncSupabaseAccessToken(accessToken) {
   if (!accessToken || accessToken === lastSyncedSupabaseToken) return;
@@ -8781,9 +8747,8 @@ async function syncSupabaseAccessToken(accessToken) {
   localStorage.setItem('ai_interviewer_token', authToken);
   currentUser = syncData.user;
   currentOrg = syncData.org;
-  const modal = document.getElementById('auth-modal');
-  if (modal) modal.style.display = 'none';
-  if (window.location.hash && window.location.hash.includes('access_token=')) {
+  closeAuthModal();
+  if (window.location.hash && (window.location.hash.includes('access_token=') || window.location.hash === '#auth')) {
     history.replaceState(null, '', window.location.pathname + window.location.search);
   }
   if (typeof updateUserBadge === 'function') updateUserBadge();
@@ -8870,7 +8835,9 @@ window.loginWithSupabaseProvider = async function(provider) {
   const { error } = await supabaseClient.auth.signInWithOAuth({
     provider,
     options: {
-      redirectTo: window.location.origin
+      redirectTo: typeof window.getCanonicalOAuthRedirectUrl === 'function'
+        ? window.getCanonicalOAuthRedirectUrl()
+        : window.location.origin
     }
   });
   if (error) {

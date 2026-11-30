@@ -17,17 +17,19 @@ console.log('1. Checking frontend/public/index.html structure...');
 const indexHtml = fs.readFileSync(path.join(__dirname, '../frontend/public/index.html'), 'utf8');
 
 assert.ok(indexHtml.includes('id="bolt-hero-showcase"'), 'index.html must include #bolt-hero-showcase');
+assert.ok(indexHtml.includes('id="react-pendulum-hero"'), 'index.html must include #react-pendulum-hero');
+assert.ok(indexHtml.includes('id="front-tab-auth"'), 'index.html must include dedicated #front-tab-auth view');
 assert.ok(indexHtml.includes('id="btn-header-trial"'), 'index.html must include #btn-header-trial in header');
-assert.ok(indexHtml.includes('id="bolt-prompt-input"'), 'index.html must include #bolt-prompt-input');
-assert.ok(indexHtml.includes('id="sandbox-code-editor"'), 'index.html must include #sandbox-code-editor');
-assert.ok(indexHtml.includes('id="btn-run-sandbox"'), 'index.html must include #btn-run-sandbox');
-assert.ok(indexHtml.includes('id="sandbox-output-console"'), 'index.html must include #sandbox-output-console');
-assert.ok(indexHtml.includes('Claim 10 Free AI Interviews'), 'index.html must highlight 10 Free AI Interviews');
-assert.ok(indexHtml.includes('4,111+ LeetCode DSA Bank'), 'index.html must highlight 4,111+ LeetCode DSA Bank');
-console.log('   ✓ index.html contains all Bolt.new showcase components and free trial callouts');
+assert.ok(indexHtml.includes('id="form-login"'), 'index.html must include #form-login');
+assert.ok(indexHtml.includes('id="form-signup"'), 'index.html must include #form-signup');
+assert.ok(!indexHtml.includes('id="btn-open-feedback"'), 'Feedback button must be removed');
+assert.ok(!indexHtml.includes('id="form-magic-link"'), 'Magic link form must be removed');
+assert.ok(!indexHtml.includes('id="su-company"'), 'Company field must be removed from Sign Up');
+assert.ok(!indexHtml.includes('id="interactive-studio-band"'), 'Removed simulator screen and lower bands while awaiting template');
+console.log('   ✓ index.html contains Pendulum hero, dedicated auth tab, and streamlined header');
 
-// 2. Inspect dashboard.js for no annoying popup on open and dismissible auth modal
-console.log('\n2. Checking frontend/public/js/dashboard.js auth modal behavior...');
+// 2. Inspect dashboard.js for no annoying popup on open and dismissible auth view
+console.log('\n2. Checking frontend/public/js/dashboard.js auth behavior...');
 const dashboardJs = fs.readFileSync(path.join(__dirname, '../frontend/public/js/dashboard.js'), 'utf8');
 
 // Ensure checkAuthSession does NOT call openAuthModal when !authToken
@@ -36,23 +38,21 @@ assert.ok(checkAuthMatch, 'checkAuthSession must exist');
 const initialBlock = checkAuthMatch[1];
 assert.ok(!initialBlock.includes('openAuthModal()'), 'checkAuthSession must NOT call openAuthModal() when !authToken');
 assert.ok(initialBlock.includes('updateVisitorUiState(false)'), 'checkAuthSession must update visitor state to false');
-console.log('   ✓ checkAuthSession() never opens auth modal automatically on page open');
+console.log('   ✓ checkAuthSession() never opens auth view automatically on page open');
 
 // Ensure closeAuthModal does not trap or block users
 const closeAuthMatch = dashboardJs.match(/window\.closeAuthModal\s*=\s*function\(\)\s*\{([\s\S]*?)\};/);
 assert.ok(closeAuthMatch, 'closeAuthModal must exist');
 assert.ok(!closeAuthMatch[1].includes('alert('), 'closeAuthModal must NOT trigger a blocking alert');
-assert.ok(closeAuthMatch[1].includes("display = 'none'"), 'closeAuthModal must close modal cleanly');
+assert.ok(closeAuthMatch[1].includes("switchFrontTab('home')"), 'closeAuthModal must return cleanly to home view');
 console.log('   ✓ closeAuthModal() allows instant dismissal with no blocking alert trap');
 
 // 3. Verify handlers exist in dashboard.js
 assert.ok(dashboardJs.includes('window.updateVisitorUiState ='), 'updateVisitorUiState handler exists');
 assert.ok(dashboardJs.includes('window.handleStartTrialClick ='), 'handleStartTrialClick handler exists');
-assert.ok(dashboardJs.includes('window.handleBoltChipClick ='), 'handleBoltChipClick handler exists');
-assert.ok(dashboardJs.includes('window.handleBoltPromptSubmit ='), 'handleBoltPromptSubmit handler exists');
-assert.ok(dashboardJs.includes('window.runDemoSandboxCode ='), 'runDemoSandboxCode handler exists');
-assert.ok(dashboardJs.includes('window.resetSandboxCode ='), 'resetSandboxCode handler exists');
-console.log('   ✓ All Bolt.new interaction handlers and code runner sandbox handlers are wired');
+assert.ok(dashboardJs.includes('window.switchFrontTab ='), 'switchFrontTab handler exists');
+assert.ok(dashboardJs.includes('window.getCanonicalOAuthRedirectUrl ='), 'getCanonicalOAuthRedirectUrl handler exists');
+console.log('   ✓ Auth tab, trial, and OAuth canonical redirect handlers are wired');
 
 // 4. Test live HTTP response on server (port 3001)
 console.log('\n3. Testing live HTTP endpoint GET http://localhost:3001/ ...');
@@ -62,9 +62,10 @@ const req = http.get('http://localhost:3001/', (res) => {
   res.on('data', chunk => data += chunk);
   res.on('end', () => {
     assert.ok(data.includes('bolt-hero-showcase'), 'Live server serves bolt-hero-showcase');
+    assert.ok(data.includes('react-pendulum-hero'), 'Live server serves react-pendulum-hero');
+    assert.ok(data.includes('front-tab-auth'), 'Live server serves dedicated front-tab-auth');
     assert.ok(data.includes('btn-header-trial'), 'Live server serves Free Trial header button');
-    assert.ok(data.includes('Interactive Live Interview &amp; Code Sandbox'), 'Live server serves interactive sandbox');
-    console.log('   ✓ Live server http://localhost:3001/ serves Bolt.new landing showcase cleanly');
+    console.log('   ✓ Live server http://localhost:3001/ serves Pendulum + dedicated Auth tab cleanly');
 
     console.log('\n====================================================');
     console.log('🎉 ALL BOLT.NEW LANDING & AUTH TESTS PASSED!');

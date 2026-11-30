@@ -148,6 +148,7 @@ body > header .brand-mark {
 
 body > header .brand {
   font-family: var(--mpl-display);
+  font-size: 1.14rem;
   font-weight: 800;
   letter-spacing: -0.025em;
   color: var(--mpl-ink-strong);
@@ -155,10 +156,10 @@ body > header .brand {
 
 body > header .brand-badge {
   font-family: var(--mpl-mono);
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 0.16rem 0.48rem;
+  padding: 0.2rem 0.56rem;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--mpl-olive) 28%, transparent);
   background: var(--mpl-lime);
@@ -206,12 +207,12 @@ body > header .nav-btn.active {
 .theme-seg-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.28rem 0.58rem;
+  gap: 0.35rem;
+  padding: 0.34rem 0.7rem;
   border-radius: 7px;
   border: none;
   background: transparent;
-  font-size: 0.75rem;
+  font-size: 0.86rem;
   font-weight: 600;
   color: var(--mpl-muted);
   cursor: pointer;
@@ -232,8 +233,8 @@ body > header .nav-btn.active {
   border-radius: 10px !important;
   font-family: var(--mpl-sans) !important;
   font-weight: 700 !important;
-  font-size: 0.85rem !important;
-  padding: 0.6rem 1.15rem !important;
+  font-size: 0.96rem !important;
+  padding: 0.68rem 1.3rem !important;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -245,8 +246,8 @@ body > header .nav-btn.active {
 }
 
 #btn-header-trial {
-  padding: 0.44rem 0.92rem !important;
-  font-size: 0.8rem !important;
+  padding: 0.5rem 1.05rem !important;
+  font-size: 0.9rem !important;
 }
 
 #btn-header-trial:hover,
@@ -263,8 +264,8 @@ body > header .nav-btn.active {
   border-radius: 10px !important;
   font-family: var(--mpl-sans) !important;
   font-weight: 600 !important;
-  font-size: 0.85rem !important;
-  padding: 0.6rem 1.15rem !important;
+  font-size: 0.96rem !important;
+  padding: 0.68rem 1.3rem !important;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -280,19 +281,17 @@ body > header .nav-btn.active {
   transform: translateY(-1px);
 }
 
-#btn-open-feedback,
 #btn-auth-switch {
   background: var(--mpl-surface) !important;
   color: var(--mpl-ink-strong) !important;
   border: 1px solid var(--mpl-divider) !important;
   border-radius: 9px !important;
-  font-size: 0.78rem !important;
+  font-size: 0.9rem !important;
   font-weight: 600 !important;
-  padding: 0.42rem 0.78rem !important;
+  padding: 0.48rem 0.95rem !important;
   cursor: pointer;
 }
 
-#btn-open-feedback:hover,
 #btn-auth-switch:hover {
   background: var(--mpl-cream) !important;
   border-color: var(--mpl-olive) !important;
@@ -322,32 +321,32 @@ body > header .nav-btn.active {
   align-items: center;
   gap: 0.45rem;
   font-family: var(--mpl-mono);
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--mpl-olive);
   background: var(--mpl-lime);
   border: 1px solid color-mix(in srgb, var(--mpl-olive) 22%, transparent);
-  padding: 0.28rem 0.72rem;
+  padding: 0.34rem 0.86rem;
   border-radius: 999px;
-  margin-bottom: 0.9rem;
+  margin-bottom: 1rem;
 }
 
 .mpl-serif-h2 {
   font-family: var(--mpl-display);
-  font-size: clamp(1.9rem, 3.6vw, 2.85rem);
+  font-size: clamp(2.05rem, 3.8vw, 3.05rem);
   font-weight: 800;
   line-height: 1.08;
   letter-spacing: -0.035em;
   color: var(--mpl-ink-strong);
-  margin: 0 0 0.85rem;
+  margin: 0 0 0.9rem;
 }
 
 .mpl-lead {
   font-family: var(--mpl-sans);
-  font-size: 1rem;
-  line-height: 1.62;
+  font-size: 1.1rem;
+  line-height: 1.65;
   color: var(--mpl-ink-body);
   margin: 0;
 }
@@ -1562,15 +1561,149 @@ body:not(.is-authenticated) #front-tab-about {
   display: none !important;
 }
 
-#auth-modal .auth-modal-card {
-  background: var(--mpl-card) !important;
-  border: 1px solid var(--mpl-divider) !important;
-  border-radius: 18px !important;
-  box-shadow: var(--mpl-shadow) !important;
-  color: var(--mpl-ink-strong) !important;
+.auth-page-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 2.75rem) clamp(1rem, 4vw, 2.5rem) clamp(3rem, 6vw, 4.5rem);
 }
 
-#auth-modal .auth-modal-card .btn-primary {
+.auth-page-topbar {
+  margin-bottom: 1.5rem;
+}
+
+.auth-page-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(1.75rem, 4vw, 3.25rem);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .auth-page-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.auth-page-aside {
+  padding: clamp(1rem, 2.5vw, 1.75rem) 0;
+}
+
+.auth-page-heading {
+  font-family: var(--mpl-display);
+  font-size: clamp(2.15rem, 3.8vw, 3.1rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  color: var(--mpl-ink-strong);
+  margin: 0 0 1rem;
+}
+
+.auth-page-lead {
+  font-size: 1.12rem;
+  line-height: 1.65;
+  color: var(--mpl-ink-body);
+  margin: 0 0 1.85rem;
+}
+
+.auth-page-checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.auth-page-checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: 0.95rem 1.1rem;
+  border-radius: 14px;
+  background: var(--mpl-card);
+  border: 1px solid var(--mpl-divider);
+}
+
+.auth-page-checklist li strong {
+  display: block;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--mpl-ink-strong);
+  margin-bottom: 0.15rem;
+}
+
+.auth-page-checklist li span:not(.auth-check-icon) {
+  display: block;
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--mpl-muted);
+}
+
+.auth-check-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--mpl-lime);
+  color: var(--mpl-olive);
+  border: 1px solid color-mix(in srgb, var(--mpl-olive) 24%, transparent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.auth-page-card,
+#front-tab-auth .auth-modal-card {
+  width: 100%;
+  max-width: 100%;
+  background: var(--mpl-card) !important;
+  border: 1px solid var(--mpl-divider) !important;
+  border-radius: 22px !important;
+  box-shadow: var(--mpl-shadow) !important;
+  color: var(--mpl-ink-strong) !important;
+  padding: clamp(1.5rem, 3vw, 2.25rem) !important;
+}
+
+.auth-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.35rem;
+}
+
+.auth-card-title {
+  font-family: var(--mpl-display);
+  font-size: 1.38rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--mpl-ink-strong);
+}
+
+#front-tab-auth .auth-modal-card label {
+  font-size: 0.84rem;
+  margin-bottom: 0.35rem;
+}
+
+#front-tab-auth .auth-modal-card input,
+#front-tab-auth .auth-modal-card select {
+  font-size: 1rem;
+  min-height: 46px;
+  padding: 0.68rem 0.92rem;
+  margin-bottom: 0.95rem;
+  border-radius: 10px;
+}
+
+#front-tab-auth .auth-submit-btn {
+  width: 100%;
+  height: 48px;
+  font-size: 1rem;
+  font-weight: 700;
+  margin-top: 0.45rem;
+  border-radius: 12px !important;
+}
+
+#front-tab-auth .auth-modal-card .btn-primary {
   background: var(--mpl-olive) !important;
   border-color: var(--mpl-olive) !important;
   color: var(--mpl-olive-ink) !important;
@@ -1578,19 +1711,14 @@ body:not(.is-authenticated) #front-tab-about {
   font-weight: 700 !important;
 }
 
-#auth-modal .auth-modal-card .btn-primary:hover {
+#front-tab-auth .auth-modal-card .btn-primary:hover {
   background: var(--mpl-olive-hover) !important;
 }
 
-#auth-modal .auth-modal-card input:focus,
-#auth-modal .auth-modal-card select:focus {
+#front-tab-auth .auth-modal-card input:focus,
+#front-tab-auth .auth-modal-card select:focus {
   border-color: var(--mpl-olive) !important;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--mpl-olive) 20%, transparent) !important;
-}
-
-#auth-modal .auth-switch-link a {
-  color: var(--mpl-olive) !important;
-  font-weight: 600;
 }
 
 /* ---------- Responsive Rules (Clean Mobile Stack) ---------- */
@@ -1621,8 +1749,7 @@ body:not(.is-authenticated) #front-tab-about {
     gap: 0.45rem;
   }
   body:not(.is-authenticated) .brand-badge,
-  body:not(.is-authenticated) .brand-tag,
-  body:not(.is-authenticated) #btn-open-feedback {
+  body:not(.is-authenticated) .brand-tag {
     display: none !important;
   }
   body:not(.is-authenticated) > header .nav-tabs,
