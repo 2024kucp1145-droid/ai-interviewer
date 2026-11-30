@@ -434,12 +434,49 @@
     }
   }
 
+  function animateDashboardPane(paneEl) {
+    if (!paneEl || typeof document === 'undefined') return;
+    if (reducedMotion()) return;
+    var cards = paneEl.querySelectorAll(':scope > .card, :scope > .grid-2 > .card, :scope > div > .card, .candidate-merit-card');
+    var list = Array.prototype.slice.call(cards, 0, 12);
+    if (!list.length) return;
+    animeCall(list, {
+      opacity: [0.01, 1],
+      translateY: [14, 0],
+      duration: 420,
+      delay: function (_el, i) { return Math.min(i * 42, 240); },
+      ease: 'outCubic'
+    });
+  }
+
+  function wrapDashboardSwitchTab() {
+    if (typeof window === 'undefined') return;
+    if (typeof window.switchTab !== 'function') {
+      window.addEventListener('load', wrapDashboardSwitchTab, { once: true });
+      return;
+    }
+    if (window.switchTab.__wmWrapped) return;
+    var origSwitchTab = window.switchTab;
+    var wrapped = function (tabName) {
+      var res = origSwitchTab.apply(this, arguments);
+      try {
+        window.dispatchEvent(new CustomEvent('roundone:dashboard-tab', { detail: { tab: tabName } }));
+        var pane = document.getElementById('tab-' + tabName);
+        if (pane) animateDashboardPane(pane);
+      } catch (_e) { /* no-op */ }
+      return res;
+    };
+    wrapped.__wmWrapped = true;
+    window.switchTab = wrapped;
+  }
+
   function init() {
     if (initialized) return;
     initialized = true;
     initHeaderScrollState();
     initScrollAndParallax();
     initMotionRevealsAndGestures();
+    wrapDashboardSwitchTab();
 
     setTimeout(function () {
       if (!chartsAnimatedOnce && document.getElementById('visual-telemetry-suite')) {
@@ -465,6 +502,7 @@
     setVolume: setVolume,
     animateTelemetryCharts: animateTelemetryCharts,
     animateAboutCharts: animateAboutCharts,
+    animateDashboardPane: animateDashboardPane,
     refreshTab: refreshTab
   };
 });

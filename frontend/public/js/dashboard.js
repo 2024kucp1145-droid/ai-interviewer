@@ -3897,7 +3897,7 @@ function escapeHtml(str) {
 }
 
 const CATEGORY_STYLES = {
-  'Software & Tech': { color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe', icon: 'bi-code-slash' },
+  'Software & Tech': { color: '#e8551a', bg: '#fff4ed', border: '#fed7aa', icon: 'bi-code-slash' },
   'Data, AI & Analytics': { color: '#6d28d9', bg: '#f5f3ff', border: '#ddd6fe', icon: 'bi-cpu' },
   'Security & Networking': { color: '#b91c1c', bg: '#fef2f2', border: '#fecaca', icon: 'bi-shield-lock' },
   'Design & Creative': { color: '#c2410c', bg: '#fff7ed', border: '#fed7aa', icon: 'bi-palette' },
@@ -3912,7 +3912,7 @@ const CATEGORY_STYLES = {
 
 window.getCategoryBadge = function(category) {
   const cat = category || 'Software & Tech';
-  const meta = CATEGORY_STYLES[cat] || { color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe', icon: 'bi-tag' };
+  const meta = CATEGORY_STYLES[cat] || { color: '#e8551a', bg: '#fff4ed', border: '#fed7aa', icon: 'bi-tag' };
   return `<span class="category-badge-pill" onclick="event.stopPropagation(); setCategoryFilter('${escapeHtml(cat)}')" style="--cat-color:${meta.color}; --cat-bg:${meta.bg}; --cat-border:${meta.border};" title="Click to filter by ${escapeHtml(cat)}"><i class="bi ${meta.icon}"></i> ${escapeHtml(cat)}</span>`;
 };
 
@@ -3923,7 +3923,7 @@ function renderConfiguredJobCard(j) {
   const dsaBadge = j.leetcode_problem ? `<span class="badge" style="background:#fefce8; color:#854d0e; border:1px solid #fef08a; font-weight:700; font-size:0.65rem; padding:0.18rem 0.45rem; border-radius:4px;"><i class="bi bi-code-slash"></i> ${escapeHtml(j.leetcode_problem.split(':')[0])}</span>` : '';
 
   const tools = [];
-  if (j.terminal_required) tools.push('<i class="bi bi-terminal" style="color:#2563eb;"></i> Compiler');
+  if (j.terminal_required) tools.push('<i class="bi bi-terminal" style="color:var(--accent);"></i> Compiler');
   if (j.word_editor_required) tools.push('<i class="bi bi-file-earmark-word" style="color:#059669;"></i> Word Pad');
   if (j.resume_required) tools.push('<i class="bi bi-file-earmark-person" style="color:#7c3aed;"></i> Resume');
 
@@ -3977,9 +3977,9 @@ function renderConfiguredJobCard(j) {
 
       <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--border); padding-top:0.6rem; font-size:0.72rem; color:var(--text-muted); flex-wrap:wrap; gap:0.5rem;">
         <div style="display:flex; gap:0.85rem; align-items:center; flex-wrap:wrap;">
-          <span style="display:inline-flex; align-items:center; gap:0.3rem;"><i class="bi bi-clock-history" style="color:#2563eb;"></i> <strong>${j.max_minutes || 15} Mins</strong>${j.show_timer === 0 ? ' (Untimed)' : ' (Timed)'}</span>
+          <span style="display:inline-flex; align-items:center; gap:0.3rem;"><i class="bi bi-clock-history" style="color:var(--accent);"></i> <strong>${j.max_minutes || 15} Mins</strong>${j.show_timer === 0 ? ' (Untimed)' : ' (Timed)'}</span>
           <span style="display:inline-flex; align-items:center; gap:0.3rem;"><i class="bi bi-question-circle" style="color:#7c3aed;"></i> <strong>${j.max_questions || 6}</strong> Questions</span>
-          <span style="display:inline-flex; align-items:center; gap:0.3rem;"><i class="bi bi-robot" style="color:#059669;"></i> ${j.question_mode === 'custom_questions' ? 'Custom Questions' : 'Adaptive AI'}</span>
+          <span style="display:inline-flex; align-items:center; gap:0.3rem;"><i class="bi bi-robot" style="color:var(--accent);"></i> ${j.question_mode === 'custom_questions' ? 'Custom Questions' : 'Adaptive AI'}</span>
           ${tools.length ? `<span>${tools.join(' · ')}</span>` : ''}
         </div>
         <span style="display:inline-flex; align-items:center; gap:0.3rem;"><i class="bi bi-calendar3"></i> Created on ${new Date(j.created_at || Date.now()).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}</span>
@@ -4170,10 +4170,10 @@ function renderDashboardJobsList(jobs, catalogMatches = [], searchQ = '', catego
         <!-- Quick Category Selector Pills -->
         <div style="display:flex; flex-wrap:wrap; gap:0.45rem; margin-bottom:1.15rem;">
           ${ROLE_CATEGORIES.map(g => {
-            const meta = CATEGORY_STYLES[g.category] || { color: '#2563eb', bg: '#eff6ff', border: '#bfdbfe', icon: 'bi-tag' };
+            const meta = CATEGORY_STYLES[g.category] || { color: '#e8551a', bg: '#fff4ed', border: '#fed7aa', icon: 'bi-tag' };
             const isActive = categoryQ === g.category;
             return `
-              <button type="button" class="btn btn-sm" onclick="document.getElementById('dashboard-category-filter').value='${isActive ? '' : g.category}'; filterDashboardJobs();" style="font-size:0.72rem; padding:0.3rem 0.65rem; border-radius:6px; font-weight:600; display:inline-flex; align-items:center; gap:0.35rem; transition:all 0.15s ease; ${isActive ? 'background:#0f172a; color:#fff; border:1px solid #0f172a;' : 'background:' + meta.bg + '; color:' + meta.color + '; border:1px solid ' + meta.border + ';'}">
+              <button type="button" class="btn btn-sm" onclick="document.getElementById('dashboard-category-filter').value='${isActive ? '' : g.category}'; filterDashboardJobs();" style="font-size:0.72rem; padding:0.3rem 0.65rem; border-radius:6px; font-weight:600; display:inline-flex; align-items:center; gap:0.35rem; transition:all 0.15s ease; ${isActive ? 'background:var(--accent); color:#fff; border:1px solid var(--accent);' : 'background:' + meta.bg + '; color:' + meta.color + '; border:1px solid ' + meta.border + ';'}">
                 <i class="bi ${meta.icon}"></i> ${escapeHtml(g.category)} <span style="opacity:0.75; font-size:0.65rem;">(${g.roles.length})</span>
               </button>
             `;
@@ -4609,7 +4609,7 @@ window.renderInterviewBlocks = function() {
         <div>
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.45rem;">
             <strong style="font-size: 0.95rem; color: var(--text); line-height: 1.3;">${escapeHtml(job.title)}</strong>
-            ${isActive ? `<span class="badge" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 0.65rem; font-weight: 700; flex-shrink: 0;"><i class="bi bi-check-circle-fill" style="color: #2563eb;"></i> Selected</span>` : ''}
+            ${isActive ? `<span class="badge" style="background: var(--accent-light); color: var(--accent); border: 1px solid rgba(232,85,26,0.3); font-size: 0.65rem; font-weight: 700; flex-shrink: 0;"><i class="bi bi-check-circle-fill" style="color: var(--accent);"></i> Selected</span>` : ''}
           </div>
           <div style="display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
             <span class="badge badge-outline" style="font-size: 0.65rem;">${escapeHtml(levelLabel)}</span>
@@ -4902,7 +4902,7 @@ window.applyCandidateFilters = function() {
           <i class="bi bi-file-earmark-text"></i> View Full AI Report &amp; Transcript
         </button>
         <a href="/interview.html?token=${item.interview_id}" target="_blank" class="btn btn-outline btn-sm">
-          <i class="bi bi-play-circle" style="color:#2563eb;"></i> Simulate Room
+          <i class="bi bi-play-circle" style="color:var(--accent);"></i> Simulate Room
         </a>
       `;
     } else {
@@ -5246,7 +5246,7 @@ function renderResponsesList(list) {
       clarificationText = report.hiring_clarification || report.overall_summary || 'Evaluation report ready.';
     }
 
-    const typeBadge = item.interview_type ? `<span class="badge" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:0.65rem; font-weight:700;">${item.interview_type.toUpperCase()}</span>` : '';
+    const typeBadge = item.interview_type ? `<span class="badge" style="background:var(--accent-light); color:var(--accent); border:1px solid rgba(232,85,26,0.3); font-size:0.65rem; font-weight:700;">${item.interview_type.toUpperCase()}</span>` : '';
 
     return `
       <div class="response-card" style="border-left: 4px solid ${cardLeftColor};">
@@ -5277,7 +5277,7 @@ function renderResponsesList(list) {
           <div style="display:flex; gap:0.4rem;">
             ${isCompleted
               ? `<button class="btn btn-sm btn-primary" onclick="openReportModal('${item.interview_id}')"><i class="bi bi-journal-text"></i> Full Conversation & Analysis</button>`
-              : `<a href="/interview.html?token=${item.interview_id}" target="_blank" class="btn btn-outline btn-sm"><i class="bi bi-play-circle" style="color:#2563eb;"></i> Open Room</a>`
+              : `<a href="/interview.html?token=${item.interview_id}" target="_blank" class="btn btn-outline btn-sm"><i class="bi bi-play-circle" style="color:var(--accent);"></i> Open Room</a>`
             }
           </div>
         </div>
@@ -6360,7 +6360,7 @@ window.switchShareModalTab = function(tab) {
     if (subtabDispatch) subtabDispatch.style.display = 'block';
   } else {
     if (btnDirect) {
-      btnDirect.style.background = '#2563eb';
+      btnDirect.style.background = 'var(--accent)';
       btnDirect.style.color = '#fff';
       btnDirect.style.border = 'none';
     }
@@ -6522,7 +6522,7 @@ window.renderDispatchQueue = function() {
         ${c.name}
       </td>
       <td style="color: var(--text-muted); padding: 0.5rem 0.65rem; font-size: 0.735rem;">
-        ${c.email ? `<span style="color: #2563eb; font-weight: 500;"><i class="bi bi-envelope"></i> ${c.email}</span>` : '<span style="color:#94a3b8; font-style:italic;">Not provided</span>'}
+        ${c.email ? `<span style="color: var(--accent); font-weight: 500;"><i class="bi bi-envelope"></i> ${c.email}</span>` : '<span style="color:#94a3b8; font-style:italic;">Not provided</span>'}
       </td>
       <td style="color: var(--text-muted); padding: 0.5rem 0.65rem; font-size: 0.735rem;">
         ${c.phone ? `<span style="color: #059669; font-weight: 500;"><i class="bi bi-whatsapp"></i> ${c.phone}</span>` : '<span style="color:#94a3b8; font-style:italic;">Not provided</span>'}
@@ -6625,7 +6625,7 @@ window.submitBatchDispatch = async function() {
             html += `
               <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.65rem 0.85rem; margin-bottom: 0.5rem; font-size: 0.75rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center;">
-                  <span><i class="bi bi-envelope-fill" style="color: #2563eb;"></i> <strong>Email:</strong> ${r.email}</span>
+                  <span><i class="bi bi-envelope-fill" style="color: var(--accent);"></i> <strong>Email:</strong> ${r.email}</span>
                   <span class="badge ${r.email_method === 'live_smtp' ? 'badge-dark' : 'badge-outline'}" style="font-size: 0.68rem;">
                     ${r.email_method === 'live_smtp' ? 'Sent via Live SMTP' : 'Email Invitation Ready'}
                   </span>
@@ -6918,7 +6918,7 @@ function renderSubPlans() {
         border:1.5px solid ${isPopular ? 'var(--accent)' : 'var(--border)'};
         border-radius:12px; padding:1.25rem; background:var(--surface); cursor:pointer;
         transition:all .15s ease; position:relative; display:flex; flex-direction:column; justify-content:space-between;
-        box-shadow:${isPopular ? '0 10px 26px -10px rgba(37,99,235,0.28)' : 'var(--card-shadow)'};">
+        box-shadow:${isPopular ? '0 10px 26px -10px rgba(232,85,26,0.28)' : 'var(--card-shadow)'};">
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; margin-bottom:0.4rem;">
             <span style="font-size:0.74rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:${isPopular ? 'var(--accent)' : 'var(--text-muted)'};">
@@ -7692,7 +7692,7 @@ window.renderRegisteredUsersTable = function(users) {
     const initials = name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'U';
     
     // Deterministic avatar color based on name
-    const colors = ['#2563eb', '#7c3aed', '#059669', '#d97706', '#dc2626', '#0891b2', '#4f46e5'];
+    const colors = ['#e8551a', '#7c3aed', '#059669', '#d97706', '#dc2626', '#0891b2', '#4f46e5'];
     let hash = 0;
     for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
     const avatarBg = colors[Math.abs(hash) % colors.length];
@@ -7738,7 +7738,7 @@ window.renderRegisteredUsersTable = function(users) {
         <!-- Email & Phone -->
         <td style="padding: 0.75rem 0.85rem; vertical-align: middle;">
           <div style="display: flex; flex-direction: column; gap: 0.2rem;">
-            <a href="mailto:${escapeHtml(u.email)}" style="color: #2563eb; text-decoration: none; font-weight: 600;">
+            <a href="mailto:${escapeHtml(u.email)}" style="color: var(--accent); text-decoration: none; font-weight: 600;">
               <i class="bi bi-envelope"></i> ${escapeHtml(u.email)}
             </a>
             ${u.phone ? `
@@ -7757,7 +7757,7 @@ window.renderRegisteredUsersTable = function(users) {
             ${u.org_industry ? `<span>${escapeHtml(u.org_industry)}</span>` : ''}
             ${u.org_size ? `<span>· ${escapeHtml(u.org_size)} emp</span>` : ''}
             ${u.org_country ? `<span>· ${escapeHtml(u.org_country)}</span>` : ''}
-            ${u.org_website ? `<span>· <a href="${u.org_website.startsWith('http') ? u.org_website : 'https://' + u.org_website}" target="_blank" style="color: #2563eb; text-decoration: none;"><i class="bi bi-box-arrow-up-right"></i> Web</a></span>` : ''}
+            ${u.org_website ? `<span>· <a href="${u.org_website.startsWith('http') ? u.org_website : 'https://' + u.org_website}" target="_blank" style="color: var(--accent); text-decoration: none;"><i class="bi bi-box-arrow-up-right"></i> Web</a></span>` : ''}
           </div>
         </td>
 

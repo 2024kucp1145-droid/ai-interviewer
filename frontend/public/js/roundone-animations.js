@@ -145,7 +145,7 @@
 
     animeRun(targets, {
       scale: 1,
-      boxShadow: '0 0 10px rgba(37, 99, 235, 0.25)',
+      boxShadow: '0 0 10px rgba(232, 85, 26, 0.28)',
       duration: 350,
       ease: 'outQuad'
     });

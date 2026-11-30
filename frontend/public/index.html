@@ -101,6 +101,9 @@
   </header>
 
   <main>
+    <!-- Authenticated Watermelon Command Bar & KPI Dock (Hidden automatically on public showcase) -->
+    <div id="react-dashboard-dock"></div>
+
     <!-- TAB 1: Roles, Skills & Start Hiring -->
     <div id="tab-jobs" class="tab-pane">
 
@@ -141,199 +144,43 @@
           <div id="react-pendulum-hero"></div>
 
           <!-- SECTION 1B: LIVE PRODUCT STUDIO WINDOW -->
-          <section class="mpl-section mpl-hero" style="padding-top: clamp(2.5rem, 4.5vw, 3.75rem);">
+          <!-- BAND 2: UNIFIED FLAGSHIP INTERACTIVE STUDIO + TRUSTED STACK -->
+          <section id="interactive-studio-band" class="mpl-section mpl-hero" style="padding-top: clamp(2.25rem, 4vw, 3.25rem); padding-bottom: clamp(2.5rem, 4.5vw, 3.5rem);">
             <div class="mpl-inner">
-              <div class="mpl-eyebrow hero-stagger">
-                <span class="pulse-live-dot"></span>
-                <span>Autonomous Technical Interviews &middot; Gemini 3 &amp; 2.5 Flash</span>
-              </div>
-              <h1 class="mpl-hero-title hero-stagger">Screen everything.</h1>
-
-              <div class="mpl-hero-sub-row hero-stagger" style="margin-bottom: clamp(1.5rem, 3vw, 2.25rem);">
-                <p class="mpl-lead" style="max-width: 580px;">
-                  Autonomous AI technical interviews, live code grading across 4,111+ LeetCode problems, and verified 30-second scorecards.
-                </p>
-              </div>
-
-              <!-- Hero Centerpiece: Interactive Watermelon + Motion Dual-Pane Live Interview Window -->
-              <div class="mpl-device-stage hero-stagger">
-                <div class="mpl-studio-window mpl-tablet-frame">
-                  <div id="react-hero-studio-dock"></div>
-                  <div class="mpl-tablet-screen" id="static-studio-fallback">
-                    <div class="studio-chrome-bar">
-                      <div class="studio-chrome-dots" aria-hidden="true">
-                        <i style="background: #ef4444;"></i>
-                        <i style="background: #f59e0b;"></i>
-                        <i style="background: #ff6a2b;"></i>
-                      </div>
-                      <span class="studio-chrome-url">
-                        <i class="bi bi-lock-fill" style="color: var(--mpl-olive);"></i>
-                        <span>roundone.ai/live/sr-backend-409</span>
-                      </span>
-                      <span class="studio-chrome-status">
-                        <span class="pulse-live-dot"></span>
-                        <span>380ms Voice &middot; Verified</span>
-                      </span>
-                    </div>
-
-                    <div class="studio-grid-body">
-                      <div class="studio-voice-pane">
-                        <div class="studio-interviewer-head">
-                          <div class="studio-avatar-badge">
-                            <div class="studio-avatar-icon"><i class="bi bi-soundwave"></i></div>
-                            <div>
-                              <div style="font-size: 0.86rem; font-weight: 700; color: var(--mpl-ink-strong);">Alex &middot; AI Staff Interviewer</div>
-                              <div style="font-size: 0.72rem; font-family: var(--mpl-mono); color: var(--mpl-muted);">Adaptive Depth Probe &bull; Round #8421</div>
-                            </div>
-                          </div>
-                          <span class="mpl-chip">94 / 100 Hire</span>
-                        </div>
-
-                        <div class="studio-bubble-ai">
-                          <div class="studio-bubble-label"><i class="bi bi-mic-fill"></i> Live Follow-up Question</div>
-                          <p class="studio-bubble-text">&ldquo;Your HashMap solution runs in O(n) time. If the stream exceeds RAM and keys are skewed, how do you shard state safely?&rdquo;</p>
-                        </div>
-
-                        <div class="studio-rubric-mini">
-                          <div class="studio-rubric-row">
-                            <span>Algorithmic Rigor</span>
-                            <div class="studio-rubric-track"><div class="studio-rubric-fill" style="width: 96%;"></div></div>
-                            <span style="font-family: var(--mpl-mono); color: var(--mpl-ink-strong);">96%</span>
-                          </div>
-                          <div class="studio-rubric-row">
-                            <span>System Trade-offs</span>
-                            <div class="studio-rubric-track"><div class="studio-rubric-fill" style="width: 92%;"></div></div>
-                            <span style="font-family: var(--mpl-mono); color: var(--mpl-ink-strong);">92%</span>
-                          </div>
-                          <div class="studio-rubric-row">
-                            <span>Code Clarity</span>
-                            <div class="studio-rubric-track"><div class="studio-rubric-fill" style="width: 94%;"></div></div>
-                            <span style="font-family: var(--mpl-mono); color: var(--mpl-ink-strong);">94%</span>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div class="studio-code-pane">
-                        <div class="studio-code-head">
-                          <span><i class="bi bi-filetype-ts" style="color: #ffb088;"></i> solution.ts &middot; LeetCode #1 Two Sum</span>
-                          <span style="color: #ff834f;">Node 22 Sandbox</span>
-                        </div>
-                        <pre class="studio-code-pre"><span class="tok-kw">export function</span> <span class="tok-fn">twoSum</span>(nums: <span class="tok-kw">number</span>[], target: <span class="tok-kw">number</span>) {
-  <span class="tok-kw">const</span> seen = <span class="tok-kw">new</span> Map&lt;<span class="tok-kw">number</span>, <span class="tok-kw">number</span>&gt;();
-  <span class="tok-kw">for</span> (<span class="tok-kw">let</span> i = 0; i &lt; nums.length; i++) {
-    <span class="tok-kw">const</span> need = target - nums[i];
-    <span class="tok-kw">if</span> (seen.has(need)) <span class="tok-kw">return</span> [seen.get(need)!, i];
-    seen.set(nums[i], i); <span class="tok-cm">// O(1) lookup</span>
-  }
-  <span class="tok-kw">return</span> [];
-}</pre>
-                        <div class="studio-test-strip">
-                          <span style="color: #ffb088; font-weight: 700;"><i class="bi bi-check-circle-fill" style="color: #ff6a2b;"></i> 3/3 Hidden Edge Cases Passed</span>
-                          <span style="color: #dec5b8;">Runtime: 1.4ms &bull; O(n) Time &bull; 0 Pastes</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- SECTION 2: TRUSTED STACK LOGO STRIP -->
-          <section class="mpl-trusted-strip" aria-label="Built on production infrastructure">
-            <div class="mpl-inner">
-              <div class="mpl-trusted-label">Engineered for modern hiring teams</div>
-              <div class="mpl-logos-row">
-                <span class="mpl-logo-item"><i class="bi bi-soundwave"></i> WebRTC Voice</span>
-                <span class="mpl-logo-item"><i class="bi bi-code-square"></i> 4,111+ DSA Bank</span>
-                <span class="mpl-logo-item"><i class="bi bi-database-fill-check"></i> PostgreSQL</span>
-                <span class="mpl-logo-item"><i class="bi bi-stripe"></i> Instant Billing</span>
-                <span class="mpl-logo-item"><i class="bi bi-shield-lock-fill"></i> Proctor Guard</span>
-              </div>
-            </div>
-          </section>
-
-          <!-- SECTION 3: BENEFITS ("We've cracked the code.") — Watermelon Specular Bento -->
-          <section id="mpl-benefits-section" class="mpl-section mpl-divider-top">
-            <div class="mpl-inner">
-              <div class="mpl-eyebrow">Benefits</div>
-              <h2 class="mpl-serif-h2">We&rsquo;ve cracked the code.</h2>
-              <p class="mpl-lead" style="max-width: 560px;">
-                RoundOne delivers real engineering signal, without scheduling bottlenecks or manual phone screens.
-              </p>
-
-              <div id="react-watermelon-bento"></div>
-
-              <div class="mpl-benefits-grid" id="static-benefits-fallback">
-                <div class="mpl-benefit-col">
-                  <div class="mpl-benefit-icon"><i class="bi bi-mic"></i></div>
-                  <h3 class="mpl-benefit-title">Live Voice AI</h3>
-                  <p class="mpl-benefit-text">Natural sub-450ms follow-up questions tailored dynamically to each candidate&rsquo;s solution.</p>
-                </div>
-
-                <div class="mpl-benefit-col">
-                  <div class="mpl-benefit-icon"><i class="bi bi-terminal"></i></div>
-                  <h3 class="mpl-benefit-title">Blind Code Judge</h3>
-                  <p class="mpl-benefit-text">Execute JavaScript, Python, C++, Java &amp; SQL live against public and hidden edge suites.</p>
-                </div>
-
-                <div class="mpl-benefit-col">
-                  <div class="mpl-benefit-icon"><i class="bi bi-eye"></i></div>
-                  <h3 class="mpl-benefit-title">Vision Anti-Cheat</h3>
-                  <p class="mpl-benefit-text">Continuous gaze, multi-person, device &amp; copy-paste proctoring locks session integrity.</p>
-                </div>
-
-                <div class="mpl-benefit-col">
-                  <div class="mpl-benefit-icon"><i class="bi bi-file-earmark-check"></i></div>
-                  <h3 class="mpl-benefit-title">Verified Scorecards</h3>
-                  <p class="mpl-benefit-text">Receive quote-backed 0&ndash;100 skill rubrics, code replay, and PDF dossiers in 30 seconds.</p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- SECTION 4: SPLIT WORKFLOW ("See the Big Picture") + WATERMELON SANDBOX -->
-          <section id="interactive-studio-band" class="mpl-section mpl-divider-top">
-            <div class="mpl-inner">
-              <div class="mpl-split-grid">
+              <div class="mpl-hero-top-grid">
                 <div>
-                  <div class="mpl-eyebrow">Live Workspace</div>
-                  <h2 class="mpl-serif-h2">See the Big Picture</h2>
-                  <p class="mpl-lead">
-                    Test real code compilation, voice probes, and our <strong>4,111+ LeetCode DSA Bank</strong> right in your browser.
-                  </p>
-
-                  <div id="react-watermelon-checklist" style="margin: 1.4rem 0 1.5rem;"></div>
-
-                  <div class="mpl-numbered-list" id="static-numbered-fallback">
-                    <div class="mpl-numbered-row">
-                      <span class="mpl-row-num">01</span>
-                      <span class="mpl-row-text">Match JDs automatically to DSA &amp; system design rubrics.</span>
-                    </div>
-                    <div class="mpl-numbered-row">
-                      <span class="mpl-row-num">02</span>
-                      <span class="mpl-row-text">Probe complexity trade-offs with conversational AI voice.</span>
-                    </div>
-                    <div class="mpl-numbered-row">
-                      <span class="mpl-row-num">03</span>
-                      <span class="mpl-row-text">Grade real code runtime, memory &amp; hidden edge cases live.</span>
-                    </div>
-                    <div class="mpl-numbered-row">
-                      <span class="mpl-row-num">04</span>
-                      <span class="mpl-row-text">Share PII-safe 0&ndash;100 hiring dossiers &amp; HMAC webhooks.</span>
-                    </div>
+                  <div class="mpl-eyebrow hero-stagger">
+                    <span class="pulse-live-dot"></span>
+                    <span>Autonomous Technical Screening &middot; Gemini 3 &amp; 2.5 Flash</span>
                   </div>
-
+                  <h1 class="mpl-hero-title hero-stagger">Screen everything.</h1>
+                </div>
+                <div class="hero-stagger" style="display: flex; flex-direction: column; justify-content: flex-end; gap: 1rem;">
+                  <p class="mpl-lead" style="max-width: 540px; margin: 0;">
+                    Autonomous AI voice interviews, live code grading across 4,111+ LeetCode problems, and verified 30-second hiring dossiers in one synchronized command studio.
+                  </p>
                   <div style="display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center;">
+                    <button type="button" class="mpl-btn-olive" onclick="handleStartTrialClick()">
+                      Claim 10 Free AI Interviews <i class="bi bi-arrow-right"></i>
+                    </button>
                     <button type="button" class="mpl-btn-botanical" onclick="openQuestionBankModal()">
                       <i class="bi bi-code-square"></i> 4,111+ LeetCode DSA Bank
                     </button>
                   </div>
                 </div>
+              </div>
 
-                <!-- Right: Unified Specular Frame housing Role Blueprint + Code & Voice Sandbox -->
+              <div class="mpl-split-grid" style="margin-top: clamp(1.75rem, 3.5vw, 2.5rem);">
+                <!-- Left Rail: Onboarding Flow & Live AI Persona Selector -->
+                <div style="display: flex; flex-direction: column; gap: 1.15rem;">
+                  <div id="react-watermelon-checklist"></div>
+                  <div id="react-watermelon-showcase"></div>
+                </div>
+
+                <!-- Right Stage: Operator Telemetry + Role Prompt + Interactive Live Code & Voice Sandbox -->
                 <div class="mpl-warm-card">
                   <div id="react-operator-hub"></div>
+
                   <div class="bolt-prompt-box">
                     <i class="bi bi-terminal" style="color: var(--mpl-olive); flex-shrink: 0;"></i>
                     <input type="text" id="bolt-prompt-input" class="bolt-prompt-input" placeholder="Try a role (e.g. Senior React, Python Backend)..." onkeydown="if(event.key==='Enter') handleBoltPromptSubmit()">
@@ -344,45 +191,43 @@
                   </div>
 
                   <div class="hero-3d-stage" id="hero-3d-stage" aria-label="Interactive Live Interview &amp; Code Sandbox">
-
-                <!-- Center Interactive Studio Window -->
-                <div class="hero-3d-viewport">
-                  <div class="sim-window-bar">
-                    <div class="sim-dots" aria-hidden="true">
-                      <span class="sim-dot" style="background: #ef4444;"></span>
-                      <span class="sim-dot" style="background: #f59e0b;"></span>
-                      <span class="sim-dot" style="background: #ff6a2b;"></span>
-                    </div>
-                    <div class="sim-tabs-strip" role="tablist" aria-label="Interactive product preview tabs">
-                      <button type="button" class="sim-tab-btn active" id="sim-btn-code" onclick="switchSimTab('code')">
-                        <i class="bi bi-terminal"></i> Live Compiler
-                      </button>
-                      <button type="button" class="sim-tab-btn" id="sim-btn-voice" onclick="switchSimTab('voice')">
-                        <i class="bi bi-mic"></i> Voice Probe
-                      </button>
-                      <button type="button" class="sim-tab-btn" id="sim-btn-scorecard" onclick="switchSimTab('scorecard')">
-                        <i class="bi bi-bar-chart"></i> Scorecard
-                      </button>
-                    </div>
-                  </div>
-
-                  <!-- Panel 1: Live Code Execution Sandbox -->
-                  <div id="sim-panel-code" class="sim-tab-panel" style="display: block;">
-                    <div class="sim-editor-toolbar">
-                      <span class="sim-editor-filename">
-                        <i class="bi bi-filetype-js" style="color: #ffb088;"></i>
-                        solution.js &middot; LeetCode #1: Two Sum
-                      </span>
-                      <div style="display: flex; align-items: center; gap: 0.4rem;">
-                        <button type="button" class="btn btn-sm" onclick="resetSandboxCode()" title="Reset editor code" style="height: 28px; padding: 0 0.55rem; background: #2a150d; border-color: rgba(255, 224, 200, 0.16); color: #f8ede3; font-size: 0.7rem;">
-                          <i class="bi bi-arrow-counterclockwise"></i>
-                        </button>
-                        <button type="button" id="btn-run-sandbox" class="btn btn-primary btn-sm" onclick="runDemoSandboxCode()" style="height: 28px; padding: 0 0.7rem; font-size: 0.72rem;">
-                          <i class="bi bi-play-fill"></i> Run Test Cases
-                        </button>
+                    <div class="hero-3d-viewport">
+                      <div class="sim-window-bar">
+                        <div class="sim-dots" aria-hidden="true">
+                          <span class="sim-dot" style="background: #ef4444;"></span>
+                          <span class="sim-dot" style="background: #f59e0b;"></span>
+                          <span class="sim-dot" style="background: #ff6a2b;"></span>
+                        </div>
+                        <div class="sim-tabs-strip" role="tablist" aria-label="Interactive product preview tabs">
+                          <button type="button" class="sim-tab-btn active" id="sim-btn-code" onclick="switchSimTab('code')">
+                            <i class="bi bi-terminal"></i> Live Compiler
+                          </button>
+                          <button type="button" class="sim-tab-btn" id="sim-btn-voice" onclick="switchSimTab('voice')">
+                            <i class="bi bi-mic"></i> Voice Probe
+                          </button>
+                          <button type="button" class="sim-tab-btn" id="sim-btn-scorecard" onclick="switchSimTab('scorecard')">
+                            <i class="bi bi-bar-chart"></i> Scorecard
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                    <textarea id="sandbox-code-editor" class="sim-code-textarea" spellcheck="false" aria-label="Interactive LeetCode Code Editor">/**
+
+                      <!-- Panel 1: Live Code Execution Sandbox -->
+                      <div id="sim-panel-code" class="sim-tab-panel" style="display: block;">
+                        <div class="sim-editor-toolbar">
+                          <span class="sim-editor-filename">
+                            <i class="bi bi-filetype-js" style="color: #ffb088;"></i>
+                            solution.js &middot; LeetCode #1: Two Sum
+                          </span>
+                          <div style="display: flex; align-items: center; gap: 0.4rem;">
+                            <button type="button" class="btn btn-sm" onclick="resetSandboxCode()" title="Reset editor code" style="height: 28px; padding: 0 0.55rem; background: #2a150d; border-color: rgba(255, 224, 200, 0.16); color: #f8ede3; font-size: 0.7rem;">
+                              <i class="bi bi-arrow-counterclockwise"></i>
+                            </button>
+                            <button type="button" id="btn-run-sandbox" class="btn btn-primary btn-sm" onclick="runDemoSandboxCode()" style="height: 28px; padding: 0 0.7rem; font-size: 0.72rem;">
+                              <i class="bi bi-play-fill"></i> Run Test Cases
+                            </button>
+                          </div>
+                        </div>
+                        <textarea id="sandbox-code-editor" class="sim-code-textarea" spellcheck="false" aria-label="Interactive LeetCode Code Editor">/**
  * LeetCode #1: Two Sum
  * Time Limit: 2.0s | Memory Limit: 256MB
  */
@@ -397,124 +242,207 @@ function twoSum(nums, target) {
   }
   return [];
 }</textarea>
-                    <div id="sandbox-output-console" class="sim-console-output">
-                      <div style="color: #94a3b8; font-size: 0.72rem;">
-                        Click <strong style="color:#e2e8f0;">Run Test Cases</strong> above to verify output, runtime ms, and O(n) scoring live in your browser.
+                        <div id="sandbox-output-console" class="sim-console-output">
+                          <div style="color: #dec5b8; font-size: 0.72rem;">
+                            Click <strong style="color:#fff8f1;">Run Test Cases</strong> above to verify output, runtime ms, and O(n) scoring live in your browser.
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
 
-                  <!-- Panel 2: AI Voice Follow-Up Probe -->
-                  <div id="sim-panel-voice" class="sim-tab-panel sim-panel-surface">
-                    <div id="react-watermelon-voice-panel"></div>
-                    <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-                      <div style="padding: 0.85rem; border-radius: 9px; background: var(--surface-subtle); border: 1px solid var(--border-dark);">
-                        <div style="font-size: 0.69rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-bottom: 0.3rem;">
-                          <i class="bi bi-soundwave"></i> Alex &middot; AI Interviewer (380ms)
+                      <!-- Panel 2: AI Voice Follow-Up Probe -->
+                      <div id="sim-panel-voice" class="sim-tab-panel sim-panel-surface">
+                        <div id="react-watermelon-voice-panel"></div>
+                        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                          <div style="padding: 0.85rem; border-radius: 9px; background: var(--surface-subtle); border: 1px solid var(--border-dark);">
+                            <div style="font-size: 0.69rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); margin-bottom: 0.3rem;">
+                              <i class="bi bi-soundwave"></i> Alex &middot; AI Interviewer (380ms)
+                            </div>
+                            <div id="sim-alex-speech" style="font-size: 0.82rem; color: var(--text); line-height: 1.5;">
+                              "Your hash map gives O(n) lookup. How would you solve this in O(1) auxiliary space if the input array were already sorted?"
+                            </div>
+                          </div>
+                          <div style="padding: 0.85rem; border-radius: 9px; background: var(--surface-elevated); border: 1px solid var(--border);">
+                            <div style="font-size: 0.69rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--success); margin-bottom: 0.3rem;">
+                              <i class="bi bi-person-check"></i> Candidate Transcript
+                            </div>
+                            <div id="sim-candidate-speech" style="font-size: 0.81rem; color: var(--text-muted); line-height: 1.5;">
+                              "We can place left and right pointers at both ends and move inward based on whether the current sum is above or below target."
+                            </div>
+                          </div>
                         </div>
-                        <div id="sim-alex-speech" style="font-size: 0.82rem; color: var(--text); line-height: 1.5;">
-                          "Your hash map gives O(n) lookup. How would you solve this in O(1) auxiliary space if the input array were already sorted?"
-                        </div>
+                        <button type="button" id="btn-sim-followup" class="btn btn-outline btn-sm" onclick="simulateAlexFollowup()" style="width: 100%;">
+                          <i class="bi bi-play-circle"></i> Simulate Next AI Follow-up Probe
+                        </button>
                       </div>
-                      <div style="padding: 0.85rem; border-radius: 9px; background: var(--surface-elevated); border: 1px solid var(--border);">
-                        <div style="font-size: 0.69rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--success); margin-bottom: 0.3rem;">
-                          <i class="bi bi-person-check"></i> Candidate Transcript
-                        </div>
-                        <div id="sim-candidate-speech" style="font-size: 0.81rem; color: var(--text-muted); line-height: 1.5;">
-                          "We can place left and right pointers at both ends and move inward based on whether the current sum is above or below target."
-                        </div>
-                      </div>
-                    </div>
-                    <button type="button" id="btn-sim-followup" class="btn btn-outline btn-sm" onclick="simulateAlexFollowup()" style="width: 100%;">
-                      <i class="bi bi-play-circle"></i> Simulate Next AI Follow-up Probe
-                    </button>
-                  </div>
 
-                  <!-- Panel 3: Instant Scorecard Breakdown -->
-                  <div id="sim-panel-scorecard" class="sim-tab-panel sim-panel-surface">
-                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem;">
-                      <div>
-                        <div style="font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono);">CANDIDATE SCORECARD #8421</div>
-                        <div style="font-size: 1.05rem; font-weight: 700; color: var(--text);">Aarav Mehta &middot; Senior Backend</div>
+                      <!-- Panel 3: Instant Scorecard Breakdown -->
+                      <div id="sim-panel-scorecard" class="sim-tab-panel sim-panel-surface">
+                        <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem;">
+                          <div>
+                            <div style="font-size: 0.7rem; color: var(--text-muted); font-family: var(--font-mono);">CANDIDATE SCORECARD #8421</div>
+                            <div style="font-size: 1.05rem; font-weight: 700; color: var(--text);">Aarav Mehta &middot; Senior Backend</div>
+                          </div>
+                          <span class="badge" style="background: var(--success-light); color: var(--success); border-color: rgba(16,185,129,0.35); font-weight: 700;">Strong Hire (94/100)</span>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem;">
+                          <div style="padding: 0.65rem; border-radius: 8px; background: var(--surface-subtle); border: 1px solid var(--border);">
+                            <div style="font-size: 0.68rem; color: var(--text-muted);">DSA &amp; Complexity</div>
+                            <div style="font-size: 1.15rem; font-weight: 700; color: var(--text); font-family: var(--font-mono);">96/100</div>
+                          </div>
+                          <div style="padding: 0.65rem; border-radius: 8px; background: var(--surface-subtle); border: 1px solid var(--border);">
+                            <div style="font-size: 0.68rem; color: var(--text-muted);">Code Structure</div>
+                            <div style="font-size: 1.15rem; font-weight: 700; color: var(--text); font-family: var(--font-mono);">92/100</div>
+                          </div>
+                          <div style="padding: 0.65rem; border-radius: 8px; background: var(--surface-subtle); border: 1px solid var(--border);">
+                            <div style="font-size: 0.68rem; color: var(--text-muted);">Proctor Trust</div>
+                            <div style="font-size: 1.15rem; font-weight: 700; color: var(--success); font-family: var(--font-mono);">100%</div>
+                          </div>
+                        </div>
+                        <div class="quote-box" style="margin-top: 0;">
+                          <strong style="font-size: 0.7rem; color: var(--accent);">Verified Audio Quote (12:44):</strong>
+                          "Maintained O(n) single-pass lookup first, then cleanly derived O(1) space two-pointer variant under follow-up."
+                        </div>
                       </div>
-                      <span class="badge" style="background: var(--success-light); color: var(--success); border-color: rgba(16,185,129,0.35); font-weight: 700;">Strong Hire (94/100)</span>
-                    </div>
-                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem;">
-                      <div style="padding: 0.65rem; border-radius: 8px; background: var(--surface-subtle); border: 1px solid var(--border);">
-                        <div style="font-size: 0.68rem; color: var(--text-muted);">DSA &amp; Complexity</div>
-                        <div style="font-size: 1.15rem; font-weight: 700; color: var(--text); font-family: var(--font-mono);">96/100</div>
-                      </div>
-                      <div style="padding: 0.65rem; border-radius: 8px; background: var(--surface-subtle); border: 1px solid var(--border);">
-                        <div style="font-size: 0.68rem; color: var(--text-muted);">Code Structure</div>
-                        <div style="font-size: 1.15rem; font-weight: 700; color: var(--text); font-family: var(--font-mono);">92/100</div>
-                      </div>
-                      <div style="padding: 0.65rem; border-radius: 8px; background: var(--surface-subtle); border: 1px solid var(--border);">
-                        <div style="font-size: 0.68rem; color: var(--text-muted);">Proctor Trust</div>
-                        <div style="font-size: 1.15rem; font-weight: 700; color: var(--success); font-family: var(--font-mono);">100%</div>
-                      </div>
-                    </div>
-                    <div class="quote-box" style="margin-top: 0;">
-                      <strong style="font-size: 0.7rem; color: var(--accent);">Verified Audio Quote (12:44):</strong>
-                      "Maintained O(n) single-pass lookup first, then cleanly derived O(1) space two-pointer variant under follow-up."
                     </div>
                   </div>
                 </div>
+              </div>
 
+              <!-- Trusted Infrastructure Bar docked inside Flagship Band -->
+              <div class="mpl-trusted-strip mpl-trusted-docked" aria-label="Built on production infrastructure">
+                <div class="mpl-trusted-label">Engineered on production screening infrastructure</div>
+                <div class="mpl-logos-row">
+                  <span class="mpl-logo-item"><i class="bi bi-soundwave"></i> WebRTC Voice</span>
+                  <span class="mpl-logo-item"><i class="bi bi-code-square"></i> 4,111+ DSA Bank</span>
+                  <span class="mpl-logo-item"><i class="bi bi-database-fill-check"></i> PostgreSQL</span>
+                  <span class="mpl-logo-item"><i class="bi bi-stripe"></i> Instant Billing</span>
+                  <span class="mpl-logo-item"><i class="bi bi-shield-lock-fill"></i> Proctor Guard</span>
+                </div>
               </div>
-            </div>
-              </div>
-              <div id="react-watermelon-showcase"></div>
             </div>
           </section>
 
-          <!-- SECTION 5: "Why Choose RoundOne?" Comparison Table + Visual ROI & Funnel Telemetry -->
-          <section id="mpl-specs-section" class="mpl-section mpl-divider-top">
+          <!-- BAND 3: WATERMELON SPECULAR BENTO GRID ("We've cracked the code.") -->
+          <section id="mpl-benefits-section" class="mpl-section mpl-divider-top">
             <div class="mpl-inner">
-              <div class="mpl-centered-head">
-                <div class="mpl-eyebrow">Specs</div>
-                <h2 class="mpl-serif-h2">Why Choose RoundOne?</h2>
-                <p class="mpl-lead">
-                  Replace manual phone screens and rigid quiz links with autonomous voice interviews, live code execution, and proctor-verified dossiers.
-                </p>
+              <div class="mpl-eyebrow">Architecture</div>
+              <h2 class="mpl-serif-h2">We&rsquo;ve cracked the code.</h2>
+              <p class="mpl-lead" style="max-width: 560px; margin-bottom: 1.75rem;">
+                RoundOne delivers real engineering signal without scheduling bottlenecks or manual phone screens.
+              </p>
+              <div id="react-watermelon-bento"></div>
+            </div>
+          </section>
+
+          <!-- BAND 4: AUTONOMOUS WORKFLOW + MATRIX + VISUAL TELEMETRY & VERIFIED DOSSIER -->
+          <section id="wp-scroll-scene" class="mpl-section mpl-divider-top">
+            <div class="mpl-inner">
+              <div class="mpl-steps-header">
+                <div>
+                  <div class="mpl-eyebrow">Autonomous Flow</div>
+                  <h2 class="mpl-serif-h2" style="margin-bottom: 0;">Map Your Success</h2>
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                  <span class="mpl-scroll-badge">
+                    <i class="bi bi-vinyl"></i> Scroll Flow: <strong id="wp-scroll-pct">0%</strong>
+                  </span>
+                  <button type="button" class="mpl-btn-botanical" onclick="handleStartTrialClick()">
+                    Discover More <i class="bi bi-arrow-right"></i>
+                  </button>
+                </div>
               </div>
 
-              <div class="mpl-spec-table-wrap">
-                <table class="mpl-spec-table" aria-label="Platform comparison matrix">
-                  <thead>
-                    <tr>
-                      <th class="is-primary-col">RoundOne AI</th>
-                      <th>Screening Agencies</th>
-                      <th>Manual Eng Calls</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> Real-time voice + live IDE probing</td>
-                      <td><span class="mpl-check-ok">&check;</span> Scripted recruiter phone screens</td>
-                      <td>Senior engineer calendar drain</td>
-                    </tr>
-                    <tr>
-                      <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> 4,111+ DSA &amp; multi-lang sandbox</td>
-                      <td>Offline PDF / static tests only</td>
-                      <td>Ad-hoc shared editor setup</td>
-                    </tr>
-                    <tr>
-                      <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> Gaze, multi-face &amp; paste proctoring</td>
-                      <td>No vision or clipboard lockdown</td>
-                      <td>Relies on visual gut check</td>
-                    </tr>
-                    <tr>
-                      <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> 30-second quote-backed 0&ndash;100 dossier</td>
-                      <td>24&ndash;72 hr turnaround delay</td>
-                      <td>Inconsistent freeform notes</td>
-                    </tr>
-                    <tr>
-                      <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> $0.50/round pay-as-you-go flexibility</td>
-                      <td>15&ndash;25% placement fees</td>
-                      <td>$180+ loaded engineering hour</td>
-                    </tr>
-                  </tbody>
-                </table>
+              <svg class="mpl-scroll-connector" viewBox="0 0 900 22" fill="none" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M20 11 L880 11" stroke="rgba(255, 106, 43, 0.24)" stroke-width="2" stroke-dasharray="6 6"/>
+                <path id="wp-scroll-line-fill" d="M20 11 L880 11" stroke="#FF6A2B" stroke-width="2.6" stroke-linecap="round"/>
+              </svg>
+
+              <div class="mpl-steps-grid">
+                <article class="mpl-step-card is-active">
+                  <div class="mpl-step-big-num">01</div>
+                  <h3 class="mpl-step-title">Ingest Role &amp; Rubric</h3>
+                  <p class="mpl-step-desc">Paste a job description or pick from 4,111+ DSA &amp; system design blueprints with zero prompt tuning.</p>
+                  <div class="mpl-step-visual">
+                    <span class="mpl-chip">JD &rarr; RUBRIC</span>
+                    <span style="font-family: var(--mpl-mono); font-size: 0.72rem; color: var(--mpl-muted);">O(n) &middot; System Design</span>
+                  </div>
+                </article>
+
+                <article class="mpl-step-card">
+                  <div class="mpl-step-big-num">02</div>
+                  <h3 class="mpl-step-title">Live Voice &amp; Code Screen</h3>
+                  <p class="mpl-step-desc">Candidates speak aloud and compile Python, JS, C++, Java, Go, or SQL under proctored lock.</p>
+                  <div class="mpl-step-visual">
+                    <span class="mpl-chip">380ms VOICE</span>
+                    <div class="wp-scene-eq" aria-hidden="true">
+                      <span style="height: 10px;"></span>
+                      <span style="height: 18px;"></span>
+                      <span style="height: 12px;"></span>
+                      <span style="height: 20px;"></span>
+                      <span style="height: 14px;"></span>
+                    </div>
+                  </div>
+                </article>
+
+                <article class="mpl-step-card">
+                  <div class="mpl-step-big-num">03</div>
+                  <h3 class="mpl-step-title">Ship Verified Dossiers</h3>
+                  <p class="mpl-step-desc">Review quote-backed 0&ndash;100 scorecards, runtime traces, and webhook alerts within 30 seconds.</p>
+                  <div class="mpl-step-visual">
+                    <span class="mpl-chip">96/100 HIRE</span>
+                    <span style="font-family: var(--mpl-mono); font-size: 0.72rem; color: var(--mpl-olive);">0 Pastes &middot; Verified</span>
+                  </div>
+                </article>
+              </div>
+
+              <!-- Platform Comparison Matrix -->
+              <div id="mpl-specs-section" style="margin-top: clamp(2.5rem, 5vw, 3.5rem); padding-top: clamp(2rem, 4vw, 2.75rem); border-top: 1px solid var(--mpl-divider);">
+                <div class="mpl-centered-head" style="margin-bottom: 1.75rem;">
+                  <div class="mpl-eyebrow">Why Choose RoundOne</div>
+                  <h2 class="mpl-serif-h2">Built for Engineering Rigor.</h2>
+                  <p class="mpl-lead">
+                    Replace manual phone screens and rigid quiz links with autonomous voice interviews, live code execution, and proctor-verified dossiers.
+                  </p>
+                </div>
+
+                <div class="mpl-spec-table-wrap">
+                  <table class="mpl-spec-table" aria-label="Platform comparison matrix">
+                    <thead>
+                      <tr>
+                        <th class="is-primary-col">RoundOne AI</th>
+                        <th>Screening Agencies</th>
+                        <th>Manual Eng Calls</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> Real-time voice + live IDE probing</td>
+                        <td><span class="mpl-check-ok">&check;</span> Scripted recruiter phone screens</td>
+                        <td>Senior engineer calendar drain</td>
+                      </tr>
+                      <tr>
+                        <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> 4,111+ DSA &amp; multi-lang sandbox</td>
+                        <td>Offline PDF / static tests only</td>
+                        <td>Ad-hoc shared editor setup</td>
+                      </tr>
+                      <tr>
+                        <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> Gaze, multi-face &amp; paste proctoring</td>
+                        <td>No vision or clipboard lockdown</td>
+                        <td>Relies on visual gut check</td>
+                      </tr>
+                      <tr>
+                        <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> 30-second quote-backed 0&ndash;100 dossier</td>
+                        <td>24&ndash;72 hr turnaround delay</td>
+                        <td>Inconsistent freeform notes</td>
+                      </tr>
+                      <tr>
+                        <td class="is-primary-col"><span class="mpl-check-ok">&check;</span> $0.50/round pay-as-you-go flexibility</td>
+                        <td>15&ndash;25% placement fees</td>
+                        <td>$180+ loaded engineering hour</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
 
               <!-- Visual Telemetry & Interactive Benchmark Visualizer -->
@@ -649,13 +577,9 @@ function twoSum(nums, target) {
               </div>
             </div>
           </section>
-            </div>
-          </section>
 
-          <!-- SECTION 6: EDITORIAL QUOTE + VERIFIED DOSSIER SNAPSHOT -->
-          <section class="mpl-section mpl-divider-top">
-            <div class="mpl-inner">
-              <div class="mpl-quote-split">
+              <!-- Verified Candidate Dossier + Customer Quote cleanly closing Band 4 -->
+              <div class="mpl-quote-split" style="margin-top: clamp(2.25rem, 4.5vw, 3.25rem); padding-top: clamp(2rem, 4vw, 2.75rem); border-top: 1px solid var(--mpl-divider);">
                 <div class="mpl-sculpture-frame" style="padding: 1.5rem; background: var(--mpl-card);">
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--mpl-divider);">
                     <div>
@@ -685,7 +609,7 @@ function twoSum(nums, target) {
                 <div>
                   <div class="mpl-eyebrow">Engineering Precision</div>
                   <blockquote class="mpl-blockquote">
-                    &ldquo;I was skeptical, but RoundOne replaced our entire first-round screening backlog. We can review runtime tradeoffs, probe depth, and verified proctoring signals across every candidate in thirty seconds.&rdquo;
+                    &ldquo;RoundOne replaced our entire first-round screening backlog. We inspect runtime tradeoffs, voice depth probes, and verified proctoring signals across every candidate in thirty seconds.&rdquo;
                   </blockquote>
                   <div class="mpl-quote-author">Rohan Kulkarni</div>
                   <div class="mpl-quote-role">VP Engineering &middot; FinStack Infrastructure</div>
@@ -694,130 +618,64 @@ function twoSum(nums, target) {
             </div>
           </section>
 
-          <!-- SECTION 7: "Map Your Success" Scroll-Scrubbed Scene + Launch Pricing Triad -->
-          <section id="wp-scroll-scene" class="mpl-section mpl-divider-top">
+          <!-- BAND 5: PRICING TRIAD + WATERMELON ACCORDION FAQ + CLOSING CTA -->
+          <section id="mpl-pricing-band" class="mpl-section mpl-divider-top">
             <div class="mpl-inner">
-              <div class="mpl-steps-header">
-                <div>
-                  <div class="mpl-eyebrow">Autonomous Flow</div>
-                  <h2 class="mpl-serif-h2" style="margin-bottom: 0;">Map Your Success</h2>
+              <div class="mpl-centered-head" style="margin-bottom: 1.5rem;">
+                <div class="mpl-eyebrow">Transparent Plans</div>
+                <h2 class="mpl-serif-h2">Start Screening Free</h2>
+                <p class="mpl-lead">10 autonomous interviews included on signup &middot; zero credit card or lock-in.</p>
+              </div>
+
+              <div id="react-pricing-control"></div>
+
+              <div class="mpl-pricing-grid">
+                <div class="mpl-plan-card">
+                  <div style="font-family: var(--mpl-sans); font-weight: 700; font-size: 0.95rem; color: var(--mpl-ink-strong);">Pay-As-You-Go</div>
+                  <div class="mpl-plan-price"><span>$0.50</span><span class="mpl-plan-unit">/ round</span></div>
+                  <p style="font-size: 0.84rem; color: var(--mpl-muted); margin: 0;">Non-expiring on-demand credits</p>
+                  <ul class="mpl-plan-list">
+                    <li><i class="bi bi-check2"></i> <span>10 Free AI Interviews on signup</span></li>
+                    <li><i class="bi bi-check2"></i> <span>4,111+ DSA Problem Bank</span></li>
+                    <li><i class="bi bi-check2"></i> <span>Webcam &amp; keystroke proctor</span></li>
+                  </ul>
+                  <button type="button" class="mpl-btn-botanical" onclick="handleStartTrialClick()" style="width: 100%;">Get Started</button>
                 </div>
-                <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-                  <span class="mpl-scroll-badge">
-                    <i class="bi bi-vinyl"></i> Scroll Flow: <strong id="wp-scroll-pct">0%</strong>
-                  </span>
-                  <button type="button" class="mpl-btn-botanical" onclick="handleStartTrialClick()">
-                    Discover More <i class="bi bi-arrow-right"></i>
-                  </button>
+
+                <div class="mpl-plan-card is-featured">
+                  <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-family: var(--mpl-sans); font-weight: 700; font-size: 0.95rem; color: var(--mpl-ink-strong);">Starter</span>
+                    <span class="mpl-chip">Most Popular</span>
+                  </div>
+                  <div class="mpl-plan-price"><span id="mpl-price-starter">$49</span><span class="mpl-plan-unit" id="mpl-unit-starter">/ month</span></div>
+                  <p style="font-size: 0.84rem; color: var(--mpl-muted); margin: 0;">120 autonomous interviews / mo</p>
+                  <ul class="mpl-plan-list">
+                    <li><i class="bi bi-check2"></i> <span>120 AI Interviews included</span></li>
+                    <li><i class="bi bi-check2"></i> <span>Branded careers portal</span></li>
+                    <li><i class="bi bi-check2"></i> <span>Priority low-latency voice AI</span></li>
+                  </ul>
+                  <button type="button" class="mpl-btn-olive" onclick="handleStartTrialClick()" style="width: 100%;">Claim 10 Free AI Interviews <i class="bi bi-arrow-right"></i></button>
+                </div>
+
+                <div class="mpl-plan-card">
+                  <div style="font-family: var(--mpl-sans); font-weight: 700; font-size: 0.95rem; color: var(--mpl-ink-strong);">Scale</div>
+                  <div class="mpl-plan-price"><span id="mpl-price-scale">$149</span><span class="mpl-plan-unit" id="mpl-unit-scale">/ month</span></div>
+                  <p style="font-size: 0.84rem; color: var(--mpl-muted); margin: 0;">450 interviews + team RBAC</p>
+                  <ul class="mpl-plan-list">
+                    <li><i class="bi bi-check2"></i> <span>450 AI Interviews included</span></li>
+                    <li><i class="bi bi-check2"></i> <span>Team seats &amp; HMAC webhooks</span></li>
+                    <li><i class="bi bi-check2"></i> <span>Custom JDs &amp; REST API</span></li>
+                  </ul>
+                  <button type="button" class="mpl-btn-botanical" onclick="handleStartTrialClick()" style="width: 100%;">Get Started</button>
                 </div>
               </div>
 
-              <svg class="mpl-scroll-connector" viewBox="0 0 900 22" fill="none" preserveAspectRatio="none" aria-hidden="true">
-                <path d="M20 11 L880 11" stroke="rgba(255, 106, 43, 0.24)" stroke-width="2" stroke-dasharray="6 6"/>
-                <path id="wp-scroll-line-fill" d="M20 11 L880 11" stroke="#FF6A2B" stroke-width="2.6" stroke-linecap="round"/>
-              </svg>
+              <div id="react-watermelon-faq"></div>
 
-              <div class="mpl-steps-grid">
-                <article class="mpl-step-card is-active">
-                  <div class="mpl-step-big-num">01</div>
-                  <h3 class="mpl-step-title">Ingest Role &amp; Rubric</h3>
-                  <p class="mpl-step-desc">Paste a job description or pick from 4,111+ DSA &amp; system design blueprints with zero prompt tuning.</p>
-                  <div class="mpl-step-visual">
-                    <span class="mpl-chip">JD &rarr; RUBRIC</span>
-                    <span style="font-family: var(--mpl-mono); font-size: 0.72rem; color: var(--mpl-muted);">O(n) &middot; System Design</span>
-                  </div>
-                </article>
-
-                <article class="mpl-step-card">
-                  <div class="mpl-step-big-num">02</div>
-                  <h3 class="mpl-step-title">Live Voice &amp; Code Screen</h3>
-                  <p class="mpl-step-desc">Candidates speak aloud and compile Python, JS, C++, Java, Go, or SQL under proctored lock.</p>
-                  <div class="mpl-step-visual">
-                    <span class="mpl-chip">380ms VOICE</span>
-                    <div class="wp-scene-eq" aria-hidden="true">
-                      <span style="height: 10px;"></span>
-                      <span style="height: 18px;"></span>
-                      <span style="height: 12px;"></span>
-                      <span style="height: 20px;"></span>
-                      <span style="height: 14px;"></span>
-                    </div>
-                  </div>
-                </article>
-
-                <article class="mpl-step-card">
-                  <div class="mpl-step-big-num">03</div>
-                  <h3 class="mpl-step-title">Ship Verified Dossiers</h3>
-                  <p class="mpl-step-desc">Review quote-backed 0&ndash;100 scorecards, runtime traces, and webhook alerts within 30 seconds.</p>
-                  <div class="mpl-step-visual">
-                    <span class="mpl-chip">96/100 HIRE</span>
-                    <span style="font-family: var(--mpl-mono); font-size: 0.72rem; color: var(--mpl-olive);">0 Pastes &middot; Verified</span>
-                  </div>
-                </article>
-              </div>
-
-              <!-- Transparent Pricing Triad -->
-              <div style="margin-top: clamp(3rem, 6vw, 4.5rem); padding-top: clamp(2.5rem, 5vw, 3.5rem); border-top: 1px solid var(--mpl-divider);">
-                <div class="mpl-centered-head" style="margin-bottom: 1.5rem;">
-                  <div class="mpl-eyebrow">Transparent Plans</div>
-                  <h2 class="mpl-serif-h2">Start Screening Free</h2>
-                  <p class="mpl-lead">10 autonomous interviews included on signup &middot; zero credit card or lock-in.</p>
-                </div>
-
-                <div id="react-pricing-control"></div>
-
-                <div class="mpl-pricing-grid">
-                  <div class="mpl-plan-card">
-                    <div style="font-family: var(--mpl-sans); font-weight: 700; font-size: 0.95rem; color: var(--mpl-ink-strong);">Pay-As-You-Go</div>
-                    <div class="mpl-plan-price"><span>$0.50</span><span class="mpl-plan-unit">/ round</span></div>
-                    <p style="font-size: 0.84rem; color: var(--mpl-muted); margin: 0;">Non-expiring on-demand credits</p>
-                    <ul class="mpl-plan-list">
-                      <li><i class="bi bi-check2"></i> <span>10 Free AI Interviews on signup</span></li>
-                      <li><i class="bi bi-check2"></i> <span>4,111+ DSA Problem Bank</span></li>
-                      <li><i class="bi bi-check2"></i> <span>Webcam &amp; keystroke proctor</span></li>
-                    </ul>
-                    <button type="button" class="mpl-btn-botanical" onclick="handleStartTrialClick()" style="width: 100%;">Get Started</button>
-                  </div>
-
-                  <div class="mpl-plan-card is-featured">
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                      <span style="font-family: var(--mpl-sans); font-weight: 700; font-size: 0.95rem; color: var(--mpl-ink-strong);">Starter</span>
-                      <span class="mpl-chip">Most Popular</span>
-                    </div>
-                    <div class="mpl-plan-price"><span id="mpl-price-starter">$49</span><span class="mpl-plan-unit" id="mpl-unit-starter">/ month</span></div>
-                    <p style="font-size: 0.84rem; color: var(--mpl-muted); margin: 0;">120 autonomous interviews / mo</p>
-                    <ul class="mpl-plan-list">
-                      <li><i class="bi bi-check2"></i> <span>120 AI Interviews included</span></li>
-                      <li><i class="bi bi-check2"></i> <span>Branded careers portal</span></li>
-                      <li><i class="bi bi-check2"></i> <span>Priority low-latency voice AI</span></li>
-                    </ul>
-                    <button type="button" class="mpl-btn-olive" onclick="handleStartTrialClick()" style="width: 100%;">Claim 10 Free AI Interviews <i class="bi bi-arrow-right"></i></button>
-                  </div>
-
-                  <div class="mpl-plan-card">
-                    <div style="font-family: var(--mpl-sans); font-weight: 700; font-size: 0.95rem; color: var(--mpl-ink-strong);">Scale</div>
-                    <div class="mpl-plan-price"><span id="mpl-price-scale">$149</span><span class="mpl-plan-unit" id="mpl-unit-scale">/ month</span></div>
-                    <p style="font-size: 0.84rem; color: var(--mpl-muted); margin: 0;">450 interviews + team RBAC</p>
-                    <ul class="mpl-plan-list">
-                      <li><i class="bi bi-check2"></i> <span>450 AI Interviews included</span></li>
-                      <li><i class="bi bi-check2"></i> <span>Team seats &amp; HMAC webhooks</span></li>
-                      <li><i class="bi bi-check2"></i> <span>Custom JDs &amp; REST API</span></li>
-                    </ul>
-                    <button type="button" class="mpl-btn-botanical" onclick="handleStartTrialClick()" style="width: 100%;">Get Started</button>
-                  </div>
-                </div>
-
-                <div id="react-watermelon-faq"></div>
-              </div>
-            </div>
-          </section>
-
-          <!-- SECTION 8: FINAL EDITORIAL CTA -->
-          <section class="mpl-section mpl-divider-top">
-            <div class="mpl-inner">
-              <div class="mpl-final-cta">
+              <div class="mpl-final-cta" style="margin-top: clamp(2.5rem, 5vw, 3.5rem); padding-top: clamp(2rem, 4vw, 2.75rem); border-top: 1px solid var(--mpl-divider);">
                 <div class="mpl-eyebrow">Ready to Launch</div>
                 <h2 class="mpl-serif-h2">Screen engineers today.</h2>
-                <p class="mpl-lead" style="max-width: 500px; margin: 0 auto 1.85rem;">
+                <p class="mpl-lead" style="max-width: 500px; margin: 0 auto 1.65rem;">
                   Schedule your first autonomous technical interviews in under 90 seconds. Ten complimentary rounds included.
                 </p>
                 <button type="button" class="mpl-btn-olive" onclick="handleStartTrialClick()">
@@ -1131,7 +989,7 @@ function twoSum(nums, target) {
           <!-- Category, Search & Sort Filter Bar -->
           <div style="display: flex; gap: 0.6rem; align-items: center; margin-bottom: 1.15rem; flex-wrap: wrap; padding-bottom: 0.85rem; border-bottom: 1px solid var(--border);">
             <div class="dashboard-search-box">
-              <i class="bi bi-search" style="color: #2563eb; font-size: 0.9rem;"></i>
+              <i class="bi bi-search" style="color: var(--accent); font-size: 0.9rem;"></i>
               <input type="text" id="dashboard-job-search" placeholder="Search any role to configure or browse 100+ roles (e.g. Python, Doctor, Mechanical, Sales, Marketing, Nurse)..." oninput="filterDashboardJobs()" style="margin-bottom: 0; padding: 0.2rem 0.25rem; font-size: 0.82rem; border: none; background: transparent; width: 100%; outline: none; color: var(--text);">
             </div>
             <select id="dashboard-category-filter" onchange="filterDashboardJobs()" style="flex: 0 0 auto; width: 220px; margin-bottom: 0; font-size: 0.78rem; font-weight: 500;">
@@ -1589,7 +1447,7 @@ function twoSum(nums, target) {
               </div>
 
               <div class="selection-card" onclick="selectQuestionMode('company_bank')" id="qmode-card-company">
-                <i class="bi bi-building card-icon" style="color: #059669;"></i>
+                <i class="bi bi-building card-icon" style="color: var(--accent);"></i>
                 <div class="card-title-text">Top Companies Bank</div>
                 <div class="card-desc-text">5 top companies × 3 real interview questions asked by Google, Meta, Amazon, Microsoft, etc.</div>
               </div>
@@ -1681,7 +1539,7 @@ function twoSum(nums, target) {
                 <!-- Inline Custom Question Creator Card (Hidden by default) -->
                 <div id="custom-q-builder-form" style="display: none; background: var(--surface-subtle); border: 1.5px dashed var(--border); border-radius: 8px; padding: 1rem; margin-bottom: 1rem;">
                   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-                    <strong style="font-size: 0.85rem; color: var(--text);"><i class="bi bi-plus-circle-fill" style="color: #059669;"></i> Create Custom Question for Your Bank</strong>
+                    <strong style="font-size: 0.85rem; color: var(--text);"><i class="bi bi-plus-circle-fill" style="color: var(--accent);"></i> Create Custom Question for Your Bank</strong>
                     <button type="button" class="btn btn-sm btn-outline" onclick="toggleCustomQuestionBuilder(false)" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;">Cancel</button>
                   </div>
                   
@@ -1712,7 +1570,7 @@ function twoSum(nums, target) {
 
                   <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
                     <button type="button" class="btn btn-outline btn-sm" onclick="toggleCustomQuestionBuilder(false)">Cancel</button>
-                    <button type="button" class="btn btn-sm" onclick="saveNewCustomQuestion()" style="background: #059669; color: #fff; font-weight: 700;">
+                    <button type="button" class="btn btn-primary btn-sm" onclick="saveNewCustomQuestion()" style="font-weight: 700;">
                       <i class="bi bi-cloud-arrow-up-fill"></i> Save to Question Bank
                     </button>
                   </div>
@@ -1736,7 +1594,7 @@ function twoSum(nums, target) {
               <div style="margin-top: 1rem; border-top: 2px dashed var(--border); padding-top: 0.85rem;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem;">
                   <strong style="font-size: 0.8rem; color: var(--text); display: flex; align-items: center; gap: 0.35rem;">
-                    <i class="bi bi-list-check" style="color: #059669; font-size: 1rem;"></i>
+                    <i class="bi bi-list-check" style="color: var(--accent); font-size: 1rem;"></i>
                     Active Questions for this Interview (<span id="tray-selected-count">0</span> Selected)
                   </strong>
                   <button type="button" class="btn btn-outline btn-sm" onclick="clearAllSelectedQuestions()" style="font-size: 0.7rem; padding: 0.2rem 0.5rem;">
@@ -2045,7 +1903,7 @@ function twoSum(nums, target) {
           <div class="card-title" style="flex-wrap: wrap; gap: 0.75rem;">
             <div>
               <div style="display: flex; align-items: center; gap: 0.5rem;">
-                <span class="badge badge-dark" style="background: #2563eb; color: #fff; font-size: 0.7rem;"><i class="bi bi-trophy-fill" style="color: #fbbf24;"></i> Results Hub</span>
+                <span class="badge badge-dark" style="background: var(--accent); color: #fff; font-size: 0.7rem;"><i class="bi bi-trophy-fill" style="color: #fff3c4;"></i> Results Hub</span>
                 <strong id="active-round-title" style="font-size: 1rem; color: var(--text);">All Candidates &amp; Interview Sessions</strong>
               </div>
               <div id="active-round-stats" style="font-size: 0.73rem; color: var(--text-muted); margin-top: 0.2rem;">
@@ -2140,7 +1998,7 @@ function twoSum(nums, target) {
         <div class="card" style="margin-bottom: 1.5rem;">
           <div class="card-title">
             <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <i class="bi bi-grid-fill" style="color: #2563eb; font-size: 1.1rem;"></i>
+              <i class="bi bi-grid-fill" style="color: var(--accent); font-size: 1.1rem;"></i>
               <div>
                 <strong style="font-size: 0.95rem; color: var(--text);">Configured Interview Assessment Rounds</strong>
                 <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: normal;">Click any interview block to open its candidate results or copy direct candidate share link</div>
@@ -2170,7 +2028,7 @@ function twoSum(nums, target) {
       <div id="pipeline-subtab-invite" class="pipeline-subtab-pane" style="display: none;">
         <div class="card" id="card-invite-candidate">
           <div class="card-title">
-            <span><i class="bi bi-send-fill" style="color: #2563eb;"></i> Send Timed Interview Link to Candidate</span>
+            <span><i class="bi bi-send-fill" style="color: var(--accent);"></i> Send Timed Interview Link to Candidate</span>
             <span class="badge badge-dark">Secure 128-bit Link</span>
           </div>
 
@@ -2181,7 +2039,7 @@ function twoSum(nums, target) {
               <div id="dropzone-idle-state">
                 <i class="bi bi-file-earmark-pdf" style="font-size: 2.2rem; color: var(--text-muted); display: block; margin-bottom: 0.45rem;"></i>
                 <strong style="color: var(--text); font-size: 0.875rem; display: block;">
-                  Drag &amp; Drop Candidate Resume (PDF / DOCX) here, or <span style="text-decoration: underline; color: #2563eb;">click to browse</span>
+                  Drag &amp; Drop Candidate Resume (PDF / DOCX) here, or <span style="text-decoration: underline; color: var(--accent);">click to browse</span>
                 </strong>
                 <p style="color: var(--text-muted); font-size: 0.72rem; margin-top: 0.25rem; margin-bottom: 0;">
                   AI extracts Candidate Name, Email, Skills, Experience &amp; Projects automatically
@@ -2793,8 +2651,8 @@ function twoSum(nums, target) {
             </div>
             
             <div id="pay-upi-detector-box" style="display:none; margin-bottom:0.85rem;">
-              <div style="display:flex; align-items:center; justify-content:center; gap:0.4rem; padding:0.45rem 0.75rem; border-radius:8px; background:var(--accent-light); border:1px solid rgba(59,130,246,0.3); color:var(--accent); font-size:0.75rem; font-weight:600; margin-bottom:0.6rem;">
-                <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#2563eb; animation: blink 1.2s infinite;"></span>
+              <div style="display:flex; align-items:center; justify-content:center; gap:0.4rem; padding:0.45rem 0.75rem; border-radius:8px; background:var(--accent-light); border:1px solid rgba(232,85,26,0.3); color:var(--accent); font-size:0.75rem; font-weight:600; margin-bottom:0.6rem;">
+                <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); animation: blink 1.2s infinite;"></span>
                 <span>Auto-Detect Active: Listening for your UPI transfer...</span>
               </div>
               <button type="button" class="btn btn-dark btn-sm" id="btn-upi-auto-detect" onclick="triggerAutoDetectPayment()" style="width:100%; font-weight:700; font-size:0.82rem; padding:0.5rem;">
@@ -2832,8 +2690,8 @@ function twoSum(nums, target) {
             </div>
 
             <div id="pay-bank-detector-box" style="display:none; margin-bottom:0.85rem;">
-              <div style="display:flex; align-items:center; justify-content:center; gap:0.4rem; padding:0.45rem 0.75rem; border-radius:8px; background:var(--accent-light); border:1px solid rgba(59,130,246,0.3); color:var(--accent); font-size:0.75rem; font-weight:600; margin-bottom:0.6rem;">
-                <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#2563eb; animation: blink 1.2s infinite;"></span>
+              <div style="display:flex; align-items:center; justify-content:center; gap:0.4rem; padding:0.45rem 0.75rem; border-radius:8px; background:var(--accent-light); border:1px solid rgba(232,85,26,0.3); color:var(--accent); font-size:0.75rem; font-weight:600; margin-bottom:0.6rem;">
+                <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--accent); animation: blink 1.2s infinite;"></span>
                 <span>Auto-Detect Active: Waiting for bank settlement...</span>
               </div>
               <button type="button" class="btn btn-dark btn-sm" id="btn-bank-auto-detect" onclick="triggerAutoDetectPayment()" style="width:100%; font-weight:700; font-size:0.82rem; padding:0.5rem;">
@@ -3309,11 +3167,11 @@ function twoSum(nums, target) {
 
         <!-- Modal Sub-Navigation Tabs -->
         <div style="display: flex; gap: 0.4rem; background: var(--surface-subtle); padding: 0.3rem; border-radius: 8px; margin-bottom: 1.15rem; border: 1px solid var(--border);">
-          <button type="button" class="btn btn-sm" id="tab-btn-share-direct" onclick="switchShareModalTab('direct')" style="flex: 1; font-weight: 700; background: #2563eb; color: #fff; border: none;">
+          <button type="button" class="btn btn-sm" id="tab-btn-share-direct" onclick="switchShareModalTab('direct')" style="flex: 1; font-weight: 700; background: var(--accent); color: #fff; border: none;">
             <i class="bi bi-link-45deg"></i> Direct &amp; Social Links (LinkedIn)
           </button>
           <button type="button" class="btn btn-sm btn-outline" id="tab-btn-share-dispatch" onclick="switchShareModalTab('dispatch')" style="flex: 1; font-weight: 700;">
-            <i class="bi bi-send-fill" style="color: #059669;"></i> Send via Email &amp; WhatsApp
+            <i class="bi bi-send-fill" style="color: var(--accent);"></i> Send via Email &amp; WhatsApp
           </button>
         </div>
 
@@ -3328,7 +3186,7 @@ function twoSum(nums, target) {
           </label>
           <div style="display: flex; gap: 0.5rem; margin-bottom: 0.85rem;">
             <input type="text" id="share-modal-url" readonly style="font-family: monospace; font-size: 0.8rem; background: var(--surface-subtle); color: var(--text); flex: 1; padding: 0.5rem 0.75rem; border: 1.5px solid var(--border); border-radius: 6px;" value="">
-            <button id="btn-copy-share-url" class="btn" style="white-space: nowrap; padding: 0.5rem 1rem; background: #2563eb; color: #fff;" onclick="copyShareModalUrl()">
+            <button id="btn-copy-share-url" class="btn btn-primary" style="white-space: nowrap; padding: 0.5rem 1rem;" onclick="copyShareModalUrl()">
               <i class="bi bi-clipboard"></i> Copy Link
             </button>
           </div>
@@ -3442,7 +3300,7 @@ function twoSum(nums, target) {
           <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 0.85rem; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
             <div style="display: flex; gap: 1rem; align-items: center;">
               <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 600; cursor: pointer; margin-bottom: 0;">
-                <input type="checkbox" id="dispatch-channel-email" checked> <i class="bi bi-envelope-fill" style="color: #2563eb;"></i> Email
+                <input type="checkbox" id="dispatch-channel-email" checked> <i class="bi bi-envelope-fill" style="color: var(--accent);"></i> Email
               </label>
               <label style="display: flex; align-items: center; gap: 0.35rem; font-size: 0.75rem; font-weight: 600; cursor: pointer; margin-bottom: 0;">
                 <input type="checkbox" id="dispatch-channel-wa" checked> <i class="bi bi-whatsapp" style="color: #059669;"></i> WhatsApp
@@ -3533,7 +3391,7 @@ function twoSum(nums, target) {
         <!-- Header -->
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem;">
           <div style="display: flex; align-items: center; gap: 0.75rem;">
-            <div style="width: 40px; height: 40px; border-radius: 10px; background: #2563eb; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; box-shadow: 0 4px 10px rgba(37,99,235,0.3);">
+            <div style="width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; box-shadow: 0 4px 12px rgba(232,85,26,0.3);">
               <i class="bi bi-people-fill"></i>
             </div>
             <div>
@@ -3565,11 +3423,11 @@ function twoSum(nums, target) {
           </div>
           <div style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 0.85rem;">
             <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Companies / Orgs</div>
-            <div style="font-size: 1.25rem; font-weight: 800; color: #2563eb;" id="stat-modal-orgs-count">0</div>
+            <div style="font-size: 1.25rem; font-weight: 800; color: var(--accent);" id="stat-modal-orgs-count">0</div>
           </div>
           <div style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 0.85rem;">
             <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Interview Positions Created</div>
-            <div style="font-size: 1.25rem; font-weight: 800; color: #059669;" id="stat-modal-jobs-count">0</div>
+            <div style="font-size: 1.25rem; font-weight: 800; color: var(--text);" id="stat-modal-jobs-count">0</div>
           </div>
           <div style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 0.65rem 0.85rem;">
             <div style="font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Candidates Interviewed</div>

@@ -6,6 +6,7 @@ import WatermelonVoicePanel from './components/WatermelonVoicePanel.jsx';
 import WatermelonAgentStudio from './components/WatermelonAgentStudio.jsx';
 import WatermelonHeroStudio from './components/WatermelonHeroStudio.jsx';
 import WatermelonPlanController from './components/WatermelonPlanController.jsx';
+import WatermelonDashboardDock from './components/WatermelonDashboardDock.jsx';
 import { WatermelonBentoGrid } from './components/watermelon/bento-grid.tsx';
 import { OnboardingChecklist } from './components/watermelon/onboarding-checklist.tsx';
 import { CardSplitAccordion } from './components/watermelon/card-split-accordion.tsx';
@@ -29,6 +30,7 @@ function mountAllReactWidgets() {
   mountComponent('react-watermelon-showcase', WatermelonAgentStudio);
   mountComponent('react-pricing-control', WatermelonPlanController);
   mountComponent('react-watermelon-faq', CardSplitAccordion);
+  mountComponent('react-dashboard-dock', WatermelonDashboardDock);
 }
 
 if (document.readyState === 'loading') {

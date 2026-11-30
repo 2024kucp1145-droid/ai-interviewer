@@ -9,15 +9,15 @@
   <link rel="stylesheet" href="/css/hackerrank-theme.css">
   <style>
     :root {
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --surface-subtle: #f1f5f9;
-      --border: #e2e8f0;
-      --border-dark: #cbd5e1;
-      --text: #0f172a;
-      --text-muted: #64748b;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
+      --bg: #fff8f1;
+      --surface: #fffdf9;
+      --surface-subtle: #fdf4eb;
+      --border: rgba(58, 19, 6, 0.14);
+      --border-dark: rgba(58, 19, 6, 0.24);
+      --text: #241008;
+      --text-muted: #7c5343;
+      --accent: #e8551a;
+      --accent-hover: #c94410;
       --success: #059669;
       --danger: #dc2626;
     }
@@ -46,8 +46,8 @@
       z-index: 40;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
     }
-    .brand { font-size: 1rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 0.5rem; letter-spacing: -0.02em; }
-    .brand i { color: #2563eb; font-size: 1.25rem; }
+    .brand { font-size: 1rem; font-weight: 800; color: #241008; display: flex; align-items: center; gap: 0.5rem; letter-spacing: -0.02em; }
+    .brand i { color: #e8551a; font-size: 1.25rem; }
     .status-badge {
       background-color: #0f172a;
       color: #ffffff;
@@ -149,7 +149,7 @@
     .ai-avatar {
       width: 56px;
       height: 56px;
-      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      background: linear-gradient(135deg, #e8551a, #ff6a2b);
       border-radius: 50%;
       display: flex;
       align-items: center;
@@ -157,35 +157,35 @@
       font-size: 1.5rem;
       margin: 0 auto 1.15rem;
       color: #ffffff;
-      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.3);
+      box-shadow: 0 4px 16px rgba(232, 85, 26, 0.34);
       transition: transform 0.2s ease;
     }
     .ai-avatar.speaking {
       animation: speakPulse 0.8s infinite alternate;
     }
     @keyframes speakPulse {
-      from { transform: scale(1); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
-      to { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(124, 58, 237, 0); }
+      from { transform: scale(1); box-shadow: 0 0 0 0 rgba(232, 85, 26, 0.42); }
+      to { transform: scale(1.1); box-shadow: 0 0 0 10px rgba(255, 106, 43, 0); }
     }
     .question-box {
-      background-color: #fafcff;
-      border: 1px solid #bfdbfe;
-      border-left: 4px solid #2563eb;
+      background-color: #fdf4eb;
+      border: 1px solid #fed7aa;
+      border-left: 4px solid #e8551a;
       border-radius: 8px;
       padding: 1.1rem 1.35rem;
       margin-bottom: 1.35rem;
       font-size: 0.9rem;
       line-height: 1.55;
       font-weight: 500;
-      color: #0f172a;
-      box-shadow: 0 1px 3px rgba(37, 99, 235, 0.05);
+      color: #241008;
+      box-shadow: 0 1px 3px rgba(232, 85, 26, 0.08);
     }
     textarea {
       width: 100%;
       min-height: 100px;
       background-color: #ffffff;
       border: 1.5px solid var(--border);
-      color: #0f172a;
+      color: #241008;
       padding: 0.75rem 0.85rem;
       border-radius: 6px;
       font-family: inherit;
@@ -194,7 +194,7 @@
       margin-bottom: 0.85rem;
       transition: all 0.15s ease;
     }
-    textarea:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+    textarea:focus { outline: none; border-color: #e8551a; box-shadow: 0 0 0 3px rgba(232, 85, 26, 0.14); }
     .progress-bar-container {
       background-color: var(--border);
       height: 4px;
@@ -203,7 +203,7 @@
       overflow: hidden;
     }
     .progress-fill {
-      background: linear-gradient(90deg, #2563eb, #7c3aed);
+      background: linear-gradient(90deg, #e8551a, #ff6a2b);
       height: 100%;
       width: 100%;
       transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -932,9 +932,9 @@
       color: #fff;
     }
     .testcase-chip.active {
-      background: #2563eb;
+      background: #e8551a;
       color: #fff;
-      border-color: #60a5fa;
+      border-color: #ff834f;
     }
     .testcase-chip.passed {
       color: #34d399;
@@ -997,7 +997,7 @@
 
       <form id="candidate-self-reg-form" onsubmit="handleCandidateSelfRegSubmit(event)">
         <div id="reg-source-badge-container" style="margin-bottom: 0.75rem; display: none;">
-          <span id="reg-source-badge" class="badge" style="background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-size:0.72rem; font-weight:700;">
+          <span id="reg-source-badge" class="badge" style="background:rgba(232,85,26,0.12); color:#e8551a; border:1px solid rgba(232,85,26,0.3); font-size:0.72rem; font-weight:700;">
             <i class="bi bi-box-arrow-up-right"></i> External Candidate Application
           </span>
         </div>
@@ -1018,7 +1018,7 @@
           </div>
           <div>
             <label style="font-size: 0.75rem; font-weight: 700; color: var(--text); display: block; margin-bottom: 0.35rem;">
-              WhatsApp / Phone <span style="color: #2563eb;">*</span>
+              WhatsApp / Phone <span style="color: #e8551a;">*</span>
             </label>
             <input type="tel" id="reg-candidate-phone" placeholder="+91 98765 43210" style="width: 100%; padding: 0.6rem 0.75rem; font-size: 0.85rem; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);">
           </div>
@@ -1200,7 +1200,7 @@
 
       <!-- Readiness Checklist Status & Enter Button -->
       <div style="display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.5rem;">
-        <button id="btn-start-interview-voice" class="btn" style="padding: 0.85rem; font-size: 0.95rem; font-weight: 700; background: #2563eb; color: #fff; box-shadow: 0 4px 15px rgba(37,99,235,0.35);">
+        <button id="btn-start-interview-voice" class="btn" style="padding: 0.85rem; font-size: 0.95rem; font-weight: 700; background: linear-gradient(135deg, #e8551a, #ff6a2b); color: #fff; box-shadow: 0 4px 15px rgba(232,85,26,0.38);">
           <i class="bi bi-mic-fill"></i> Enter Live Conversational Interview
         </button>
         <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; color: var(--text-muted);">
@@ -1235,7 +1235,7 @@
           </div>
 
           <!-- RoundOne AI Visualizer Avatar -->
-          <div id="avatar" class="ai-avatar" style="box-shadow: 0 0 25px rgba(37, 99, 235, 0.35);">
+          <div id="avatar" class="ai-avatar" style="box-shadow: 0 0 25px rgba(232, 85, 26, 0.36);">
             <i class="bi bi-robot"></i>
           </div>
 
@@ -1521,7 +1521,7 @@
       <!-- Screen 4: Interview Completed & Issues/Problem Reporting -->
       <div id="candidate-feedback-card" style="text-align: left; margin-top: 1.25rem; padding: 1.25rem; border: 1px solid #e5e7eb; border-radius: 10px; background: #fafafa;">
         <div style="font-weight: 700; font-size: 0.95rem; color: #111827; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.4rem;">
-          <i class="bi bi-question-diamond-fill" style="color: #2563eb;"></i> Did you face any problems during the interview?
+          <i class="bi bi-question-diamond-fill" style="color: #e8551a;"></i> Did you face any problems during the interview?
         </div>
         <p style="font-size: 0.78rem; color: #6b7280; margin-bottom: 0.85rem;">
           Let us know if you encountered any technical, audio, or question clarity issues so our team can review your session.
@@ -1584,7 +1584,7 @@
             <textarea id="cand-fb-message" rows="2" placeholder="Tell us more about any problem or suggestions for improvement..." style="width: 100%; padding: 0.45rem 0.6rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.8rem;"></textarea>
           </div>
 
-          <button type="submit" id="btn-cand-feedback" class="btn" style="align-self: flex-start; padding: 0.55rem 1.15rem; font-size: 0.8rem; background: #2563eb; color: #fff;">
+          <button type="submit" id="btn-cand-feedback" class="btn" style="align-self: flex-start; padding: 0.55rem 1.15rem; font-size: 0.8rem; background: linear-gradient(135deg, #e8551a, #ff6a2b); color: #fff;">
             Submit Feedback & Issues <i class="bi bi-send-fill"></i>
           </button>
         </form>

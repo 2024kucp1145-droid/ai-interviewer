@@ -269,7 +269,7 @@ export class ProctorEngine {
         console.log('[ProctorEngine] COCO-SSD model loaded successfully.');
         const modelBadge = document.getElementById('proctor-model-badge');
         if (modelBadge) {
-          modelBadge.innerHTML = '<i class="bi bi-cpu-fill" style="color:#2563eb;"></i> Neural Vision';
+          modelBadge.innerHTML = '<i class="bi bi-cpu-fill" style="color:#ff6a2b;"></i> Neural Vision';
         }
       } catch (err) {
         console.warn('[ProctorEngine] Could not load COCO-SSD from CDN, fallback active:', err);

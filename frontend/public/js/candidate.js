@@ -669,7 +669,7 @@ window.renderActiveProblemCard = function() {
     if (list.length > 1) {
       tabsEl.style.display = 'flex';
       tabsEl.innerHTML = list.map((p, idx) => `
-        <button type="button" onclick="switchCandidateProblem(${idx})" class="hud-pill-btn" style="font-size:0.68rem; padding:0.25rem 0.6rem; ${idx === window.activeLeetCodeProblemIdx ? 'background:#2563eb;color:#fff;border-color:#2563eb;' : ''}">
+        <button type="button" onclick="switchCandidateProblem(${idx})" class="hud-pill-btn" style="font-size:0.68rem; padding:0.25rem 0.6rem; ${idx === window.activeLeetCodeProblemIdx ? 'background:#e8551a;color:#fff;border-color:#e8551a;' : ''}">
           Q${idx + 1}: ${p.frontend_id ? `#${p.frontend_id} ` : ''}${p.title}
         </button>
       `).join('');
@@ -1681,7 +1681,7 @@ window.runPreflightPingCheck = async function() {
 let isTestingMic = false;
 btnTestMic.addEventListener('click', async () => {
   if (!isTestingMic) {
-    micTestStatus.innerHTML = '<span style="color:#2563eb;"><i class="bi bi-hourglass-split"></i> Initializing microphone stream...</span>';
+    micTestStatus.innerHTML = '<span style="color:var(--accent);"><i class="bi bi-hourglass-split"></i> Initializing microphone stream...</span>';
     const started = await voice.startListening();
     if (!started && !voice.mediaStream) {
       micTestStatus.innerHTML = '<span style="color:#ef4444;"><i class="bi bi-exclamation-triangle"></i> Microphone access denied or unavailable. Please check browser permissions.</span>';
