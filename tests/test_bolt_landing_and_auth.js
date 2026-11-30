@@ -19,6 +19,7 @@ const indexHtml = fs.readFileSync(path.join(__dirname, '../frontend/public/index
 assert.ok(indexHtml.includes('id="bolt-hero-showcase"'), 'index.html must include #bolt-hero-showcase');
 assert.ok(indexHtml.includes('id="react-pendulum-hero"'), 'index.html must include #react-pendulum-hero');
 assert.ok(indexHtml.includes('id="react-microslats-section"'), 'index.html must include #react-microslats-section');
+assert.ok(indexHtml.includes('id="react-glowcursor-section"'), 'index.html must include #react-glowcursor-section');
 assert.ok(indexHtml.includes('id="front-tab-auth"'), 'index.html must include dedicated #front-tab-auth view');
 assert.ok(indexHtml.includes('id="btn-header-trial"'), 'index.html must include #btn-header-trial in header');
 assert.ok(indexHtml.includes('id="form-login"'), 'index.html must include #form-login');
@@ -66,6 +67,7 @@ const req = http.get('http://localhost:3001/', (res) => {
     assert.ok(data.includes('bolt-hero-showcase'), 'Live server serves bolt-hero-showcase');
     assert.ok(data.includes('react-pendulum-hero'), 'Live server serves react-pendulum-hero');
     assert.ok(data.includes('react-microslats-section'), 'Live server serves react-microslats-section');
+    assert.ok(data.includes('react-glowcursor-section'), 'Live server serves react-glowcursor-section');
     assert.ok(data.includes('front-tab-auth'), 'Live server serves dedicated front-tab-auth');
     assert.ok(data.includes('btn-header-trial'), 'Live server serves Free Trial header button');
     console.log('   ✓ Live server http://localhost:3001/ serves Pendulum + dedicated Auth tab cleanly');
