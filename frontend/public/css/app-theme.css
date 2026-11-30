@@ -446,10 +446,10 @@ main {
 .btn-responses-top {
   background: var(--accent-light);
   color: var(--text);
-  border: 1px solid rgba(59, 130, 246, 0.35);
+  border: 1px solid rgba(232, 85, 26, 0.34);
 }
 .btn-responses-top:hover {
-  background: rgba(59, 130, 246, 0.2);
+  background: rgba(232, 85, 26, 0.16);
   border-color: var(--accent);
 }
 .btn-responses-top .responses-badge {
@@ -1171,7 +1171,7 @@ tr:hover td {
   border-radius: 8px;
   background: var(--accent-light);
   color: var(--accent);
-  border: 1px solid rgba(59, 130, 246, 0.28);
+  border: 1px solid rgba(232, 85, 26, 0.28);
   font-family: var(--font-mono);
   font-size: 0.78rem;
   font-weight: 700;
@@ -1286,7 +1286,7 @@ tr:hover td {
   height: 28px;
   border-radius: 7px;
   background: var(--accent-light);
-  border: 1px solid rgba(59, 130, 246, 0.26);
+  border: 1px solid rgba(232, 85, 26, 0.26);
   color: var(--accent);
   display: inline-flex;
   align-items: center;
@@ -1326,15 +1326,15 @@ tr:hover td {
 .compare-table th.col-highlight {
   background: var(--accent-light) !important;
   color: var(--accent) !important;
-  border-left: 1px solid rgba(59, 130, 246, 0.28);
-  border-right: 1px solid rgba(59, 130, 246, 0.28);
+  border-left: 1px solid rgba(232, 85, 26, 0.28);
+  border-right: 1px solid rgba(232, 85, 26, 0.28);
 }
 .compare-table td.col-highlight {
-  background: rgba(59, 130, 246, 0.05) !important;
+  background: rgba(232, 85, 26, 0.05) !important;
   color: var(--text) !important;
   font-weight: 600;
-  border-left: 1px solid rgba(59, 130, 246, 0.2);
-  border-right: 1px solid rgba(59, 130, 246, 0.2);
+  border-left: 1px solid rgba(232, 85, 26, 0.2);
+  border-right: 1px solid rgba(232, 85, 26, 0.2);
 }
 
 .front-pricing-grid {
@@ -1507,7 +1507,7 @@ tr:hover td {
   padding: 0.24rem 0.65rem;
   border-radius: 6px;
   background: var(--accent-light);
-  border: 1px solid rgba(59, 130, 246, 0.3);
+  border: 1px solid rgba(232, 85, 26, 0.3);
   color: var(--accent);
   font-family: var(--font-mono);
   font-size: 0.68rem;

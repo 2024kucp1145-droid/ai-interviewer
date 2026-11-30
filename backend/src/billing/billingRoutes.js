@@ -774,6 +774,9 @@ billingRouter.get('/balance', requireAuth, (req, res) => {
              stripe_customer_id, stripe_subscription_id, stripe_subscription_status
       FROM organizations WHERE id = ?
     `).get(orgId);
+    if (!org) {
+      return res.status(404).json({ error: 'Organization not found' });
+    }
 
     const recentOrders = db.prepare(`
       SELECT id, type, plan_id, quantity, duration_minutes, amount_usd, status, paid_at,

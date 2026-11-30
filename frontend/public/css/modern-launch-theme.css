@@ -1928,7 +1928,9 @@ section[id] {
 /* ============================================================================
    AUTHENTICATED WATERMELON COMMAND DOCK & WORKSPACE KPI SYSTEM
    ============================================================================ */
-body:not(.is-authenticated) #react-dashboard-dock {
+body:not(.is-authenticated) #react-dashboard-dock,
+body.is-wizard-open #react-dashboard-dock,
+main:has(#view-interview-wizard[style*="block"]) #react-dashboard-dock {
   display: none !important;
 }
 #react-dashboard-dock[data-react-mounted="1"] ~ #tab-jobs #bolt-recruiter-welcome {

@@ -110,6 +110,22 @@ async function checkAuthSession() {
   }
 }
 
+function syncOrgBillingDisplay(org) {
+  if (!org) return;
+  const creditsCount = org.credits !== undefined
+    ? org.credits
+    : (org.included_interviews !== undefined ? org.included_interviews : 10);
+  const creditsFormatted = Number(creditsCount || 0).toLocaleString();
+  const billingCreditsEl = document.getElementById('billing-credits-remaining');
+  if (billingCreditsEl) billingCreditsEl.textContent = creditsFormatted;
+  const welcomeCreditsEl = document.getElementById('recruiter-welcome-credits');
+  if (welcomeCreditsEl) welcomeCreditsEl.textContent = creditsCount;
+  const billingPlanEl = document.getElementById('billing-plan-name');
+  if (billingPlanEl && org.plan) {
+    billingPlanEl.textContent = String(org.plan).replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  }
+}
+
 function updateUserBadge() {
   const trialBtn = document.getElementById('btn-header-trial');
   if (currentUser && currentOrg) {
@@ -120,16 +136,17 @@ function updateUserBadge() {
       : (currentOrg.included_interviews !== undefined ? currentOrg.included_interviews : 10);
     userDisplayEl.innerHTML = `
       <span style="display:inline-flex; align-items:center; gap:0.4rem; font-weight:600; color:var(--text);">
-        <span style="width:24px; height:24px; border-radius:50%; background:var(--accent-light); color:var(--accent); font-weight:700; font-size:0.68rem; display:inline-flex; align-items:center; justify-content:center; border:1px solid rgba(72,92,17,0.28);">
+        <span style="width:24px; height:24px; border-radius:50%; background:var(--accent-light); color:var(--accent); font-weight:700; font-size:0.68rem; display:inline-flex; align-items:center; justify-content:center; border:1px solid rgba(232,85,26,0.3);">
           ${escapeHtml((currentUser.full_name || currentUser.fullName || currentUser.email || 'U')[0].toUpperCase())}
         </span>
         <span style="font-size:0.76rem; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${escapeHtml(currentOrg.name || 'Workspace')}">${escapeHtml(currentUser.full_name || currentUser.fullName || currentUser.email)}</span>
-        <span class="badge" style="background:var(--success-light); color:var(--success); border:1px solid rgba(16,185,129,0.32); font-size:0.65rem; padding:0.16rem 0.45rem; white-space:nowrap;" title="Workspace: ${escapeHtml(currentOrg.name || 'Workspace')}">
+        <span class="badge" style="background:var(--success-light); color:var(--success); border:1px solid rgba(22,163,74,0.32); font-size:0.65rem; padding:0.16rem 0.45rem; white-space:nowrap;" title="Workspace: ${escapeHtml(currentOrg.name || 'Workspace')}">
           <i class="bi bi-lightning-charge-fill"></i> ${creditsCount} Credits
         </span>
       </span>
     `;
     document.getElementById('btn-auth-switch').innerHTML = `<i class="bi bi-box-arrow-right"></i> Sign Out`;
+    syncOrgBillingDisplay(currentOrg);
     if (typeof syncSettingsCompanyFields === 'function') syncSettingsCompanyFields();
   } else {
     if (trialBtn) trialBtn.style.display = 'inline-flex';
@@ -301,6 +318,7 @@ window.updateVisitorUiState = function(isLoggedIn) {
     }
   } else {
     document.body.classList.remove('is-authenticated');
+    document.body.classList.remove('is-wizard-open');
     if (publicNav) publicNav.style.display = 'flex';
     if (mainNav) mainNav.style.display = 'none';
     if (responsesBtn) responsesBtn.style.display = 'none';
@@ -312,14 +330,20 @@ window.updateVisitorUiState = function(isLoggedIn) {
   }
 };
 
-window.togglePublicShowcase = function() {
+window.togglePublicShowcase = function(tabName) {
   const showcaseEl = document.getElementById('bolt-hero-showcase');
-  if (showcaseEl) {
-    const isHidden = showcaseEl.style.display === 'none';
-    showcaseEl.style.display = isHidden ? 'block' : 'none';
-    if (isHidden) {
-      showcaseEl.scrollIntoView({ behavior: 'smooth' });
+  if (!showcaseEl) return;
+  if (typeof tabName === 'string' && ['home', 'pricing', 'blog', 'about'].includes(tabName)) {
+    showcaseEl.style.display = 'block';
+    if (typeof window.switchFrontTab === 'function') {
+      window.switchFrontTab(tabName);
     }
+    return;
+  }
+  const isHidden = showcaseEl.style.display === 'none';
+  showcaseEl.style.display = isHidden ? 'block' : 'none';
+  if (isHidden) {
+    showcaseEl.scrollIntoView({ behavior: 'smooth' });
   }
 };
 
@@ -1228,6 +1252,9 @@ if (settingsCoForm) {
 
 // --- Tab Switching ---
 window.switchTab = function(tabName) {
+  document.body.classList.remove('is-wizard-open');
+  const wizardEl = document.getElementById('view-interview-wizard');
+  if (wizardEl) wizardEl.style.display = 'none';
   document.querySelectorAll('.tab-pane').forEach(el => el.style.display = 'none');
   const mainNav = document.getElementById('main-nav-tabs');
   if (mainNav) {
@@ -2004,6 +2031,11 @@ window.startInterviewCreationWizard = function() {
   if (searchInput) searchInput.value = '';
   filterRolesByCategory();
 
+  const tabJobs = document.getElementById('tab-jobs');
+  if (tabJobs && tabJobs.style.display !== 'block') {
+    switchTab('jobs');
+  }
+  document.body.classList.add('is-wizard-open');
   document.getElementById('view-interview-dashboard').style.display = 'none';
   document.getElementById('view-interview-wizard').style.display = 'block';
   const maxQEl = document.getElementById('wiz-max-questions'); if (maxQEl) maxQEl.value = '6';
@@ -2021,6 +2053,7 @@ window.startInterviewCreationWizard = function() {
 window.cancelInterviewCreationWizard = function() {
   editingJobId = null;
   clearAllSelectedQuestions();
+  document.body.classList.remove('is-wizard-open');
   document.getElementById('view-interview-wizard').style.display = 'none';
   document.getElementById('view-interview-dashboard').style.display = 'block';
 };
@@ -2142,6 +2175,11 @@ window.editInterview = async function(jobId) {
     const submitText = document.getElementById('btn-wizard-submit-text');
     if (submitText) submitText.textContent = 'Save Changes & Update Interview';
 
+    const tabJobs = document.getElementById('tab-jobs');
+    if (tabJobs && tabJobs.style.display !== 'block') {
+      switchTab('jobs');
+    }
+    document.body.classList.add('is-wizard-open');
     document.getElementById('view-interview-dashboard').style.display = 'none';
     document.getElementById('view-interview-wizard').style.display = 'block';
     goToWizardStep(1);
@@ -2204,7 +2242,7 @@ window.goToWizardStep = function(stepNum) {
     refreshQuestionsPreview();
   }
 
-  window.scrollTo({ top: 120, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 // Step 1: Purpose Selection
@@ -5177,7 +5215,7 @@ window.loadOrgResponses = async function(btnEl) {
     if (countBadge) countBadge.textContent = responses.length;
     renderResponsesList(responses);
   } catch (err) {
-    if (listEl) listEl.innerHTML = `<p style="color:#000; font-size:0.775rem;">Error: ${err.message}</p>`;
+    if (listEl) listEl.innerHTML = `<p style="color:var(--text); font-size:0.775rem;">Error: ${err.message}</p>`;
   } finally {
     if (icon) icon.classList.remove('spinning');
     if (btnEl) btnEl.disabled = false;
@@ -5306,7 +5344,7 @@ window.openReportModal = async function(interviewId) {
     modalMeta.textContent = `${interview.job_title} · Candidate: ${interview.candidate_email}`;
 
     if (!report) {
-      modalBody.innerHTML = '<p style="color:#000; font-size:0.775rem;">Report is generating or session has not ended.</p>';
+      modalBody.innerHTML = '<p style="color:var(--text); font-size:0.775rem;">Report is generating or session has not ended.</p>';
       return;
     }
 
@@ -5545,13 +5583,13 @@ window.openReportModal = async function(interviewId) {
 
       <div style="margin-bottom:1rem;">
         <h4 style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.35rem; font-weight:700;">Resume Claim Verification</h4>
-        <div style="background:#fff; border:1px solid var(--border); border-radius:6px; padding:0.5rem 0.75rem;">
+        <div style="background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:0.5rem 0.75rem;">
           ${claimsHtml || '<span style="color:var(--text-muted); font-size:0.75rem;">No resume claims provided</span>'}
         </div>
       </div>
 
       <details style="margin-top:1rem; background:var(--surface-subtle); border:1px solid var(--border); border-radius:6px; padding:0.75rem;">
-        <summary style="cursor:pointer; font-weight:600; color:#000; font-size:0.775rem;"><i class="bi bi-journal-text"></i> Full Turn-by-Turn Conversation (${turns.length} turns)</summary>
+        <summary style="cursor:pointer; font-weight:600; color:var(--text); font-size:0.775rem;"><i class="bi bi-journal-text"></i> Full Turn-by-Turn Conversation (${turns.length} turns)</summary>
         <div style="margin-top:0.75rem; max-height:280px; overflow-y:auto;">
           ${turnsHtml}
         </div>
@@ -5563,7 +5601,7 @@ window.openReportModal = async function(interviewId) {
       window.RoundOneMotion.animateSkillCards('#modal-report-body .card');
     }
   } catch (err) {
-    modalBody.innerHTML = `<p style="color:#000; font-size:0.775rem;">Error loading report: ${err.message}</p>`;
+    modalBody.innerHTML = `<p style="color:var(--text); font-size:0.775rem;">Error loading report: ${err.message}</p>`;
   }
 };
 
@@ -5606,7 +5644,7 @@ async function loadKeyStatus() {
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <div>
             <span class="badge badge-dark"><i class="bi bi-shield-check"></i> Key Configured & Active</span>
-            <div style="font-family:monospace; margin-top:0.3rem; color:#000; font-weight:700; font-size:0.775rem;">Provider: ${data.provider.toUpperCase()} · ${data.masked}</div>
+            <div style="font-family:monospace; margin-top:0.3rem; color:var(--text); font-weight:700; font-size:0.775rem;">Provider: ${data.provider.toUpperCase()} · ${data.masked}</div>
           </div>
           <span style="font-size:0.7rem; color:var(--text-muted);">AES-256-GCM Encrypted</span>
         </div>
@@ -5614,7 +5652,7 @@ async function loadKeyStatus() {
     } else {
       statusEl.innerHTML = `
         <div style="color:var(--text-muted); font-size:0.775rem;">
-          No custom key saved. ${data.defaultFallbackAvailable ? '<span style="color:#000; font-weight:600;">(Platform default test key active)</span>' : '<span>(Using local simulated engine)</span>'}
+          No custom key saved. ${data.defaultFallbackAvailable ? '<span style="color:var(--text); font-weight:600;">(Platform default test key active)</span>' : '<span>(Using local simulated engine)</span>'}
         </div>
       `;
     }
@@ -5918,10 +5956,14 @@ async function loadMetrics() {
     const data = await res.json();
     const stats = data.stats || {};
 
-    document.getElementById('metric-interviews').textContent = stats.total_interviews || data.completedInterviews || 0;
-    document.getElementById('metric-in-tokens').textContent = (stats.total_input_tokens || 0).toLocaleString();
-    document.getElementById('metric-out-tokens').textContent = (stats.total_output_tokens || 0).toLocaleString();
-    document.getElementById('metric-cost').textContent = `₹${(stats.total_est_cost_inr || 0).toFixed(2)}`;
+    const interviewsEl = document.getElementById('metric-interviews');
+    if (interviewsEl) interviewsEl.textContent = stats.total_interviews || data.completedInterviews || 0;
+    const inTokEl = document.getElementById('metric-in-tokens');
+    if (inTokEl) inTokEl.textContent = (stats.total_input_tokens || 0).toLocaleString();
+    const outTokEl = document.getElementById('metric-out-tokens');
+    if (outTokEl) outTokEl.textContent = (stats.total_output_tokens || 0).toLocaleString();
+    const costEl = document.getElementById('metric-cost');
+    if (costEl) costEl.textContent = `₹${(stats.total_est_cost_inr || 0).toFixed(2)}`;
   } catch (err) {
     console.error('Metrics load error:', err);
   }
@@ -6778,6 +6820,9 @@ async function loadBillingPricing() {
 
 // ── Init billing UI when switching to metrics tab ─────────────────────────
 function initBillingTab() {
+  if (typeof syncOrgBillingDisplay === 'function' && currentOrg) {
+    syncOrgBillingDisplay(currentOrg);
+  }
   renderDurGrid();
   renderPriceTable();
   renderSubPlans();

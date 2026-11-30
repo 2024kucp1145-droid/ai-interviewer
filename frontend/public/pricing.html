@@ -129,7 +129,7 @@
     .dur-btn .dur-min { font-size: 1.05rem; font-weight: 700; }
     .dur-btn .dur-price { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
     .dur-btn.active {
-      border-color: var(--accent); background: rgba(108,99,255,0.12);
+      border-color: var(--accent); background: var(--accent-glow);
     }
     .dur-btn:hover { border-color: var(--accent); }
 
@@ -157,7 +157,7 @@
     .quote-row.total { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
     .quote-row.total .qv { font-size: 1.4rem; color: var(--accent); font-weight: 800; }
     .free-badge {
-      background: rgba(34,197,94,0.15); color: var(--green);
+      background: var(--accent-glow); color: var(--accent);
       padding: 3px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; margin-left: 8px;
     }
     .checkout-btn {
@@ -170,15 +170,15 @@
     /* Duration pricing table */
     .price-table { width: 100%; border-collapse: collapse; }
     .price-table th { text-align: left; padding: 10px 14px; color: var(--muted); font-size: 0.8rem; text-transform: uppercase; border-bottom: 1px solid var(--border); }
-    .price-table td { padding: 13px 14px; border-bottom: 1px solid rgba(46,53,84,0.5); font-size: 0.95rem; }
+    .price-table td { padding: 13px 14px; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
     .price-table tr:last-child td { border-bottom: none; }
-    .price-table tr.highlighted td { background: rgba(108,99,255,0.06); }
+    .price-table tr.highlighted td { background: rgba(255, 106, 43, 0.08); }
     .badge { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; }
-    .badge-accent { background: rgba(108,99,255,0.2); color: var(--accent); }
+    .badge-accent { background: var(--accent-glow); color: var(--accent); border: 1px solid rgba(255, 106, 43, 0.34); }
 
     /* Bulk info */
     .bulk-info {
-      background: rgba(34,197,94,0.07); border: 1px solid rgba(34,197,94,0.25);
+      background: rgba(255, 106, 43, 0.08); border: 1px solid rgba(255, 106, 43, 0.28);
       border-radius: 12px; padding: 16px 20px; margin-bottom: 24px;
       display: flex; align-items: flex-start; gap: 12px;
     }
@@ -230,9 +230,9 @@
     .compare-table th { background: var(--card2); padding: 14px 16px; text-align: left; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; }
     .compare-table td { padding: 13px 16px; border-bottom: 1px solid var(--border); font-size: 0.92rem; }
     .compare-table tr:last-child td { border-bottom: none; }
-    .compare-table tr:hover td { background: rgba(108,99,255,0.04); }
+    .compare-table tr:hover td { background: rgba(255, 106, 43, 0.05); }
     .compare-table .best { color: var(--green); font-weight: 700; }
-    .compare-table .plan-highlight td { background: rgba(108,99,255,0.06); }
+    .compare-table .plan-highlight td { background: rgba(255, 106, 43, 0.08); }
 
     /* FAQ */
     .faq { margin-top: 60px; }

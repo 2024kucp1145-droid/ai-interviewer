@@ -138,15 +138,19 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background: url('/img/hero-bg-dark.jpg') right center / cover no-repeat;
-  opacity: 0.48;
-  -webkit-mask-image: linear-gradient(95deg, transparent 5%, rgba(0, 0, 0, 0.92) 72%, rgba(0, 0, 0, 0.65) 100%);
-  mask-image: linear-gradient(95deg, transparent 5%, rgba(0, 0, 0, 0.92) 72%, rgba(0, 0, 0, 0.65) 100%);
+  background:
+    radial-gradient(64% 90% at 92% 18%, rgba(255, 106, 43, 0.24) 0%, transparent 66%),
+    radial-gradient(50% 80% at 14% 92%, rgba(255, 176, 136, 0.14) 0%, transparent 64%),
+    linear-gradient(125deg, rgba(255, 106, 43, 0.08) 0%, rgba(18, 8, 4, 0.0) 58%, rgba(232, 85, 26, 0.14) 100%);
+  opacity: 0.92;
 }
 
 [data-theme="light"] .nano-banner-bg {
-  background-image: url('/img/hero-bg-light.jpg');
-  opacity: 0.62;
+  background:
+    radial-gradient(62% 92% at 90% 16%, rgba(232, 85, 26, 0.16) 0%, transparent 65%),
+    radial-gradient(48% 76% at 10% 88%, rgba(255, 176, 136, 0.22) 0%, transparent 62%),
+    linear-gradient(125deg, rgba(255, 248, 241, 0.5) 0%, rgba(253, 242, 230, 0.72) 100%);
+  opacity: 0.96;
 }
 
 .nano-banner-bg::after {
@@ -192,8 +196,8 @@
   font-size: 0.67rem;
   font-weight: 700;
   color: var(--accent);
-  background: rgba(59, 130, 246, 0.1);
-  border: 1px solid rgba(59, 130, 246, 0.22);
+  background: var(--accent-light, rgba(232, 85, 26, 0.1));
+  border: 1px solid rgba(232, 85, 26, 0.24);
   padding: 0.16rem 0.5rem;
   border-radius: 999px;
   margin-top: 0.35rem;

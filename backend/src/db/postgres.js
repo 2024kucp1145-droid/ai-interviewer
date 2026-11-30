@@ -23,9 +23,9 @@ export function getPostgresConfig() {
       ssl: isLocalhost ? false : { rejectUnauthorized: false },
       max: parseInt(process.env.PG_POOL_MAX || '20', 10),
       idleTimeoutMillis: 20000,
-      connectionTimeoutMillis: 4500,
-      query_timeout: 5500,
-      statement_timeout: 5500,
+      connectionTimeoutMillis: parseInt(process.env.PG_CONNECT_TIMEOUT_MS || '10000', 10),
+      query_timeout: 12000,
+      statement_timeout: 12000,
       keepAlive: true
     };
   }

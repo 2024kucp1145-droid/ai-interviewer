@@ -1596,12 +1596,12 @@
   <script src="/vendor/anime.min.js"></script>
   <script src="/js/roundone-animations.js"></script>
 
-  <!-- Monaco Editor (VS Code in Browser) via RequireJS CDN -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
-
-  <!-- TensorFlow.js and COCO-SSD for Vision AI Proctoring (Mobile Phone & Multi-Person Detection) -->
+  <!-- TensorFlow.js and COCO-SSD loaded before Monaco AMD loader to avoid duplicate anonymous define() -->
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+
+  <!-- Monaco Editor (VS Code in Browser) via RequireJS CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
   <script type="module" src="/js/candidate.js"></script>
 </body>
 </html>
