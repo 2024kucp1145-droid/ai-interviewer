@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Sparkles, Wrench, Code2, Mic, Award } from 'lucide-react';
-import { ContextualAIBar } from '@/components/watermelon/contextual-ai-bar';
+import { Code2, Mic, Award } from 'lucide-react';
 
 const ROLE_PRESETS = [
   {
@@ -73,18 +72,6 @@ export default function AiInterviewOperatorHub() {
     }
   };
 
-  const handleContextualSubmit = (customText) => {
-    const input = document.getElementById('bolt-prompt-input');
-    if (input) {
-      input.value = customText;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-    window.dispatchEvent(new CustomEvent('roundone:voice-probe', {
-      detail: { q: `Walk through core architecture trade-offs for: ${customText}`, role: 'Custom Role' }
-    }));
-    launchTab('voice');
-  };
-
   const openTrialWithPreset = () => {
     applyPreset(active);
     if (typeof window.handleStartTrialClick === 'function') {
@@ -95,7 +82,7 @@ export default function AiInterviewOperatorHub() {
   };
 
   return (
-    <div className="tw-reset-scope w-full border-b border-[#3a1306]/12 dark:border-[#ffe8d6]/12 bg-[#fdf4eb]/85 dark:bg-[#1a0d07]/90 px-4 py-3.5 sm:px-5">
+    <div className="tw-reset-scope w-full border-b border-[#3a1306]/10 dark:border-[#ffe8d6]/10 bg-[#fdf4eb]/85 dark:bg-[#1a0d07]/90 px-4 py-3.5 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
         <div className="flex items-center gap-2">
           <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#e8551a] text-[#fff8f1] shadow-xs dark:bg-[#ff6a2b] dark:text-[#1a0a04]">
@@ -105,103 +92,75 @@ export default function AiInterviewOperatorHub() {
             Role Blueprint
           </span>
           <span className="rounded-full bg-[#ffefe5] px-2 py-0.5 text-[10px] font-semibold text-[#8a2a06] border border-[#e8551a]/25 dark:bg-[#ff6a2b]/15 dark:text-[#ffb088] dark:border-[#ff6a2b]/25">
-            Gemini 3 Flash
+            {active.duration} &middot; {active.mode}
           </span>
         </div>
-        <span className="font-mono text-[11px] font-medium text-[#7c5343] dark:text-[#a68476]">
-          {active.duration} &middot; {active.mode}
-        </span>
+
+        <div className="flex items-center gap-1 rounded-full border border-[#3a1306]/12 bg-white p-0.5 dark:border-[#ffe8d6]/12 dark:bg-[#120804]">
+          <button
+            type="button"
+            onClick={() => launchTab('code')}
+            className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#2a150d] cursor-pointer"
+          >
+            <Code2 size={12} className="text-[#e8551a] dark:text-[#ff834f]" />
+            <span>Code</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => launchTab('voice')}
+            className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#2a150d] cursor-pointer"
+          >
+            <Mic size={12} className="text-[#e8551a] dark:text-[#ff834f]" />
+            <span>Voice</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => launchTab('scorecard')}
+            className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#2a150d] cursor-pointer"
+          >
+            <Award size={12} className="text-[#e8551a] dark:text-[#ff834f]" />
+            <span>Rubric</span>
+          </button>
+        </div>
       </div>
 
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="AI interview role templates">
-        {ROLE_PRESETS.map((preset) => {
-          const isActive = preset.id === active.id;
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => applyPreset(preset)}
-              className={`relative rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
-                isActive
-                  ? 'text-[#fff8f1] dark:text-[#1a0a04]'
-                  : 'bg-white text-[#4e2b1e] border border-[#3a1306]/15 hover:border-[#ff6a2b]/50 hover:text-[#c94410] dark:bg-[#2a150d] dark:text-[#dec5b8] dark:border-[#ffe8d6]/12 dark:hover:border-[#ff6a2b]/50 dark:hover:text-[#ff834f]'
-              }`}
-            >
-              {isActive && (
-                <motion.span
-                  layoutId="operator-role-pill"
-                  transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-                  className="absolute inset-0 rounded-lg bg-[#e8551a] shadow-xs dark:bg-[#ff6a2b]"
-                />
-              )}
-              <span className="relative z-10">{preset.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="AI interview role templates">
+          {ROLE_PRESETS.map((preset) => {
+            const isActive = preset.id === active.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => applyPreset(preset)}
+                className={`relative rounded-lg px-2.5 py-1 text-xs font-semibold transition cursor-pointer ${
+                  isActive
+                    ? 'text-[#fff8f1] dark:text-[#1a0a04]'
+                    : 'bg-white text-[#4e2b1e] border border-[#3a1306]/12 hover:border-[#ff6a2b]/50 hover:text-[#c94410] dark:bg-[#2a150d] dark:text-[#dec5b8] dark:border-[#ffe8d6]/12 dark:hover:border-[#ff6a2b]/50 dark:hover:text-[#ff834f]'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="operator-role-pill"
+                    transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                    className="absolute inset-0 rounded-lg bg-[#e8551a] shadow-xs dark:bg-[#ff6a2b]"
+                  />
+                )}
+                <span className="relative z-10">{preset.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
-      {/* Watermelon Contextual AI Bar + Quick Sandbox Controls */}
-      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-        <ContextualAIBar
-          placeholder="Refine rubric with AI (e.g. Go + Kafka)..."
-          musicIcon={<Wrench size={14} />}
-          sparkleIcon={<Sparkles size={14} />}
-          onSubmitPrompt={handleContextualSubmit}
-          tools={[
-            <button
-              key="code"
-              type="button"
-              onClick={() => launchTab('code')}
-              className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#361b11] cursor-pointer"
-            >
-              <Code2 size={13} className="text-[#e8551a] dark:text-[#ff834f]" />
-              <span>Code</span>
-            </button>,
-            <button
-              key="voice"
-              type="button"
-              onClick={() => launchTab('voice')}
-              className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#361b11] cursor-pointer"
-            >
-              <Mic size={13} className="text-[#e8551a] dark:text-[#ff834f]" />
-              <span>Voice</span>
-            </button>,
-            <button
-              key="score"
-              type="button"
-              onClick={() => launchTab('scorecard')}
-              className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#361b11] cursor-pointer"
-            >
-              <Award size={13} className="text-[#e8551a] dark:text-[#ff834f]" />
-              <span>Rubric</span>
-            </button>
-          ]}
-        />
         <button
           type="button"
           onClick={openTrialWithPreset}
-          className="rounded-full bg-[#241008] px-3.5 py-2 text-xs font-semibold text-[#fff8f1] hover:bg-[#3a1a0d] dark:bg-[#ff6a2b] dark:text-[#1a0a04] dark:hover:bg-[#ff834f] transition cursor-pointer whitespace-nowrap"
+          className="rounded-full bg-[#241008] px-3 py-1.5 text-xs font-semibold text-[#fff8f1] hover:bg-[#3a1a0d] dark:bg-[#ff6a2b] dark:text-[#1a0a04] dark:hover:bg-[#ff834f] transition cursor-pointer whitespace-nowrap"
         >
           Use Blueprint &rarr;
         </button>
-      </div>
-
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#3a1306]/10 dark:border-[#ffe8d6]/10 pt-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {active.topics.map((topic) => (
-            <span
-              key={topic}
-              className="rounded-md bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-[#5b3829] border border-[#3a1306]/12 dark:bg-[#2a150d] dark:text-[#dec5b8] dark:border-[#ffe8d6]/12"
-            >
-              {topic}
-            </span>
-          ))}
-        </div>
-        <p className="m-0 text-[11px] leading-snug text-[#5b3829] dark:text-[#b99687]">
-          <span className="font-semibold text-[#c94410] dark:text-[#ff834f]">AI Probe:</span> &ldquo;{active.probe}&rdquo;
-        </p>
       </div>
     </div>
   );

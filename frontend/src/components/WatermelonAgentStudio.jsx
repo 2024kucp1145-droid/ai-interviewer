@@ -37,7 +37,7 @@ export default function WatermelonAgentStudio() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.25 }}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-        className="rounded-2xl border border-[#3a1306]/12 bg-[#fffdf9] p-5 shadow-2xs dark:border-[#ffe8d6]/12 dark:bg-[#1e0e08]"
+        className="rounded-2xl border border-[#3a1306]/10 bg-[#fffdf9] p-5 shadow-[inset_0_0_2px_2px_rgba(255,255,255,1),inset_0_0_0_1px_rgba(58,19,6,0.06),0_4px_12px_-4px_rgba(36,16,8,0.06)] dark:border-[#ffe8d6]/10 dark:bg-[#1e0e08] dark:shadow-[inset_0_0_2px_2px_rgba(255,248,241,0.03),0_10px_24px_-8px_rgba(0,0,0,0.45)]"
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           <div>
@@ -72,7 +72,7 @@ export default function WatermelonAgentStudio() {
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.25 }}
         transition={{ duration: 0.45, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-        className="flex flex-col justify-between rounded-2xl border border-[#3a1306]/12 bg-[#fffdf9] p-5 shadow-2xs dark:border-[#ffe8d6]/12 dark:bg-[#1e0e08]"
+        className="flex flex-col justify-between rounded-2xl border border-[#3a1306]/10 bg-[#fffdf9] p-5 shadow-[inset_0_0_2px_2px_rgba(255,255,255,1),inset_0_0_0_1px_rgba(58,19,6,0.06),0_4px_12px_-4px_rgba(36,16,8,0.06)] dark:border-[#ffe8d6]/10 dark:bg-[#1e0e08] dark:shadow-[inset_0_0_2px_2px_rgba(255,248,241,0.03),0_10px_24px_-8px_rgba(0,0,0,0.45)]"
       >
         <div className="mb-4 flex items-center justify-between gap-2">
           <div>

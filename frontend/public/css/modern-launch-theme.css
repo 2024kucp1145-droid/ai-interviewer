@@ -377,9 +377,39 @@ body:not(.is-authenticated) #front-tab-about {
     linear-gradient(180deg, color-mix(in srgb, var(--pd-bg, #ff6a2b) 9%, var(--mpl-bg)) 0%, var(--mpl-bg) 180px);
 }
 
-/* Hide progressive static studio fallback once WatermelonHeroStudio mounts */
-#react-hero-studio-dock[data-react-mounted="1"] ~ #static-studio-fallback {
+/* Hide progressive static studio & list fallbacks once Watermelon React modules mount */
+#react-hero-studio-dock[data-react-mounted="1"] ~ #static-studio-fallback,
+#react-watermelon-bento[data-react-mounted="1"] ~ #static-benefits-fallback,
+#react-watermelon-checklist[data-react-mounted="1"] ~ #static-numbered-fallback {
   display: none !important;
+}
+
+/* Signature Watermelon specular bevel cards synced with Pendulum light/dark palette */
+.mpl-studio-window,
+.mpl-warm-card,
+.mpl-plan-card,
+.mpl-step-card,
+.mpl-sculpture-frame,
+.mpl-spec-table-wrap,
+#visual-telemetry-suite .telemetry-card {
+  box-shadow:
+    inset 0 0 2px 2px rgba(255, 255, 255, 0.92),
+    inset 0 0 0 1px rgba(58, 19, 6, 0.06),
+    0 2px 6px -2px rgba(36, 16, 8, 0.06),
+    0 16px 36px -18px rgba(36, 16, 8, 0.10) !important;
+}
+
+[data-theme="dark"] .mpl-studio-window,
+[data-theme="dark"] .mpl-warm-card,
+[data-theme="dark"] .mpl-plan-card,
+[data-theme="dark"] .mpl-step-card,
+[data-theme="dark"] .mpl-sculpture-frame,
+[data-theme="dark"] .mpl-spec-table-wrap,
+[data-theme="dark"] #visual-telemetry-suite .telemetry-card {
+  box-shadow:
+    inset 0 0 2px 2px rgba(255, 248, 241, 0.03),
+    inset 0 0 0 1px rgba(255, 232, 214, 0.07),
+    0 14px 36px -14px rgba(0, 0, 0, 0.60) !important;
 }
 
 .mpl-hero-title {
