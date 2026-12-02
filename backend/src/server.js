@@ -286,12 +286,33 @@ app.use('/api/admin', adminRouter);
 // Serve static frontend assets
 const frontendPath = path.resolve(__dirname, '../../frontend/public');
 
+function applyNoStoreHeaders(res) {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+}
+
+function sendNoStoreHtml(res, filename) {
+  applyNoStoreHeaders(res);
+  return res.sendFile(path.resolve(frontendPath, filename));
+}
+
 // Dedicated Platform Admin Portal Web Page
 app.get('/admin', (req, res) => {
-  res.sendFile(path.resolve(frontendPath, 'admin.html'));
+  return sendNoStoreHtml(res, 'admin.html');
 });
 
-app.use(express.static(frontendPath));
+app.use(
+  express.static(frontendPath, {
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith('.html')) {
+        applyNoStoreHeaders(res);
+      } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+    },
+  })
+);
 
 // --- Health & Readiness Check ---
 app.get('/health', async (req, res) => {
@@ -4307,8 +4328,8 @@ app.get('/careers/:orgId', (req, res) => {
 
 // Serve candidate app or recruiter dashboard fallback for client routes
 app.use((req, res, next) => {
-  if (req.method === 'GET') {
-    return res.sendFile(path.resolve(frontendPath, 'index.html'));
+  if (req.method === 'GET' || req.method === 'HEAD') {
+    return sendNoStoreHtml(res, 'index.html');
   }
   next();
 });

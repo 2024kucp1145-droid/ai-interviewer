@@ -1,7 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { MotionConfig } from 'motion/react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AuthProvider } from '@/contexts/AuthContext';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { HomePage } from '@/pages/HomePage';
 
 const PricingPage = lazy(() =>
@@ -59,6 +59,32 @@ function RouteFallback() {
   );
 }
 
+function RequireAuth() {
+  const { isAuthenticated, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--text)]">
+        <div className="flex items-center gap-3 font-mono text-[13px] text-[var(--muted)]">
+          <span
+            className="h-2.5 w-2.5 animate-pulse rounded-full"
+            style={{ backgroundColor: 'var(--accent)' }}
+          />
+          Verifying workspace session...
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    const next = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/signin?next=${next}`} replace />;
+  }
+
+  return <Outlet />;
+}
+
 export function App() {
   return (
     <MotionConfig reducedMotion="user">
@@ -103,14 +129,16 @@ export function App() {
               <Route path="/admin.html" element={<AdminPage />} />
 
               {/* Recruiter App */}
-              <Route path="/app" element={<OverviewPage />} />
-              <Route path="/app/interviews" element={<InterviewsPage />} />
-              <Route path="/app/interviews/:id" element={<InterviewDetailPage />} />
-              <Route path="/app/interviews/:id/results" element={<InterviewResultsPage />} />
-              <Route path="/app/candidates" element={<CandidatesPage />} />
-              <Route path="/app/templates" element={<TemplatesPage />} />
-              <Route path="/app/billing" element={<BillingPage />} />
-              <Route path="/app/settings" element={<SettingsPage />} />
+              <Route element={<RequireAuth />}>
+                <Route path="/app" element={<OverviewPage />} />
+                <Route path="/app/interviews" element={<InterviewsPage />} />
+                <Route path="/app/interviews/:id" element={<InterviewDetailPage />} />
+                <Route path="/app/interviews/:id/results" element={<InterviewResultsPage />} />
+                <Route path="/app/candidates" element={<CandidatesPage />} />
+                <Route path="/app/templates" element={<TemplatesPage />} />
+                <Route path="/app/billing" element={<BillingPage />} />
+                <Route path="/app/settings" element={<SettingsPage />} />
+              </Route>
               <Route path="/results.html" element={<Navigate to="/app/interviews" replace />} />
 
               <Route path="*" element={<Navigate to="/" replace />} />

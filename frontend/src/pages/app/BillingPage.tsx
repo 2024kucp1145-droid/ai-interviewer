@@ -1,6 +1,24 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { CreditCard, ExternalLink, Receipt } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import {
+  Activity,
+  Check,
+  CreditCard,
+  Download,
+  ExternalLink,
+  Gift,
+  Minus,
+  Plus,
+  Receipt,
+  Sparkles,
+} from 'lucide-react';
+import { CheckoutModal } from '@/components/app/CheckoutModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
+import {
+  DEFAULT_DURATION_TIERS,
+  DEFAULT_SUBSCRIPTION_PLANS,
+  type DurationTier,
+  type SubscriptionPlan,
+} from '@/data/roleCatalog';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 
@@ -9,19 +27,40 @@ interface BillingOrder {
   type: string;
   plan_id?: string | null;
   quantity?: number | null;
+  duration_minutes?: number | null;
   amount_usd: number;
   status: string;
   payment_method?: string;
+  coupon_code?: string | null;
   utr_number?: string;
+  stripe_invoice_id?: string | null;
+  invoice_pdf_url?: string | null;
+  hosted_invoice_url?: string | null;
+  created_at?: string;
+}
+
+interface BillingEvent {
+  id: string;
+  order_id?: string;
+  event: string;
+  amount_usd?: number;
   created_at?: string;
 }
 
 interface BillingMethods {
   stripeConfigured: boolean;
+  razorpayConfigured?: boolean;
   upiDirectConfigured: boolean;
   upiId?: string | null;
   upiName?: string;
   usdToInrRate: number;
+  bankTransferConfigured?: boolean;
+  bankDetails?: {
+    holder?: string;
+    bankName?: string;
+    accountNumber?: string;
+    ifscOrSwift?: string;
+  } | null;
   enabledMethods: {
     card: boolean;
     upiDirect: boolean;
@@ -30,49 +69,90 @@ interface BillingMethods {
   };
 }
 
+interface UsageTelemetry {
+  totalJobs: number;
+  completedInterviews: number;
+  stats?: {
+    total_interviews?: number;
+    total_input_tokens?: number;
+    total_output_tokens?: number;
+    total_est_cost_inr?: number;
+  };
+}
+
+const QTY_PRESETS = [
+  { qty: 1, label: '1 Interview' },
+  { qty: 5, label: '5 Interviews' },
+  { qty: 10, label: '10 (+1 FREE)' },
+  { qty: 20, label: '20 (+2 FREE)' },
+  { qty: 50, label: '50 (+5 FREE)' },
+  { qty: 100, label: '100 (+10 FREE)' },
+] as const;
+
 export function BillingPage() {
   useDocumentHead({
-    title: 'Billing & Credits — RoundOne AI Workspace',
-    description: 'Manage interview credits, top-ups, coupons, UPI/Stripe payments, and invoices.',
+    title: 'Usage & Billing — RoundOne AI Workspace',
+    description:
+      'Live token/cost usage telemetry, duration pricing tiers, subscription plans, UPI/Stripe checkout, and PDF invoices.',
   });
 
+  const [tab, setTab] = useState<'ppu' | 'sub' | 'history'>('ppu');
   const [credits, setCredits] = useState(0);
   const [plan, setPlan] = useState('free_trial');
+  const [expiryAt, setExpiryAt] = useState<string | null>(null);
+  const [usage, setUsage] = useState<UsageTelemetry | null>(null);
+
+  const [durationTiers, setDurationTiers] = useState<DurationTier[]>(DEFAULT_DURATION_TIERS);
+  const [subPlans, setSubPlans] = useState<SubscriptionPlan[]>(DEFAULT_SUBSCRIPTION_PLANS);
+  const [selectedMinutes, setSelectedMinutes] = useState(10);
+  const [quantity, setQuantity] = useState(10);
+  const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(null);
+
   const [orders, setOrders] = useState<BillingOrder[]>([]);
+  const [events, setEvents] = useState<BillingEvent[]>([]);
   const [methods, setMethods] = useState<BillingMethods | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [quantity, setQuantity] = useState(10);
-  const [minutes, setMinutes] = useState(30);
-  const [couponCode, setCouponCode] = useState('');
-  const [gateway, setGateway] = useState('stripe');
-  const [utrOrderId, setUtrOrderId] = useState('');
-  const [utrValue, setUtrValue] = useState('');
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutMode, setCheckoutMode] = useState<'pay_per_use' | 'subscription'>('pay_per_use');
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-  const [busy, setBusy] = useState(false);
 
   const loadBilling = () => {
     setLoading(true);
     Promise.all([
-      apiFetch<{ creditsRemaining: number; plan: string; recentOrders?: BillingOrder[] }>(
-        '/billing/balance',
+      apiFetch<{
+        creditsRemaining: number;
+        plan: string;
+        subscriptionExpiresAt?: string | null;
+        recentOrders?: BillingOrder[];
+      }>('/billing/balance').catch(() => null),
+      apiFetch<UsageTelemetry>('/usage').catch(() => null),
+      apiFetch<{ durationTiers?: DurationTier[]; subscriptionPlans?: SubscriptionPlan[] }>(
+        '/billing/pricing',
+        { skipAuth: true },
       ).catch(() => null),
       apiFetch<BillingMethods>('/billing/methods', { skipAuth: true }).catch(() => null),
-      apiFetch<{ orders: BillingOrder[] }>('/billing/history').catch(() => null),
+      apiFetch<{ orders: BillingOrder[]; events?: BillingEvent[] }>('/billing/history').catch(
+        () => null,
+      ),
     ])
-      .then(([bal, meth, hist]) => {
+      .then(([bal, usg, pricing, meth, hist]) => {
         if (bal) {
           setCredits(bal.creditsRemaining ?? 0);
           setPlan(bal.plan || 'free_trial');
+          setExpiryAt(bal.subscriptionExpiresAt || null);
         }
-        if (meth) {
-          setMethods(meth);
-          if (!meth.stripeConfigured && meth.enabledMethods?.upiDirect) {
-            setGateway('upi_direct');
-          }
+        if (usg) setUsage(usg);
+        if (pricing?.durationTiers && pricing.durationTiers.length > 0) {
+          setDurationTiers(pricing.durationTiers);
         }
+        if (pricing?.subscriptionPlans && pricing.subscriptionPlans.length > 0) {
+          setSubPlans(pricing.subscriptionPlans);
+        }
+        if (meth) setMethods(meth);
         setOrders(hist?.orders || bal?.recentOrders || []);
+        setEvents(hist?.events || []);
       })
       .finally(() => setLoading(false));
   };
@@ -81,71 +161,15 @@ export function BillingPage() {
     loadBilling();
   }, []);
 
-  const handleCheckout = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setErrorMsg('');
-    setStatusMsg('');
-    try {
-      const res = await apiFetch<{
-        orderId: string;
-        paidImmediately?: boolean;
-        checkoutUrl?: string;
-        message?: string;
-      }>('/billing/order', {
-        method: 'POST',
-        body: JSON.stringify({
-          type: 'pay_per_use',
-          quantity,
-          minutes,
-          gateway,
-          couponCode: couponCode.trim() || undefined,
-        }),
-      });
-      if (res.checkoutUrl) {
-        window.location.href = res.checkoutUrl;
-        return;
-      }
-      if (res.paidImmediately) {
-        setStatusMsg(res.message || 'Credits credited immediately.');
-        loadBilling();
-      } else {
-        setUtrOrderId(res.orderId);
-        setStatusMsg(
-          `Order ${res.orderId} created cleanly. ${gateway === 'upi_direct' && methods?.upiId ? `Pay to UPI ${methods.upiId} and submit UTR below.` : ''}`,
-        );
-        loadBilling();
-      }
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to initiate order.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleSubmitUtr = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!utrOrderId) return;
-    setBusy(true);
-    setErrorMsg('');
-    try {
-      const res = await apiFetch<{ message?: string }>(
-        `/billing/order/${encodeURIComponent(utrOrderId)}/submit-utr`,
-        {
-          method: 'POST',
-          body: JSON.stringify({ utr: utrValue.trim() }),
-        },
-      );
-      setStatusMsg(res.message || 'UTR submitted for verification.');
-      setUtrOrderId('');
-      setUtrValue('');
-      loadBilling();
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'UTR submission failed.');
-    } finally {
-      setBusy(false);
-    }
-  };
+  const activeTier =
+    durationTiers.find((t) => t.minutes === selectedMinutes) ||
+    durationTiers[0] ||
+    DEFAULT_DURATION_TIERS[0];
+  const freeBonus = Math.floor(quantity / 10);
+  const billedFor = Math.max(1, quantity - freeBonus);
+  const baseUsd = +(quantity * activeTier.priceUsd).toFixed(2);
+  const totalUsd = +(billedFor * activeTier.priceUsd).toFixed(2);
+  const effectivePerInterview = (totalUsd / Math.max(1, quantity)).toFixed(2);
 
   const openPortal = async () => {
     setErrorMsg('');
@@ -157,13 +181,31 @@ export function BillingPage() {
     }
   };
 
+  const handleFetchInvoice = async (orderId: string) => {
+    setErrorMsg('');
+    try {
+      const res = await apiFetch<{ invoicePdfUrl?: string; hostedInvoiceUrl?: string }>(
+        `/billing/orders/${encodeURIComponent(orderId)}/invoice`,
+      );
+      const url = res.invoicePdfUrl || res.hostedInvoiceUrl;
+      if (url) window.open(url, '_blank', 'noreferrer');
+      else setErrorMsg('No PDF invoice available yet for this order.');
+      loadBilling();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Unable to fetch invoice.');
+    }
+  };
+
+  const totalTokens =
+    (usage?.stats?.total_input_tokens || 0) + (usage?.stats?.total_output_tokens || 0);
+
   return (
     <RecruiterShell
-      title="Billing & Credits"
-      subtitle="Workspace credit headroom, pay-as-you-go bundles, coupon redemption, and receipts."
+      title="Usage & Billing"
+      subtitle="Live AI usage telemetry, duration top-ups (10+1 free), subscription plans, UPI QR / Stripe checkout & invoices."
       actions={
         methods?.stripeConfigured ? (
-          <button type="button" onClick={openPortal} className="r1-btn-secondary text-[13px]">
+          <button type="button" onClick={openPortal} className="r1-btn-secondary h-[38px] text-[13px]">
             <ExternalLink className="h-4 w-4" />
             Stripe portal
           </button>
@@ -195,161 +237,482 @@ export function BillingPage() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Balance + Top-up */}
-        <div className="space-y-6 lg:col-span-5">
-          <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6">
-            <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-              <span>Current Balance</span>
-              <CreditCard className="h-4 w-4 text-[var(--accent)]" />
-            </div>
-            <p className="mt-2 font-display text-[48px] leading-none text-[var(--text)] tabular-nums">
-              {loading ? '—' : credits}
-            </p>
-            <p className="mt-2 font-mono text-[12px] uppercase text-[var(--muted)]">
-              Active plan: {plan.replace(/_/g, ' ')}
-            </p>
+      {/* Wallet & Usage Strip */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+            <span>Remaining Credits</span>
+            <CreditCard className="h-4 w-4 text-[var(--accent)]" />
           </div>
-
-          <form
-            onSubmit={handleCheckout}
-            className="space-y-4 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6"
-          >
-            <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
-              Buy Interview Bundle
-            </h2>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Credits
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  max={500}
-                  value={quantity}
-                  onChange={(e) => setQuantity(Number(e.target.value))}
-                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[14px]"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Duration Tier
-                </label>
-                <select
-                  value={minutes}
-                  onChange={(e) => setMinutes(Number(e.target.value))}
-                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[14px]"
-                >
-                  <option value={15}>15 min</option>
-                  <option value={30}>30 min</option>
-                  <option value={45}>45 min</option>
-                  <option value={60}>60 min</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Promo / Coupon Code
-              </label>
-              <input
-                type="text"
-                value={couponCode}
-                onChange={(e) => setCouponCode(e.target.value)}
-                placeholder="Optional code"
-                className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[13px] uppercase"
-              />
-            </div>
-
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Payment Method
-              </label>
-              <select
-                value={gateway}
-                onChange={(e) => setGateway(e.target.value)}
-                className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-              >
-                {(methods?.enabledMethods?.card ?? true) && (
-                  <option value="stripe">Card (Stripe)</option>
-                )}
-                {(methods?.enabledMethods?.upiDirect ?? true) && (
-                  <option value="upi_direct">Direct UPI (0% fee)</option>
-                )}
-                {(methods?.enabledMethods?.bankTransfer ?? true) && (
-                  <option value="bank_transfer">Bank Transfer</option>
-                )}
-              </select>
-            </div>
-
-            <button type="submit" disabled={busy} className="r1-btn-primary w-full">
-              {busy ? 'Creating order...' : 'Create top-up order'}
-            </button>
-          </form>
-
-          {utrOrderId && (
-            <form
-              onSubmit={handleSubmitUtr}
-              className="space-y-3 rounded-[12px] border border-[var(--accent)] bg-[var(--surface)] p-5"
-            >
-              <h3 className="text-[15px] font-semibold">Submit UPI UTR for {utrOrderId}</h3>
-              <input
-                type="text"
-                required
-                value={utrValue}
-                onChange={(e) => setUtrValue(e.target.value)}
-                placeholder="12-digit UTR number"
-                className="h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[14px]"
-              />
-              <button type="submit" disabled={busy} className="r1-btn-primary w-full text-[13px]">
-                Verify UTR
-              </button>
-            </form>
-          )}
+          <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
+            {loading ? '—' : credits.toLocaleString()}
+          </p>
+          <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
+            Credits never expire on pay-as-you-go
+          </p>
         </div>
 
-        {/* Right: Order Ledger */}
-        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] lg:col-span-7">
-          <div className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-4">
-            <Receipt className="h-4 w-4 text-[var(--accent)]" />
-            <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-              Order &amp; Invoice History
-            </h2>
+        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+            <span>Active Plan</span>
+            <Sparkles className="h-4 w-4 text-[var(--accent)]" />
           </div>
+          <p className="mt-2 font-display text-[28px] leading-tight text-[var(--text)] capitalize">
+            {plan.replace(/_/g, ' ')}
+          </p>
+          <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
+            {expiryAt
+              ? `Renews / Expires ${new Date(expiryAt).toLocaleDateString()}`
+              : 'Pay-per-interview enabled'}
+          </p>
+        </div>
 
-          {orders.length === 0 ? (
-            <p className="p-6 text-[14px] text-[var(--muted)]">No billing orders recorded yet.</p>
-          ) : (
-            <div className="overflow-x-auto">
+        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+            <span>Completed Calls</span>
+            <Activity className="h-4 w-4 text-[var(--accent)]" />
+          </div>
+          <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
+            {usage?.stats?.total_interviews ?? usage?.completedInterviews ?? 0}
+          </p>
+          <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
+            Across {usage?.totalJobs ?? 0} configured role(s)
+          </p>
+        </div>
+
+        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+            <span>Estimated AI Usage</span>
+            <Receipt className="h-4 w-4 text-[var(--accent)]" />
+          </div>
+          <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
+            ₹{(usage?.stats?.total_est_cost_inr || 0).toFixed(2)}
+          </p>
+          <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
+            {totalTokens.toLocaleString()} tokens processed
+          </p>
+        </div>
+      </div>
+
+      {/* Inner Tabs */}
+      <div className="mt-6 flex flex-wrap gap-2 border-b border-[var(--border)] pb-3">
+        {(
+          [
+            { id: 'ppu', label: 'Pay Per Interview (From $0.50)' },
+            { id: 'sub', label: 'Subscription Packages' },
+            { id: 'history', label: `Orders & Invoices (${orders.length})` },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setTab(item.id)}
+            className="rounded-[8px] border px-4 py-2 font-mono text-[12px]"
+            style={{
+              backgroundColor: tab === item.id ? 'var(--accent)' : 'var(--surface)',
+              borderColor: tab === item.id ? 'var(--accent)' : 'var(--border)',
+              color: tab === item.id ? '#ffffff' : 'var(--text)',
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {/* TAB 1: PAY PER INTERVIEW */}
+      {tab === 'ppu' && (
+        <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-7">
+            {/* Step 1: Duration Tier Cards */}
+            <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+              <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
+                1. Choose Interview Duration Tier
+              </h2>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {durationTiers.map((tier) => {
+                  const selected = tier.minutes === selectedMinutes;
+                  return (
+                    <button
+                      key={tier.minutes}
+                      type="button"
+                      onClick={() => setSelectedMinutes(tier.minutes)}
+                      className="rounded-[10px] border p-3.5 text-left transition-colors"
+                      style={{
+                        backgroundColor: selected ? 'var(--accent-tint)' : 'var(--bg)',
+                        borderColor: selected ? 'var(--accent)' : 'var(--border)',
+                      }}
+                    >
+                      <div className="flex items-center justify-between">
+                        <strong className="text-[15px]">{tier.label}</strong>
+                        <span
+                          className="font-mono text-[15px] font-bold"
+                          style={{ color: selected ? 'var(--accent)' : 'var(--text)' }}
+                        >
+                          ${tier.priceUsd.toFixed(2)}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[12px] text-[var(--muted)]">{tier.subtitle}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Step 2: Quantity & Bonus Presets */}
+            <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
+                  2. Select Quantity (Every 10 Gets +1 Free)
+                </h2>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    aria-label="Decrease quantity"
+                    className="inline-flex h-[34px] w-[34px] items-center justify-center rounded border border-[var(--border)] bg-[var(--bg)]"
+                  >
+                    <Minus className="h-3.5 w-3.5" />
+                  </button>
+                  <input
+                    type="number"
+                    min={1}
+                    max={9999}
+                    value={quantity}
+                    onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
+                    aria-label="Interview quantity"
+                    className="h-[34px] w-20 rounded border border-[var(--border)] bg-[var(--bg)] text-center font-mono text-[14px]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => q + 1)}
+                    aria-label="Increase quantity"
+                    className="inline-flex h-[34px] w-[34px] items-center justify-center rounded border border-[var(--border)] bg-[var(--bg)]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap gap-2">
+                {QTY_PRESETS.map((p) => (
+                  <button
+                    key={p.qty}
+                    type="button"
+                    onClick={() => setQuantity(p.qty)}
+                    className="rounded-[8px] border px-3 py-1.5 font-mono text-[12px]"
+                    style={{
+                      backgroundColor: quantity === p.qty ? 'var(--accent)' : 'var(--bg)',
+                      borderColor: quantity === p.qty ? 'var(--accent)' : 'var(--border)',
+                      color: quantity === p.qty ? '#ffffff' : 'var(--text)',
+                    }}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Pricing Reference Table */}
+            <div className="overflow-x-auto rounded-[12px] border border-[var(--border)] bg-[var(--surface)]">
               <table className="w-full border-collapse text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-[var(--border)] bg-[var(--bg)] font-mono text-[11px] uppercase text-[var(--muted)]">
-                    <th className="px-4 py-3">Order</th>
-                    <th className="px-4 py-3">Amount</th>
-                    <th className="px-4 py-3">Method</th>
-                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-2.5">Duration</th>
+                    <th className="px-4 py-2.5 text-right">Per Interview</th>
+                    <th className="px-4 py-2.5 text-right">Hourly Eq</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
-                  {orders.map((ord) => (
-                    <tr key={ord.id}>
-                      <td className="px-4 py-3 font-mono text-[12px]">{ord.id.slice(0, 14)}</td>
-                      <td className="px-4 py-3 font-mono font-semibold">
-                        ${Number(ord.amount_usd || 0).toFixed(2)}
+                  {durationTiers.map((t) => (
+                    <tr
+                      key={t.minutes}
+                      style={{
+                        backgroundColor:
+                          t.minutes === selectedMinutes ? 'var(--accent-tint)' : 'transparent',
+                      }}
+                    >
+                      <td className="px-4 py-2.5 font-semibold">
+                        {t.label}{' '}
+                        <span className="font-normal text-[var(--muted)]">({t.subtitle})</span>
                       </td>
-                      <td className="px-4 py-3 font-mono text-[12px] text-[var(--muted)]">
-                        {ord.payment_method || ord.type}
+                      <td className="px-4 py-2.5 text-right font-mono font-semibold">
+                        ${t.priceUsd.toFixed(2)}
                       </td>
-                      <td className="px-4 py-3 font-mono text-[11px] uppercase">{ord.status}</td>
+                      <td className="px-4 py-2.5 text-right font-mono text-[var(--muted)]">
+                        ${(t.priceUsd * (60 / t.minutes)).toFixed(2)}/hr
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+          </div>
+
+          {/* Right: Live Quote Card */}
+          <div className="lg:col-span-5">
+            <div className="rounded-[12px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
+              <h2 className="font-display text-[26px] leading-none text-[var(--text)]">
+                Order Quote
+              </h2>
+              <div className="mt-4 space-y-2.5 text-[14px]">
+                <div className="flex justify-between">
+                  <span className="text-[var(--muted)]">Duration</span>
+                  <span className="font-mono font-semibold">{activeTier.label}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--muted)]">Unit rate</span>
+                  <span className="font-mono">${activeTier.priceUsd.toFixed(2)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--muted)]">Credits received</span>
+                  <span className="font-mono font-semibold">{quantity} interviews</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[var(--muted)]">Base value</span>
+                  <span className="font-mono">${baseUsd.toFixed(2)}</span>
+                </div>
+                {freeBonus > 0 && (
+                  <div className="flex justify-between" style={{ color: 'var(--status-green-text)' }}>
+                    <span className="inline-flex items-center gap-1">
+                      <Gift className="h-3.5 w-3.5" /> Free Bonus
+                    </span>
+                    <span className="font-mono font-semibold">
+                      +{freeBonus} FREE (-${(freeBonus * activeTier.priceUsd).toFixed(2)})
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between border-t border-[var(--border)] pt-3">
+                  <span className="font-semibold">You pay for</span>
+                  <span className="font-mono">{billedFor} interviews</span>
+                </div>
+                <div className="flex items-baseline justify-between pt-1">
+                  <span className="font-semibold">Total USD</span>
+                  <span className="font-display text-[36px] leading-none text-[var(--accent)] tabular-nums">
+                    ${totalUsd.toFixed(2)}
+                  </span>
+                </div>
+                <p className="text-right font-mono text-[11px] text-[var(--muted)]">
+                  Effective rate: ${effectivePerInterview} / interview
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCheckoutMode('pay_per_use');
+                  setCheckoutOpen(true);
+                }}
+                className="mt-5 r1-btn-primary w-full"
+              >
+                Proceed to Checkout (${totalUsd.toFixed(2)})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: SUBSCRIPTION PACKAGES */}
+      {tab === 'sub' && (
+        <div className="mt-6 space-y-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-5">
+            {subPlans.map((p) => {
+              const cpi = (p.priceUsd / p.includedInterviews).toFixed(2);
+              return (
+                <div
+                  key={p.id}
+                  className="flex flex-col justify-between rounded-[12px] border bg-[var(--surface)] p-5"
+                  style={{
+                    borderColor: p.popular ? 'var(--accent)' : 'var(--border)',
+                  }}
+                >
+                  <div>
+                    <div className="flex items-center justify-between font-mono text-[11px] uppercase">
+                      <span style={{ color: p.popular ? 'var(--accent)' : 'var(--muted)' }}>
+                        {p.label}
+                      </span>
+                      {p.popular && (
+                        <span
+                          className="rounded px-2 py-0.5 text-[10px] font-bold text-white"
+                          style={{ backgroundColor: 'var(--accent)' }}
+                        >
+                          Popular
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-2 font-display text-[38px] leading-none tabular-nums">
+                      ${p.priceUsd}
+                      <span className="font-mono text-[12px] text-[var(--muted)]">
+                        /{p.months}mo
+                      </span>
+                    </p>
+                    <div className="mt-3 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 text-center">
+                      <p className="font-semibold text-[var(--text)]">
+                        {p.includedInterviews.toLocaleString()} Interviews
+                      </p>
+                      <p className="font-mono text-[11px] text-[var(--muted)]">${cpi}/interview</p>
+                    </div>
+                    {p.savingsLabel && (
+                      <p
+                        className="mt-2 inline-block rounded px-2 py-0.5 font-mono text-[11px] font-semibold"
+                        style={{
+                          color: 'var(--status-green-text)',
+                          backgroundColor: 'var(--status-green-bg)',
+                        }}
+                      >
+                        {p.savingsLabel}
+                      </p>
+                    )}
+                    <ul className="mt-3 space-y-1 text-[12px] text-[var(--muted)]">
+                      <li>
+                        <Check className="mr-1 inline h-3.5 w-3.5 text-[var(--accent)]" /> Full AI
+                        Voice &amp; Rubric
+                      </li>
+                      <li>
+                        <Check className="mr-1 inline h-3.5 w-3.5 text-[var(--accent)]" /> Server
+                        Code Judge &amp; Proctor
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedPlan(p);
+                      setCheckoutMode('subscription');
+                      setCheckoutOpen(true);
+                    }}
+                    className={`mt-5 w-full text-[13px] ${p.popular ? 'r1-btn-primary' : 'r1-btn-secondary'}`}
+                  >
+                    Choose {p.label}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: ORDER HISTORY & INVOICES */}
+      {tab === 'history' && (
+        <div className="mt-6 space-y-6">
+          <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)]">
+            <div className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-4">
+              <Receipt className="h-4 w-4 text-[var(--accent)]" />
+              <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
+                Order &amp; Invoice History
+              </h2>
+            </div>
+
+            {orders.length === 0 ? (
+              <p className="p-6 text-[14px] text-[var(--muted)]">No billing orders recorded yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-[13px]">
+                  <thead>
+                    <tr className="border-b border-[var(--border)] bg-[var(--bg)] font-mono text-[11px] uppercase text-[var(--muted)]">
+                      <th className="px-4 py-3">Order</th>
+                      <th className="px-4 py-3">Package</th>
+                      <th className="px-4 py-3">Amount</th>
+                      <th className="px-4 py-3">Status / UTR</th>
+                      <th className="px-4 py-3 text-right">Invoice</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border)]">
+                    {orders.map((ord) => (
+                      <tr key={ord.id}>
+                        <td className="px-4 py-3 font-mono text-[12px]">
+                          <div>{ord.id.slice(0, 16)}</div>
+                          {ord.payment_method && (
+                            <div className="text-[10px] uppercase text-[var(--muted)]">
+                              {ord.payment_method}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          {ord.type === 'pay_per_use'
+                            ? `${ord.quantity || 1} interviews (${ord.duration_minutes || 30}m)`
+                            : (ord.plan_id || 'Subscription').replace(/_/g, ' ')}
+                          {ord.coupon_code && (
+                            <span className="ml-2 rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-[10px]">
+                              {ord.coupon_code}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 font-mono font-semibold">
+                          ${Number(ord.amount_usd || 0).toFixed(2)}
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[11px] uppercase">
+                          <div>{ord.status}</div>
+                          {ord.utr_number && (
+                            <div className="text-[10px] text-[var(--muted)]">
+                              UTR: {ord.utr_number}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          {ord.invoice_pdf_url || ord.hosted_invoice_url ? (
+                            <a
+                              href={ord.invoice_pdf_url || ord.hosted_invoice_url || '#'}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] no-underline"
+                            >
+                              <Download className="h-3 w-3" /> PDF
+                            </a>
+                          ) : ord.status === 'paid' && ord.stripe_invoice_id ? (
+                            <button
+                              type="button"
+                              onClick={() => handleFetchInvoice(ord.id)}
+                              className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px]"
+                            >
+                              <Download className="h-3 w-3" /> Fetch
+                            </button>
+                          ) : (
+                            <span className="font-mono text-[11px] text-[var(--muted)]">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {events.length > 0 && (
+            <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+              <h3 className="font-mono text-[11px] uppercase text-[var(--muted)]">
+                Recent Billing Ledger Events
+              </h3>
+              <div className="mt-2.5 divide-y divide-[var(--border)] font-mono text-[12px]">
+                {events.slice(0, 12).map((ev) => (
+                  <div key={ev.id} className="flex justify-between py-2">
+                    <span>{ev.event}</span>
+                    <span className="text-[var(--muted)]">
+                      {ev.amount_usd !== undefined ? `$${Number(ev.amount_usd).toFixed(2)} · ` : ''}
+                      {ev.created_at ? new Date(ev.created_at).toLocaleDateString() : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           )}
         </div>
-      </div>
+      )}
+
+      <CheckoutModal
+        open={checkoutOpen}
+        mode={checkoutMode}
+        quantity={quantity}
+        tier={activeTier}
+        plan={selectedPlan}
+        methods={methods}
+        onClose={() => setCheckoutOpen(false)}
+        onCompleted={(msg) => {
+          setStatusMsg(msg);
+          loadBilling();
+        }}
+      />
     </RecruiterShell>
   );
 }

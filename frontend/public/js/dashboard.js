@@ -264,22 +264,41 @@ window.toggleAuthMode = function(mode) {
   window.dispatchEvent(new CustomEvent('roundone:auth-mode', { detail: { mode } }));
 };
 
+window.roundOneSignOut = async function(skipConfirm = false) {
+  if (!authToken) return;
+  if (!skipConfirm && !confirm('Do you want to sign out of your recruiter account?')) return;
+  authToken = null;
+  currentUser = null;
+  currentOrg = null;
+  allLoadedJobs = [];
+  if (typeof currentRosterCandidates !== 'undefined') currentRosterCandidates = [];
+  localStorage.removeItem('roundone_token');
+  localStorage.removeItem('ai_interviewer_token');
+  if (supabaseClient?.auth) {
+    try { await supabaseClient.auth.signOut(); } catch (_) {}
+  }
+  updateUserBadge();
+  updateVisitorUiState(false);
+  openAuthModal('login');
+};
+
+window.getRoundOneWorkspaceSnapshot = function() {
+  return {
+    isAuthenticated: Boolean(authToken && document.body.classList.contains('is-authenticated')),
+    token: authToken || localStorage.getItem('roundone_token') || null,
+    user: currentUser || null,
+    org: currentOrg || null,
+    jobs: Array.isArray(allLoadedJobs) ? allLoadedJobs : [],
+    interviews: typeof currentRosterCandidates !== 'undefined' && Array.isArray(currentRosterCandidates)
+      ? currentRosterCandidates
+      : []
+  };
+};
+
 // Handle Sign In / Out button click in navbar
 document.getElementById('btn-auth-switch').addEventListener('click', async () => {
   if (authToken) {
-    if (confirm('Do you want to sign out of your recruiter account?')) {
-      authToken = null;
-      currentUser = null;
-      currentOrg = null;
-      localStorage.removeItem('roundone_token');
-      localStorage.removeItem('ai_interviewer_token');
-      if (supabaseClient?.auth) {
-        try { await supabaseClient.auth.signOut(); } catch (_) {}
-      }
-      updateUserBadge();
-      updateVisitorUiState(false);
-      openAuthModal('login');
-    }
+    await window.roundOneSignOut(false);
   } else {
     openAuthModal('login');
   }
@@ -323,6 +342,7 @@ window.updateVisitorUiState = function(isLoggedIn) {
   } else {
     document.body.classList.remove('is-authenticated');
     document.body.classList.remove('is-wizard-open');
+    document.body.classList.remove('is-showcase-preview');
     if (publicNav) publicNav.style.display = 'flex';
     if (mainNav) mainNav.style.display = 'none';
     if (responsesBtn) responsesBtn.style.display = 'none';
@@ -332,12 +352,16 @@ window.updateVisitorUiState = function(isLoggedIn) {
     if (dashViewEl) dashViewEl.style.display = 'none';
     if (authBtn) authBtn.innerHTML = '<i class="bi bi-person"></i> Sign In';
   }
+  window.dispatchEvent(new CustomEvent('roundone:auth-state', {
+    detail: { isAuthenticated: Boolean(isLoggedIn), user: currentUser || null, org: currentOrg || null }
+  }));
 };
 
 window.togglePublicShowcase = function(tabName) {
   const showcaseEl = document.getElementById('bolt-hero-showcase');
   if (!showcaseEl) return;
   if (typeof tabName === 'string' && ['home', 'pricing', 'blog', 'about'].includes(tabName)) {
+    document.body.classList.add('is-showcase-preview');
     showcaseEl.style.display = 'block';
     if (typeof window.switchFrontTab === 'function') {
       window.switchFrontTab(tabName);
@@ -345,6 +369,7 @@ window.togglePublicShowcase = function(tabName) {
     return;
   }
   const isHidden = showcaseEl.style.display === 'none';
+  document.body.classList.toggle('is-showcase-preview', isHidden);
   showcaseEl.style.display = isHidden ? 'block' : 'none';
   if (isHidden) {
     showcaseEl.scrollIntoView({ behavior: 'smooth' });
@@ -1248,6 +1273,7 @@ if (settingsCoForm) {
 // --- Tab Switching ---
 window.switchTab = function(tabName) {
   document.body.classList.remove('is-wizard-open');
+  document.body.classList.remove('is-showcase-preview');
   const wizardEl = document.getElementById('view-interview-wizard');
   if (wizardEl) wizardEl.style.display = 'none';
   document.querySelectorAll('.tab-pane').forEach(el => el.style.display = 'none');
@@ -1279,6 +1305,7 @@ window.switchTab = function(tabName) {
   }
   if (tabName === 'keys') loadKeyStatus();
   if (tabName === 'metrics') loadMetrics();
+  window.dispatchEvent(new CustomEvent('roundone:dashboard-tab', { detail: { tab: tabName } }));
 };
 
 // --- LeetCode Problem Catalog ---
@@ -3882,6 +3909,7 @@ async function loadJobs() {
         // Keep activeJobId unset so the default view is Combined Pipeline
       }
     }
+    window.dispatchEvent(new CustomEvent('roundone:jobs-loaded', { detail: { jobs: allLoadedJobs } }));
   } catch (err) {
     console.error('Load jobs error:', err);
   }
@@ -5116,6 +5144,7 @@ async function loadInterviews() {
     if (typeof applyCandidateFilters === 'function') {
       applyCandidateFilters();
     }
+    window.dispatchEvent(new CustomEvent('roundone:interviews-loaded', { detail: { interviews: currentRosterCandidates } }));
   } catch (err) {
     console.error('Load interviews error:', err);
   }
@@ -8297,7 +8326,7 @@ window.switchFrontMode = function(mode) {
 
 // --- Front Page Tab Switching (Home, Pricing, Blog, About Us, Auth) ---
 window.switchFrontTab = function(tabName) {
-  const tabs = ['home', 'pricing', 'blog', 'about', 'auth'];
+  const tabs = ['home', 'pricing', 'blog', 'about', 'lab', 'auth'];
   if (!tabs.includes(tabName)) tabName = 'home';
 
   // Toggle active button in front-nav-tabs & switch views cleanly
@@ -8312,6 +8341,8 @@ window.switchFrontTab = function(tabName) {
       view.style.display = (t === tabName) ? 'block' : 'none';
     }
   });
+
+  window.dispatchEvent(new CustomEvent('roundone:front-tab', { detail: { tab: tabName } }));
 
   // Update hash
   if (history.replaceState) {
@@ -8419,7 +8450,7 @@ window.openFrontArticle = function(slug) {
 // On page load, check URL hash for initial tab and initialize ambient scroll light
 window.addEventListener('DOMContentLoaded', () => {
   const hash = window.location.hash.replace('#', '');
-  if (['home', 'pricing', 'blog', 'about', 'auth'].includes(hash)) {
+  if (['home', 'pricing', 'blog', 'about', 'lab', 'auth'].includes(hash)) {
     if (hash === 'auth') {
       if (!authToken) window.openAuthModal?.('login');
     } else {

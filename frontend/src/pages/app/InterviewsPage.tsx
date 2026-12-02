@@ -1,40 +1,57 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Code2, Plus, Search, Trash2, X } from 'lucide-react';
+import {
+  ArrowRight,
+  Code2,
+  Download,
+  Edit3,
+  Eye,
+  FileText,
+  Layers,
+  Plus,
+  RefreshCw,
+  Search,
+  Share2,
+  Sparkles,
+  Trash2,
+} from 'lucide-react';
+import { QuestionPreviewModal } from '@/components/app/QuestionPreviewModal';
+import { RoleWizardModal } from '@/components/app/RoleWizardModal';
+import { ShareJobModal } from '@/components/app/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
-import { apiFetch } from '@/lib/api';
+import { ROLE_CATEGORIES } from '@/data/roleCatalog';
+import { apiFetch, authorizedDownload } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
-import type { JobRecord, LeetCodeSummary } from '@/types/app';
+import type { JobRecord } from '@/types/app';
 
 type StageFilter = 'all' | 'active' | 'scored' | 'blueprints';
+type SortOption = 'newest' | 'oldest' | 'title' | 'duration';
 
 export function InterviewsPage() {
   useDocumentHead({
     title: 'Interviews — RoundOne AI Workspace',
-    description: 'Manage role blueprints, active screenings, and scored interview pipelines.',
+    description:
+      'Create multi-step screening blueprints, browse 100+ role templates, preview AI questions, and share apply links.',
   });
 
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [jobs, setJobs] = useState<JobRecord[]>([]);
-  const [problems, setProblems] = useState<LeetCodeSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [stage, setStage] = useState<StageFilter>('all');
+  const [categoryFilter, setCategoryFilter] = useState('');
+  const [sortBy, setSortBy] = useState<SortOption>('newest');
   const [search, setSearch] = useState('');
 
-  const [showCreate, setShowCreate] = useState(() => searchParams.get('create') === '1');
-  const [title, setTitle] = useState('');
-  const [jdText, setJdText] = useState('');
-  const [skills, setSkills] = useState('');
-  const [level, setLevel] = useState('mid');
-  const [maxMinutes, setMaxMinutes] = useState(20);
-  const [maxQuestions, setMaxQuestions] = useState(6);
-  const [questionMode, setQuestionMode] = useState('ai_adaptive');
-  const [customQuestions, setCustomQuestions] = useState('');
-  const [selectedProblemId, setSelectedProblemId] = useState('');
-  const [creating, setCreating] = useState(false);
-  const [error, setError] = useState('');
+  // Modals
+  const [wizardOpen, setWizardOpen] = useState(() => searchParams.get('create') === '1');
+  const [editingJob, setEditingJob] = useState<JobRecord | null>(null);
+  const [presetRole, setPresetRole] = useState<{ title: string; category: string } | null>(null);
+  const [shareJob, setShareJob] = useState<JobRecord | null>(null);
+  const [previewJob, setPreviewJob] = useState<JobRecord | null>(null);
+  const [catalogExpanded, setCatalogExpanded] = useState(true);
+  const [sampleBusy, setSampleBusy] = useState(false);
 
   const loadJobs = () => {
     setLoading(true);
@@ -46,69 +63,56 @@ export function InterviewsPage() {
 
   useEffect(() => {
     loadJobs();
-    apiFetch<{ problems?: LeetCodeSummary[]; items?: LeetCodeSummary[] }>(
-      '/api/leetcode/problems?limit=40',
-      { skipAuth: true },
-    )
-      .then((res) => {
-        setProblems(res.problems || res.items || []);
-      })
-      .catch(() => {});
   }, []);
 
-  const filtered = jobs.filter((job) => {
+  const filteredJobs = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const matchText =
-      !q ||
-      job.title.toLowerCase().includes(q) ||
-      (job.skills || '').toLowerCase().includes(q);
-    if (!matchText) return false;
-    if (stage === 'active') return (job.total_candidates ?? 0) > 0 && (job.pending_candidates ?? 0) > 0;
-    if (stage === 'scored') return (job.completed_candidates ?? 0) > 0;
-    if (stage === 'blueprints') return (job.total_candidates ?? 0) === 0;
-    return true;
-  });
-
-  const handleCreate = async (e: FormEvent) => {
-    e.preventDefault();
-    setCreating(true);
-    setError('');
-    try {
-      const created = await apiFetch<{ job?: JobRecord; id?: string }>('/jobs', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: title.trim(),
-          jd_text: jdText.trim(),
-          skills: skills.trim() || undefined,
-          level,
-          max_minutes: maxMinutes,
-          max_questions: maxQuestions,
-          question_mode: questionMode,
-          custom_questions: customQuestions.trim(),
-          leetcode_problem: selectedProblemId,
-          terminal_required: selectedProblemId ? 1 : 0,
-        }),
-      });
-      const newId = created.job?.id || created.id;
-      setShowCreate(false);
-      setSearchParams({});
-      setTitle('');
-      setJdText('');
-      setSkills('');
-      if (newId) {
-        navigate(`/app/interviews/${newId}`);
-      } else {
-        loadJobs();
+    const list = jobs.filter((job) => {
+      if (categoryFilter && (job.category || 'Software & Tech') !== categoryFilter) {
+        return false;
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to create interview role.');
-    } finally {
-      setCreating(false);
+      if (q) {
+        const match =
+          job.title.toLowerCase().includes(q) ||
+          (job.skills || '').toLowerCase().includes(q) ||
+          (job.category || '').toLowerCase().includes(q) ||
+          (job.jd_text || '').toLowerCase().includes(q);
+        if (!match) return false;
+      }
+      if (stage === 'active') return (job.total_candidates ?? 0) > 0 && (job.pending_candidates ?? 0) > 0;
+      if (stage === 'scored') return (job.completed_candidates ?? 0) > 0;
+      if (stage === 'blueprints') return (job.total_candidates ?? 0) === 0;
+      return true;
+    });
+
+    list.sort((a, b) => {
+      if (sortBy === 'oldest') {
+        return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+      }
+      if (sortBy === 'title') return a.title.localeCompare(b.title);
+      if (sortBy === 'duration') return (b.max_minutes || 0) - (a.max_minutes || 0);
+      return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+    });
+
+    return list;
+  }, [jobs, categoryFilter, search, stage, sortBy]);
+
+  const catalogMatches = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const out: Array<{ title: string; category: string }> = [];
+    for (const grp of ROLE_CATEGORIES) {
+      if (categoryFilter && grp.category !== categoryFilter) continue;
+      for (const role of grp.roles) {
+        if (!q || role.toLowerCase().includes(q) || grp.category.toLowerCase().includes(q)) {
+          out.push({ title: role, category: grp.category });
+        }
+      }
     }
-  };
+    return out;
+  }, [categoryFilter, search]);
 
   const handleDelete = async (jobId: string, jobTitle: string) => {
-    if (!window.confirm(`Delete "${jobTitle}" and unlink pending invites?`)) return;
+    if (!window.confirm(`Delete "${jobTitle}" and all its candidate sessions and reports?`)) return;
     try {
       await apiFetch(`/jobs/${encodeURIComponent(jobId)}`, { method: 'DELETE' });
       setJobs((prev) => prev.filter((j) => j.id !== jobId));
@@ -117,23 +121,81 @@ export function InterviewsPage() {
     }
   };
 
+  const handleQuickSample = async () => {
+    setSampleBusy(true);
+    try {
+      const created = await apiFetch<{ job?: JobRecord } & JobRecord>('/jobs', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Junior Python / Backend Engineer',
+          jd_text:
+            'Seeking a junior software engineer proficient in Python, SQL databases, API integration, and Git.',
+          skills: 'Python, SQL, REST APIs, Git, Algorithms',
+          purpose: 'job',
+          experience_required: '0-1 Yrs',
+          leetcode_problem: '1',
+          compiler_languages: 'javascript,python,sql',
+          terminal_required: 1,
+          resume_required: 1,
+          max_minutes: 15,
+          interview_type: 'coding',
+        }),
+      });
+      loadJobs();
+      const job = 'job' in created && created.job ? created.job : created;
+      if (job?.id) setShareJob(job);
+    } finally {
+      setSampleBusy(false);
+    }
+  };
+
+  const handleDownloadCsv = async (job: JobRecord) => {
+    await authorizedDownload(
+      `/jobs/${encodeURIComponent(job.id)}/export.csv`,
+      `candidates_${job.title.replace(/[^a-z0-9]/gi, '_')}.csv`,
+    );
+  };
+
   return (
     <RecruiterShell
       title="Role Interviews"
-      subtitle="Create interview blueprints, track candidate completion, and open rubric editors."
+      subtitle="7-step interview wizard, 100+ industry role templates, question preview, and candidate dispatch."
       actions={
-        <button
-          type="button"
-          onClick={() => setShowCreate(true)}
-          className="r1-btn-primary text-[14px]"
-        >
-          <Plus className="h-4 w-4" />
-          New role screen
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={loadJobs}
+            aria-label="Refresh interviews"
+            className="r1-btn-secondary h-[38px] px-3 text-[13px]"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+          <button
+            type="button"
+            disabled={sampleBusy}
+            onClick={handleQuickSample}
+            className="r1-btn-secondary h-[38px] px-3 text-[13px]"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
+            {sampleBusy ? 'Adding...' : 'Sample Role'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditingJob(null);
+              setPresetRole(null);
+              setWizardOpen(true);
+            }}
+            className="r1-btn-primary h-[38px] px-4 text-[13px]"
+          >
+            <Plus className="h-4 w-4" />
+            New role screen
+          </button>
+        </div>
       }
     >
-      {/* Pipeline Filter & Search */}
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+      {/* Filters & Controls */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2">
           {(
             [
@@ -168,296 +230,335 @@ export function InterviewsPage() {
           ))}
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filter by role or skill..."
-            className="h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] pr-3 pl-9 text-[13px]"
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filter by category"
+            className="h-[38px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[12px]"
+          >
+            <option value="">All Categories (11)</option>
+            {ROLE_CATEGORIES.map((grp) => (
+              <option key={grp.category} value={grp.category}>
+                {grp.category}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortOption)}
+            aria-label="Sort roles"
+            className="h-[38px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[12px]"
+          >
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="title">Title A-Z</option>
+            <option value="duration">Duration Desc</option>
+          </select>
+
+          <div className="relative w-full sm:w-56">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search role or 100+ catalog..."
+              className="h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] pr-3 pl-9 text-[13px]"
+            />
+          </div>
         </div>
       </div>
 
-      {/* Jobs Grid / List */}
+      {/* Configured Jobs Grid */}
       {loading ? (
         <p className="mt-8 font-mono text-[13px] text-[var(--muted)]">Loading role screens...</p>
-      ) : filtered.length === 0 ? (
-        <div className="mt-8 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
-          <p className="text-[15px] text-[var(--muted)]">No interview blueprints match this view.</p>
+      ) : filteredJobs.length === 0 ? (
+        <div className="mt-6 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+          <p className="text-[15px] text-[var(--muted)]">
+            {jobs.length === 0
+              ? 'No configured interviews yet. Pick any role from the 100+ Role Library below or launch the wizard.'
+              : 'No configured interviews match your current filter.'}
+          </p>
           <button
             type="button"
-            onClick={() => setShowCreate(true)}
+            onClick={() => {
+              setEditingJob(null);
+              setPresetRole(search.trim() ? { title: search.trim(), category: categoryFilter || 'Software & Tech' } : null);
+              setWizardOpen(true);
+            }}
             className="mt-4 r1-btn-primary text-[14px]"
           >
-            Create role screen
+            {search.trim() ? `Create "${search.trim()}" Screen` : 'Launch 7-Step Wizard'}
           </button>
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((job) => (
-            <article
-              key={job.id}
-              className="flex flex-col justify-between rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="font-mono text-[11px] uppercase text-[var(--accent)]">
-                      {job.level} · {job.max_minutes} mins
-                    </span>
-                    <h2 className="mt-1 font-sans text-[18px] font-semibold text-[var(--text)]">
-                      {job.title}
-                    </h2>
+          {filteredJobs.map((job) => {
+            const skillList = (job.skills || '')
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean);
+            return (
+              <article
+                key={job.id}
+                className="flex flex-col justify-between rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="mt-0.5 truncate font-mono text-[10px] uppercase text-[var(--muted)]">
+                        <span className="text-[var(--accent)]">
+                          {job.category || 'Software & Tech'}
+                        </span>{' '}
+                        · {job.purpose || 'job'} · {job.max_minutes ?? 15}m · {job.max_questions || 6}Q
+                      </p>
+                      <h2 className="mt-1 truncate font-sans text-[18px] font-semibold text-[var(--text)]">
+                        {job.title}
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(job.id, job.title)}
+                      aria-label={`Delete ${job.title}`}
+                      className="rounded-[6px] p-1.5 text-[var(--muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--status-red-text)]"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(job.id, job.title)}
-                    aria-label={`Delete ${job.title}`}
-                    className="rounded-[6px] p-1.5 text-[var(--muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--status-red-text)]"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+
+                  {skillList.length > 0 && (
+                    <div className="mt-2.5 flex flex-wrap gap-1">
+                      {skillList.slice(0, 4).map((sk) => (
+                        <span
+                          key={sk}
+                          className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted)]"
+                        >
+                          {sk}
+                        </span>
+                      ))}
+                      {skillList.length > 4 && (
+                        <span className="font-mono text-[10px] text-[var(--muted)]">
+                          +{skillList.length - 4}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="mt-2.5 flex flex-wrap gap-1.5 font-mono text-[10px]">
+                    {Boolean(job.terminal_required) && (
+                      <span className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5">
+                        <Code2 className="h-3 w-3 text-[var(--accent)]" /> Compiler
+                      </span>
+                    )}
+                    {Boolean(job.word_editor_required) && (
+                      <span className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5">
+                        <FileText className="h-3 w-3 text-[var(--accent)]" /> Scratchpad
+                      </span>
+                    )}
+                    {job.leetcode_problem && (
+                      <span className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5">
+                        IDE #{job.leetcode_problem}
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-4 grid grid-cols-3 gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 font-mono text-[11px]">
+                    <div>
+                      <span className="block text-[var(--muted)]">Invited</span>
+                      <span className="font-semibold text-[var(--text)]">
+                        {job.total_candidates ?? 0}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[var(--muted)]">Scored</span>
+                      <span className="font-semibold text-[var(--text)]">
+                        {job.completed_candidates ?? 0}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="block text-[var(--muted)]">Avg</span>
+                      <span className="font-semibold text-[var(--text)]">
+                        {job.avg_score !== null && job.avg_score !== undefined
+                          ? `${job.avg_score}%`
+                          : '—'}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                <p className="mt-2 line-clamp-2 text-[13px] text-[var(--muted)]">
-                  {job.skills || job.jd_text}
-                </p>
-
-                {job.leetcode_problem && (
-                  <span className="mt-3 inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px] text-[var(--text)]">
-                    <Code2 className="h-3 w-3 text-[var(--accent)]" />
-                    IDE problem #{job.leetcode_problem}
-                  </span>
-                )}
-
-                <div className="mt-4 grid grid-cols-3 gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 font-mono text-[11px]">
-                  <div>
-                    <span className="block text-[var(--muted)]">Invited</span>
-                    <span className="font-semibold text-[var(--text)]">
-                      {job.total_candidates ?? 0}
-                    </span>
+                <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3.5">
+                  <div className="flex flex-wrap gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShareJob(job)}
+                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
+                    >
+                      <Share2 className="h-3 w-3 text-[var(--accent)]" /> Share Link
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPreviewJob(job)}
+                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
+                    >
+                      <Eye className="h-3 w-3" /> Questions
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingJob(job);
+                        setPresetRole(null);
+                        setWizardOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
+                    >
+                      <Edit3 className="h-3 w-3" /> Edit
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadCsv(job)}
+                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
+                    >
+                      <Download className="h-3 w-3" /> CSV
+                    </button>
                   </div>
-                  <div>
-                    <span className="block text-[var(--muted)]">Scored</span>
-                    <span className="font-semibold text-[var(--text)]">
-                      {job.completed_candidates ?? 0}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="block text-[var(--muted)]">Avg</span>
-                    <span className="font-semibold text-[var(--text)]">
-                      {job.avg_score !== null && job.avg_score !== undefined
-                        ? `${job.avg_score}%`
-                        : '—'}
-                    </span>
+
+                  <div className="flex items-center gap-2">
+                    <Link
+                      to={`/app/interviews/${job.id}`}
+                      className="r1-btn-secondary h-[36px] flex-1 px-3 text-[12px] no-underline"
+                    >
+                      Configure &amp; Invite
+                    </Link>
+                    <Link
+                      to={`/app/interviews/${job.id}/results`}
+                      className="r1-btn-primary h-[36px] flex-1 px-3 text-[12px] no-underline"
+                    >
+                      Results <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
                   </div>
                 </div>
-              </div>
-
-              <div className="mt-5 flex items-center gap-2 border-t border-[var(--border)] pt-4">
-                <Link
-                  to={`/app/interviews/${job.id}`}
-                  className="r1-btn-secondary h-[36px] flex-1 px-3 text-[13px] no-underline"
-                >
-                  Configure &amp; Invite
-                </Link>
-                <Link
-                  to={`/app/interviews/${job.id}/results`}
-                  className="r1-btn-primary h-[36px] flex-1 px-3 text-[13px] no-underline"
-                >
-                  Results <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </article>
-          ))}
+              </article>
+            );
+          })}
         </div>
       )}
 
-      {/* Create Role Modal */}
-      {showCreate && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-        >
-          <div className="max-h-[90vh] w-full max-w-[600px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="font-mono text-[11px] uppercase text-[var(--accent)]">
-                  New Screening Blueprint
-                </p>
-                <h2 className="mt-1 font-display text-[30px] text-[var(--text)]">
-                  Configure Role Interview
-                </h2>
-              </div>
+      {/* 100+ Ready-to-Launch Role Library */}
+      <section className="mt-8 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="inline-flex items-center gap-2 font-sans text-[16px] font-semibold text-[var(--text)]">
+              <Layers className="h-4 w-4 text-[var(--accent)]" />
+              Role Library — Instant Setup ({catalogMatches.length} Roles)
+            </h2>
+            <p className="mt-0.5 text-[13px] text-[var(--muted)]">
+              Pick any role across 11 industries to pre-fill skills, JD, and tools cleanly.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCatalogExpanded((p) => !p)}
+            className="r1-btn-secondary h-[32px] px-3 text-[12px]"
+          >
+            {catalogExpanded ? 'Collapse' : 'Expand'}
+          </button>
+        </div>
+
+        {catalogExpanded && (
+          <div className="mt-4 space-y-4">
+            <div className="flex flex-wrap gap-1.5">
               <button
                 type="button"
-                onClick={() => {
-                  setShowCreate(false);
-                  setSearchParams({});
+                onClick={() => setCategoryFilter('')}
+                className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
+                style={{
+                  backgroundColor: !categoryFilter ? 'var(--accent)' : 'var(--bg)',
+                  borderColor: !categoryFilter ? 'var(--accent)' : 'var(--border)',
+                  color: !categoryFilter ? '#ffffff' : 'var(--text)',
                 }}
-                className="rounded-[6px] p-1 text-[var(--muted)] hover:text-[var(--text)]"
-                aria-label="Close modal"
               >
-                <X className="h-5 w-5" />
+                All Categories
               </button>
+              {ROLE_CATEGORIES.map((grp) => {
+                const active = categoryFilter === grp.category;
+                return (
+                  <button
+                    key={grp.category}
+                    type="button"
+                    onClick={() => setCategoryFilter(active ? '' : grp.category)}
+                    className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
+                    style={{
+                      backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
+                      borderColor: active ? 'var(--accent)' : 'var(--border)',
+                      color: active ? '#ffffff' : 'var(--text)',
+                    }}
+                  >
+                    {grp.category} ({grp.roles.length})
+                  </button>
+                );
+              })}
             </div>
 
-            {error && (
-              <p className="mt-3 text-[13px]" style={{ color: 'var(--status-red-text)' }}>
-                {error}
-              </p>
-            )}
-
-            <form onSubmit={handleCreate} className="mt-5 space-y-4">
-              <div>
-                <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
-                  Role Title
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Senior Backend Engineer"
-                  className="mt-1 h-[42px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
-              </div>
-
-              <div>
-                <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
-                  Job Description / Focus Areas
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  value={jdText}
-                  onChange={(e) => setJdText(e.target.value)}
-                  placeholder="Distributed caching, Postgres transactions, TypeScript services..."
-                  className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[14px]"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
-                    Level
-                  </label>
-                  <select
-                    value={level}
-                    onChange={(e) => setLevel(e.target.value)}
-                    className="mt-1 h-[42px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                  >
-                    <option value="junior">Junior (0-2 yrs)</option>
-                    <option value="mid">Mid-level (2-5 yrs)</option>
-                    <option value="senior">Senior / Staff (5+ yrs)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
-                    Duration (min)
-                  </label>
-                  <input
-                    type="number"
-                    min={5}
-                    max={90}
-                    value={maxMinutes}
-                    onChange={(e) => setMaxMinutes(Number(e.target.value))}
-                    className="mt-1 h-[42px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
-                    Questions
-                  </label>
-                  <input
-                    type="number"
-                    min={2}
-                    max={15}
-                    value={maxQuestions}
-                    onChange={(e) => setMaxQuestions(Number(e.target.value))}
-                    className="mt-1 h-[42px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
-                    Core Skills (comma separated)
-                  </label>
-                  <input
-                    type="text"
-                    value={skills}
-                    onChange={(e) => setSkills(e.target.value)}
-                    placeholder="Node.js, PostgreSQL, Redis"
-                    className="mt-1 h-[42px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
-                    Question Mode
-                  </label>
-                  <select
-                    value={questionMode}
-                    onChange={(e) => setQuestionMode(e.target.value)}
-                    className="mt-1 h-[42px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                  >
-                    <option value="ai_adaptive">AI Adaptive Follow-Up</option>
-                    <option value="hybrid">Hybrid (Fixed + Follow-Ups)</option>
-                    <option value="custom">Custom Bank Only</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
-                  Attach Live Coding Exercise (optional)
-                </label>
-                <select
-                  value={selectedProblemId}
-                  onChange={(e) => setSelectedProblemId(e.target.value)}
-                  className="mt-1 h-[42px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {catalogMatches.slice(0, 24).map((item) => (
+                <div
+                  key={`${item.category}-${item.title}`}
+                  className="flex items-center justify-between gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5"
                 >
-                  <option value="">Voice-only screening (no IDE coding task)</option>
-                  {problems.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      #{p.frontend_id || p.id} · {p.title} ({p.difficulty})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
-                  Required Prompts (one per line, optional)
-                </label>
-                <textarea
-                  rows={2}
-                  value={customQuestions}
-                  onChange={(e) => setCustomQuestions(e.target.value)}
-                  placeholder="How do you prevent race conditions during webhook retries?"
-                  className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[14px]"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCreate(false)}
-                  className="r1-btn-secondary"
-                >
-                  Cancel
-                </button>
-                <button type="submit" disabled={creating} className="r1-btn-primary">
-                  {creating ? 'Creating...' : 'Create & configure'}
-                </button>
-              </div>
-            </form>
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-semibold text-[var(--text)]">
+                      {item.title}
+                    </p>
+                    <p className="truncate font-mono text-[10px] text-[var(--muted)]">
+                      {item.category}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingJob(null);
+                      setPresetRole(item);
+                      setWizardOpen(true);
+                    }}
+                    className="r1-btn-secondary h-[30px] shrink-0 px-2.5 text-[11px]"
+                  >
+                    + Use
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
+      </section>
+
+      <RoleWizardModal
+        open={wizardOpen}
+        editingJob={editingJob}
+        initialPreset={presetRole}
+        onClose={() => {
+          setWizardOpen(false);
+          setEditingJob(null);
+          setSearchParams({});
+        }}
+        onSaved={(savedJob) => {
+          loadJobs();
+          if (!editingJob && savedJob?.id) {
+            navigate(`/app/interviews/${savedJob.id}`);
+          }
+        }}
+      />
+
+      {shareJob && (
+        <ShareJobModal
+          job={shareJob}
+          onClose={() => setShareJob(null)}
+          onDispatched={loadJobs}
+        />
+      )}
+
+      {previewJob && (
+        <QuestionPreviewModal job={previewJob} onClose={() => setPreviewJob(null)} />
       )}
     </RecruiterShell>
   );

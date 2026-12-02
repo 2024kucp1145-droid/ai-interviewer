@@ -6,6 +6,7 @@ const rootDir = path.resolve(import.meta.dirname, '..');
 const publicDir = path.join(rootDir, 'frontend', 'public');
 
 console.log('Building RoundOne AI unified React frontend with Vite...');
+fs.rmSync(path.join(publicDir, 'assets'), { recursive: true, force: true });
 execSync('npx vite build', { cwd: rootDir, stdio: 'inherit' });
 
 const builtIndexPath = path.join(publicDir, 'index.html');

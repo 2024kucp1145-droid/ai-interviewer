@@ -9,13 +9,20 @@ import { useDocumentHead } from '@/lib/seo';
 interface DurationTier {
   minutes: number;
   label?: string;
+  subtitle?: string;
+  priceUsd?: number;
   pricePerInterviewUsd?: number;
   unitPriceUsd?: number;
 }
 
 interface SubscriptionPlan {
   id: string;
-  name: string;
+  name?: string;
+  label?: string;
+  subtitle?: string;
+  months?: number;
+  popular?: boolean;
+  savingsLabel?: string | null;
   priceUsd: number;
   includedInterviews: number;
   costPerInterview?: number;
@@ -130,10 +137,17 @@ export function PricingPage() {
                           }}
                         >
                           <div className="font-mono text-[14px] font-semibold text-[var(--text)]">
-                            {t.minutes} min
+                            {t.label || `${t.minutes} min`}
                           </div>
                           <div className="font-mono text-[12px] text-[var(--muted)]">
-                            ${(t.pricePerInterviewUsd ?? t.unitPriceUsd ?? t.minutes * 0.05).toFixed(2)} / call
+                            $
+                            {(
+                              t.priceUsd ??
+                              t.pricePerInterviewUsd ??
+                              t.unitPriceUsd ??
+                              t.minutes * 0.05
+                            ).toFixed(2)}{' '}
+                            / call
                           </div>
                         </button>
                       );
@@ -208,9 +222,9 @@ export function PricingPage() {
             <h2 className="font-display text-[36px] leading-tight text-[var(--text)]">
               Workspace subscriptions
             </h2>
-            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {plans.map((plan, idx) => {
-                const featured = idx === 1;
+                const featured = Boolean(plan.popular) || idx === 1;
                 return (
                   <article
                     key={plan.id}
@@ -223,7 +237,7 @@ export function PricingPage() {
                     <div>
                       <div className="flex items-center justify-between">
                         <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                          {plan.includedInterviews} screens / mo
+                          {plan.includedInterviews} screens total
                         </span>
                         {featured && (
                           <span
@@ -233,21 +247,25 @@ export function PricingPage() {
                               backgroundColor: 'var(--accent-tint)',
                             }}
                           >
-                            Recommended
+                            {plan.savingsLabel || 'Recommended'}
                           </span>
                         )}
                       </div>
                       <h3 className="mt-3 text-[20px] font-semibold text-[var(--text)]">
-                        {plan.name}
+                        {plan.label || plan.name || plan.id}
                       </h3>
                       <div className="mt-3 flex items-baseline gap-1.5">
                         <span className="font-display text-[42px] leading-none text-[var(--text)]">
                           ${plan.priceUsd}
                         </span>
-                        <span className="font-mono text-[13px] text-[var(--muted)]">/ month</span>
+                        <span className="font-mono text-[13px] text-[var(--muted)]">
+                          / {plan.months && plan.months > 1 ? `${plan.months} mos` : 'month'}
+                        </span>
                       </div>
-                      {plan.description && (
-                        <p className="mt-3 text-[14px] text-[var(--muted)]">{plan.description}</p>
+                      {(plan.subtitle || plan.description) && (
+                        <p className="mt-3 text-[14px] text-[var(--muted)]">
+                          {plan.subtitle || plan.description}
+                        </p>
                       )}
                       {Array.isArray(plan.features) && plan.features.length > 0 && (
                         <ul className="mt-5 list-none space-y-2 border-t border-[var(--border)] p-0 pt-4 text-[14px]">

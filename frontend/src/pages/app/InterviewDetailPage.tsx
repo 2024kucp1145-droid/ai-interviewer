@@ -1,10 +1,30 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, Copy, Send, Users } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Copy,
+  Eye,
+  FileUp,
+  MessageSquare,
+  Send,
+  Share2,
+  Users,
+  X,
+} from 'lucide-react';
+import { QuestionPreviewModal } from '@/components/app/QuestionPreviewModal';
+import { ShareJobModal } from '@/components/app/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
-import { apiFetch } from '@/lib/api';
+import {
+  COMPILER_LANGUAGE_OPTIONS,
+  EXPERIENCE_OPTIONS,
+  PURPOSE_OPTIONS,
+  ROLE_CATEGORIES,
+} from '@/data/roleCatalog';
+import { apiFetch, getAuthToken } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
-import type { EnrichedInterviewRow, JobRecord, LeetCodeSummary } from '@/types/app';
+import type { EnrichedInterviewRow, JobRecord, LeetCodeSummary, OrgCustomProblem } from '@/types/app';
 
 export function InterviewDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
@@ -12,38 +32,70 @@ export function InterviewDetailPage() {
   const [job, setJob] = useState<JobRecord | null>(null);
   const [interviews, setInterviews] = useState<EnrichedInterviewRow[]>([]);
   const [problems, setProblems] = useState<LeetCodeSummary[]>([]);
+  const [orgProblems, setOrgProblems] = useState<OrgCustomProblem[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  // Editable fields
+  // Editable full job configuration
   const [title, setTitle] = useState('');
+  const [category, setCategory] = useState('Software & Tech');
+  const [purpose, setPurpose] = useState('job');
+  const [experienceRequired, setExperienceRequired] = useState('1-3 Yrs');
+  const [qualifications, setQualifications] = useState('');
   const [skills, setSkills] = useState('');
   const [jdText, setJdText] = useState('');
+  const [assessmentRules, setAssessmentRules] = useState('');
+  const [questionMode, setQuestionMode] = useState('ai_adaptive');
   const [customQuestions, setCustomQuestions] = useState('');
   const [maxMinutes, setMaxMinutes] = useState(20);
   const [maxQuestions, setMaxQuestions] = useState(6);
+  const [showTimer, setShowTimer] = useState(true);
+  const [autoSubmitTimer, setAutoSubmitTimer] = useState(true);
+  const [terminalRequired, setTerminalRequired] = useState(false);
+  const [wordEditorRequired, setWordEditorRequired] = useState(false);
+  const [resumeRequired, setResumeRequired] = useState(true);
+  const [compilerLangs, setCompilerLangs] = useState<string[]>(['javascript', 'python', 'sql']);
   const [leetcodeProblem, setLeetcodeProblem] = useState('');
+  const [dsaQuestionMode, setDsaQuestionMode] = useState<'solve' | 'fix_bug'>('solve');
+  const [dsaTimeLimit, setDsaTimeLimit] = useState(2000);
+  const [dsaMemLimit, setDsaMemLimit] = useState(256);
+  const [dsaBlindMode, setDsaBlindMode] = useState(true);
   const [selectedCutoff, setSelectedCutoff] = useState(70);
   const [borderlineCutoff, setBorderlineCutoff] = useState(50);
   const [saving, setSaving] = useState(false);
 
-  // Single candidate invite
+  // Resume Parser + Single candidate invite
+  const [parsingResume, setParsingResume] = useState(false);
+  const [parsedSkills, setParsedSkills] = useState<string[]>([]);
+  const [parsedExp, setParsedExp] = useState('');
   const [candName, setCandName] = useState('');
   const [candEmail, setCandEmail] = useState('');
   const [candPhone, setCandPhone] = useState('');
+  const [candResumeText, setCandResumeText] = useState('');
+  const [linkExpiryMins, setLinkExpiryMins] = useState(1440);
   const [sendEmail, setSendEmail] = useState(true);
   const [inviting, setInviting] = useState(false);
   const [generatedLink, setGeneratedLink] = useState('');
+  const [generatedWaUrl, setGeneratedWaUrl] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Batch dispatch
   const [batchLines, setBatchLines] = useState('');
+  const [batchChannel, setBatchChannel] = useState<'both' | 'email' | 'whatsapp'>('both');
   const [batchBusy, setBatchBusy] = useState(false);
+  const [batchResults, setBatchResults] = useState<
+    Array<{ candidate_name?: string; email?: string; phone?: string; whatsappUrl?: string; token?: string }>
+  >([]);
+
+  // Modals
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
 
   useDocumentHead({
     title: job ? `${job.title} — Configure Screen` : 'Configure Role Screen — RoundOne AI',
-    description: 'Edit rubric weights, attach coding questions, and dispatch candidate interview invites.',
+    description:
+      'Edit rubric weights, proctoring rules, coding judge benchmarks, parse resumes, and dispatch invites.',
   });
 
   const refreshData = () => {
@@ -55,12 +107,33 @@ export function InterviewDetailPage() {
       .then(([j, ivs]) => {
         setJob(j);
         setTitle(j.title);
+        setCategory(j.category || 'Software & Tech');
+        setPurpose(j.purpose || 'job');
+        setExperienceRequired(j.experience_required || '1-3 Yrs');
+        setQualifications(j.qualifications || '');
         setSkills(j.skills || '');
         setJdText(j.jd_text || '');
+        setAssessmentRules(j.assessment_rules || '');
+        setQuestionMode(j.question_mode || 'ai_adaptive');
         setCustomQuestions(j.custom_questions || '');
         setMaxMinutes(j.max_minutes || 20);
         setMaxQuestions(j.max_questions || 6);
+        setShowTimer(j.show_timer !== 0);
+        setAutoSubmitTimer(j.auto_submit_timer !== 0);
+        setTerminalRequired(Boolean(j.terminal_required));
+        setWordEditorRequired(Boolean(j.word_editor_required));
+        setResumeRequired(j.resume_required !== 0);
+        setCompilerLangs(
+          (j.compiler_languages || 'javascript,python,sql')
+            .split(',')
+            .map((s) => s.trim().toLowerCase())
+            .filter(Boolean),
+        );
         setLeetcodeProblem(j.leetcode_problem || '');
+        setDsaQuestionMode(j.dsa_question_mode === 'fix_bug' ? 'fix_bug' : 'solve');
+        setDsaTimeLimit(j.dsa_time_limit_ms || 2000);
+        setDsaMemLimit(j.dsa_memory_limit_mb || 256);
+        setDsaBlindMode(j.dsa_blind_mode !== 0);
         setSelectedCutoff(j.selected_threshold ?? 70);
         setBorderlineCutoff(j.borderline_threshold ?? 50);
         setInterviews(Array.isArray(ivs) ? ivs : []);
@@ -74,10 +147,13 @@ export function InterviewDetailPage() {
   useEffect(() => {
     refreshData();
     apiFetch<{ problems?: LeetCodeSummary[]; items?: LeetCodeSummary[] }>(
-      '/api/leetcode/problems?limit=40',
+      '/api/leetcode/problems?limit=60',
       { skipAuth: true },
     )
       .then((res) => setProblems(res.problems || res.items || []))
+      .catch(() => {});
+    apiFetch<{ problems?: OrgCustomProblem[] }>('/org/problems')
+      .then((res) => setOrgProblems(res.problems || []))
       .catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -92,13 +168,29 @@ export function InterviewDetailPage() {
         method: 'PUT',
         body: JSON.stringify({
           title,
+          category,
+          purpose,
+          experience_required: experienceRequired,
+          qualifications,
           skills,
           jd_text: jdText,
+          assessment_rules: assessmentRules,
+          question_mode: questionMode,
           custom_questions: customQuestions,
           max_minutes: maxMinutes,
           max_questions: maxQuestions,
+          show_timer: showTimer ? 1 : 0,
+          auto_submit_timer: autoSubmitTimer ? 1 : 0,
+          terminal_required: terminalRequired || Boolean(leetcodeProblem) ? 1 : 0,
+          word_editor_required: wordEditorRequired ? 1 : 0,
+          resume_required: resumeRequired ? 1 : 0,
+          compiler_languages: compilerLangs.join(',') || 'javascript,python,sql',
           leetcode_problem: leetcodeProblem,
-          terminal_required: leetcodeProblem ? 1 : 0,
+          dsa_question_mode: dsaQuestionMode,
+          dsa_time_limit_ms: dsaTimeLimit,
+          dsa_memory_limit_mb: dsaMemLimit,
+          dsa_blind_mode: dsaBlindMode ? 1 : 0,
+          interview_type: terminalRequired || leetcodeProblem ? 'coding' : wordEditorRequired ? 'written' : 'technical',
         }),
       });
       await apiFetch(`/jobs/${encodeURIComponent(id)}/results-settings`, {
@@ -108,7 +200,8 @@ export function InterviewDetailPage() {
           borderline_threshold: borderlineCutoff,
         }),
       });
-      setMessage('Role rubric & cutoff configuration saved cleanly.');
+      setMessage('All role settings, compiler limits, rules & cutoffs saved cleanly.');
+      refreshData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Save failed.');
     } finally {
@@ -116,33 +209,79 @@ export function InterviewDetailPage() {
     }
   };
 
+  const handleResumeUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setParsingResume(true);
+    setError('');
+    try {
+      const formData = new FormData();
+      formData.append('resume', file);
+      const token = getAuthToken();
+      const res = await fetch('/api/resume/parse', {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: formData,
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Resume parse failed');
+      const d = json.data || {};
+      if (d.name) setCandName(d.name);
+      if (d.email) setCandEmail(d.email);
+      if (d.summary) setCandResumeText(d.summary);
+      setParsedSkills(Array.isArray(d.skills) ? d.skills : []);
+      setParsedExp(d.experienceYears ? `${d.experienceYears} yrs exp` : 'Parsed cleanly');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to parse resume file.');
+    } finally {
+      setParsingResume(false);
+    }
+  };
+
   const handleInviteCandidate = async (e: FormEvent) => {
     e.preventDefault();
+    if (!candEmail.trim() && !candPhone.trim()) {
+      setError('Enter either Candidate Email or WhatsApp phone number.');
+      return;
+    }
     setInviting(true);
     setError('');
     setMessage('');
     try {
-      const res = await apiFetch<{ token: string; inviteUrl: string; emailSent?: boolean }>(
-        `/jobs/${encodeURIComponent(id)}/interviews`,
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            name: candName.trim(),
-            email: candEmail.trim(),
-            phone: candPhone.trim() || undefined,
-            send_notification: sendEmail,
-          }),
-        },
-      );
+      const channel =
+        candEmail.trim() && candPhone.trim()
+          ? 'both'
+          : candPhone.trim()
+            ? 'whatsapp'
+            : 'email';
+      const res = await apiFetch<{
+        token: string;
+        inviteUrl: string;
+        whatsappUrl?: string | null;
+        emailSent?: boolean;
+      }>(`/jobs/${encodeURIComponent(id)}/interviews`, {
+        method: 'POST',
+        body: JSON.stringify({
+          name: candName.trim(),
+          email: candEmail.trim(),
+          phone: candPhone.trim() || undefined,
+          resume_text: candResumeText.trim() || undefined,
+          link_timer_minutes: linkExpiryMins,
+          dispatch_channel: channel,
+          send_notification: sendEmail,
+        }),
+      });
       const spaLink = `${window.location.origin}/interview/${encodeURIComponent(res.token)}`;
       setGeneratedLink(spaLink);
+      setGeneratedWaUrl(res.whatsappUrl || '');
       setCandName('');
       setCandEmail('');
       setCandPhone('');
+      setCandResumeText('');
+      setParsedSkills([]);
       setMessage(
         res.emailSent
           ? 'Invite generated and email dispatched cleanly.'
-          : 'Interview invite link created and ready to share.',
+          : 'Timed interview invite link created and ready to share.',
       );
       refreshData();
     } catch (err) {
@@ -159,9 +298,12 @@ export function InterviewDetailPage() {
       .map((l) => l.trim())
       .filter(Boolean)
       .map((line) => {
-        const [partA, partB] = line.split(',').map((s) => s.trim());
-        if (partB && partB.includes('@')) return { name: partA, email: partB };
-        return { email: partA };
+        const parts = line.split(',').map((s) => s.trim());
+        if (parts.length >= 3) return { name: parts[0], email: parts[1], phone: parts[2] };
+        if (parts[1] && parts[1].includes('@')) return { name: parts[0], email: parts[1] };
+        if (parts[1]) return { name: parts[0], email: '', phone: parts[1] };
+        if (parts[0]?.includes('@')) return { email: parts[0] };
+        return { phone: parts[0] };
       });
     if (parsed.length === 0) return;
 
@@ -169,10 +311,18 @@ export function InterviewDetailPage() {
     setError('');
     setMessage('');
     try {
-      await apiFetch(`/jobs/${encodeURIComponent(id)}/dispatch-batch`, {
+      const res = await apiFetch<{
+        results?: Array<{ candidate_name?: string; email?: string; phone?: string; whatsappUrl?: string; token?: string }>;
+      }>(`/jobs/${encodeURIComponent(id)}/dispatch-batch`, {
         method: 'POST',
-        body: JSON.stringify({ candidates: parsed, channel: 'email' }),
+        body: JSON.stringify({
+          candidates: parsed,
+          channel: batchChannel,
+          link_timer_minutes: linkExpiryMins,
+          expiresInMinutes: linkExpiryMins,
+        }),
       });
+      setBatchResults(res.results || []);
       setBatchLines('');
       setMessage(`Batch dispatch processed for ${parsed.length} candidate(s).`);
       refreshData();
@@ -186,16 +336,34 @@ export function InterviewDetailPage() {
   return (
     <RecruiterShell
       title={job?.title || 'Configure Interview'}
-      subtitle="Rubric weights, coding benchmark attachment, and direct candidate invite links."
+      subtitle="Full rubric configuration, proctoring rules, resume parser, and multi-channel invite dispatch."
       actions={
         <div className="flex flex-wrap gap-2">
-          <Link to="/app/interviews" className="r1-btn-secondary text-[13px] no-underline">
+          <Link to="/app/interviews" className="r1-btn-secondary h-[38px] text-[13px] no-underline">
             <ArrowLeft className="h-4 w-4" />
             All interviews
           </Link>
+          <button
+            type="button"
+            onClick={() => setShowPreviewModal(true)}
+            className="r1-btn-secondary h-[38px] text-[13px]"
+          >
+            <Eye className="h-4 w-4" />
+            Preview Questions
+          </button>
+          {job && (
+            <button
+              type="button"
+              onClick={() => setShowShareModal(true)}
+              className="r1-btn-secondary h-[38px] text-[13px]"
+            >
+              <Share2 className="h-4 w-4 text-[var(--accent)]" />
+              Public Link
+            </button>
+          )}
           <Link
             to={`/app/interviews/${id}/results`}
-            className="r1-btn-primary text-[13px] no-underline"
+            className="r1-btn-primary h-[38px] text-[13px] no-underline"
           >
             Merit Ranking ({interviews.length}) <ArrowRight className="h-4 w-4" />
           </Link>
@@ -231,25 +399,90 @@ export function InterviewDetailPage() {
         <p className="font-mono text-[13px] text-[var(--muted)]">Loading role configuration...</p>
       ) : (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-          {/* Left 7: Rubric & Threshold Configuration */}
+          {/* Left 7: Complete Role Configuration */}
           <form
             onSubmit={handleSaveConfig}
             className="space-y-4 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6 xl:col-span-7"
           >
             <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
-              Role Blueprint &amp; Cutoffs
+              Role Blueprint, Rules, Compiler &amp; Cutoffs
             </h2>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  Role Title
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
+                />
+              </div>
+              <div>
+                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  Category
+                </label>
+                <select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                >
+                  {ROLE_CATEGORIES.map((grp) => (
+                    <option key={grp.category} value={grp.category}>
+                      {grp.category}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  Purpose
+                </label>
+                <select
+                  value={purpose}
+                  onChange={(e) => setPurpose(e.target.value)}
+                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                >
+                  {PURPOSE_OPTIONS.map((p) => (
+                    <option key={p.key} value={p.key}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  Experience Tier
+                </label>
+                <select
+                  value={experienceRequired}
+                  onChange={(e) => setExperienceRequired(e.target.value)}
+                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                >
+                  {EXPERIENCE_OPTIONS.map((exp) => (
+                    <option key={exp} value={exp}>
+                      {exp}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
             <div>
               <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Role Title
+                Qualifications
               </label>
               <input
                 type="text"
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
+                value={qualifications}
+                onChange={(e) => setQualifications(e.target.value)}
+                className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
               />
             </div>
 
@@ -270,22 +503,9 @@ export function InterviewDetailPage() {
                 Job Description
               </label>
               <textarea
-                rows={4}
+                rows={3}
                 value={jdText}
                 onChange={(e) => setJdText(e.target.value)}
-                className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[14px]"
-              />
-            </div>
-
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Custom Rubric Questions
-              </label>
-              <textarea
-                rows={3}
-                value={customQuestions}
-                onChange={(e) => setCustomQuestions(e.target.value)}
-                placeholder="One prompt per line..."
                 className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[14px]"
               />
             </div>
@@ -293,48 +513,220 @@ export function InterviewDetailPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Max Minutes
+                  Question Mode
                 </label>
-                <input
-                  type="number"
-                  min={5}
-                  max={90}
-                  value={maxMinutes}
-                  onChange={(e) => setMaxMinutes(Number(e.target.value))}
-                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
+                <select
+                  value={questionMode}
+                  onChange={(e) => setQuestionMode(e.target.value)}
+                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                >
+                  <option value="ai_adaptive">AI Adaptive Follow-Up</option>
+                  <option value="custom_questions">Custom Rubric Questions</option>
+                </select>
               </div>
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Question Count
-                </label>
-                <input
-                  type="number"
-                  min={2}
-                  max={20}
-                  value={maxQuestions}
-                  onChange={(e) => setMaxQuestions(Number(e.target.value))}
-                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    Minutes
+                  </label>
+                  <input
+                    type="number"
+                    min={3}
+                    max={120}
+                    value={maxMinutes}
+                    onChange={(e) => setMaxMinutes(Number(e.target.value))}
+                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[13px]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    Questions
+                  </label>
+                  <input
+                    type="number"
+                    min={2}
+                    max={25}
+                    value={maxQuestions}
+                    onChange={(e) => setMaxQuestions(Number(e.target.value))}
+                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[13px]"
+                  />
+                </div>
               </div>
             </div>
 
             <div>
               <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Coding Sandbox Problem
+                Custom Rubric Questions (one per line)
               </label>
-              <select
-                value={leetcodeProblem}
-                onChange={(e) => setLeetcodeProblem(e.target.value)}
-                className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-              >
-                <option value="">Voice-only screening</option>
-                {problems.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    #{p.frontend_id || p.id} · {p.title} ({p.difficulty})
-                  </option>
-                ))}
-              </select>
+              <textarea
+                rows={3}
+                value={customQuestions}
+                onChange={(e) => setCustomQuestions(e.target.value)}
+                placeholder="One prompt per line..."
+                className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-[12px]"
+              />
+            </div>
+
+            <div>
+              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                Assessment &amp; Proctoring Rules
+              </label>
+              <textarea
+                rows={2}
+                value={assessmentRules}
+                onChange={(e) => setAssessmentRules(e.target.value)}
+                placeholder="Camera & Microphone Active&#10;Browser Focus & Anti-Tab Switch"
+                className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-[12px]"
+              />
+            </div>
+
+            {/* Candidate Tools & Timer Flags */}
+            <div className="grid grid-cols-2 gap-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5 text-[13px] sm:grid-cols-3">
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={terminalRequired}
+                  onChange={(e) => setTerminalRequired(e.target.checked)}
+                />
+                Code Sandbox
+              </label>
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={wordEditorRequired}
+                  onChange={(e) => setWordEditorRequired(e.target.checked)}
+                />
+                Word Scratchpad
+              </label>
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={resumeRequired}
+                  onChange={(e) => setResumeRequired(e.target.checked)}
+                />
+                Resume Check
+              </label>
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={showTimer}
+                  onChange={(e) => setShowTimer(e.target.checked)}
+                />
+                Live Timer
+              </label>
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={autoSubmitTimer}
+                  onChange={(e) => setAutoSubmitTimer(e.target.checked)}
+                />
+                Auto-Submit
+              </label>
+              <label className="inline-flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={dsaBlindMode}
+                  onChange={(e) => setDsaBlindMode(e.target.checked)}
+                />
+                Blind Judge
+              </label>
+            </div>
+
+            <div>
+              <span className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                Allowed Compiler Languages
+              </span>
+              <div className="mt-1.5 flex flex-wrap gap-3 text-[13px]">
+                {COMPILER_LANGUAGE_OPTIONS.map((lang) => {
+                  const checked = compilerLangs.includes(lang.id);
+                  return (
+                    <label key={lang.id} className="inline-flex items-center gap-1.5">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setCompilerLangs((prev) =>
+                            checked ? prev.filter((x) => x !== lang.id) : [...prev, lang.id],
+                          )
+                        }
+                      />
+                      {lang.label}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  Primary Coding Problem / Custom ID
+                </label>
+                <select
+                  value={leetcodeProblem.split(',')[0] || ''}
+                  onChange={(e) => setLeetcodeProblem(e.target.value)}
+                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                >
+                  <option value="">Voice-only screening</option>
+                  {orgProblems.length > 0 && (
+                    <optgroup label="Org Custom Problems">
+                      {orgProblems.map((cp) => (
+                        <option key={cp.id} value={cp.id}>
+                          {cp.title} ({cp.difficulty} · Custom)
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  <optgroup label="LeetCode Benchmark Catalog">
+                    {problems.map((p) => (
+                      <option key={p.id} value={String(p.id)}>
+                        #{p.frontend_id || p.id} · {p.title} ({p.difficulty})
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
+                    Mode
+                  </label>
+                  <select
+                    value={dsaQuestionMode}
+                    onChange={(e) => setDsaQuestionMode(e.target.value as 'solve' | 'fix_bug')}
+                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2 text-[12px]"
+                  >
+                    <option value="solve">Solve</option>
+                    <option value="fix_bug">Fix Bug</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
+                    Time ms
+                  </label>
+                  <input
+                    type="number"
+                    min={200}
+                    max={15000}
+                    value={dsaTimeLimit}
+                    onChange={(e) => setDsaTimeLimit(Number(e.target.value))}
+                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[12px]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
+                    Mem MB
+                  </label>
+                  <input
+                    type="number"
+                    min={16}
+                    max={1024}
+                    value={dsaMemLimit}
+                    onChange={(e) => setDsaMemLimit(Number(e.target.value))}
+                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[12px]"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5">
@@ -371,11 +763,67 @@ export function InterviewDetailPage() {
             </button>
           </form>
 
-          {/* Right 5: Invite & Batch Dispatch */}
+          {/* Right 5: Resume Parser + Invite + Batch Dispatch */}
           <div className="space-y-6 xl:col-span-5">
+            {/* Drag/Drop Resume Parser */}
+            <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="inline-flex items-center gap-2 font-sans text-[16px] font-semibold text-[var(--text)]">
+                  <FileUp className="h-4 w-4 text-[var(--accent)]" />
+                  Resume Auto-Fill (PDF / DOCX / TXT)
+                </h2>
+                {parsedSkills.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setParsedSkills([]);
+                      setParsedExp('');
+                      setCandResumeText('');
+                    }}
+                    className="font-mono text-[11px] text-[var(--muted)]"
+                  >
+                    <X className="inline h-3 w-3" /> Clear
+                  </button>
+                )}
+              </div>
+
+              <label className="mt-3 flex cursor-pointer flex-col items-center justify-center rounded-[10px] border border-dashed border-[var(--border-strong)] bg-[var(--bg)] p-4 text-center hover:border-[var(--accent)]">
+                <input
+                  type="file"
+                  accept=".pdf,.docx,.txt,application/pdf,text/plain"
+                  onChange={(e) => handleResumeUpload(e.target.files?.[0])}
+                  className="sr-only"
+                />
+                <span className="font-mono text-[12px] text-[var(--text)]">
+                  {parsingResume ? 'Extracting skills & contact info...' : 'Click to upload resume to auto-fill invite'}
+                </span>
+                <span className="mt-0.5 font-mono text-[11px] text-[var(--muted)]">
+                  Auto-detects Name, Email, Experience &amp; Key Skills
+                </span>
+              </label>
+
+              {parsedSkills.length > 0 && (
+                <div className="mt-3 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3">
+                  <p className="font-mono text-[11px] text-[var(--accent)]">
+                    {parsedExp} · {parsedSkills.length} skills extracted
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {parsedSkills.slice(0, 10).map((sk) => (
+                      <span
+                        key={sk}
+                        className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px]"
+                      >
+                        {sk}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
             <form
               onSubmit={handleInviteCandidate}
-              className="space-y-4 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6"
+              className="space-y-3.5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6"
             >
               <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
                 Invite Candidate
@@ -390,36 +838,60 @@ export function InterviewDetailPage() {
                   value={candName}
                   onChange={(e) => setCandName(e.target.value)}
                   placeholder="Rohan Mehta"
-                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
+                  className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
                 />
+              </div>
+
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    Email
+                  </label>
+                  <input
+                    type="email"
+                    value={candEmail}
+                    onChange={(e) => setCandEmail(e.target.value)}
+                    placeholder="rohan@example.com"
+                    className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    WhatsApp / Phone
+                  </label>
+                  <input
+                    type="tel"
+                    value={candPhone}
+                    onChange={(e) => setCandPhone(e.target.value)}
+                    placeholder="+919876543210"
+                    className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                  />
+                </div>
               </div>
 
               <div>
                 <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Candidate Email
+                  Link Expiration Window
                 </label>
-                <input
-                  type="email"
-                  required
-                  value={candEmail}
-                  onChange={(e) => setCandEmail(e.target.value)}
-                  placeholder="rohan@example.com"
-                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
+                <select
+                  value={linkExpiryMins}
+                  onChange={(e) => setLinkExpiryMins(Number(e.target.value))}
+                  className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[12px]"
+                >
+                  <option value={60}>60 Minutes (Live Interview)</option>
+                  <option value={1440}>24 Hours</option>
+                  <option value={4320}>3 Days</option>
+                  <option value={10080}>7 Days (Default)</option>
+                </select>
               </div>
 
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  WhatsApp / Phone (optional)
-                </label>
-                <input
-                  type="tel"
-                  value={candPhone}
-                  onChange={(e) => setCandPhone(e.target.value)}
-                  placeholder="+91..."
-                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
-              </div>
+              <textarea
+                rows={2}
+                value={candResumeText}
+                onChange={(e) => setCandResumeText(e.target.value)}
+                placeholder="Optional candidate resume summary or notes..."
+                className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 text-[12px]"
+              />
 
               <label className="flex items-center gap-2 text-[13px] text-[var(--muted)]">
                 <input
@@ -427,7 +899,7 @@ export function InterviewDetailPage() {
                   checked={sendEmail}
                   onChange={(e) => setSendEmail(e.target.checked)}
                 />
-                Email candidate invitation link automatically
+                Send invitation notification automatically
               </label>
 
               <button type="submit" disabled={inviting} className="r1-btn-primary w-full">
@@ -443,7 +915,7 @@ export function InterviewDetailPage() {
                   <p className="mt-1 truncate font-mono text-[12px] text-[var(--text)]">
                     {generatedLink}
                   </p>
-                  <div className="mt-2 flex gap-2">
+                  <div className="mt-2 flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -464,6 +936,20 @@ export function InterviewDetailPage() {
                     >
                       Open portal
                     </a>
+                    {generatedWaUrl && (
+                      <a
+                        href={generatedWaUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-[6px] border px-2.5 py-1 font-mono text-[11px] no-underline"
+                        style={{
+                          color: 'var(--status-green-text)',
+                          borderColor: 'var(--status-green-text)',
+                        }}
+                      >
+                        <MessageSquare className="h-3 w-3" /> WhatsApp Web
+                      </a>
+                    )}
                   </div>
                 </div>
               )}
@@ -473,25 +959,83 @@ export function InterviewDetailPage() {
               onSubmit={handleBatchDispatch}
               className="space-y-3 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6"
             >
-              <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-[var(--accent)]" />
-                <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-                  Batch Invite Dispatch
-                </h2>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-[var(--accent)]" />
+                  <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
+                    Batch Invite Dispatch
+                  </h2>
+                </div>
+                <select
+                  value={batchChannel}
+                  onChange={(e) => setBatchChannel(e.target.value as 'both' | 'email' | 'whatsapp')}
+                  className="h-[30px] rounded border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[11px]"
+                >
+                  <option value="both">Email + WhatsApp</option>
+                  <option value="email">Email only</option>
+                  <option value="whatsapp">WhatsApp only</option>
+                </select>
               </div>
               <textarea
                 rows={3}
                 value={batchLines}
                 onChange={(e) => setBatchLines(e.target.value)}
-                placeholder={'Alex Kim, alex@domain.com\njordan@domain.com'}
+                placeholder={'Alex Kim, alex@domain.com, +919876543210\njordan@domain.com'}
                 className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-[12px]"
               />
               <button type="submit" disabled={batchBusy} className="r1-btn-secondary w-full text-[13px]">
                 {batchBusy ? 'Dispatching...' : 'Send batch invitations'}
               </button>
+
+              {batchResults.length > 0 && (
+                <div className="space-y-1.5 border-t border-[var(--border)] pt-2 font-mono text-[11px]">
+                  {batchResults.map((r, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-2">
+                      <span className="truncate">{r.candidate_name || r.email || r.phone}</span>
+                      <div className="flex gap-2">
+                        {r.whatsappUrl && (
+                          <a
+                            href={r.whatsappUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{ color: 'var(--status-green-text)' }}
+                          >
+                            WhatsApp
+                          </a>
+                        )}
+                        {r.token && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              navigator.clipboard?.writeText(
+                                `${window.location.origin}/interview/${encodeURIComponent(r.token || '')}`,
+                              )
+                            }
+                            className="underline"
+                          >
+                            Copy URL
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </form>
           </div>
         </div>
+      )}
+
+      {showShareModal && job && (
+        <ShareJobModal
+          job={job}
+          onClose={() => setShowShareModal(false)}
+          onDispatched={refreshData}
+        />
+      )}
+
+      {showPreviewModal && job && (
+        <QuestionPreviewModal job={job} onClose={() => setShowPreviewModal(false)} />
       )}
     </RecruiterShell>
   );

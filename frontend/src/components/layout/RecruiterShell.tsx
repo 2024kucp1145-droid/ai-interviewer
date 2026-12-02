@@ -1,18 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Briefcase,
-  CreditCard,
-  LayoutDashboard,
-  Layers,
-  LogOut,
-  Menu,
-  Moon,
-  Settings,
-  Sun,
-  Users,
-  X,
-} from 'lucide-react';
+  Briefcase01Icon,
+  CreditCardIcon,
+  DashboardSquare01Icon,
+  Layers01Icon,
+  Settings02Icon,
+  UserGroupIcon,
+} from '@hugeicons/core-free-icons';
+import { Inbox, LogOut, Menu, Moon, Sun, X } from 'lucide-react';
+import { ResponsesDrawer } from '@/components/app/ResponsesDrawer';
+import BranchedMenu, { type BranchedMenuGroup } from '@/components/reactbits/BranchedMenu';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { apiFetch } from '@/lib/api';
@@ -24,14 +22,36 @@ interface RecruiterShellProps {
   children: ReactNode;
 }
 
-const SIDEBAR_LINKS = [
-  { label: 'Overview', to: '/app', icon: LayoutDashboard, exact: true },
-  { label: 'Interviews', to: '/app/interviews', icon: Briefcase },
-  { label: 'Candidates', to: '/app/candidates', icon: Users },
-  { label: 'Templates', to: '/app/templates', icon: Layers },
-  { label: 'Billing', to: '/app/billing', icon: CreditCard },
-  { label: 'Settings', to: '/app/settings', icon: Settings },
-] as const;
+const WORKSPACE_NAV_GROUPS: BranchedMenuGroup[] = [
+  {
+    label: 'Hiring Pipeline',
+    children: [
+      { value: '/app', label: 'Overview', icon: DashboardSquare01Icon },
+      { value: '/app/interviews', label: 'Interviews', icon: Briefcase01Icon },
+      { value: '/app/candidates', label: 'Candidates', icon: UserGroupIcon },
+      { value: '/app/templates', label: 'Templates & Bank', icon: Layers01Icon },
+    ],
+  },
+  {
+    label: 'Usage & Workspace',
+    children: [
+      { value: '/app/billing', label: 'Billing & Credits', icon: CreditCardIcon },
+      { value: '/app/settings', label: 'Team & Settings', icon: Settings02Icon },
+    ],
+  },
+];
+
+function resolveActiveWorkspaceRoute(pathname: string): string {
+  if (pathname === '/app') return '/app';
+  const candidateRoutes = [
+    '/app/interviews',
+    '/app/candidates',
+    '/app/templates',
+    '/app/billing',
+    '/app/settings',
+  ];
+  return candidateRoutes.find((r) => pathname.startsWith(r)) || '/app';
+}
 
 export function RecruiterShell({ title, subtitle, actions, children }: RecruiterShellProps) {
   const { isAuthenticated, loading, user, org, signOut } = useAuth();
@@ -40,6 +60,8 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [credits, setCredits] = useState<number | null>(org?.included_interviews ?? null);
+  const [responsesCount, setResponsesCount] = useState<number | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -48,6 +70,11 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
         if (typeof res?.creditsRemaining === 'number') {
           setCredits(res.creditsRemaining);
         }
+      })
+      .catch(() => {});
+    apiFetch<Array<unknown>>('/org/responses')
+      .then((res) => {
+        if (Array.isArray(res)) setResponsesCount(res.length);
       })
       .catch(() => {});
   }, [isAuthenticated, location.pathname]);
@@ -112,35 +139,31 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
           </div>
         </div>
 
-        <nav className="mt-6 space-y-1" aria-label="Workspace navigation">
-          {SIDEBAR_LINKS.map((item) => {
-            const Icon = item.icon;
-            const exact = 'exact' in item && item.exact;
-            const active = exact
-              ? location.pathname === item.to
-              : location.pathname.startsWith(item.to);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setMobileOpen(false)}
-                className="flex h-[40px] items-center gap-2.5 rounded-[8px] px-3 text-[14px] no-underline transition-colors"
-                style={{
-                  backgroundColor: active ? 'var(--accent-tint)' : 'transparent',
-                  color: active ? 'var(--text)' : 'var(--muted)',
-                  fontWeight: active ? 600 : 400,
-                }}
-              >
-                <Icon
-                  className="h-4 w-4 shrink-0"
-                  style={{ color: active ? 'var(--accent)' : 'var(--muted)' }}
-                  aria-hidden="true"
-                />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+        <BranchedMenu
+          aria-label="Workspace navigation"
+          className="mt-5"
+          items={WORKSPACE_NAV_GROUPS}
+          defaultOpen={[0, 1]}
+          activeValue={resolveActiveWorkspaceRoute(location.pathname)}
+          onSelect={(value) => {
+            setMobileOpen(false);
+            navigate(value);
+          }}
+          color="var(--text)"
+          mutedColor="var(--muted)"
+          accentColor="var(--accent)"
+          activeBg="var(--accent-tint)"
+          lineColor="var(--border-strong)"
+          width="100%"
+          rowHeight={36}
+          indent={38}
+          trunk={14}
+          radius={10}
+          lineWidth={1.5}
+          fontSize={14}
+          drawDuration={400}
+          foldDuration={300}
+        />
       </div>
 
       <div className="space-y-2 border-t border-[var(--border)] pt-4">
@@ -206,7 +229,28 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
               </div>
             </div>
 
-            {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                className="r1-btn-secondary h-[38px] px-3 text-[13px]"
+              >
+                <Inbox className="h-3.5 w-3.5 text-[var(--accent)]" />
+                <span>Responses</span>
+                {responsesCount !== null && (
+                  <span
+                    className="rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold"
+                    style={{
+                      backgroundColor: 'var(--accent-tint)',
+                      color: 'var(--accent)',
+                    }}
+                  >
+                    {responsesCount}
+                  </span>
+                )}
+              </button>
+              {actions}
+            </div>
           </div>
         </header>
 
@@ -219,6 +263,12 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
+
+      <ResponsesDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        onCountChange={setResponsesCount}
+      />
     </div>
   );
 }

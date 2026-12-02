@@ -10,6 +10,28 @@ export function getStoredToken(): string | null {
   }
 }
 
+export const getAuthToken = getStoredToken;
+
+/** Download a binary/text export endpoint using the workspace bearer token. */
+export async function authorizedDownload(url: string, fallbackFilename: string): Promise<void> {
+  const token = getStoredToken();
+  const res = await fetch(url, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    throw new Error(`Export failed with status ${res.status}`);
+  }
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = fallbackFilename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(objectUrl);
+}
+
 export function setStoredSession(token: string, user: unknown, org: unknown): void {
   try {
     localStorage.setItem(TOKEN_KEY, token);
