@@ -54,14 +54,14 @@ let silenceTimer = null;
 let isSubmitting = false;
 
 // Setup Voice Manager (Universal Cross-Browser Audio Engine)
-const voice = new VoiceManager({
-  token: token || '',
+const interviewVoiceHandlers = {
   onInterimResult: (interim) => {
     if (silenceTimer) clearTimeout(silenceTimer);
     if (voiceIndicator) voiceIndicator.style.display = 'inline-block';
-    candidateAnswerBox.placeholder = interim;
+    if (candidateAnswerBox) candidateAnswerBox.placeholder = interim;
   },
   onFinalResult: (final) => {
+    if (!candidateAnswerBox) return;
     const prev = candidateAnswerBox.value.trim();
     candidateAnswerBox.value = prev ? `${prev} ${final}` : final;
     if (voiceIndicator) voiceIndicator.style.display = 'inline-block';
@@ -77,7 +77,18 @@ const voice = new VoiceManager({
         submitCurrentAnswer();
       }
     }, 2400);
-  },
+  }
+};
+
+function restoreInterviewVoiceHandlers() {
+  voice.onInterimResult = interviewVoiceHandlers.onInterimResult;
+  voice.onFinalResult = interviewVoiceHandlers.onFinalResult;
+}
+
+const voice = new VoiceManager({
+  token: token || '',
+  onInterimResult: interviewVoiceHandlers.onInterimResult,
+  onFinalResult: interviewVoiceHandlers.onFinalResult,
   onTranscribing: (isTranscribing) => {
     if (isTranscribing) {
       setVoiceBarState('transcribing');
@@ -1679,11 +1690,41 @@ window.runPreflightPingCheck = async function() {
 
 // 2. Mic Check Handlers (Universal Cross-Browser Support with Live Decibel Meter)
 let isTestingMic = false;
+function stopMicTestCleanly() {
+  voice.stopListening();
+  restoreInterviewVoiceHandlers();
+  if (window._micTestExtraStream) {
+    try {
+      window._micTestExtraStream.getTracks().forEach(t => t.stop());
+    } catch (e) {}
+    window._micTestExtraStream = null;
+  }
+  isTestingMic = false;
+  if (btnTestMic) {
+    btnTestMic.classList.remove('recording');
+    btnTestMic.innerHTML = '<i class="bi bi-mic-fill"></i> Test Microphone Again';
+  }
+}
+
 btnTestMic.addEventListener('click', async () => {
   if (!isTestingMic) {
     micTestStatus.innerHTML = '<span style="color:var(--accent);"><i class="bi bi-hourglass-split"></i> Initializing microphone stream...</span>';
+    voice.onInterimResult = (text) => {
+      micTestResult.textContent = `Hearing: "${text}"`;
+    };
+    voice.onFinalResult = (text) => {
+      micTestResult.textContent = `✓ Captured: "${text}"`;
+      const micBadge = document.getElementById('check-mic-badge');
+      if (micBadge) {
+        micBadge.className = 'badge';
+        micBadge.style.background = 'rgba(16, 185, 129, 0.12)';
+        micBadge.style.color = '#10b981';
+        micBadge.innerHTML = '<i class="bi bi-check-circle-fill"></i> Verified';
+      }
+    };
     const started = await voice.startListening();
     if (!started && !voice.mediaStream) {
+      restoreInterviewVoiceHandlers();
       micTestStatus.innerHTML = '<span style="color:#ef4444;"><i class="bi bi-exclamation-triangle"></i> Microphone access denied or unavailable. Please check browser permissions.</span>';
       return;
     }
@@ -1698,28 +1739,12 @@ btnTestMic.addEventListener('click', async () => {
     } else {
       try {
         const testStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        window._micTestExtraStream = testStream;
         window.startVuMeter(testStream);
       } catch(e) {}
     }
-
-    voice.onInterimResult = (text) => {
-      micTestResult.textContent = `Hearing: "${text}"`;
-    };
-    voice.onFinalResult = (text) => {
-      micTestResult.textContent = `✓ Captured: "${text}"`;
-      const micBadge = document.getElementById('check-mic-badge');
-      if (micBadge) {
-        micBadge.className = 'badge';
-        micBadge.style.background = 'rgba(16, 185, 129, 0.12)';
-        micBadge.style.color = '#10b981';
-        micBadge.innerHTML = '<i class="bi bi-check-circle-fill"></i> Verified';
-      }
-    };
   } else {
-    voice.stopListening();
-    isTestingMic = false;
-    btnTestMic.classList.remove('recording');
-    btnTestMic.innerHTML = '<i class="bi bi-mic-fill"></i> Test Microphone Again';
+    stopMicTestCleanly();
     micTestStatus.textContent = 'Mic test verified! Ready to proceed.';
   }
 });
@@ -1785,6 +1810,13 @@ window.verifySetupCamera = async function() {
 };
 
 async function startProctoredInterview() {
+  // Always stop any active mic test and restore interview voice callbacks before starting
+  if (isTestingMic) {
+    stopMicTestCleanly();
+  } else {
+    restoreInterviewVoiceHandlers();
+  }
+
   // Enforce Mandatory Camera Check
   if (!window.hasCameraVerified) {
     const verified = await window.verifySetupCamera();

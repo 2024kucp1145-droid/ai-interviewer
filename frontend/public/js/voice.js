@@ -45,6 +45,10 @@ export class VoiceManager {
     // Chrome recognition fallback
     this.recognition = null;
     this.isListening = false;
+    this._shouldListen = false;
+    this._recognitionActive = false;
+    this._hasInterimSpeech = false;
+    this._vadTriggeredStop = false;
     this.lastRecognizedText = '';
     this.currentAudio = null;
 
@@ -66,6 +70,7 @@ export class VoiceManager {
       this.recognition.lang = 'en-IN';
 
       this.recognition.onstart = () => {
+        this._recognitionActive = true;
         this.isListening = true;
       };
 
@@ -82,9 +87,11 @@ export class VoiceManager {
         }
 
         if (interimTranscript) {
+          this._hasInterimSpeech = true;
           this.onInterimResult(interimTranscript);
         }
         if (finalTranscript) {
+          this._hasInterimSpeech = false;
           this.lastRecognizedText = finalTranscript.trim();
           this.onFinalResult(finalTranscript.trim());
         }
@@ -95,23 +102,30 @@ export class VoiceManager {
         if (event.error === 'network' || event.error === 'aborted') {
           // Restart recognition if abruptly stopped
           setTimeout(() => {
-            if (this.isListening) {
+            if (this._shouldListen && !this._recognitionActive) {
               try { this.recognition.start(); } catch (e) {}
             }
-          }, 300);
+          }, 250);
         } else if (event.error !== 'no-speech') {
           this.onError(event.error);
         }
       };
 
       this.recognition.onend = () => {
+        this._recognitionActive = false;
         // If candidate turn is still active and recognition finished, auto restart
-        if (this.isListening) {
-          try {
-            this.recognition.start();
-          } catch (e) {
-            this.isListening = false;
-          }
+        if (this._shouldListen) {
+          setTimeout(() => {
+            if (this._shouldListen && !this._recognitionActive) {
+              try {
+                this.recognition.start();
+              } catch (e) {
+                this.isListening = false;
+              }
+            }
+          }, 100);
+        } else {
+          this.isListening = false;
         }
       };
     } catch (e) {
@@ -124,7 +138,13 @@ export class VoiceManager {
    * Initializes Universal Microphone Stream for all browsers
    */
   async initUniversalAudio() {
-    if (this.mediaStream) return true;
+    if (this.mediaStream && this.mediaStream.getAudioTracks().some(t => t.readyState === 'live')) {
+      if (this.audioContext && this.audioContext.state === 'suspended') {
+        try { await this.audioContext.resume(); } catch (e) {}
+      }
+      return true;
+    }
+    this.mediaStream = null;
     if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       return false;
     }
@@ -143,7 +163,13 @@ export class VoiceManager {
       // Initialize Web Audio API Analyser for VAD (Voice Activity Detection)
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
+        if (this.audioContext && this.audioContext.state !== 'closed') {
+          try { await this.audioContext.close(); } catch (e) {}
+        }
         this.audioContext = new AudioCtx();
+        if (this.audioContext.state === 'suspended') {
+          try { await this.audioContext.resume(); } catch (e) {}
+        }
         const source = this.audioContext.createMediaStreamSource(stream);
         this.analyser = this.audioContext.createAnalyser();
         this.analyser.fftSize = 256;
@@ -163,25 +189,36 @@ export class VoiceManager {
    */
   async startListening() {
     this.stopSpeaking();
+    this._shouldListen = true;
+    this._vadTriggeredStop = false;
+    this._hasInterimSpeech = false;
     this.hasSpokenInTurn = false;
     this.silenceStartTime = null;
     this.lastRecognizedText = '';
 
     // 1. Start Chrome Recognition if supported
     if (this.recognition) {
-      try {
-        this.recognition.start();
-        this.isListening = true;
-      } catch (e) {}
+      this.isListening = true;
+      if (!this._recognitionActive) {
+        try {
+          this.recognition.start();
+        } catch (e) {
+          // If still winding down from a prior stop(), onend will auto-restart via _shouldListen
+        }
+      }
     }
 
     // 2. Ensure Universal MediaRecorder is ready
-    if (!this.mediaStream) {
-      await this.initUniversalAudio();
-    }
+    await this.initUniversalAudio();
 
     if (!this.mediaStream) {
       return Boolean(this.speechSupported);
+    }
+
+    // Avoid starting duplicate MediaRecorder if already recording
+    if (this.isRecordingAudio && this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+      this._startVadLoop();
+      return true;
     }
 
     // Determine supported audio mimeType across Chrome, Safari, Firefox
@@ -221,7 +258,7 @@ export class VoiceManager {
       return true;
     } catch (e) {
       console.warn('[Universal Audio] MediaRecorder start error:', e);
-      return false;
+      return Boolean(this.speechSupported);
     }
   }
 
@@ -229,7 +266,7 @@ export class VoiceManager {
     if (this.vadCheckInterval) clearInterval(this.vadCheckInterval);
 
     this.vadCheckInterval = setInterval(() => {
-      if (!this.analyser || !this.isRecordingAudio) return;
+      if (!this.analyser || !this.isRecordingAudio || !this._shouldListen) return;
 
       this.analyser.getByteFrequencyData(this.dataArray);
       let sum = 0;
@@ -245,7 +282,9 @@ export class VoiceManager {
         // User is speaking
         this.hasSpokenInTurn = true;
         this.silenceStartTime = null;
-        this.onInterimResult('🎤 Listening to speech...');
+        if (!this._hasInterimSpeech) {
+          this.onInterimResult('🎤 Listening to speech...');
+        }
       } else if (this.hasSpokenInTurn) {
         // User was speaking, now paused/silent
         if (!this.silenceStartTime) {
@@ -253,6 +292,7 @@ export class VoiceManager {
         } else if (Date.now() - this.silenceStartTime >= 2500) {
           // 2.5s of silence after speaking: finalize audio!
           console.log('[Universal Audio VAD] Silence threshold reached. Finalizing audio chunk...');
+          this._vadTriggeredStop = true;
           this.stopListening();
         }
       }
@@ -260,14 +300,16 @@ export class VoiceManager {
   }
 
   stopListening() {
+    this._shouldListen = false;
+    this.isListening = false;
+
     if (this.vadCheckInterval) {
       clearInterval(this.vadCheckInterval);
       this.vadCheckInterval = null;
     }
 
-    if (this.recognition && this.isListening) {
+    if (this.recognition && this._recognitionActive) {
       try { this.recognition.stop(); } catch (e) {}
-      this.isListening = false;
     }
 
     if (this.mediaRecorder && this.isRecordingAudio) {
@@ -281,7 +323,15 @@ export class VoiceManager {
   }
 
   async _handleRecordedAudioStop(mimeType) {
-    if (!this.audioChunks || this.audioChunks.length === 0) return;
+    const wasVadStop = this._vadTriggeredStop;
+    this._vadTriggeredStop = false;
+
+    if (!this.audioChunks || this.audioChunks.length === 0) {
+      if (wasVadStop && !this.lastRecognizedText) {
+        setTimeout(() => this.startListening(), 150);
+      }
+      return;
+    }
 
     const audioBlob = new Blob(this.audioChunks, { type: mimeType || 'audio/webm' });
     this.audioChunks = [];
@@ -291,11 +341,15 @@ export class VoiceManager {
       return;
     }
 
-    // If audio blob is too small (< 2KB), likely background noise or empty
+    // If audio blob is too small (< 2KB), likely background noise or empty — resume listening if VAD stopped it
     if (audioBlob.size < 2500) {
+      if (wasVadStop) {
+        setTimeout(() => this.startListening(), 150);
+      }
       return;
     }
 
+    let producedTranscript = false;
     // Send audio blob to Server-Side Gemini Transcriber (Universal Cross-Browser STT)
     if (this.token && !this.isTranscribing) {
       try {
@@ -313,6 +367,7 @@ export class VoiceManager {
         if (res.ok) {
           const data = await res.json();
           if (data.transcript && data.transcript.trim()) {
+            producedTranscript = true;
             console.log('[Universal Audio Gemini STT Result]:', data.transcript);
             this.onFinalResult(data.transcript.trim());
           }
@@ -323,6 +378,11 @@ export class VoiceManager {
         this.isTranscribing = false;
         this.onTranscribing(false);
       }
+    }
+
+    // If VAD stopped the mic for a non-speech noise burst and no transcript was produced, resume listening
+    if (wasVadStop && !producedTranscript) {
+      setTimeout(() => this.startListening(), 200);
     }
   }
 
