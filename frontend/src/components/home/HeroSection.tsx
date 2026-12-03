@@ -11,6 +11,8 @@ import {
   Sparkles,
   UserCheck,
 } from 'lucide-react';
+import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import PillNav from '@/components/reactbits/PillNav';
 
 interface HeroSectionProps {
   onStartTrial: () => void;
@@ -137,7 +139,7 @@ export function HeroSection({ onStartTrial }: HeroSectionProps) {
         </div>
 
         {/* Swinging Hiring Pendulum Contrast Stage */}
-        <div className="mt-7 overflow-hidden rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] shadow-sm">
+        <MagicBentoPanel className="mt-7 shadow-sm" radius={14}>
           {/* Top Bar: Pendulum Mechanism + Controls */}
           <div className="border-b border-[var(--border)] bg-[var(--bg)] px-4 pt-3 pb-2 sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -156,59 +158,41 @@ export function HeroSection({ onStartTrial }: HeroSectionProps) {
               </div>
 
               {/* Mode Switcher */}
-              <div
-                className="inline-flex items-center gap-1 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-1"
-                role="group"
-                aria-label="Pendulum playback controls"
-              >
-                <button
-                  type="button"
-                  onClick={() => setFocusMode('manual')}
-                  className="rounded-[6px] px-2.5 py-1 text-[12px] font-medium transition-colors"
-                  style={{
-                    backgroundColor:
-                      focusMode === 'manual' ? 'var(--status-amber-bg)' : 'transparent',
-                    color:
-                      focusMode === 'manual' ? 'var(--status-amber-text)' : 'var(--muted)',
-                  }}
-                >
-                  Old Way
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFocusMode((m) => (m === 'auto' ? 'roundone' : 'auto'))}
-                  className="inline-flex items-center gap-1 rounded-[6px] px-2.5 py-1 text-[12px] font-medium transition-colors"
-                  style={{
-                    backgroundColor: focusMode === 'auto' ? 'var(--surface-subtle)' : 'transparent',
-                    color: 'var(--text)',
-                  }}
-                  title={focusMode === 'auto' ? 'Pause pendulum' : 'Resume pendulum swing'}
-                >
-                  {focusMode === 'auto' ? (
-                    <>
-                      <Pause className="h-3 w-3" aria-hidden="true" />
-                      <span>Swing</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="h-3 w-3" aria-hidden="true" />
-                      <span>Swing</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFocusMode('roundone')}
-                  className="rounded-[6px] px-2.5 py-1 text-[12px] font-medium transition-colors"
-                  style={{
-                    backgroundColor:
-                      focusMode === 'roundone' ? 'var(--accent-tint)' : 'transparent',
-                    color: focusMode === 'roundone' ? 'var(--accent)' : 'var(--muted)',
-                  }}
-                >
-                  RoundOne
-                </button>
-              </div>
+              <PillNav
+                ariaLabel="Pendulum playback controls"
+                theme="auto"
+                layout="joined"
+                size="sm"
+                surface="solid"
+                itemStyle="text"
+                hoverEffect="glide"
+                indicator="pill"
+                accent={focusMode === 'roundone'}
+                intro={false}
+                collapse="never"
+                style={{ '--pn-shadow': 'inset 0 0 0 1px var(--border)' } as React.CSSProperties}
+                activeValue={focusMode}
+                items={[
+                  { value: 'manual', label: 'Old Way' },
+                  {
+                    value: 'auto',
+                    label: 'Swing',
+                    icon:
+                      focusMode === 'auto' ? (
+                        <Pause className="h-3 w-3" aria-hidden="true" />
+                      ) : (
+                        <Play className="h-3 w-3" aria-hidden="true" />
+                      ),
+                    ariaLabel: focusMode === 'auto' ? 'Pause pendulum' : 'Resume pendulum swing',
+                  },
+                  { value: 'roundone', label: 'RoundOne' },
+                ]}
+                onValueChange={(value) => {
+                  if (value === 'manual') setFocusMode('manual');
+                  else if (value === 'roundone') setFocusMode('roundone');
+                  else setFocusMode((m) => (m === 'auto' ? 'roundone' : 'auto'));
+                }}
+              />
             </div>
 
             {/* Swinging SVG Pendulum */}
@@ -597,7 +581,7 @@ export function HeroSection({ onStartTrial }: HeroSectionProps) {
               </div>
             </div>
           </div>
-        </div>
+        </MagicBentoPanel>
       </div>
     </section>
   );

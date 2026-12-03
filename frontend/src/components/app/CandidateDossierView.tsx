@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { DsaSubmissionEntry } from '@/types/app';
 
 export interface DossierEvidenceItem {
@@ -296,7 +297,7 @@ export function CandidateDossierView({
       : null;
 
   return (
-    <div className="overflow-hidden rounded-[12px] border border-[var(--border-strong)] bg-[var(--surface)]">
+    <MagicBentoPanel radius={12}>
       {/* Docket Header */}
       <div
         className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.08em]"
@@ -436,55 +437,71 @@ export function CandidateDossierView({
           </div>
 
           {skillEntries.length > 0 && (
-            <div className="space-y-4">
+            <div className="space-y-3">
               <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
                 Rubric Dimensions &amp; Verified Quotes
               </h3>
-              {skillEntries.map((item, idx) => {
-                const rawScore = Number(item.score ?? 0);
-                const maxVal =
-                  item.max_score || (rawScore <= 5 ? 5 : rawScore <= 10 ? 10 : 100);
-                const pct = Math.min(100, Math.max(0, Math.round((rawScore / maxVal) * 100)));
-                const quotes = normalizeEvidenceList(item);
-                return (
-                  <div key={`${item.skill || item.name || idx}`}>
-                    <div className="mb-1.5 flex items-center justify-between gap-2 text-[14px]">
-                      <span className="font-semibold text-[var(--text)]">
-                        {item.skill || item.name || `Dimension ${idx + 1}`}
-                      </span>
-                      <span className="font-mono text-[13px] font-semibold text-[var(--text)] tabular-nums">
-                        {rawScore}
-                        {maxVal <= 10 ? ` / ${maxVal}` : '%'}
-                        {item.confidence ? ` · ${item.confidence}` : ''}
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
-                      <div
-                        className="h-full rounded-full"
-                        style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }}
-                      />
-                    </div>
-                    {quotes.map((ev, qIdx) => (
-                      <p
-                        key={qIdx}
-                        className="mt-1.5 flex items-start gap-1.5 font-mono text-[12px] text-[var(--muted)]"
-                      >
-                        <Quote className="mt-0.5 h-3 w-3 shrink-0 text-[var(--accent)]" />
-                        <span>
-                          &ldquo;{ev.quote}&rdquo;
-                          {ev.turn ? ` (Turn ${ev.turn})` : ''}
-                          {ev.verified ? ' · Verified' : ''}
-                        </span>
-                      </p>
-                    ))}
-                    {Array.isArray(item.gaps) && item.gaps.length > 0 && (
-                      <p className="mt-1 font-mono text-[11px] text-[var(--status-amber-text)]">
-                        Gaps: {item.gaps.join('; ')}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
+              <MagicBento
+                columns={2}
+                minCellWidth={190}
+                rowHeight={112}
+                autoHeight
+                interactive
+                enableTilt
+                intro={false}
+                textAutoHide={false}
+                gap={12}
+                radius={12}
+                items={skillEntries.map((item, idx) => {
+                  const rawScore = Number(item.score ?? 0);
+                  const maxVal =
+                    item.max_score || (rawScore <= 5 ? 5 : rawScore <= 10 ? 10 : 100);
+                  const pct = Math.min(100, Math.max(0, Math.round((rawScore / maxVal) * 100)));
+                  const quotes = normalizeEvidenceList(item);
+                  return {
+                    id: `${item.skill || item.name || idx}`,
+                    title: item.skill || item.name || `Dimension ${idx + 1}`,
+                    content: (
+                      <div>
+                        <div className="mb-1.5 flex items-center justify-between gap-2 text-[14px]">
+                          <span className="font-semibold text-[var(--text)]">
+                            {item.skill || item.name || `Dimension ${idx + 1}`}
+                          </span>
+                          <span className="font-mono text-[13px] font-semibold text-[var(--text)] tabular-nums">
+                            {rawScore}
+                            {maxVal <= 10 ? ` / ${maxVal}` : '%'}
+                            {item.confidence ? ` · ${item.confidence}` : ''}
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
+                          <div
+                            className="h-full rounded-full"
+                            style={{ width: `${pct}%`, backgroundColor: 'var(--accent)' }}
+                          />
+                        </div>
+                        {quotes.map((ev, qIdx) => (
+                          <p
+                            key={qIdx}
+                            className="mt-2 flex items-start gap-1.5 font-mono text-[12px] text-[var(--muted)]"
+                          >
+                            <Quote className="mt-0.5 h-3 w-3 shrink-0 text-[var(--accent)]" />
+                            <span>
+                              &ldquo;{ev.quote}&rdquo;
+                              {ev.turn ? ` (Turn ${ev.turn})` : ''}
+                              {ev.verified ? ' · Verified' : ''}
+                            </span>
+                          </p>
+                        ))}
+                        {Array.isArray(item.gaps) && item.gaps.length > 0 && (
+                          <p className="mt-1.5 font-mono text-[11px] text-[var(--status-amber-text)]">
+                            Gaps: {item.gaps.join('; ')}
+                          </p>
+                        )}
+                      </div>
+                    ),
+                  };
+                })}
+              />
             </div>
           )}
 
@@ -954,6 +971,6 @@ export function CandidateDossierView({
           </div>
         </div>
       )}
-    </div>
+    </MagicBentoPanel>
   );
 }

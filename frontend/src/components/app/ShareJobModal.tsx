@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy, ExternalLink, Mail, MessageSquare, Plus, Send, Trash2, X } from 'lucide-react';
+import PillNav from '@/components/reactbits/PillNav';
 import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import type { JobRecord } from '@/types/app';
@@ -162,29 +163,29 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
           </button>
         </div>
 
-        <div className="mt-4 flex gap-2 border-b border-[var(--border)] pb-3">
-          <button
-            type="button"
-            onClick={() => setTab('direct')}
-            className="rounded-[8px] border px-3.5 py-1.5 font-mono text-[12px]"
-            style={{
-              backgroundColor: tab === 'direct' ? 'var(--accent-tint)' : 'var(--bg)',
-              borderColor: tab === 'direct' ? 'var(--accent)' : 'var(--border)',
-            }}
-          >
-            Public Apply &amp; Tracking Links
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('dispatch')}
-            className="rounded-[8px] border px-3.5 py-1.5 font-mono text-[12px]"
-            style={{
-              backgroundColor: tab === 'dispatch' ? 'var(--accent-tint)' : 'var(--bg)',
-              borderColor: tab === 'dispatch' ? 'var(--accent)' : 'var(--border)',
-            }}
-          >
-            Email &amp; WhatsApp Dispatch Queue ({queue.length})
-          </button>
+        <div className="mt-4 border-b border-[var(--border)] pb-3">
+          <PillNav
+            tabs
+            layout="joined"
+            size="sm"
+            surface="solid"
+            itemStyle="text"
+            hoverEffect="glide"
+            indicator="pill"
+            accent
+            intro={false}
+            collapse="auto"
+            ariaLabel="Share and dispatch mode"
+            activeValue={tab}
+            items={[
+              { value: 'direct', label: 'Public Apply & Tracking Links' },
+              {
+                value: 'dispatch',
+                label: `Email & WhatsApp Dispatch Queue (${queue.length})`,
+              },
+            ]}
+            onValueChange={(nextTab) => setTab(nextTab as typeof tab)}
+          />
         </div>
 
         {toast && (

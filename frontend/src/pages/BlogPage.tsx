@@ -2,6 +2,8 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Clock, Search } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import PillNav from '@/components/reactbits/PillNav';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 
@@ -240,12 +242,12 @@ export function BlogPage() {
             {loading ? (
               <p className="mt-8 font-mono text-[14px] text-[var(--muted)]">Loading article...</p>
             ) : notFound || !articleDetail ? (
-              <div className="mt-8 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8">
+              <MagicBentoPanel className="mt-8" bodyClassName="p-8" radius={12}>
                 <h1 className="font-display text-[36px] text-[var(--text)]">Article not found</h1>
                 <p className="mt-2 text-[var(--muted)]">
                   The requested guide could not be found or has not been published yet.
                 </p>
-              </div>
+              </MagicBentoPanel>
             ) : (
               <article className="mt-6">
                 <div className="flex flex-wrap items-center gap-3 font-mono text-[12px] uppercase text-[var(--accent)]">
@@ -278,22 +280,34 @@ export function BlogPage() {
                     <h2 className="font-display text-[28px] text-[var(--text)]">
                       More hiring playbooks
                     </h2>
-                    <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      {related.map((item) => (
-                        <Link
-                          key={item.id}
-                          to={`/blog/${encodeURIComponent(item.slug)}`}
-                          className="r1-card r1-card-hover block p-5 no-underline"
-                        >
-                          <span className="font-mono text-[11px] uppercase text-[var(--accent)]">
-                            {item.category}
-                          </span>
-                          <h3 className="mt-2 text-[17px] font-semibold text-[var(--text)]">
-                            {item.title}
-                          </h3>
-                        </Link>
-                      ))}
-                    </div>
+                    <MagicBento
+                      className="mt-5"
+                      columns={2}
+                      minCellWidth={220}
+                      rowHeight={128}
+                      autoHeight
+                      interactive
+                      enableTilt
+                      intro={false}
+                      textAutoHide={false}
+                      gap={14}
+                      radius={12}
+                      items={related.map((item) => ({
+                        id: item.id,
+                        title: item.title,
+                        href: `/blog/${encodeURIComponent(item.slug)}`,
+                        content: (
+                          <div>
+                            <span className="font-mono text-[11px] uppercase text-[var(--accent)]">
+                              {item.category}
+                            </span>
+                            <h3 className="mt-2 text-[17px] font-semibold text-[var(--text)]">
+                              {item.title}
+                            </h3>
+                          </div>
+                        ),
+                      }))}
+                    />
                   </div>
                 )}
               </article>
@@ -320,25 +334,26 @@ export function BlogPage() {
 
           {/* Filters */}
           <div className="mt-8 flex flex-col justify-between gap-4 border-y border-[var(--border)] py-4 md:flex-row md:items-center">
-            <div className="flex flex-wrap gap-2">
-              {['All', ...categories.map((c) => c.category)].map((cat) => {
-                const active = cat === selectedCategory;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat)}
-                    className="rounded-full border px-3.5 py-1.5 font-mono text-[12px] transition-colors"
-                    style={{
-                      backgroundColor: active ? 'var(--accent-tint)' : 'var(--surface)',
-                      borderColor: active ? 'var(--accent)' : 'var(--border)',
-                      color: active ? 'var(--text)' : 'var(--muted)',
-                    }}
-                  >
-                    {cat}
-                  </button>
-                );
-              })}
+            <div className="min-w-0 flex-1">
+              <PillNav
+                ariaLabel="Filter playbooks by category"
+                tabs
+                layout="joined"
+                size="sm"
+                surface="solid"
+                itemStyle="text"
+                hoverEffect="glide"
+                indicator="pill"
+                accent
+                intro={false}
+                collapse="auto"
+                activeValue={selectedCategory}
+                items={['All', ...categories.map((c) => c.category)].map((cat) => ({
+                  value: cat,
+                  label: cat,
+                }))}
+                onValueChange={(cat) => setSelectedCategory(cat)}
+              />
             </div>
 
             <div className="relative w-full md:w-72">
@@ -363,32 +378,44 @@ export function BlogPage() {
               No articles match your current filter.
             </p>
           ) : (
-            <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {articles.map((item) => (
-                <Link
-                  key={item.id}
-                  to={`/blog/${encodeURIComponent(item.slug)}`}
-                  className="r1-card r1-card-hover flex h-full flex-col justify-between p-6 no-underline"
-                >
-                  <div>
-                    <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                      <span style={{ color: 'var(--accent)' }}>{item.category}</span>
-                      <span>{item.read_time || '5 min read'}</span>
+            <MagicBento
+              className="mt-10"
+              columns={3}
+              minCellWidth={260}
+              rowHeight={230}
+              autoHeight
+              interactive
+              enableTilt
+              intro={false}
+              textAutoHide={false}
+              gap={18}
+              radius={14}
+              items={articles.map((item) => ({
+                id: item.id,
+                title: item.title,
+                href: `/blog/${encodeURIComponent(item.slug)}`,
+                content: (
+                  <div className="flex h-full flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                        <span style={{ color: 'var(--accent)' }}>{item.category}</span>
+                        <span>{item.read_time || '5 min read'}</span>
+                      </div>
+                      <h2 className="mt-3 font-sans text-[19px] leading-[1.35] font-semibold text-[var(--text)]">
+                        {item.title}
+                      </h2>
+                      <p className="mt-2.5 text-[15px] leading-[1.6] text-[var(--muted)]">
+                        {item.summary}
+                      </p>
                     </div>
-                    <h2 className="mt-3 font-sans text-[19px] leading-[1.35] font-semibold text-[var(--text)]">
-                      {item.title}
-                    </h2>
-                    <p className="mt-2.5 text-[15px] leading-[1.6] text-[var(--muted)]">
-                      {item.summary}
-                    </p>
-                  </div>
 
-                  <span className="mt-5 inline-flex items-center gap-1.5 font-mono text-[12px] font-semibold text-[var(--text)]">
-                    Read article <ArrowRight className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  </span>
-                </Link>
-              ))}
-            </div>
+                    <span className="mt-5 inline-flex items-center gap-1.5 font-mono text-[12px] font-semibold text-[var(--text)]">
+                      Read article <ArrowRight className="h-3.5 w-3.5 text-[var(--accent)]" />
+                    </span>
+                  </div>
+                ),
+              }))}
+            />
           )}
         </div>
       </section>

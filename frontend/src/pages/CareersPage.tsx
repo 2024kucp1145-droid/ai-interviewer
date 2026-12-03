@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Briefcase, Clock, Globe, X } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
+import MagicBento from '@/components/reactbits/MagicBento';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 
@@ -111,36 +112,71 @@ export function CareersPage() {
       <section className="r1-section">
         <div className="r1-container">
           {!resolvedOrgId ? (
-            <div className="mx-auto max-w-[540px] rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8">
-              <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-                Public Careers Lookup
-              </p>
-              <h1 className="mt-2 font-display text-[38px] leading-tight text-[var(--text)]">
-                Open a hiring portal
-              </h1>
-              <p className="mt-2.5 text-[15px] text-[var(--muted)]">
-                Enter an organization ID shared by a hiring team (or sign in to copy your own
-                company careers URL).
-              </p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (orgInput.trim()) navigate(`/careers/${encodeURIComponent(orgInput.trim())}`);
-                }}
-                className="mt-5 flex flex-col gap-3 sm:flex-row"
-              >
-                <input
-                  type="text"
-                  value={orgInput}
-                  onChange={(e) => setOrgInput(e.target.value)}
-                  placeholder="org_..."
-                  required
-                  className="h-[44px] flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[14px] text-[var(--text)]"
-                />
-                <button type="submit" className="r1-btn-primary">
-                  Open portal
-                </button>
-              </form>
+            <div className="mx-auto max-w-[820px]">
+              <div className="mx-auto max-w-[540px] rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8">
+                <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
+                  Public Careers Lookup
+                </p>
+                <h1 className="mt-2 font-display text-[38px] leading-tight text-[var(--text)]">
+                  Open a hiring portal
+                </h1>
+                <p className="mt-2.5 text-[15px] text-[var(--muted)]">
+                  Enter an organization ID shared by a hiring team (or sign in to copy your own
+                  company careers URL).
+                </p>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (orgInput.trim()) navigate(`/careers/${encodeURIComponent(orgInput.trim())}`);
+                  }}
+                  className="mt-5 flex flex-col gap-3 sm:flex-row"
+                >
+                  <input
+                    type="text"
+                    value={orgInput}
+                    onChange={(e) => setOrgInput(e.target.value)}
+                    placeholder="org_..."
+                    required
+                    className="h-[44px] flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[14px] text-[var(--text)]"
+                  />
+                  <button type="submit" className="r1-btn-primary">
+                    Open portal
+                  </button>
+                </form>
+              </div>
+
+              <MagicBento
+                className="mt-8"
+                columns={3}
+                minCellWidth={210}
+                rowHeight={138}
+                autoHeight
+                interactive
+                enableTilt
+                textAutoHide={false}
+                gap={14}
+                radius={14}
+                items={[
+                  {
+                    id: 'careers-browser',
+                    label: 'Candidate Room',
+                    title: 'Runs in Any Browser',
+                    description: 'Zero downloads or plugins needed — join voice & code screens with a single link.',
+                  },
+                  {
+                    id: 'careers-fair',
+                    label: 'Structured Rubric',
+                    title: 'Consistent Evaluation',
+                    description: 'Every applicant answers role-aligned questions scored with direct quotes.',
+                  },
+                  {
+                    id: 'careers-flex',
+                    label: 'On Your Schedule',
+                    title: 'Async & Flexible',
+                    description: 'Start when ready with a quiet room, clear audio check, and instant submission.',
+                  },
+                ]}
+              />
             </div>
           ) : loading ? (
             <p className="font-mono text-[14px] text-[var(--muted)]">Loading open positions...</p>
@@ -182,57 +218,69 @@ export function CareersPage() {
                   No open screening roles posted at this time.
                 </p>
               ) : (
-                <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
-                  {jobs.map((job) => (
-                    <article
-                      key={job.id}
-                      className="r1-card flex flex-col justify-between p-6"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                          <span>{job.category || 'Engineering'}</span>
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3.5 w-3.5" />
-                            {job.max_minutes || 20} mins
-                          </span>
-                        </div>
-                        <h2 className="mt-3 font-sans text-[20px] font-semibold text-[var(--text)]">
-                          {job.title}
-                        </h2>
-                        <p className="mt-2 line-clamp-3 text-[14px] leading-[1.6] text-[var(--muted)]">
-                          {job.jd_text}
-                        </p>
-                        {job.skills && (
-                          <div className="mt-4 flex flex-wrap gap-1.5">
-                            {job.skills
-                              .split(',')
-                              .slice(0, 5)
-                              .map((s) => (
-                                <span
-                                  key={s.trim()}
-                                  className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--muted)]"
-                                >
-                                  {s.trim()}
-                                </span>
-                              ))}
+                <MagicBento
+                  className="mt-8"
+                  columns={2}
+                  minCellWidth={280}
+                  rowHeight={240}
+                  autoHeight
+                  interactive
+                  enableTilt={false}
+                  intro={false}
+                  textAutoHide={false}
+                  gap={18}
+                  radius={14}
+                  items={jobs.map((job) => ({
+                    id: job.id,
+                    title: job.title,
+                    content: (
+                      <div className="flex h-full flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                            <span>{job.category || 'Engineering'}</span>
+                            <span className="inline-flex items-center gap-1">
+                              <Clock className="h-3.5 w-3.5" />
+                              {job.max_minutes || 20} mins
+                            </span>
                           </div>
-                        )}
-                      </div>
+                          <h2 className="mt-3 font-sans text-[20px] font-semibold text-[var(--text)]">
+                            {job.title}
+                          </h2>
+                          <p className="mt-2 line-clamp-3 text-[14px] leading-[1.6] text-[var(--muted)]">
+                            {job.jd_text}
+                          </p>
+                          {job.skills && (
+                            <div className="mt-4 flex flex-wrap gap-1.5">
+                              {job.skills
+                                .split(',')
+                                .slice(0, 5)
+                                .map((s) => (
+                                  <span
+                                    key={s.trim()}
+                                    className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--muted)]"
+                                  >
+                                    {s.trim()}
+                                  </span>
+                                ))}
+                            </div>
+                          )}
+                        </div>
 
-                      <div className="mt-6">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedJob(job)}
-                          className="r1-btn-primary w-full"
-                        >
-                          <Briefcase className="h-4 w-4" />
-                          Apply &amp; start AI screen
-                          <ArrowRight className="h-4 w-4" />
-                        </button>
+                        <div className="mt-6">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedJob(job)}
+                            className="r1-btn-primary w-full"
+                          >
+                            <Briefcase className="h-4 w-4" />
+                            Apply &amp; start AI screen
+                            <ArrowRight className="h-4 w-4" />
+                          </button>
+                        </div>
                       </div>
-                    </article>
-                  ))}
-                </div>
+                    ),
+                  }))}
+                />
               )}
 
               {/* Candidate Quick Apply Modal */}

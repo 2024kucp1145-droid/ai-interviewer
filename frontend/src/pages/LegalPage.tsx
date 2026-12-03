@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useDocumentHead } from '@/lib/seo';
 
 interface LegalPageProps {
@@ -50,7 +51,7 @@ export function LegalPage({ doc }: LegalPageProps) {
             </p>
           </div>
 
-          <div className="mt-8 rounded-[12px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
+          <MagicBentoPanel className="mt-8" bodyClassName="p-6" radius={12}>
             <p className="text-[15px] leading-[1.65] text-[var(--text)]">
               {isPrivacy ? (
                 <>
@@ -66,7 +67,63 @@ export function LegalPage({ doc }: LegalPageProps) {
                 </>
               )}
             </p>
-          </div>
+          </MagicBentoPanel>
+
+          <MagicBento
+            className="mt-6"
+            columns={3}
+            minCellWidth={200}
+            rowHeight={136}
+            autoHeight
+            interactive
+            enableTilt
+            textAutoHide={false}
+            gap={12}
+            radius={12}
+            items={
+              isPrivacy
+                ? [
+                    {
+                      id: 'privacy-audio',
+                      label: 'Media Hygiene',
+                      title: 'Zero Audio Recordings',
+                      description: 'Voice streams process in volatile memory; only structured turn text is persisted.',
+                    },
+                    {
+                      id: 'privacy-human',
+                      label: 'DPDP / GDPR',
+                      title: 'Human Authority Only',
+                      description: 'Every scorecard stays strictly advisory until reviewed by a human recruiter.',
+                    },
+                    {
+                      id: 'privacy-erase',
+                      label: 'Retention Window',
+                      title: '90-Day Default Purge',
+                      description: 'Orgs control deletion timelines and candidate erasure requests on demand.',
+                    },
+                  ]
+                : [
+                    {
+                      id: 'terms-advisory',
+                      label: 'Decisioning',
+                      title: 'Advisory Rubric Signals',
+                      description: 'Automated scores organize evidence without replacing human hiring judgement.',
+                    },
+                    {
+                      id: 'terms-integrity',
+                      label: 'Proctoring',
+                      title: 'Explicit Session Rules',
+                      description: 'Candidates acknowledge room guidelines and integrity telemetry before starting.',
+                    },
+                    {
+                      id: 'terms-vault',
+                      label: 'Key Ownership',
+                      title: 'Revocable BYOK Vault',
+                      description: 'Enterprise workspaces retain ownership and revocation rights for Gemini keys.',
+                    },
+                  ]
+            }
+          />
 
           {isPrivacy ? (
             <div className="mt-8 space-y-8 text-[16px] leading-[1.7] text-[var(--text)]">

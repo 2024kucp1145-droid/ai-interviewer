@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createTimeline } from 'animejs';
 import { Check, RotateCcw } from 'lucide-react';
 import { RevealBlock } from '@/components/home/RevealBlock';
+import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 
 const INTERVIEW_DEMO_COPY = {
   eyebrow: 'Inside an interview',
@@ -437,10 +438,11 @@ export function InterviewDemoSection() {
         </RevealBlock>
 
         {/* Two-panel flat dossier card with hard offset accent shadow */}
-        <div className="mt-8 pr-1 pb-1 md:pr-2 md:pb-2">
-          <div
-            ref={cardRef}
-            className="grid grid-cols-1 overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-[4px_4px_0_0_var(--accent)] md:grid-cols-2 md:shadow-[8px_8px_0_0_var(--accent)]"
+        <div ref={cardRef} className="mt-8 pr-1 pb-1 md:pr-2 md:pb-2">
+          <MagicBentoPanel
+            radius={16}
+            className="shadow-[4px_4px_0_0_var(--accent)] md:shadow-[8px_8px_0_0_var(--accent)]"
+            bodyClassName="grid grid-cols-1 md:grid-cols-2"
           >
             {/* Left panel: question audio + waveform + adaptive follow-up */}
             <div className="flex flex-col justify-between border-b border-[var(--border)] p-6 sm:p-7 md:border-r md:border-b-0">
@@ -594,7 +596,7 @@ export function InterviewDemoSection() {
                 </span>
               </div>
             </div>
-          </div>
+          </MagicBentoPanel>
         </div>
 
         {/* Replay button below the card */}

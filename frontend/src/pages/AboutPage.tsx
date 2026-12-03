@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, KeyRound, Lock, MicOff } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 
@@ -48,43 +49,48 @@ export function AboutPage() {
             turns and executed tests.
           </p>
 
-          <div className="mt-12 grid grid-cols-1 gap-px overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--border)] md:grid-cols-3">
-            <div className="bg-[var(--surface)] p-6 sm:p-7">
-              <MicOff className="h-5 w-5 text-[var(--accent)]" />
-              <h2 className="mt-4 font-sans text-[19px] font-semibold text-[var(--text)]">
-                Zero raw audio retention
-              </h2>
-              <p className="mt-2 text-[15px] leading-[1.6] text-[var(--muted)]">
-                Live transcription turns speech into structured text without archiving candidate
-                voice recordings on third-party media servers.
-              </p>
-            </div>
-
-            <div className="bg-[var(--surface)] p-6 sm:p-7">
-              <KeyRound className="h-5 w-5 text-[var(--accent)]" />
-              <h2 className="mt-4 font-sans text-[19px] font-semibold text-[var(--text)]">
-                AES-256-GCM BYOK vault
-              </h2>
-              <p className="mt-2 text-[15px] leading-[1.6] text-[var(--muted)]">
-                Organizations can supply customer-owned Gemini credentials stored encrypted at rest
-                and revocable on demand inside workspace settings.
-              </p>
-            </div>
-
-            <div className="bg-[var(--surface)] p-6 sm:p-7">
-              <Lock className="h-5 w-5 text-[var(--accent)]" />
-              <h2 className="mt-4 font-sans text-[19px] font-semibold text-[var(--text)]">
-                Quote-verified scoring
-              </h2>
-              <p className="mt-2 text-[15px] leading-[1.6] text-[var(--muted)]">
-                Our server-side verification gate inspects model citations against recorded turn
-                transcripts before finalizing confidence scores.
-              </p>
-            </div>
-          </div>
+          <MagicBento
+            className="mt-12"
+            columns={3}
+            minCellWidth={230}
+            rowHeight={200}
+            autoHeight
+            interactive
+            enableTilt
+            enableMagnetism
+            textAutoHide={false}
+            gap={14}
+            radius={14}
+            items={[
+              {
+                id: 'zero-audio',
+                label: 'Privacy-First Media',
+                icon: <MicOff className="h-4 w-4 text-[var(--accent)]" />,
+                title: 'Zero raw audio retention',
+                description:
+                  'Live transcription turns speech into structured text without archiving candidate voice recordings on third-party media servers.',
+              },
+              {
+                id: 'byok-vault',
+                label: 'Enterprise Security',
+                icon: <KeyRound className="h-4 w-4 text-[var(--accent)]" />,
+                title: 'AES-256-GCM BYOK vault',
+                description:
+                  'Organizations can supply customer-owned Gemini credentials stored encrypted at rest and revocable on demand inside workspace settings.',
+              },
+              {
+                id: 'quote-verified',
+                label: 'Audit Trail',
+                icon: <Lock className="h-4 w-4 text-[var(--accent)]" />,
+                title: 'Quote-verified scoring',
+                description:
+                  'Our server-side verification gate inspects model citations against recorded turn transcripts before finalizing confidence scores.',
+              },
+            ]}
+          />
 
           {/* Live Runtime Status */}
-          <div className="mt-12 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6">
+          <MagicBentoPanel className="mt-12" bodyClassName="p-6" radius={12}>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="font-sans text-[18px] font-semibold text-[var(--text)]">
@@ -121,7 +127,7 @@ export function AboutPage() {
                 Read DPDP Privacy Policy
               </Link>
             </div>
-          </div>
+          </MagicBentoPanel>
         </div>
       </section>
     </PageShell>

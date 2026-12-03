@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -18,6 +18,8 @@ import {
 } from '@/components/app/CandidateDossierModal';
 import { CompareCandidatesModal } from '@/components/app/CompareCandidatesModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import PillNav from '@/components/reactbits/PillNav';
 import { apiFetch, authorizedDownload } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 import type { EnrichedInterviewRow, JobRecord } from '@/types/app';
@@ -274,10 +276,11 @@ export function InterviewResultsPage() {
                 ? row.report.skills
                 : [];
             return (
-              <div
+              <MagicBentoPanel
                 key={row.interview_id}
-                className="rounded-[12px] border border-[var(--border)] border-l-4 bg-[var(--surface)] p-4 sm:p-5"
-                style={{ borderLeftColor: toneColor }}
+                accentLeftColor={toneColor}
+                bodyClassName="p-4 sm:p-5"
+                radius={12}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
@@ -404,7 +407,7 @@ export function InterviewResultsPage() {
                     </div>
                   </div>
                 </div>
-              </div>
+              </MagicBentoPanel>
             );
           })}
         </div>
@@ -472,40 +475,82 @@ export function InterviewResultsPage() {
       )}
 
       {/* 5 Live KPI Tiles */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-4">
-          <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Total Tested</span>
-          <p className="mt-1 font-display text-[30px] leading-none tabular-nums">{buckets.tested}</p>
-        </div>
-        <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-4">
-          <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Selected</span>
-          <p className="mt-1 font-display text-[30px] leading-none tabular-nums" style={{ color: 'var(--status-green-text)' }}>
-            {buckets.sel.length}
-          </p>
-        </div>
-        <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-4">
-          <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Borderline</span>
-          <p className="mt-1 font-display text-[30px] leading-none tabular-nums" style={{ color: 'var(--status-amber-text)' }}>
-            {buckets.brd.length}
-          </p>
-        </div>
-        <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-4">
-          <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Rejected</span>
-          <p className="mt-1 font-display text-[30px] leading-none tabular-nums" style={{ color: 'var(--status-red-text)' }}>
-            {buckets.rej.length}
-          </p>
-        </div>
-        <div className="col-span-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:col-span-1">
-          <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Avg Score</span>
-          <p className="mt-1 font-display text-[30px] leading-none tabular-nums">
-            {buckets.avg !== null ? `${buckets.avg}%` : '—'}
-          </p>
-        </div>
-      </div>
+      <MagicBento
+        columns={5}
+        minCellWidth={130}
+        rowHeight={96}
+        autoHeight
+        interactive
+        enableTilt
+        intro={false}
+        textAutoHide={false}
+        gap={12}
+        radius={12}
+        items={[
+          {
+            id: 'res-tested',
+            title: 'Total Tested',
+            content: (
+              <div>
+                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Total Tested</span>
+                <p className="mt-1 font-display text-[30px] leading-none tabular-nums">{buckets.tested}</p>
+              </div>
+            ),
+          },
+          {
+            id: 'res-selected',
+            title: 'Selected',
+            content: (
+              <div>
+                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Selected</span>
+                <p className="mt-1 font-display text-[30px] leading-none tabular-nums" style={{ color: 'var(--status-green-text)' }}>
+                  {buckets.sel.length}
+                </p>
+              </div>
+            ),
+          },
+          {
+            id: 'res-borderline',
+            title: 'Borderline',
+            content: (
+              <div>
+                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Borderline</span>
+                <p className="mt-1 font-display text-[30px] leading-none tabular-nums" style={{ color: 'var(--status-amber-text)' }}>
+                  {buckets.brd.length}
+                </p>
+              </div>
+            ),
+          },
+          {
+            id: 'res-rejected',
+            title: 'Rejected',
+            content: (
+              <div>
+                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Rejected</span>
+                <p className="mt-1 font-display text-[30px] leading-none tabular-nums" style={{ color: 'var(--status-red-text)' }}>
+                  {buckets.rej.length}
+                </p>
+              </div>
+            ),
+          },
+          {
+            id: 'res-avg',
+            title: 'Avg Score',
+            content: (
+              <div>
+                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Avg Score</span>
+                <p className="mt-1 font-display text-[30px] leading-none tabular-nums">
+                  {buckets.avg !== null ? `${buckets.avg}%` : '—'}
+                </p>
+              </div>
+            ),
+          },
+        ]}
+      />
 
       {/* Collapsible Customize Panel */}
       {showCustomize && (
-        <div className="mt-4 rounded-[12px] border border-[var(--accent)] bg-[var(--surface)] p-5">
+        <MagicBentoPanel className="mt-4" bodyClassName="p-5" radius={12} style={{ '--mb-edge': 'var(--accent)' } as CSSProperties}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
             <h2 className="font-sans text-[15px] font-semibold">
               Customize Thresholds, Fields &amp; Report Layout
@@ -626,31 +671,39 @@ export function InterviewResultsPage() {
               Proctoring Telemetry
             </label>
           </div>
-        </div>
+        </MagicBentoPanel>
       )}
 
       {/* Search + Bucket Filter */}
       <div className="mt-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div className="flex flex-wrap gap-2">
-          {(['all', 'selected', 'borderline', 'rejected', 'pending'] as const).map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategoryFilter(cat)}
-              className="rounded-[8px] border px-3 py-1.5 font-mono text-[12px] uppercase"
-              style={{
-                backgroundColor: categoryFilter === cat ? 'var(--accent-tint)' : 'var(--surface)',
-                borderColor: categoryFilter === cat ? 'var(--accent)' : 'var(--border)',
-                color: categoryFilter === cat ? 'var(--text)' : 'var(--muted)',
-              }}
-            >
-              {cat} (
-              {cat === 'all'
-                ? rows.length
-                : rows.filter((r) => classifyLive(r) === cat).length}
-              )
-            </button>
-          ))}
+        <div className="min-w-0 flex-1">
+          <PillNav
+            tabs
+            layout="joined"
+            size="sm"
+            surface="solid"
+            itemStyle="text"
+            hoverEffect="glide"
+            indicator="pill"
+            accent
+            intro={false}
+            collapse="auto"
+            ariaLabel="Filter results by merit bucket"
+            activeValue={categoryFilter}
+            items={(['all', 'selected', 'borderline', 'rejected', 'pending'] as const).map(
+              (cat) => ({
+                value: cat,
+                label: `${cat.toUpperCase()} (${
+                  cat === 'all'
+                    ? rows.length
+                    : rows.filter((r) => classifyLive(r) === cat).length
+                })`,
+              }),
+            )}
+            onValueChange={(nextCat) =>
+              setCategoryFilter(nextCat as typeof categoryFilter)
+            }
+          />
         </div>
 
         <div className="flex items-center gap-2">
@@ -680,9 +733,9 @@ export function InterviewResultsPage() {
           Loading candidate ranking...
         </p>
       ) : processed.length === 0 ? (
-        <div className="mt-6 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center text-[14px] text-[var(--muted)]">
+        <MagicBentoPanel className="mt-6" bodyClassName="p-8 text-center text-[14px] text-[var(--muted)]" radius={12}>
           No candidates in this ranking bucket yet.
-        </div>
+        </MagicBentoPanel>
       ) : (
         <div className="mt-6 space-y-8">
           {showSections.selected &&

@@ -22,6 +22,7 @@ import {
 import { RoleWizardModal } from '@/components/app/RoleWizardModal';
 import { ShareJobModal } from '@/components/app/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import SwipeRow from '@/components/reactbits/SwipeRow';
 import { ROLE_CATEGORIES } from '@/data/roleCatalog';
 import { apiFetch } from '@/lib/api';
@@ -243,65 +244,98 @@ export function OverviewPage() {
       )}
 
       {/* Top KPI Ledger */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
-          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-            <span>Remaining Credits</span>
-            <CreditCard className="h-4 w-4 text-[var(--accent)]" />
-          </div>
-          <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
-            {typeof balance?.creditsRemaining === 'number' ? balance.creditsRemaining : '—'}
-          </p>
-          <Link
-            to="/app/billing"
-            className="mt-2 inline-flex items-center gap-1 font-mono text-[12px] text-[var(--muted)] no-underline hover:text-[var(--text)]"
-          >
-            {(balance?.plan || 'free_trial').replace(/_/g, ' ')} plan · Manage billing
-          </Link>
-        </div>
-
-        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
-          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-            <span>Role Screens</span>
-            <Briefcase className="h-4 w-4 text-[var(--accent)]" />
-          </div>
-          <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
-            {jobs.length || usage?.totalJobs || 0}
-          </p>
-          <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-            Active &amp; draft blueprints
-          </p>
-        </div>
-
-        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
-          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-            <span>Completed Calls</span>
-            <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
-          </div>
-          <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
-            {completedCount}
-          </p>
-          <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-            Of {responses.length} invited · Avg {avgScore !== null ? `${avgScore}/100` : '—'}
-          </p>
-        </div>
-
-        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
-          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-            <span>AI Usage &amp; Spend</span>
-            <Activity className="h-4 w-4 text-[var(--accent)]" />
-          </div>
-          <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
-            ₹{(usage?.stats?.total_est_cost_inr || 0).toFixed(2)}
-          </p>
-          <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-            {totalTokens.toLocaleString()} tokens metered
-          </p>
-        </div>
-      </div>
+      <MagicBento
+        columns={4}
+        minCellWidth={190}
+        rowHeight={152}
+        autoHeight
+        interactive
+        enableTilt
+        intro={false}
+        textAutoHide={false}
+        gap={14}
+        radius={14}
+        items={[
+          {
+            id: 'kpi-credits',
+            title: 'Remaining Credits',
+            content: (
+              <div className="flex h-full flex-col justify-between">
+                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <span>Remaining Credits</span>
+                  <CreditCard className="h-4 w-4 text-[var(--accent)]" />
+                </div>
+                <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
+                  {typeof balance?.creditsRemaining === 'number' ? balance.creditsRemaining : '—'}
+                </p>
+                <Link
+                  to="/app/billing"
+                  className="mt-2 inline-flex items-center gap-1 font-mono text-[12px] text-[var(--muted)] no-underline hover:text-[var(--text)]"
+                >
+                  {(balance?.plan || 'free_trial').replace(/_/g, ' ')} plan · Manage billing
+                </Link>
+              </div>
+            ),
+          },
+          {
+            id: 'kpi-roles',
+            title: 'Role Screens',
+            content: (
+              <div className="flex h-full flex-col justify-between">
+                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <span>Role Screens</span>
+                  <Briefcase className="h-4 w-4 text-[var(--accent)]" />
+                </div>
+                <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
+                  {jobs.length || usage?.totalJobs || 0}
+                </p>
+                <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
+                  Active &amp; draft blueprints
+                </p>
+              </div>
+            ),
+          },
+          {
+            id: 'kpi-calls',
+            title: 'Completed Calls',
+            content: (
+              <div className="flex h-full flex-col justify-between">
+                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <span>Completed Calls</span>
+                  <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
+                </div>
+                <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
+                  {completedCount}
+                </p>
+                <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
+                  Of {responses.length} invited · Avg {avgScore !== null ? `${avgScore}/100` : '—'}
+                </p>
+              </div>
+            ),
+          },
+          {
+            id: 'kpi-spend',
+            title: 'AI Usage & Spend',
+            content: (
+              <div className="flex h-full flex-col justify-between">
+                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <span>AI Usage &amp; Spend</span>
+                  <Activity className="h-4 w-4 text-[var(--accent)]" />
+                </div>
+                <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
+                  ₹{(usage?.stats?.total_est_cost_inr || 0).toFixed(2)}
+                </p>
+                <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
+                  {totalTokens.toLocaleString()} tokens metered
+                </p>
+              </div>
+            ),
+          },
+        ]}
+      />
 
       {/* Candidate Outcome Distribution + Summary CSV */}
-      <div className="mt-6 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+      <MagicBentoPanel className="mt-6" bodyClassName="p-5" radius={12}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-sans text-[15px] font-semibold text-[var(--text)]">
@@ -365,7 +399,7 @@ export function OverviewPage() {
             )}
           </div>
         )}
-      </div>
+      </MagicBentoPanel>
 
       {loading ? (
         <div className="mt-8 font-mono text-[13px] text-[var(--muted)]">
@@ -374,7 +408,7 @@ export function OverviewPage() {
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
           {/* Active Role Screens */}
-          <section className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] xl:col-span-6">
+          <MagicBentoPanel as="section" className="xl:col-span-6" radius={12}>
             <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
               <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
                 Recent Role Screens
@@ -463,10 +497,10 @@ export function OverviewPage() {
                 ))}
               </div>
             )}
-          </section>
+          </MagicBentoPanel>
 
           {/* Recent Evaluations */}
-          <section className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] xl:col-span-6">
+          <MagicBentoPanel as="section" className="xl:col-span-6" radius={12}>
             <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
               <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
                 Recent Candidate Dossiers
@@ -563,12 +597,12 @@ export function OverviewPage() {
                 ))}
               </div>
             )}
-          </section>
+          </MagicBentoPanel>
         </div>
       )}
 
       {/* Quick Launch Role Library */}
-      <section className="mt-6 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+      <MagicBentoPanel as="section" className="mt-6" bodyClassName="p-5" radius={12}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
@@ -599,7 +633,7 @@ export function OverviewPage() {
             )),
           )}
         </div>
-      </section>
+      </MagicBentoPanel>
 
       <RoleWizardModal
         open={wizardOpen}

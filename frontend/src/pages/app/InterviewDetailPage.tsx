@@ -16,6 +16,7 @@ import {
 import { QuestionPreviewModal } from '@/components/app/QuestionPreviewModal';
 import { ShareJobModal } from '@/components/app/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import {
   COMPILER_LANGUAGE_OPTIONS,
   EXPERIENCE_OPTIONS,
@@ -398,11 +399,56 @@ export function InterviewDetailPage() {
       {loading ? (
         <p className="font-mono text-[13px] text-[var(--muted)]">Loading role configuration...</p>
       ) : (
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <div className="space-y-6">
+          <MagicBento
+            columns={4}
+            minCellWidth={180}
+            rowHeight={106}
+            autoHeight
+            interactive
+            enableTilt
+            intro={false}
+            textAutoHide={false}
+            gap={12}
+            radius={12}
+            items={[
+              {
+                id: 'det-cadence',
+                label: 'Duration & Depth',
+                title: `${maxMinutes} mins · ${maxQuestions} Questions`,
+                description: `${category} · ${questionMode.replace(/_/g, ' ')}`,
+              },
+              {
+                id: 'det-cutoffs',
+                label: 'Decision Gate',
+                title: `Select ≥ ${selectedCutoff}%`,
+                description: `Borderline floor at ${borderlineCutoff}%`,
+              },
+              {
+                id: 'det-judge',
+                label: 'Workspace Mode',
+                title: terminalRequired || leetcodeProblem ? 'IDE & Compiler On' : wordEditorRequired ? 'Scratchpad On' : 'Voice Rubric Only',
+                description: leetcodeProblem
+                  ? `Problem #${leetcodeProblem} · ${dsaQuestionMode}`
+                  : `${compilerLangs.length} compiler lang${compilerLangs.length === 1 ? '' : 's'} enabled`,
+              },
+              {
+                id: 'det-roster',
+                label: 'Role Pipeline',
+                title: `${interviews.length} Candidate${interviews.length === 1 ? '' : 's'}`,
+                description: `${interviews.filter((iv) => iv.state === 'completed').length} completed · ${interviews.filter((iv) => iv.state !== 'completed').length} pending`,
+              },
+            ]}
+          />
+
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           {/* Left 7: Complete Role Configuration */}
-          <form
+          <MagicBentoPanel
+            as="form"
             onSubmit={handleSaveConfig}
-            className="space-y-4 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6 xl:col-span-7"
+            className="xl:col-span-7"
+            bodyClassName="space-y-4 p-6"
+            radius={12}
           >
             <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
               Role Blueprint, Rules, Compiler &amp; Cutoffs
@@ -761,12 +807,12 @@ export function InterviewDetailPage() {
             <button type="submit" disabled={saving} className="r1-btn-primary">
               {saving ? 'Saving...' : 'Save rubric configuration'}
             </button>
-          </form>
+          </MagicBentoPanel>
 
           {/* Right 5: Resume Parser + Invite + Batch Dispatch */}
           <div className="space-y-6 xl:col-span-5">
             {/* Drag/Drop Resume Parser */}
-            <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+            <MagicBentoPanel bodyClassName="p-5" radius={12}>
               <div className="flex items-center justify-between gap-2">
                 <h2 className="inline-flex items-center gap-2 font-sans text-[16px] font-semibold text-[var(--text)]">
                   <FileUp className="h-4 w-4 text-[var(--accent)]" />
@@ -819,11 +865,13 @@ export function InterviewDetailPage() {
                   </div>
                 </div>
               )}
-            </div>
+            </MagicBentoPanel>
 
-            <form
+            <MagicBentoPanel
+              as="form"
               onSubmit={handleInviteCandidate}
-              className="space-y-3.5 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6"
+              bodyClassName="space-y-3.5 p-6"
+              radius={12}
             >
               <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
                 Invite Candidate
@@ -953,11 +1001,13 @@ export function InterviewDetailPage() {
                   </div>
                 </div>
               )}
-            </form>
+            </MagicBentoPanel>
 
-            <form
+            <MagicBentoPanel
+              as="form"
               onSubmit={handleBatchDispatch}
-              className="space-y-3 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6"
+              bodyClassName="space-y-3 p-6"
+              radius={12}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -1021,7 +1071,8 @@ export function InterviewDetailPage() {
                   ))}
                 </div>
               )}
-            </form>
+            </MagicBentoPanel>
+          </div>
           </div>
         </div>
       )}

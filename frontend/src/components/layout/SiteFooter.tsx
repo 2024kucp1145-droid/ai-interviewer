@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import GradientText from '@/components/reactbits/GradientText';
 
 export function SiteFooter() {
   return (
@@ -23,7 +24,15 @@ export function SiteFooter() {
                 />
                 R1
               </span>
-              <span className="font-display text-[22px] leading-none">RoundOne AI</span>
+              <GradientText
+                colors={['#ffffff', '#f43f5e', '#000000']}
+                animationSpeed={4}
+                variant="conic"
+                glow={0.4}
+                className="font-display text-[22px] leading-none"
+              >
+                RoundOne AI
+              </GradientText>
             </div>
             <p className="m-0 max-w-[30ch] text-[14px] leading-relaxed text-[var(--muted)]">
               Friendly automated first-round interviews and clear scorecards for growing hiring

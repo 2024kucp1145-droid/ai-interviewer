@@ -21,6 +21,8 @@ import {
 } from '@/components/app/CandidateDossierModal';
 import { CompareCandidatesModal } from '@/components/app/CompareCandidatesModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import PillNav from '@/components/reactbits/PillNav';
 import { apiFetch, authorizedDownload } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 import type { EnrichedInterviewRow, JobRecord } from '@/types/app';
@@ -213,29 +215,26 @@ export function CandidatesPage() {
     >
       {/* Subtab Bar + Round Filter */}
       <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setSubtab('roster')}
-            className="rounded-[8px] border px-3.5 py-1.5 font-mono text-[12px]"
-            style={{
-              backgroundColor: subtab === 'roster' ? 'var(--accent-tint)' : 'var(--surface)',
-              borderColor: subtab === 'roster' ? 'var(--accent)' : 'var(--border)',
-            }}
-          >
-            Candidate Roster ({rows.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubtab('rounds')}
-            className="rounded-[8px] border px-3.5 py-1.5 font-mono text-[12px]"
-            style={{
-              backgroundColor: subtab === 'rounds' ? 'var(--accent-tint)' : 'var(--surface)',
-              borderColor: subtab === 'rounds' ? 'var(--accent)' : 'var(--border)',
-            }}
-          >
-            Assessment Rounds ({jobs.length})
-          </button>
+        <div className="min-w-0 flex-1">
+          <PillNav
+            tabs
+            layout="joined"
+            size="sm"
+            surface="solid"
+            itemStyle="text"
+            hoverEffect="glide"
+            indicator="pill"
+            accent
+            intro={false}
+            collapse="auto"
+            ariaLabel="Candidates view mode"
+            activeValue={subtab}
+            items={[
+              { value: 'roster', label: `Candidate Roster (${rows.length})` },
+              { value: 'rounds', label: `Assessment Rounds (${jobs.length})` },
+            ]}
+            onValueChange={(nextSubtab) => setSubtab(nextSubtab as typeof subtab)}
+          />
         </div>
 
         <select
@@ -263,96 +262,114 @@ export function CandidatesPage() {
       )}
 
       {subtab === 'rounds' ? (
-        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {jobs.map((job) => {
+        <MagicBento
+          className="mt-6"
+          columns={3}
+          minCellWidth={260}
+          rowHeight={224}
+          autoHeight
+          interactive
+          enableTilt={false}
+          intro={false}
+          textAutoHide={false}
+          gap={14}
+          radius={14}
+          items={jobs.map((job) => {
             const total = job.total_candidates ?? 0;
             const sel = job.selected_candidates ?? 0;
             const rej = job.rejected_candidates ?? 0;
             const bord =
               job.borderline_candidates ?? Math.max(0, (job.completed_candidates ?? 0) - sel - rej);
-            return (
-              <div
-                key={job.id}
-                className="flex flex-col justify-between rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5"
-              >
-                <div>
-                  <p className="font-mono text-[11px] uppercase text-[var(--accent)]">
-                    {job.level} · {job.max_minutes}m · Pass ≥ {job.selected_threshold ?? 70}%
-                  </p>
-                  <h3 className="mt-1 font-sans text-[17px] font-semibold text-[var(--text)]">
-                    {job.title}
-                  </h3>
-                  <div className="mt-4 grid grid-cols-4 gap-1.5 text-center font-mono text-[11px]">
-                    <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
-                      <div className="text-[15px] font-bold">{total}</div>
-                      <div className="text-[10px] text-[var(--muted)]">Total</div>
-                    </div>
-                    <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
-                      <div className="text-[15px] font-bold" style={{ color: 'var(--status-green-text)' }}>
-                        {sel}
+            return {
+              id: job.id,
+              title: job.title,
+              content: (
+                <div className="flex h-full flex-col justify-between">
+                  <div>
+                    <p className="font-mono text-[11px] uppercase text-[var(--accent)]">
+                      {job.level} · {job.max_minutes}m · Pass ≥ {job.selected_threshold ?? 70}%
+                    </p>
+                    <h3 className="mt-1 font-sans text-[17px] font-semibold text-[var(--text)]">
+                      {job.title}
+                    </h3>
+                    <div className="mt-4 grid grid-cols-4 gap-1.5 text-center font-mono text-[11px]">
+                      <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
+                        <div className="text-[15px] font-bold">{total}</div>
+                        <div className="text-[10px] text-[var(--muted)]">Total</div>
                       </div>
-                      <div className="text-[10px] text-[var(--muted)]">Sel</div>
-                    </div>
-                    <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
-                      <div className="text-[15px] font-bold" style={{ color: 'var(--status-amber-text)' }}>
-                        {bord}
+                      <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
+                        <div className="text-[15px] font-bold" style={{ color: 'var(--status-green-text)' }}>
+                          {sel}
+                        </div>
+                        <div className="text-[10px] text-[var(--muted)]">Sel</div>
                       </div>
-                      <div className="text-[10px] text-[var(--muted)]">Rev</div>
-                    </div>
-                    <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
-                      <div className="text-[15px] font-bold" style={{ color: 'var(--status-red-text)' }}>
-                        {rej}
+                      <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
+                        <div className="text-[15px] font-bold" style={{ color: 'var(--status-amber-text)' }}>
+                          {bord}
+                        </div>
+                        <div className="text-[10px] text-[var(--muted)]">Rev</div>
                       </div>
-                      <div className="text-[10px] text-[var(--muted)]">Rej</div>
+                      <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
+                        <div className="text-[15px] font-bold" style={{ color: 'var(--status-red-text)' }}>
+                          {rej}
+                        </div>
+                        <div className="text-[10px] text-[var(--muted)]">Rej</div>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
-                  <button
-                    type="button"
-                    onClick={() => downloadRoundCsv(job.id, job.title)}
-                    className="r1-btn-secondary h-[34px] px-2.5 text-[11px]"
-                  >
-                    <Download className="h-3.5 w-3.5" /> CSV
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleRoundChange(job.id)}
-                    className="r1-btn-primary h-[34px] flex-1 px-3 text-[12px]"
-                  >
-                    Roster
-                  </button>
-                  <Link
-                    to={`/app/interviews/${job.id}/results`}
-                    className="r1-btn-secondary h-[34px] px-2.5 text-[11px] no-underline"
-                  >
-                    <SlidersHorizontal className="h-3.5 w-3.5" /> Customize
-                  </Link>
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
+                    <button
+                      type="button"
+                      onClick={() => downloadRoundCsv(job.id, job.title)}
+                      className="r1-btn-secondary h-[34px] px-2.5 text-[11px]"
+                    >
+                      <Download className="h-3.5 w-3.5" /> CSV
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleRoundChange(job.id)}
+                      className="r1-btn-primary h-[34px] flex-1 px-3 text-[12px]"
+                    >
+                      Roster
+                    </button>
+                    <Link
+                      to={`/app/interviews/${job.id}/results`}
+                      className="r1-btn-secondary h-[34px] px-2.5 text-[11px] no-underline"
+                    >
+                      <SlidersHorizontal className="h-3.5 w-3.5" /> Customize
+                    </Link>
+                  </div>
                 </div>
-              </div>
-            );
+              ),
+            };
           })}
-        </div>
+        />
       ) : (
         <>
           <div className="mt-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div className="flex flex-wrap gap-2">
-              {(['all', 'selected', 'borderline', 'rejected', 'pending'] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setFilter(cat)}
-                  className="rounded-[8px] border px-3 py-1.5 font-mono text-[12px] uppercase"
-                  style={{
-                    backgroundColor: filter === cat ? 'var(--accent-tint)' : 'var(--surface)',
-                    borderColor: filter === cat ? 'var(--accent)' : 'var(--border)',
-                    color: filter === cat ? 'var(--text)' : 'var(--muted)',
-                  }}
-                >
-                  {cat} ({counts[cat]})
-                </button>
-              ))}
+            <div className="min-w-0 flex-1">
+              <PillNav
+                tabs
+                layout="joined"
+                size="sm"
+                surface="solid"
+                itemStyle="text"
+                hoverEffect="glide"
+                indicator="pill"
+                accent
+                intro={false}
+                collapse="auto"
+                ariaLabel="Filter candidates by status"
+                activeValue={filter}
+                items={(['all', 'selected', 'borderline', 'rejected', 'pending'] as const).map(
+                  (cat) => ({
+                    value: cat,
+                    label: `${cat.toUpperCase()} (${counts[cat]})`,
+                  }),
+                )}
+                onValueChange={(nextFilter) => setFilter(nextFilter as typeof filter)}
+              />
             </div>
 
             <div className="flex items-center gap-2">
@@ -398,9 +415,9 @@ export function CandidatesPage() {
               Loading candidate roster...
             </p>
           ) : filtered.length === 0 ? (
-            <div className="mt-6 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center text-[14px] text-[var(--muted)]">
+            <MagicBentoPanel className="mt-6" bodyClassName="p-8 text-center text-[14px] text-[var(--muted)]" radius={12}>
               No candidate evaluations match your current search.
-            </div>
+            </MagicBentoPanel>
           ) : viewMode === 'cards' ? (
             <div className="mt-6 space-y-4">
               {filtered.map((row, idx) => {
@@ -434,10 +451,12 @@ export function CandidatesPage() {
                 const checked = compareIds.includes(row.interview_id);
 
                 return (
-                  <article
+                  <MagicBentoPanel
                     key={row.interview_id}
-                    className="rounded-[12px] border border-[var(--border)] border-l-4 bg-[var(--surface)] p-5"
-                    style={{ borderLeftColor: toneColor }}
+                    as="article"
+                    accentLeftColor={toneColor}
+                    bodyClassName="p-5"
+                    radius={12}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div className="min-w-0 flex-1">
@@ -566,12 +585,12 @@ export function CandidatesPage() {
                         </button>
                       </div>
                     </div>
-                  </article>
+                  </MagicBentoPanel>
                 );
               })}
             </div>
           ) : (
-            <div className="mt-6 overflow-x-auto rounded-[12px] border border-[var(--border)] bg-[var(--surface)]">
+            <MagicBentoPanel className="mt-6" bodyClassName="overflow-x-auto" radius={12}>
               <table className="w-full border-collapse text-left text-[14px]">
                 <thead>
                   <tr className="border-b border-[var(--border)] bg-[var(--bg)] font-mono text-[11px] uppercase text-[var(--muted)]">
@@ -632,7 +651,7 @@ export function CandidatesPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </MagicBentoPanel>
           )}
         </>
       )}

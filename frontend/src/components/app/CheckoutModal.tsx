@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Banknote, CheckCircle2, CreditCard, Loader2, QrCode, Tag, X, Zap } from 'lucide-react';
+import PillNav from '@/components/reactbits/PillNav';
+import PixelCard from '@/components/reactbits/PixelCard';
 import type { DurationTier, SubscriptionPlan } from '@/data/roleCatalog';
 import { apiFetch } from '@/lib/api';
 
@@ -406,7 +408,21 @@ export function CheckoutModal({
         </div>
 
         {/* Quote Summary */}
-        <div className="mt-4 space-y-1.5 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4 text-[13px]">
+        <PixelCard
+          fluid
+          variant="vermilion"
+          trigger="always"
+          origin="pointer"
+          pixelSize={2.2}
+          gap={6}
+          speed={24}
+          opacity={0.3}
+          fade={0.84}
+          glow={0.32}
+          radius={12}
+          noFocus
+          className="mt-4 space-y-1.5 p-4 text-[13px]"
+        >
           <div className="flex justify-between">
             <span className="text-[var(--muted)]">Base total</span>
             <span className="font-mono">${baseUsd.toFixed(2)}</span>
@@ -429,7 +445,7 @@ export function CheckoutModal({
               ${finalUsd.toFixed(2)} <span className="text-[var(--muted)]">(~₹{finalInr})</span>
             </span>
           </div>
-        </div>
+        </PixelCard>
 
         {/* Coupon Row */}
         <div className="mt-4 flex gap-2">
@@ -463,46 +479,51 @@ export function CheckoutModal({
         )}
 
         {/* Payment Method Tabs */}
-        <div className="mt-5 flex gap-2 border-b border-[var(--border)] pb-3">
-          {(methods?.enabledMethods?.card ?? true) && (
-            <button
-              type="button"
-              onClick={() => setPayTab('card')}
-              className="inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 font-mono text-[12px]"
-              style={{
-                backgroundColor: payTab === 'card' ? 'var(--accent-tint)' : 'var(--bg)',
-                borderColor: payTab === 'card' ? 'var(--accent)' : 'var(--border)',
-              }}
-            >
-              <CreditCard className="h-3.5 w-3.5" /> Card / Stripe
-            </button>
-          )}
-          {(methods?.enabledMethods?.upiDirect ?? true) && (
-            <button
-              type="button"
-              onClick={() => setPayTab('upi')}
-              className="inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 font-mono text-[12px]"
-              style={{
-                backgroundColor: payTab === 'upi' ? 'var(--accent-tint)' : 'var(--bg)',
-                borderColor: payTab === 'upi' ? 'var(--accent)' : 'var(--border)',
-              }}
-            >
-              <QrCode className="h-3.5 w-3.5" /> Direct UPI / QR
-            </button>
-          )}
-          {(methods?.enabledMethods?.bankTransfer ?? true) && (
-            <button
-              type="button"
-              onClick={() => setPayTab('bank')}
-              className="inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 font-mono text-[12px]"
-              style={{
-                backgroundColor: payTab === 'bank' ? 'var(--accent-tint)' : 'var(--bg)',
-                borderColor: payTab === 'bank' ? 'var(--accent)' : 'var(--border)',
-              }}
-            >
-              <Banknote className="h-3.5 w-3.5" /> Bank Transfer
-            </button>
-          )}
+        <div className="mt-5 border-b border-[var(--border)] pb-3">
+          <PillNav
+            tabs
+            layout="joined"
+            size="sm"
+            surface="solid"
+            itemStyle="text"
+            hoverEffect="glide"
+            indicator="pill"
+            accent
+            intro={false}
+            collapse="auto"
+            ariaLabel="Checkout payment method"
+            activeValue={payTab}
+            items={[
+              ...((methods?.enabledMethods?.card ?? true)
+                ? [
+                    {
+                      value: 'card',
+                      label: 'Card / Stripe',
+                      icon: <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />,
+                    },
+                  ]
+                : []),
+              ...((methods?.enabledMethods?.upiDirect ?? true)
+                ? [
+                    {
+                      value: 'upi',
+                      label: 'Direct UPI / QR',
+                      icon: <QrCode className="h-3.5 w-3.5" aria-hidden="true" />,
+                    },
+                  ]
+                : []),
+              ...((methods?.enabledMethods?.bankTransfer ?? true)
+                ? [
+                    {
+                      value: 'bank',
+                      label: 'Bank Transfer',
+                      icon: <Banknote className="h-3.5 w-3.5" aria-hidden="true" />,
+                    },
+                  ]
+                : []),
+            ]}
+            onValueChange={(nextMethod) => setPayTab(nextMethod as typeof payTab)}
+          />
         </div>
 
         {/* Panel */}
@@ -539,7 +560,21 @@ export function CheckoutModal({
                   {busy ? 'Creating UPI Order...' : `Generate 0%-Fee UPI QR (₹${finalInr})`}
                 </button>
               ) : (
-                <div className="space-y-3 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4 text-center">
+                <PixelCard
+                  fluid
+                  variant="emerald"
+                  trigger="always"
+                  origin="pointer"
+                  pixelSize={2.2}
+                  gap={7}
+                  speed={22}
+                  opacity={0.28}
+                  fade={0.86}
+                  glow={0.25}
+                  radius={12}
+                  noFocus
+                  className="space-y-3 p-4 text-center"
+                >
                   <p className="font-mono text-[12px] font-semibold">
                     Pay ₹{upiPayload.amountInr.toFixed(2)} (${upiPayload.amountUsd.toFixed(2)})
                   </p>
@@ -589,7 +624,7 @@ export function CheckoutModal({
                       Verify UTR
                     </button>
                   </div>
-                </div>
+                </PixelCard>
               )}
             </div>
           )}
@@ -607,7 +642,21 @@ export function CheckoutModal({
                   {busy ? 'Locking order...' : `Lock Order & Show Bank Details (₹${finalInr})`}
                 </button>
               ) : (
-                <div className="space-y-3 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4 text-[13px]">
+                <PixelCard
+                  fluid
+                  variant="vermilion"
+                  trigger="always"
+                  origin="pointer"
+                  pixelSize={2.2}
+                  gap={7}
+                  speed={22}
+                  opacity={0.28}
+                  fade={0.86}
+                  glow={0.25}
+                  radius={12}
+                  noFocus
+                  className="space-y-3 p-4 text-[13px]"
+                >
                   {bankPayload.bankDetails ? (
                     <div className="space-y-1 font-mono text-[12px]">
                       <div>Account: {bankPayload.bankDetails.holder || 'Merchant'}</div>
@@ -647,7 +696,7 @@ export function CheckoutModal({
                       Submit Ref
                     </button>
                   </div>
-                </div>
+                </PixelCard>
               )}
             </div>
           )}

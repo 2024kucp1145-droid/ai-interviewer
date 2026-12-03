@@ -24,6 +24,8 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
+import GradientText from '@/components/reactbits/GradientText';
+import MagicBento, { MagicBentoGroup, MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useTheme } from '@/hooks/useTheme';
 
 interface InterviewTurn {
@@ -820,7 +822,15 @@ export function CandidatePortalPage() {
                 />
                 R1
               </span>
-              <span className="font-display text-[21px] leading-none">RoundOne</span>
+              <GradientText
+                colors={['#ffffff', '#f43f5e', '#000000']}
+                animationSpeed={4}
+                variant="conic"
+                glow={0.4}
+                className="font-display text-[21px] leading-none"
+              >
+                RoundOne
+              </GradientText>
             </Link>
             {session?.job_title || session?.jobTitle ? (
               <div className="hidden min-w-0 items-center gap-2 border-l border-[var(--border)] pl-3 sm:flex">
@@ -901,15 +911,16 @@ export function CandidatePortalPage() {
       </header>
 
       <main className="r1-container flex-1 py-10 md:py-12">
+        <MagicBentoGroup>
         {stage === 'loading' && (
-          <div className="mx-auto flex max-w-lg flex-col items-center gap-3 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-10 text-center">
+          <MagicBentoPanel className="mx-auto max-w-lg" bodyClassName="flex flex-col items-center gap-3 p-10 text-center" radius={12}>
             <Loader2 className="h-6 w-6 animate-spin text-[var(--accent)]" />
             <p className="text-[15px] text-[var(--muted)]">Preparing your interview room…</p>
-          </div>
+          </MagicBentoPanel>
         )}
 
         {stage === 'entry' && (
-          <div className="mx-auto max-w-lg rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-7 sm:p-9">
+          <MagicBentoPanel className="mx-auto max-w-lg" bodyClassName="p-7 sm:p-9" radius={12}>
             <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
               Candidate Room
             </p>
@@ -942,11 +953,45 @@ export function CandidatePortalPage() {
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
-          </div>
+
+            <MagicBento
+              className="mt-6"
+              columns={3}
+              minCellWidth={130}
+              rowHeight={96}
+              autoHeight
+              interactive
+              enableTilt
+              intro={false}
+              textAutoHide={false}
+              gap={10}
+              radius={10}
+              items={[
+                {
+                  id: 'room-browser',
+                  label: 'Browser Ready',
+                  title: 'No Downloads',
+                  description: 'Runs directly in your browser tab.',
+                },
+                {
+                  id: 'room-voice',
+                  label: 'Media Hygiene',
+                  title: 'Zero Audio Saved',
+                  description: 'Real-time voice turns stay ephemeral.',
+                },
+                {
+                  id: 'room-rubric',
+                  label: 'Fair Review',
+                  title: 'Human Reviewed',
+                  description: 'Structured quotes for hiring teams.',
+                },
+              ]}
+            />
+          </MagicBentoPanel>
         )}
 
         {stage === 'error' && (
-          <div className="mx-auto max-w-lg rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8">
+          <MagicBentoPanel className="mx-auto max-w-lg" bodyClassName="p-8" radius={12}>
             <div className="flex items-start gap-3">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-red-text)]" />
               <div>
@@ -971,11 +1016,11 @@ export function CandidatePortalPage() {
                 </div>
               </div>
             </div>
-          </div>
+          </MagicBentoPanel>
         )}
 
         {stage === 'job_register' && (
-          <div className="mx-auto max-w-xl rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-7 sm:p-9">
+          <MagicBentoPanel className="mx-auto max-w-xl" bodyClassName="p-7 sm:p-9" radius={12}>
             <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
               Role Screening · {session?.companyName || session?.company_name || 'Hiring Team'}
             </p>
@@ -1058,12 +1103,12 @@ export function CandidatePortalPage() {
                 )}
               </button>
             </form>
-          </div>
+          </MagicBentoPanel>
         )}
 
         {stage === 'consent' && (
           <div className="mx-auto max-w-2xl space-y-6">
-            <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-7 sm:p-9">
+            <MagicBentoPanel bodyClassName="p-7 sm:p-9" radius={12}>
               <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
                 Step 1 of 2 · Briefing & Consent
               </p>
@@ -1152,12 +1197,12 @@ export function CandidatePortalPage() {
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
-            </div>
+            </MagicBentoPanel>
           </div>
         )}
 
         {stage === 'preflight' && (
-          <div className="mx-auto max-w-xl rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-7 sm:p-9">
+          <MagicBentoPanel className="mx-auto max-w-xl" bodyClassName="p-7 sm:p-9" radius={12}>
             <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
               Step 2 of 2 · Audio Pre-flight
             </p>
@@ -1227,7 +1272,7 @@ export function CandidatePortalPage() {
                 )}
               </button>
             </div>
-          </div>
+          </MagicBentoPanel>
         )}
 
         {stage === 'in_progress' && (
@@ -1262,7 +1307,7 @@ export function CandidatePortalPage() {
             >
               {/* Left Column: Interview Prompt & Response */}
               <section className="flex flex-col gap-5">
-                <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6">
+                <MagicBentoPanel bodyClassName="p-6" radius={12}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span
@@ -1303,11 +1348,11 @@ export function CandidatePortalPage() {
                   <h1 className="mt-4 font-display text-[28px] leading-[1.2] tracking-[-0.015em] sm:text-[32px]">
                     {lastAiTurn?.text || 'Preparing your next question…'}
                   </h1>
-                </div>
+                </MagicBentoPanel>
 
                 {/* Previous turns transcript */}
                 {turns.length > 1 && (
-                  <div className="max-h-60 space-y-2.5 overflow-y-auto rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4">
+                  <MagicBentoPanel bodyClassName="max-h-60 space-y-2.5 overflow-y-auto p-4" radius={12}>
                     <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
                       Session transcript ({turns.length} turns)
                     </p>
@@ -1322,11 +1367,11 @@ export function CandidatePortalPage() {
                         <p className="mt-1 leading-[1.5] text-[var(--text)]">{t.text}</p>
                       </div>
                     ))}
-                  </div>
+                  </MagicBentoPanel>
                 )}
 
                 {/* Answer Input */}
-                <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+                <MagicBentoPanel bodyClassName="p-5" radius={12}>
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
                       Your response
@@ -1408,12 +1453,12 @@ export function CandidatePortalPage() {
                       )}
                     </button>
                   </div>
-                </div>
+                </MagicBentoPanel>
               </section>
 
               {/* Right Column: Embedded Coding / SQL Workbench */}
               {showCodePanel && (
-                <section className="flex flex-col rounded-[12px] border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+                <MagicBentoPanel as="section" bodyClassName="flex flex-col" radius={12}>
                   {problems.length > 0 && (
                     <div className="border-b border-[var(--border)] p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1539,7 +1584,7 @@ export function CandidatePortalPage() {
                       {judgeOutput}
                     </pre>
                   )}
-                </section>
+                </MagicBentoPanel>
               )}
             </div>
           </div>
@@ -1547,7 +1592,7 @@ export function CandidatePortalPage() {
 
         {(stage === 'completed' || stage === 'disqualified') && (
           <div className="mx-auto max-w-2xl space-y-6">
-            <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-7 sm:p-9">
+            <MagicBentoPanel bodyClassName="p-7 sm:p-9" radius={12}>
               <div className="flex items-start gap-3">
                 {stage === 'disqualified' ? (
                   <ShieldAlert className="mt-1 h-6 w-6 shrink-0 text-[var(--status-red-text)]" />
@@ -1571,12 +1616,47 @@ export function CandidatePortalPage() {
                   </p>
                 </div>
               </div>
-            </div>
+            </MagicBentoPanel>
+
+            <MagicBento
+              columns={3}
+              minCellWidth={160}
+              rowHeight={96}
+              autoHeight
+              interactive
+              enableTilt
+              intro={false}
+              textAutoHide={false}
+              gap={12}
+              radius={12}
+              items={[
+                {
+                  id: 'done-role',
+                  label: 'Assessment Role',
+                  title: session?.job_title || session?.jobTitle || 'Role Screening',
+                  description: session?.company_name || session?.companyName || 'Hiring Team',
+                },
+                {
+                  id: 'done-turns',
+                  label: 'Transcript Logged',
+                  title: `${turns.length} Dialogue Turn${turns.length === 1 ? '' : 's'}`,
+                  description: 'Verified timestamps & verbatim responses',
+                },
+                {
+                  id: 'done-status',
+                  label: 'Room Status',
+                  title: stage === 'disqualified' ? 'Flagged for Review' : 'Submitted Cleanly',
+                  description: stage === 'disqualified' ? 'Integrity rule triggered' : 'Advisory dossier ready for recruiters',
+                },
+              ]}
+            />
 
             {/* Candidate Experience Feedback */}
-            <form
+            <MagicBentoPanel
+              as="form"
               onSubmit={handleFeedbackSubmit}
-              className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-7"
+              bodyClassName="p-6 sm:p-7"
+              radius={12}
             >
               <h2 className="font-sans text-[17px] font-semibold">
                 How was your screening experience?
@@ -1640,9 +1720,10 @@ export function CandidatePortalPage() {
                   {fbBusy ? 'Sending…' : 'Send feedback'}
                 </button>
               </div>
-            </form>
+            </MagicBentoPanel>
           </div>
         )}
+        </MagicBentoGroup>
       </main>
     </div>
   );

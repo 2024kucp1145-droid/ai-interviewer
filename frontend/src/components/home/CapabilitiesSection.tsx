@@ -1,71 +1,118 @@
 import {
-  Briefcase,
-  FileText,
-  Mic,
-  Share2,
-  ShieldCheck,
-  Sparkles,
-  type LucideIcon,
-} from 'lucide-react';
+  Analytics01Icon,
+  CheckmarkBadge02Icon,
+  FingerPrintIcon,
+  Mic01Icon,
+  Share08Icon,
+  ShieldCheckIcon,
+  UserGroupIcon,
+} from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { RevealBlock } from '@/components/home/RevealBlock';
+import MagicBento, { type MagicBentoItem } from '@/components/reactbits/MagicBento';
+import { useTheme } from '@/hooks/useTheme';
 
-interface CapabilityItem {
-  title: string;
-  description: string;
-  tag: string;
-  icon: LucideIcon;
-}
-
-const CAPABILITIES: CapabilityItem[] = [
+const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
   {
-    title: 'Natural voice conversations',
-    description:
-      'Asks thoughtful follow-up questions based on what applicants actually share, just like a great recruiter.',
-    tag: 'Voice chat',
-    icon: Mic,
+    id: 'screening-pace',
+    label: 'Screening Pace',
+    title: 'Screen on every schedule',
+    description: 'Candidates join on their own time — zero calendar chasing.',
+    icon: <HugeiconsIcon icon={Analytics01Icon} size={14} strokeWidth={1.9} />,
+    visual: 'analytics',
+    visualOptions: {
+      chartValues: [18, 24, 22, 34, 31, 46, 52, 68, 74, 96, 118, 142],
+      chartUnit: '',
+      chartBadge: '+34% faster',
+      chartNotePrefix: 'Day',
+    },
   },
   {
-    title: 'Ready for any department',
-    description:
-      'Pick templates for customer support, sales, operations, finance, product, or software roles in one click.',
-    tag: '120+ templates',
-    icon: Briefcase,
+    id: 'clear-rankings',
+    label: 'Clear Rankings',
+    title: 'Instant fit scores',
+    description: 'Clear 0–100 scorecards ready moments after every call.',
+    icon: <HugeiconsIcon icon={CheckmarkBadge02Icon} size={14} strokeWidth={1.9} />,
+    visual: 'dashboard',
+    visualOptions: {
+      barValue: '88/100',
+      barNote: 'Top shortlist',
+    },
   },
   {
-    title: 'Zero setup for candidates',
+    id: 'team-alignment',
+    label: 'Team Review',
+    title: 'Share clear scorecards with hiring managers',
     description:
-      'Applicants open one browser link on any laptop or phone — no apps to install and no passwords to remember.',
-    tag: 'Frictionless',
-    icon: Sparkles,
+      'Review quote-backed summaries, voice transcripts, and hiring decisions together in one live link without exporting spreadsheets.',
+    icon: <HugeiconsIcon icon={UserGroupIcon} size={14} strokeWidth={1.9} />,
+    visual: 'collaboration',
+    colSpan: 2,
+    rowSpan: 2,
+    visualOptions: {
+      docTitle: 'Scorecard · Priya Nair',
+      cursors: ['Sarah (HR)', 'Raj (Lead)'],
+    },
   },
   {
-    title: 'Fair, built-in trust checks',
+    id: 'automated-flow',
+    label: '3-Click Workflow',
+    title: 'From invite link to shortlist automatically',
     description:
-      'Gently notes tab switches and unusual activity so hiring teams stay confident without invasive monitoring.',
-    tag: 'Honest screening',
-    icon: ShieldCheck,
+      'Pick any department template, send one browser link by email or WhatsApp, and let RoundOne conduct structured follow-ups.',
+    icon: <HugeiconsIcon icon={Mic01Icon} size={14} strokeWidth={1.9} />,
+    visual: 'automation',
+    colSpan: 2,
+    rowSpan: 2,
+    visualOptions: {
+      triggerTitle: 'Invite link shared',
+      triggerMeta: '116+ role templates',
+      triggerIcon: <HugeiconsIcon icon={Share08Icon} size={15} strokeWidth={1.9} />,
+      steps: [
+        { label: 'Candidate opens link', time: 'Instant' },
+        { label: 'Natural voice screen', time: '15m' },
+        { label: 'Quotes & skills verified', time: '18s' },
+        { label: 'Shortlist & verdict ready', time: 'Done' },
+      ],
+    },
   },
   {
-    title: 'Easy-to-read summaries',
-    description:
-      'Turns every 15-minute conversation into clear bullet points with exact quotes explaining the recommendation.',
-    tag: 'Clear notes',
-    icon: FileText,
+    id: 'team-sync',
+    label: 'No App Downloads',
+    title: 'Works in any browser',
+    description: 'Candidates open one link on phone or laptop, and alerts sync to Slack or ATS.',
+    icon: <HugeiconsIcon icon={Share08Icon} size={14} strokeWidth={1.9} />,
+    visual: 'integration',
   },
   {
-    title: '1-click sharing with managers',
-    description:
-      'Share a clean scorecard link with hiring managers or teammates in seconds without exporting spreadsheets.',
-    tag: 'Team friendly',
-    icon: Share2,
+    id: 'trust-checks',
+    label: 'Honest Screening',
+    title: 'Built-in trust checks',
+    description: 'Gently flags tab switches and unusual activity without invasive setup.',
+    icon: <HugeiconsIcon icon={ShieldCheckIcon} size={14} strokeWidth={1.9} />,
+    visual: 'security',
+    visualOptions: {
+      securityItems: [
+        {
+          label: 'Tab-switch check',
+          icon: <HugeiconsIcon icon={ShieldCheckIcon} size={14} strokeWidth={1.9} />,
+        },
+        {
+          label: 'Verified session',
+          icon: <HugeiconsIcon icon={FingerPrintIcon} size={14} strokeWidth={1.9} />,
+        },
+      ],
+    },
   },
 ];
 
 export function CapabilitiesSection() {
+  const { isDark } = useTheme();
+
   return (
     <section
       id="capabilities"
-      className="r1-section border-b border-[var(--border)] bg-[var(--surface)]"
+      className="r1-section border-b border-[var(--border)] bg-[var(--bg)]"
       aria-labelledby="capabilities-heading"
     >
       <div className="r1-container">
@@ -91,32 +138,24 @@ export function CapabilitiesSection() {
         </RevealBlock>
 
         <RevealBlock className="mt-10" delayIndex={1}>
-          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[12px] border border-[var(--border)] bg-[var(--border)] md:grid-cols-2 lg:grid-cols-3">
-            {CAPABILITIES.map((item) => {
-              const Icon = item.icon;
-              return (
-                <article
-                  key={item.title}
-                  className="flex h-full flex-col justify-between bg-[var(--surface)] p-6 transition-colors duration-150 hover:bg-[var(--bg)] sm:p-7"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="inline-flex h-8 w-8 items-center justify-center rounded-[7px] border border-[var(--border)] bg-[var(--bg)] text-[var(--text)]">
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                      </span>
-                      <span className="text-[12px] font-medium text-[var(--muted)]">{item.tag}</span>
-                    </div>
-                    <h3 className="mt-5 text-[18px] leading-[1.3] font-semibold text-[var(--text)]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-[15px] leading-[1.6] text-[var(--muted)]">
-                      {item.description}
-                    </p>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+          <MagicBento
+            items={HIRING_BENTO_ITEMS}
+            columns={4}
+            rowHeight={214}
+            gap={14}
+            radius={14}
+            theme={isDark ? 'dark' : 'light'}
+            glowColor={isDark ? '#E05A36' : '#B93815'}
+            textAutoHide={false}
+            enableSpotlight={true}
+            enableBorderGlow={true}
+            spotlightRadius={300}
+            enableTilt={true}
+            enableMagnetism={true}
+            enableStars={false}
+            clickEffect={true}
+            intro={true}
+          />
         </RevealBlock>
       </div>
     </section>

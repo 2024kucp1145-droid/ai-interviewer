@@ -4,6 +4,8 @@ import { ArrowRight, KeyRound, Mail, ShieldCheck, Sparkles } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext';
 import { PageShell } from '@/components/layout/PageShell';
 import { CaptchaField } from '@/components/auth/CaptchaField';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import PillNav from '@/components/reactbits/PillNav';
 import { ApiError, apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 
@@ -375,64 +377,67 @@ export function AuthPage() {
                 </p>
               </div>
 
-              <div className="mt-8 space-y-3 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5 text-[14px]">
-                <div className="flex items-center gap-2.5 font-mono text-[12px] text-[var(--text)]">
-                  <ShieldCheck className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-                  <span>RLS-protected Supabase Postgres storage</span>
-                </div>
-                <p className="text-[13px] leading-[1.55] text-[var(--muted)]">
-                  Bring your own encrypted Gemini API key inside Settings, invite panel reviewers,
-                  or publish a public careers portal under your organization ID.
-                </p>
-              </div>
+              <MagicBento
+                className="mt-8"
+                columns={2}
+                minCellWidth={170}
+                rowHeight={164}
+                autoHeight
+                interactive
+                enableTilt
+                enableMagnetism
+                textAutoHide={false}
+                gap={12}
+                radius={14}
+                items={[
+                  {
+                    id: 'auth-trial',
+                    label: 'Instant Sandbox',
+                    icon: <Sparkles className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />,
+                    title: '10 Free Trial Screens',
+                    description: 'Test voice screening, rubric scoring, and live coding right after sign-up.',
+                  },
+                  {
+                    id: 'auth-security',
+                    label: 'Isolation & Keys',
+                    icon: <ShieldCheck className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />,
+                    title: 'RLS Postgres & BYOK',
+                    description: 'Supply an AES-256-GCM Gemini key, invite reviewers, or publish a careers portal.',
+                  },
+                ]}
+              />
             </div>
 
             {/* Right Auth Card */}
             <div className="lg:col-span-7">
-              <div className="overflow-hidden rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6 sm:p-8">
+              <MagicBentoPanel radius={14} bodyClassName="p-6 sm:p-8">
                 {/* Mode Tabs */}
-                <div
-                  className="grid grid-cols-2 gap-1 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-1"
-                  role="tablist"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === 'signin'}
-                    onClick={() => {
-                      setMode('signin');
-                      setOtpStep(null);
-                      setErrorMsg('');
-                    }}
-                    className="h-[38px] rounded-[8px] text-[14px] font-semibold transition-colors"
-                    style={{
-                      backgroundColor: mode === 'signin' ? 'var(--surface)' : 'transparent',
-                      color: mode === 'signin' ? 'var(--text)' : 'var(--muted)',
-                      border: mode === 'signin' ? '1px solid var(--border)' : '1px solid transparent',
-                    }}
-                  >
-                    Sign in
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === 'signup'}
-                    onClick={() => {
-                      setMode('signup');
-                      setOtpStep(null);
-                      setMethod('password');
-                      setErrorMsg('');
-                    }}
-                    className="h-[38px] rounded-[8px] text-[14px] font-semibold transition-colors"
-                    style={{
-                      backgroundColor: mode === 'signup' ? 'var(--surface)' : 'transparent',
-                      color: mode === 'signup' ? 'var(--text)' : 'var(--muted)',
-                      border: mode === 'signup' ? '1px solid var(--border)' : '1px solid transparent',
-                    }}
-                  >
-                    Create account
-                  </button>
-                </div>
+                <PillNav
+                  tabs
+                  fullWidth
+                  layout="joined"
+                  size="sm"
+                  surface="solid"
+                  itemStyle="text"
+                  hoverEffect="glide"
+                  indicator="pill"
+                  accent
+                  intro={false}
+                  collapse="never"
+                  ariaLabel="Authentication mode"
+                  activeValue={mode}
+                  items={[
+                    { value: 'signin', label: 'Sign in' },
+                    { value: 'signup', label: 'Create account' },
+                  ]}
+                  onValueChange={(nextMode) => {
+                    const next = nextMode as AuthMode;
+                    setMode(next);
+                    setOtpStep(null);
+                    setErrorMsg('');
+                    if (next === 'signup') setMethod('password');
+                  }}
+                />
 
                 {/* OAuth Providers via Supabase */}
                 {!otpStep && (googleEnabled || githubEnabled) && (
@@ -751,7 +756,7 @@ export function AuthPage() {
                   </Link>
                   .
                 </p>
-              </div>
+              </MagicBentoPanel>
             </div>
           </div>
         </div>

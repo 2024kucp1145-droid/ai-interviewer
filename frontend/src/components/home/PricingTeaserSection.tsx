@@ -1,5 +1,6 @@
 import { ArrowRight, Check } from 'lucide-react';
 import { RevealBlock } from '@/components/home/RevealBlock';
+import MagicBento from '@/components/reactbits/MagicBento';
 
 interface PricingTeaserSectionProps {
   onActionPreview: (actionLabel: string) => void;
@@ -95,85 +96,92 @@ export function PricingTeaserSection({ onActionPreview }: PricingTeaserSectionPr
           </p>
         </RevealBlock>
 
-        <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {PLANS.map((plan, index) => (
-            <RevealBlock key={plan.id} delayIndex={index}>
-              <article
-                className="flex h-full flex-col justify-between rounded-[12px] border p-6 sm:p-7"
-                style={{
-                  backgroundColor: plan.highlighted ? 'var(--bg)' : 'var(--surface)',
-                  borderColor: plan.highlighted ? 'var(--accent)' : 'var(--border)',
-                  borderTopWidth: plan.highlighted ? '3px' : '1px',
-                }}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                      {plan.tag}
-                    </span>
-                    {plan.highlighted && (
-                      <span
-                        className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
-                        style={{
-                          color: 'var(--accent)',
-                          backgroundColor: 'var(--accent-tint)',
-                        }}
-                      >
-                        Most popular
+        <RevealBlock className="mt-10" delayIndex={1}>
+          <MagicBento
+            columns={3}
+            minCellWidth={260}
+            rowHeight={340}
+            autoHeight
+            interactive
+            enableTilt={false}
+            intro={false}
+            textAutoHide={false}
+            gap={18}
+            radius={14}
+            items={PLANS.map((plan) => ({
+              id: plan.id,
+              title: plan.name,
+              content: (
+                <div className="flex h-full flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                        {plan.tag}
                       </span>
+                      {plan.highlighted && (
+                        <span
+                          className="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
+                          style={{
+                            color: 'var(--accent)',
+                            backgroundColor: 'var(--accent-tint)',
+                          }}
+                        >
+                          Most popular
+                        </span>
+                      )}
+                    </div>
+
+                    <h3 className="mt-3 text-[20px] font-semibold text-[var(--text)]">{plan.name}</h3>
+
+                    <div className="mt-4 flex items-baseline gap-1.5">
+                      <span className="font-display text-[44px] leading-none text-[var(--text)] tabular-nums">
+                        {plan.price}
+                      </span>
+                      <span className="text-[14px] text-[var(--muted)]">{plan.unit}</span>
+                    </div>
+
+                    <p className="mt-3 text-[15px] leading-[1.55] text-[var(--muted)]">
+                      {plan.summary}
+                    </p>
+
+                    <ul className="mt-6 list-none space-y-2.5 border-t border-[var(--border)] p-0 pt-5 text-[14px]">
+                      {plan.features.map((feature) => (
+                        <li key={feature} className="flex items-start gap-2.5 text-[var(--text)]">
+                          <Check
+                            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]"
+                            aria-hidden="true"
+                          />
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="mt-7">
+                    {plan.highlighted ? (
+                      <button
+                        type="button"
+                        onClick={() => onActionPreview('Start free trial')}
+                        className="r1-btn-primary w-full"
+                      >
+                        {plan.ctaLabel}
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onActionPreview(plan.ctaLabel)}
+                        className="r1-btn-secondary w-full"
+                      >
+                        {plan.ctaLabel}
+                      </button>
                     )}
                   </div>
-
-                  <h3 className="mt-3 text-[20px] font-semibold text-[var(--text)]">{plan.name}</h3>
-
-                  <div className="mt-4 flex items-baseline gap-1.5">
-                    <span className="font-display text-[44px] leading-none text-[var(--text)] tabular-nums">
-                      {plan.price}
-                    </span>
-                    <span className="text-[14px] text-[var(--muted)]">{plan.unit}</span>
-                  </div>
-
-                  <p className="mt-3 text-[15px] leading-[1.55] text-[var(--muted)]">
-                    {plan.summary}
-                  </p>
-
-                  <ul className="mt-6 list-none space-y-2.5 border-t border-[var(--border)] p-0 pt-5 text-[14px]">
-                    {plan.features.map((feature) => (
-                      <li key={feature} className="flex items-start gap-2.5 text-[var(--text)]">
-                        <Check
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]"
-                          aria-hidden="true"
-                        />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
                 </div>
-
-                <div className="mt-7">
-                  {plan.highlighted ? (
-                    <button
-                      type="button"
-                      onClick={() => onActionPreview('Start free trial')}
-                      className="r1-btn-primary w-full"
-                    >
-                      {plan.ctaLabel}
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onActionPreview(plan.ctaLabel)}
-                      className="r1-btn-secondary w-full"
-                    >
-                      {plan.ctaLabel}
-                    </button>
-                  )}
-                </div>
-              </article>
-            </RevealBlock>
-          ))}
-        </div>
+              ),
+            }))}
+          />
+        </RevealBlock>
       </div>
     </section>
   );

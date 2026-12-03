@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { RevealBlock } from '@/components/home/RevealBlock';
+import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 
 interface FinalCtaSectionProps {
   onStartTrial: () => void;
@@ -10,10 +11,11 @@ export function FinalCtaSection({ onStartTrial }: FinalCtaSectionProps) {
     <section className="r1-section bg-[var(--bg)]" aria-labelledby="cta-heading">
       <div className="r1-container">
         <RevealBlock>
-          <div
-            className="flex flex-col justify-between gap-8 rounded-[14px] border border-[var(--border-strong)] p-8 md:flex-row md:items-center md:p-12"
+          <MagicBentoPanel
+            tone="dark"
+            radius={14}
+            bodyClassName="flex flex-col justify-between gap-8 p-8 md:flex-row md:items-center md:p-12"
             style={{
-              backgroundColor: 'var(--code-surface)',
               color: 'var(--code-text)',
             }}
           >
@@ -53,7 +55,7 @@ export function FinalCtaSection({ onStartTrial }: FinalCtaSectionProps) {
                 See sample scorecard
               </a>
             </div>
-          </div>
+          </MagicBentoPanel>
         </RevealBlock>
       </div>
     </section>

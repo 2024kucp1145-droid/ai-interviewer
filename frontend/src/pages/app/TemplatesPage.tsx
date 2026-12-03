@@ -22,6 +22,8 @@ import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { BookmarkPlus, CloudDownload, Code2, Plus, Search, Trash2 } from 'lucide-react';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import BranchedMenu, { type BranchedMenuGroup } from '@/components/reactbits/BranchedMenu';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import PillNav from '@/components/reactbits/PillNav';
 import SwipeRow from '@/components/reactbits/SwipeRow';
 import { getDefaultsForRole, ROLE_CATEGORIES } from '@/data/roleCatalog';
 import { apiFetch } from '@/lib/api';
@@ -41,6 +43,11 @@ const CATEGORY_ICON_MAP: Record<string, IconSvgElement> = {
   'Education, Healthcare & Others': GraduationCapIcon,
   'Non-job Interviews': Rocket01Icon,
 };
+
+interface TopicItem {
+  name: string;
+  count?: number;
+}
 
 interface CatalogQuestion {
   id: string;
@@ -65,7 +72,7 @@ export function TemplatesPage() {
   const [customQs, setCustomQs] = useState<CatalogQuestion[]>([]);
   const [codingProblems, setCodingProblems] = useState<LeetCodeSummary[]>([]);
   const [orgProblems, setOrgProblems] = useState<OrgCustomProblem[]>([]);
-  const [topics, setTopics] = useState<string[]>([]);
+  const [topics, setTopics] = useState<TopicItem[]>([]);
   const [selectedTopic, setSelectedTopic] = useState('');
   const [roleCategoryFilter, setRoleCategoryFilter] = useState('');
   const [search, setSearch] = useState('');
@@ -102,8 +109,24 @@ export function TemplatesPage() {
     apiFetch<{ questions: CatalogQuestion[] }>('/question-bank/catalog', { skipAuth: true })
       .then((res) => setCatalog(res.questions || []))
       .catch(() => {});
-    apiFetch<{ topics?: string[] }>('/api/leetcode/topics', { skipAuth: true })
-      .then((res) => setTopics(Array.isArray(res) ? (res as unknown as string[]) : res.topics || []))
+    apiFetch<{ topics?: Array<string | TopicItem> } | Array<string | TopicItem>>(
+      '/api/leetcode/topics',
+      { skipAuth: true },
+    )
+      .then((res) => {
+        const raw = Array.isArray(res) ? res : res.topics || [];
+        setTopics(
+          raw
+            .map((item) =>
+              typeof item === 'string'
+                ? { name: item }
+                : item && typeof item.name === 'string'
+                  ? item
+                  : null,
+            )
+            .filter((item): item is TopicItem => Boolean(item)),
+        );
+      })
       .catch(() => {});
     apiFetch<{ problems?: OrgCustomProblem[] }>('/org/problems')
       .then((res) => setOrgProblems(res.problems || []))
@@ -306,30 +329,29 @@ export function TemplatesPage() {
       )}
 
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              { id: 'roles', label: '100+ Roles' },
-              { id: 'bank', label: `Catalog (${catalog.length})` },
-              { id: 'coding', label: `Coding (${codingProblems.length})` },
-              { id: 'custom', label: `Org Questions (${customQs.length})` },
-              { id: 'org_coding', label: `Org Coding (${orgProblems.length})` },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className="rounded-[8px] border px-3 py-1.5 font-mono text-[12px]"
-              style={{
-                backgroundColor: tab === t.id ? 'var(--accent-tint)' : 'var(--surface)',
-                borderColor: tab === t.id ? 'var(--accent)' : 'var(--border)',
-                color: tab === t.id ? 'var(--text)' : 'var(--muted)',
-              }}
-            >
-              {t.label}
-            </button>
-          ))}
+        <div className="min-w-0 flex-1">
+          <PillNav
+            tabs
+            layout="joined"
+            size="sm"
+            surface="solid"
+            itemStyle="text"
+            hoverEffect="glide"
+            indicator="pill"
+            accent
+            intro={false}
+            collapse="auto"
+            ariaLabel="Template library sections"
+            activeValue={tab}
+            items={[
+              { value: 'roles', label: '100+ Roles' },
+              { value: 'bank', label: `Catalog (${catalog.length})` },
+              { value: 'coding', label: `Coding (${codingProblems.length})` },
+              { value: 'custom', label: `Org Questions (${customQs.length})` },
+              { value: 'org_coding', label: `Org Coding (${orgProblems.length})` },
+            ]}
+            onValueChange={(nextTab) => setTab(nextTab as typeof tab)}
+          />
         </div>
 
         <div className="relative w-full sm:w-64">
@@ -348,7 +370,12 @@ export function TemplatesPage() {
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[276px_minmax(0,1fr)]">
-        <aside className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 lg:sticky lg:top-[84px] lg:self-start">
+        <MagicBentoPanel
+          as="aside"
+          className="lg:sticky lg:top-[84px] lg:self-start"
+          bodyClassName="p-4"
+          radius={12}
+        >
           <p className="mb-2.5 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
             Library Explorer
           </p>
@@ -373,7 +400,7 @@ export function TemplatesPage() {
             drawDuration={400}
             foldDuration={300}
           />
-        </aside>
+        </MagicBentoPanel>
 
         <div className="min-w-0">
           {tab === 'roles' && (
@@ -393,58 +420,79 @@ export function TemplatesPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {ROLE_CATEGORIES.filter(
-              (grp) => !roleCategoryFilter || grp.category === roleCategoryFilter,
-            )
-              .flatMap((grp) => grp.roles.map((role) => ({ role, category: grp.category })))
-              .filter(
-                (item) =>
-                  !qLower ||
-                  item.role.toLowerCase().includes(qLower) ||
-                  item.category.toLowerCase().includes(qLower),
-              )
-              .slice(0, 36)
-              .map((item) => {
-                const defaults = getDefaultsForRole(item.role, item.category);
-                return (
-                  <article
-                    key={`${item.category}-${item.role}`}
-                    className="flex flex-col justify-between rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5"
-                  >
-                    <div>
-                      <span className="font-mono text-[10px] uppercase text-[var(--accent)]">
-                        {item.category}
-                      </span>
-                      <h2 className="mt-1 font-sans text-[16px] font-semibold text-[var(--text)]">
-                        {item.role}
-                      </h2>
-                      <p className="mt-2 line-clamp-2 text-[13px] text-[var(--muted)]">
-                        {defaults.jd}
-                      </p>
-                      <p className="mt-2 font-mono text-[11px] text-[var(--text)]">
-                        {defaults.skills}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={cloningTitle === item.role}
-                      onClick={() => cloneRoleTemplate(item.role, item.category)}
-                      className="mt-4 r1-btn-primary h-[36px] w-full text-[12px]"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      {cloningTitle === item.role ? 'Launching...' : 'Use Role Blueprint'}
-                    </button>
-                  </article>
-                );
-              })}
-          </div>
+              <MagicBento
+                columns={3}
+                minCellWidth={240}
+                rowHeight={220}
+                autoHeight
+                interactive
+                enableTilt={false}
+                intro={false}
+                textAutoHide={false}
+                gap={14}
+                radius={14}
+                items={ROLE_CATEGORIES.filter(
+                  (grp) => !roleCategoryFilter || grp.category === roleCategoryFilter,
+                )
+                  .flatMap((grp) => grp.roles.map((role) => ({ role, category: grp.category })))
+                  .filter(
+                    (item) =>
+                      !qLower ||
+                      item.role.toLowerCase().includes(qLower) ||
+                      item.category.toLowerCase().includes(qLower),
+                  )
+                  .slice(0, 36)
+                  .map((item) => {
+                    const defaults = getDefaultsForRole(item.role, item.category);
+                    return {
+                      id: `${item.category}-${item.role}`,
+                      title: item.role,
+                      content: (
+                        <div className="flex h-full flex-col justify-between">
+                          <div>
+                            <span className="font-mono text-[10px] uppercase text-[var(--accent)]">
+                              {item.category}
+                            </span>
+                            <h2 className="mt-1 font-sans text-[16px] font-semibold text-[var(--text)]">
+                              {item.role}
+                            </h2>
+                            <p className="mt-2 line-clamp-2 text-[13px] text-[var(--muted)]">
+                              {defaults.jd}
+                            </p>
+                            <p className="mt-2 font-mono text-[11px] text-[var(--text)]">
+                              {defaults.skills}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={cloningTitle === item.role}
+                            onClick={() => cloneRoleTemplate(item.role, item.category)}
+                            className="mt-4 r1-btn-primary h-[36px] w-full text-[12px]"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            {cloningTitle === item.role ? 'Launching...' : 'Use Role Blueprint'}
+                          </button>
+                        </div>
+                      ),
+                    };
+                  })}
+              />
         </div>
       )}
 
       {tab === 'bank' && (
-        <div className="divide-y divide-[var(--border)] rounded-[12px] border border-[var(--border)] bg-[var(--surface)]">
-          {catalog
+        <MagicBento
+          columns={2}
+          minCellWidth={260}
+          rowHeight={156}
+          autoHeight
+          interactive
+          enableTilt={false}
+          intro={false}
+          textAutoHide={false}
+          gap={14}
+          radius={14}
+          items={catalog
             .filter(
               (item) =>
                 !qLower ||
@@ -453,29 +501,35 @@ export function TemplatesPage() {
                 (item.domain || '').toLowerCase().includes(qLower),
             )
             .slice(0, 60)
-            .map((item) => (
-              <div key={item.id} className="flex items-start justify-between gap-4 p-4 sm:px-5">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase text-[var(--muted)]">
-                    <span style={{ color: 'var(--accent)' }}>{item.domain || item.category}</span>
-                    {item.skill && <span>· {item.skill}</span>}
-                    {item.difficulty && <span>· {item.difficulty}</span>}
+            .map((item) => ({
+              id: item.id,
+              title: item.question,
+              content: (
+                <div className="flex h-full flex-col justify-between gap-3">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase text-[var(--muted)]">
+                      <span style={{ color: 'var(--accent)' }}>{item.domain || item.category}</span>
+                      {item.skill && <span>· {item.skill}</span>}
+                      {item.difficulty && <span>· {item.difficulty}</span>}
+                    </div>
+                    <p className="mt-2 text-[15px] font-semibold text-[var(--text)]">
+                      {item.question}
+                    </p>
                   </div>
-                  <p className="mt-1.5 text-[15px] font-semibold text-[var(--text)]">
-                    {item.question}
-                  </p>
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => handleSaveCatalogToCustom(item)}
+                      className="r1-btn-secondary h-[32px] shrink-0 px-2.5 text-[11px]"
+                    >
+                      <BookmarkPlus className="h-3.5 w-3.5 text-[var(--accent)]" />
+                      Save to Bank
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => handleSaveCatalogToCustom(item)}
-                  className="r1-btn-secondary h-[32px] shrink-0 px-2.5 text-[11px]"
-                >
-                  <BookmarkPlus className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  Save to Bank
-                </button>
-              </div>
-            ))}
-        </div>
+              ),
+            }))}
+        />
       )}
 
       {tab === 'coding' && (
@@ -499,55 +553,72 @@ export function TemplatesPage() {
               </button>
               {topics.slice(0, 14).map((t) => (
                 <button
-                  key={t}
+                  key={t.name}
                   type="button"
                   onClick={() => {
-                    const next = selectedTopic === t ? '' : t;
+                    const next = selectedTopic === t.name ? '' : t.name;
                     setSelectedTopic(next);
                     loadLeetCode(search, next);
                   }}
                   className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
                   style={{
-                    backgroundColor: selectedTopic === t ? 'var(--accent)' : 'var(--surface)',
-                    borderColor: selectedTopic === t ? 'var(--accent)' : 'var(--border)',
-                    color: selectedTopic === t ? '#ffffff' : 'var(--text)',
+                    backgroundColor: selectedTopic === t.name ? 'var(--accent)' : 'var(--surface)',
+                    borderColor: selectedTopic === t.name ? 'var(--accent)' : 'var(--border)',
+                    color: selectedTopic === t.name ? '#ffffff' : 'var(--text)',
                   }}
                 >
-                  {t}
+                  {t.name}
+                  {typeof t.count === 'number' ? ` (${t.count})` : ''}
                 </button>
               ))}
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {codingProblems.map((p) => (
-              <div
-                key={p.id}
-                className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5"
-              >
-                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span className="inline-flex items-center gap-1 text-[var(--accent)]">
-                    <Code2 className="h-3.5 w-3.5" /> #{p.frontend_id || p.id}
-                  </span>
-                  <span>{p.difficulty}</span>
+          <MagicBento
+            columns={3}
+            minCellWidth={230}
+            rowHeight={148}
+            autoHeight
+            interactive
+            enableTilt
+            intro={false}
+            textAutoHide={false}
+            gap={14}
+            radius={14}
+            items={codingProblems.map((p) => ({
+              id: p.id,
+              title: p.title,
+              content: (
+                <div className="flex h-full flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                      <span className="inline-flex items-center gap-1 text-[var(--accent)]">
+                        <Code2 className="h-3.5 w-3.5" /> #{p.frontend_id || p.id}
+                      </span>
+                      <span>{p.difficulty}</span>
+                    </div>
+                    <h3 className="mt-2 text-[16px] font-semibold text-[var(--text)]">{p.title}</h3>
+                    {p.description && (
+                      <p className="mt-1.5 line-clamp-2 text-[13px] text-[var(--muted)]">
+                        {p.description}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <h3 className="mt-2 text-[16px] font-semibold text-[var(--text)]">{p.title}</h3>
-                {p.description && (
-                  <p className="mt-1.5 line-clamp-2 text-[13px] text-[var(--muted)]">
-                    {p.description}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
+              ),
+            }))}
+          />
         </div>
       )}
 
       {tab === 'custom' && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <form
+          <MagicBentoPanel
+            as="form"
             onSubmit={handleAddCustom}
-            className="space-y-4 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6 lg:col-span-5"
+            className="lg:col-span-5"
+            bodyClassName="space-y-4 p-6"
+            radius={12}
           >
             <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
               Add Custom Rubric Prompt
@@ -608,9 +679,14 @@ export function TemplatesPage() {
             <button type="submit" disabled={savingQ} className="r1-btn-primary w-full text-[13px]">
               {savingQ ? 'Saving...' : 'Save to org bank'}
             </button>
-          </form>
+          </MagicBentoPanel>
 
-          <div className="space-y-2 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-3 lg:col-span-7">
+          <MagicBentoPanel
+            tone="subtle"
+            className="lg:col-span-7"
+            bodyClassName="space-y-2 p-3"
+            radius={12}
+          >
             {customQs.length === 0 ? (
               <div className="p-4 text-[14px] text-[var(--muted)]">
                 No custom organization prompts saved yet.
@@ -661,12 +737,12 @@ export function TemplatesPage() {
                 </SwipeRow>
               ))
             )}
-          </div>
+          </MagicBentoPanel>
         </div>
       )}
 
       {tab === 'org_coding' && (
-        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6">
+        <MagicBentoPanel bodyClassName="p-6" radius={12}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
             <div>
               <h2 className="font-sans text-[16px] font-semibold">Organization Custom Coding Problems</h2>
@@ -687,23 +763,35 @@ export function TemplatesPage() {
               No custom coding problems authored yet.
             </p>
           ) : (
-            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-              {orgProblems.map((p) => (
-                <div
-                  key={p.id}
-                  className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4"
-                >
-                  <div className="flex items-center justify-between font-mono text-[11px] uppercase">
-                    <span className="text-[var(--accent)]">{p.id}</span>
-                    <span>{p.difficulty}</span>
+            <MagicBento
+              className="mt-4"
+              columns={2}
+              minCellWidth={250}
+              rowHeight={132}
+              autoHeight
+              interactive
+              enableTilt
+              intro={false}
+              textAutoHide={false}
+              gap={14}
+              radius={12}
+              items={orgProblems.map((p) => ({
+                id: p.id,
+                title: p.title,
+                content: (
+                  <div>
+                    <div className="flex items-center justify-between font-mono text-[11px] uppercase">
+                      <span className="text-[var(--accent)]">{p.id}</span>
+                      <span>{p.difficulty}</span>
+                    </div>
+                    <h3 className="mt-1 text-[16px] font-semibold">{p.title}</h3>
+                    <p className="mt-1 line-clamp-2 text-[13px] text-[var(--muted)]">{p.description}</p>
                   </div>
-                  <h3 className="mt-1 text-[16px] font-semibold">{p.title}</h3>
-                  <p className="mt-1 line-clamp-2 text-[13px] text-[var(--muted)]">{p.description}</p>
-                </div>
-              ))}
-            </div>
+                ),
+              }))}
+            />
           )}
-        </div>
+        </MagicBentoPanel>
       )}
         </div>
       </div>

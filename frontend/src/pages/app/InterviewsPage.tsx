@@ -19,6 +19,7 @@ import { QuestionPreviewModal } from '@/components/app/QuestionPreviewModal';
 import { RoleWizardModal } from '@/components/app/RoleWizardModal';
 import { ShareJobModal } from '@/components/app/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { ROLE_CATEGORIES } from '@/data/roleCatalog';
 import { apiFetch, authorizedDownload } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
@@ -274,7 +275,7 @@ export function InterviewsPage() {
       {loading ? (
         <p className="mt-8 font-mono text-[13px] text-[var(--muted)]">Loading role screens...</p>
       ) : filteredJobs.length === 0 ? (
-        <div className="mt-6 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+        <MagicBentoPanel className="mt-6" bodyClassName="p-8 text-center" radius={12}>
           <p className="text-[15px] text-[var(--muted)]">
             {jobs.length === 0
               ? 'No configured interviews yet. Pick any role from the 100+ Role Library below or launch the wizard.'
@@ -291,161 +292,173 @@ export function InterviewsPage() {
           >
             {search.trim() ? `Create "${search.trim()}" Screen` : 'Launch 7-Step Wizard'}
           </button>
-        </div>
+        </MagicBentoPanel>
       ) : (
-        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filteredJobs.map((job) => {
+        <MagicBento
+          className="mt-6"
+          columns={3}
+          minCellWidth={270}
+          rowHeight={280}
+          autoHeight
+          interactive
+          enableTilt={false}
+          intro={false}
+          textAutoHide={false}
+          gap={14}
+          radius={14}
+          items={filteredJobs.map((job) => {
             const skillList = (job.skills || '')
               .split(',')
               .map((s) => s.trim())
               .filter(Boolean);
-            return (
-              <article
-                key={job.id}
-                className="flex flex-col justify-between rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="mt-0.5 truncate font-mono text-[10px] uppercase text-[var(--muted)]">
-                        <span className="text-[var(--accent)]">
-                          {job.category || 'Software & Tech'}
-                        </span>{' '}
-                        · {job.purpose || 'job'} · {job.max_minutes ?? 15}m · {job.max_questions || 6}Q
-                      </p>
-                      <h2 className="mt-1 truncate font-sans text-[18px] font-semibold text-[var(--text)]">
-                        {job.title}
-                      </h2>
+            return {
+              id: job.id,
+              title: job.title,
+              content: (
+                <div className="flex h-full flex-col justify-between">
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="mt-0.5 truncate font-mono text-[10px] uppercase text-[var(--muted)]">
+                          <span className="text-[var(--accent)]">
+                            {job.category || 'Software & Tech'}
+                          </span>{' '}
+                          · {job.purpose || 'job'} · {job.max_minutes ?? 15}m · {job.max_questions || 6}Q
+                        </p>
+                        <h2 className="mt-1 truncate font-sans text-[18px] font-semibold text-[var(--text)]">
+                          {job.title}
+                        </h2>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(job.id, job.title)}
+                        aria-label={`Delete ${job.title}`}
+                        className="rounded-[6px] p-1.5 text-[var(--muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--status-red-text)]"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(job.id, job.title)}
-                      aria-label={`Delete ${job.title}`}
-                      className="rounded-[6px] p-1.5 text-[var(--muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--status-red-text)]"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
 
-                  {skillList.length > 0 && (
-                    <div className="mt-2.5 flex flex-wrap gap-1">
-                      {skillList.slice(0, 4).map((sk) => (
-                        <span
-                          key={sk}
-                          className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted)]"
-                        >
-                          {sk}
+                    {skillList.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1">
+                        {skillList.slice(0, 4).map((sk) => (
+                          <span
+                            key={sk}
+                            className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--muted)]"
+                          >
+                            {sk}
+                          </span>
+                        ))}
+                        {skillList.length > 4 && (
+                          <span className="font-mono text-[10px] text-[var(--muted)]">
+                            +{skillList.length - 4}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="mt-2.5 flex flex-wrap gap-1.5 font-mono text-[10px]">
+                      {Boolean(job.terminal_required) && (
+                        <span className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5">
+                          <Code2 className="h-3 w-3 text-[var(--accent)]" /> Compiler
                         </span>
-                      ))}
-                      {skillList.length > 4 && (
-                        <span className="font-mono text-[10px] text-[var(--muted)]">
-                          +{skillList.length - 4}
+                      )}
+                      {Boolean(job.word_editor_required) && (
+                        <span className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5">
+                          <FileText className="h-3 w-3 text-[var(--accent)]" /> Scratchpad
+                        </span>
+                      )}
+                      {job.leetcode_problem && (
+                        <span className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5">
+                          IDE #{job.leetcode_problem}
                         </span>
                       )}
                     </div>
-                  )}
 
-                  <div className="mt-2.5 flex flex-wrap gap-1.5 font-mono text-[10px]">
-                    {Boolean(job.terminal_required) && (
-                      <span className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5">
-                        <Code2 className="h-3 w-3 text-[var(--accent)]" /> Compiler
-                      </span>
-                    )}
-                    {Boolean(job.word_editor_required) && (
-                      <span className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5">
-                        <FileText className="h-3 w-3 text-[var(--accent)]" /> Scratchpad
-                      </span>
-                    )}
-                    {job.leetcode_problem && (
-                      <span className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5">
-                        IDE #{job.leetcode_problem}
-                      </span>
-                    )}
+                    <div className="mt-4 grid grid-cols-3 gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 font-mono text-[11px]">
+                      <div>
+                        <span className="block text-[var(--muted)]">Invited</span>
+                        <span className="font-semibold text-[var(--text)]">
+                          {job.total_candidates ?? 0}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[var(--muted)]">Scored</span>
+                        <span className="font-semibold text-[var(--text)]">
+                          {job.completed_candidates ?? 0}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[var(--muted)]">Avg</span>
+                        <span className="font-semibold text-[var(--text)]">
+                          {job.avg_score !== null && job.avg_score !== undefined
+                            ? `${job.avg_score}%`
+                            : '—'}
+                        </span>
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="mt-4 grid grid-cols-3 gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 font-mono text-[11px]">
-                    <div>
-                      <span className="block text-[var(--muted)]">Invited</span>
-                      <span className="font-semibold text-[var(--text)]">
-                        {job.total_candidates ?? 0}
-                      </span>
+                  <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3.5">
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setShareJob(job)}
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
+                      >
+                        <Share2 className="h-3 w-3 text-[var(--accent)]" /> Share Link
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPreviewJob(job)}
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
+                      >
+                        <Eye className="h-3 w-3" /> Questions
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingJob(job);
+                          setPresetRole(null);
+                          setWizardOpen(true);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
+                      >
+                        <Edit3 className="h-3 w-3" /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadCsv(job)}
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
+                      >
+                        <Download className="h-3 w-3" /> CSV
+                      </button>
                     </div>
-                    <div>
-                      <span className="block text-[var(--muted)]">Scored</span>
-                      <span className="font-semibold text-[var(--text)]">
-                        {job.completed_candidates ?? 0}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="block text-[var(--muted)]">Avg</span>
-                      <span className="font-semibold text-[var(--text)]">
-                        {job.avg_score !== null && job.avg_score !== undefined
-                          ? `${job.avg_score}%`
-                          : '—'}
-                      </span>
+
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to={`/app/interviews/${job.id}`}
+                        className="r1-btn-secondary h-[36px] flex-1 px-3 text-[12px] no-underline"
+                      >
+                        Configure &amp; Invite
+                      </Link>
+                      <Link
+                        to={`/app/interviews/${job.id}/results`}
+                        className="r1-btn-primary h-[36px] flex-1 px-3 text-[12px] no-underline"
+                      >
+                        Results <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
                     </div>
                   </div>
                 </div>
-
-                <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3.5">
-                  <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setShareJob(job)}
-                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
-                    >
-                      <Share2 className="h-3 w-3 text-[var(--accent)]" /> Share Link
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPreviewJob(job)}
-                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
-                    >
-                      <Eye className="h-3 w-3" /> Questions
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingJob(job);
-                        setPresetRole(null);
-                        setWizardOpen(true);
-                      }}
-                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
-                    >
-                      <Edit3 className="h-3 w-3" /> Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDownloadCsv(job)}
-                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--border-strong)]"
-                    >
-                      <Download className="h-3 w-3" /> CSV
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <Link
-                      to={`/app/interviews/${job.id}`}
-                      className="r1-btn-secondary h-[36px] flex-1 px-3 text-[12px] no-underline"
-                    >
-                      Configure &amp; Invite
-                    </Link>
-                    <Link
-                      to={`/app/interviews/${job.id}/results`}
-                      className="r1-btn-primary h-[36px] flex-1 px-3 text-[12px] no-underline"
-                    >
-                      Results <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            );
+              ),
+            };
           })}
-        </div>
+        />
       )}
 
       {/* 100+ Ready-to-Launch Role Library */}
-      <section className="mt-8 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+      <MagicBentoPanel as="section" className="mt-8" bodyClassName="p-5" radius={12}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="inline-flex items-center gap-2 font-sans text-[16px] font-semibold text-[var(--text)]">
@@ -500,37 +513,48 @@ export function InterviewsPage() {
               })}
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {catalogMatches.slice(0, 24).map((item) => (
-                <div
-                  key={`${item.category}-${item.title}`}
-                  className="flex items-center justify-between gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold text-[var(--text)]">
-                      {item.title}
-                    </p>
-                    <p className="truncate font-mono text-[10px] text-[var(--muted)]">
-                      {item.category}
-                    </p>
+            <MagicBento
+              columns={3}
+              minCellWidth={220}
+              rowHeight={72}
+              autoHeight
+              interactive
+              enableTilt={false}
+              intro={false}
+              textAutoHide={false}
+              gap={10}
+              radius={10}
+              items={catalogMatches.slice(0, 24).map((item) => ({
+                id: `${item.category}-${item.title}`,
+                title: item.title,
+                content: (
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] font-semibold text-[var(--text)]">
+                        {item.title}
+                      </p>
+                      <p className="truncate font-mono text-[10px] text-[var(--muted)]">
+                        {item.category}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingJob(null);
+                        setPresetRole(item);
+                        setWizardOpen(true);
+                      }}
+                      className="r1-btn-secondary h-[30px] shrink-0 px-2.5 text-[11px]"
+                    >
+                      + Use
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEditingJob(null);
-                      setPresetRole(item);
-                      setWizardOpen(true);
-                    }}
-                    className="r1-btn-secondary h-[30px] shrink-0 px-2.5 text-[11px]"
-                  >
-                    + Use
-                  </button>
-                </div>
-              ))}
-            </div>
+                ),
+              }))}
+            />
           </div>
         )}
-      </section>
+      </MagicBentoPanel>
 
       <RoleWizardModal
         open={wizardOpen}

@@ -12,6 +12,7 @@ import {
   Webhook,
 } from 'lucide-react';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import SwipeRow from '@/components/reactbits/SwipeRow';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch } from '@/lib/api';
@@ -381,12 +382,51 @@ export function SettingsPage() {
         </div>
       )}
 
+      <MagicBento
+        className="mb-6"
+        columns={4}
+        minCellWidth={180}
+        rowHeight={108}
+        autoHeight
+        interactive
+        enableTilt
+        intro={false}
+        textAutoHide={false}
+        gap={12}
+        radius={12}
+        items={[
+          {
+            id: 'set-byok',
+            label: 'AES-256-GCM Vault',
+            title: keyStatus?.configured ? 'BYOK Key Active' : 'Managed Default Key',
+            description: keyStatus?.configured
+              ? `Key ${keyStatus.masked || 'encrypted'} stored`
+              : 'Add a customer-owned Gemini key below',
+          },
+          {
+            id: 'set-team',
+            label: 'RBAC Roster',
+            title: `${members.length} Active Member${members.length === 1 ? '' : 's'}`,
+            description: `${invites.length} pending invite${invites.length === 1 ? '' : 's'} · Role: ${currentUserRole}`,
+          },
+          {
+            id: 'set-webhooks',
+            label: 'ATS Webhooks',
+            title: `${webhooks.length} Endpoint${webhooks.length === 1 ? '' : 's'}`,
+            description: `${deliveries.length} recent webhook delivery log${deliveries.length === 1 ? '' : 's'}`,
+          },
+          {
+            id: 'set-problems',
+            label: 'Org Problem Bank',
+            title: `${customProblems.length} Custom Challenge${customProblems.length === 1 ? '' : 's'}`,
+            description: 'JS, Python & SQL test harnesses authored privately',
+          },
+        ]}
+      />
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Org Profile & Careers Portal */}
-        <form
-          onSubmit={handleSaveOrg}
-          className="space-y-4 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6"
-        >
+        <MagicBentoPanel as="form" onSubmit={handleSaveOrg} bodyClassName="space-y-4 p-6" radius={12}>
           <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
             Organization &amp; Public Careers Portal
           </h2>
@@ -479,13 +519,10 @@ export function SettingsPage() {
           <button type="submit" disabled={busy} className="r1-btn-primary text-[14px]">
             Save profile
           </button>
-        </form>
+        </MagicBentoPanel>
 
         {/* BYOK API Vault */}
-        <form
-          onSubmit={handleSaveKey}
-          className="space-y-4 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6"
-        >
+        <MagicBentoPanel as="form" onSubmit={handleSaveKey} bodyClassName="space-y-4 p-6" radius={12}>
           <div className="flex items-center justify-between">
             <h2 className="inline-flex items-center gap-2 font-sans text-[17px] font-semibold text-[var(--text)]">
               <KeyRound className="h-4 w-4 text-[var(--accent)]" />
@@ -523,10 +560,10 @@ export function SettingsPage() {
               </button>
             )}
           </div>
-        </form>
+        </MagicBentoPanel>
 
         {/* Team Management */}
-        <div className="space-y-4 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6">
+        <MagicBentoPanel bodyClassName="space-y-4 p-6" radius={12}>
           <div className="flex items-center justify-between">
             <h2 className="inline-flex items-center gap-2 font-sans text-[17px] font-semibold text-[var(--text)]">
               <Users className="h-4 w-4 text-[var(--accent)]" />
@@ -655,10 +692,10 @@ export function SettingsPage() {
               Accept invite
             </button>
           </form>
-        </div>
+        </MagicBentoPanel>
 
         {/* Outbound Webhooks + Delivery Logs */}
-        <div className="space-y-4 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6">
+        <MagicBentoPanel bodyClassName="space-y-4 p-6" radius={12}>
           <h2 className="inline-flex items-center gap-2 font-sans text-[17px] font-semibold text-[var(--text)]">
             <Webhook className="h-4 w-4 text-[var(--accent)]" />
             ATS &amp; Event Webhooks
@@ -773,10 +810,10 @@ export function SettingsPage() {
               </div>
             )}
           </div>
-        </div>
+        </MagicBentoPanel>
 
         {/* Custom Coding & SQL Problem Builder (Span 2 columns) */}
-        <div className="space-y-4 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-6 lg:col-span-2">
+        <MagicBentoPanel className="lg:col-span-2" bodyClassName="space-y-4 p-6" radius={12}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="inline-flex items-center gap-2 font-sans text-[17px] font-semibold text-[var(--text)]">
@@ -957,7 +994,7 @@ export function SettingsPage() {
               ))}
             </div>
           )}
-        </div>
+        </MagicBentoPanel>
       </div>
     </RecruiterShell>
   );

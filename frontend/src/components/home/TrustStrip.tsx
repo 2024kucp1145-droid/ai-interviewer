@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { animate } from 'animejs';
+import MagicBento from '@/components/reactbits/MagicBento';
 
 interface MetricItem {
   id: string;
@@ -107,28 +108,41 @@ export function TrustStrip() {
   return (
     <section className="border-b border-[var(--border)] bg-[var(--surface)] py-10 md:py-12">
       <div className="r1-container" ref={containerRef}>
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {TRUST_METRICS.map((metric, index) => (
-            <div
-              key={metric.id}
-              className="border-l border-[var(--border)] pl-5 first:border-l-0 first:pl-0 sm:odd:border-l-0 sm:odd:pl-0 lg:odd:border-l lg:odd:pl-5 lg:first:border-l-0 lg:first:pl-0"
-            >
-              <span
-                ref={(el) => {
-                  numberRefs.current[index] = el;
-                }}
-                className="block font-display text-[42px] leading-none text-[var(--text)] tabular-nums"
-              >
-                {metric.target}
-                {metric.suffix}
-              </span>
-              <p className="mt-2.5 text-[15px] font-semibold text-[var(--text)]">{metric.label}</p>
-              <p className="mt-0.5 text-[14px] leading-[1.45] text-[var(--muted)]">
-                {metric.detail}
-              </p>
-            </div>
-          ))}
-        </div>
+        <MagicBento
+          columns={4}
+          minCellWidth={185}
+          rowHeight={142}
+          autoHeight
+          interactive
+          enableTilt
+          intro={false}
+          textAutoHide={false}
+          gap={14}
+          radius={14}
+          items={TRUST_METRICS.map((metric, index) => ({
+            id: metric.id,
+            title: metric.label,
+            content: (
+              <div className="flex h-full flex-col justify-between">
+                <span
+                  ref={(el) => {
+                    numberRefs.current[index] = el;
+                  }}
+                  className="block font-display text-[42px] leading-none text-[var(--text)] tabular-nums"
+                >
+                  {metric.target}
+                  {metric.suffix}
+                </span>
+                <div className="mt-3">
+                  <p className="text-[15px] font-semibold text-[var(--text)]">{metric.label}</p>
+                  <p className="mt-1 text-[13px] leading-[1.45] text-[var(--muted)]">
+                    {metric.detail}
+                  </p>
+                </div>
+              </div>
+            ),
+          }))}
+        />
       </div>
     </section>
   );

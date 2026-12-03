@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Eye, Lock } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
+import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import {
   CandidateDossierView,
   type DossierInterview,
@@ -63,7 +64,7 @@ export function ShareScorecardPage() {
               Loading shared candidate dossier...
             </p>
           ) : error || !data ? (
-            <div className="mx-auto max-w-[520px] rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+            <MagicBentoPanel className="mx-auto max-w-[520px]" bodyClassName="p-8 text-center" radius={12}>
               <Lock className="mx-auto h-7 w-7 text-[var(--accent)]" />
               <h1 className="mt-4 font-display text-[34px] text-[var(--text)]">
                 Shared dossier unavailable
@@ -72,16 +73,19 @@ export function ShareScorecardPage() {
               <Link to="/" className="mt-6 inline-flex r1-btn-secondary no-underline">
                 Return home
               </Link>
-            </div>
+            </MagicBentoPanel>
           ) : (
             <div className="space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-mono text-[12px] text-[var(--muted)]">
+              <MagicBentoPanel
+                radius={10}
+                bodyClassName="flex flex-wrap items-center justify-between gap-3 px-4 py-3 font-mono text-[12px] text-[var(--muted)]"
+              >
                 <span>Read-only hiring panel link · Expires {new Date(data.expiresAt).toLocaleString()}</span>
                 <span className="inline-flex items-center gap-1.5 text-[var(--text)]">
                   <Eye className="h-3.5 w-3.5 text-[var(--accent)]" />
                   {data.viewCount} views
                 </span>
-              </div>
+              </MagicBentoPanel>
 
               <CandidateDossierView
                 interview={data.interview}

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
+import { MagicBentoGroup } from '@/components/reactbits/MagicBento';
 
 interface PageShellProps {
   children: ReactNode;
@@ -11,7 +12,9 @@ export function PageShell({ children, hideFooter = false }: PageShellProps) {
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
       <SiteHeader />
-      <main className="flex-1">{children}</main>
+      <main className="flex-1">
+        <MagicBentoGroup>{children}</MagicBentoGroup>
+      </main>
       {!hideFooter && <SiteFooter />}
     </div>
   );

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
+import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useAuth } from '@/contexts/AuthContext';
 import { getSupabaseBrowserClient } from '@/lib/supabase';
 import { useDocumentHead } from '@/lib/seo';
@@ -81,7 +82,7 @@ export function AuthCallbackPage() {
     <PageShell>
       <section className="py-20">
         <div className="r1-container">
-          <div className="mx-auto max-w-[480px] rounded-[12px] border border-[var(--border-strong)] bg-[var(--surface)] p-8 text-center">
+          <MagicBentoPanel className="mx-auto max-w-[480px]" bodyClassName="p-8 text-center" radius={12}>
             {error ? (
               <>
                 <AlertCircle
@@ -114,7 +115,7 @@ export function AuthCallbackPage() {
                 <p className="mt-2 font-mono text-[13px] text-[var(--muted)]">{status}</p>
               </>
             )}
-          </div>
+          </MagicBentoPanel>
         </div>
       </section>
     </PageShell>

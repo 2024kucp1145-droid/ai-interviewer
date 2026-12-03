@@ -13,6 +13,9 @@ import {
 } from 'lucide-react';
 import { CheckoutModal } from '@/components/app/CheckoutModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import PillNav from '@/components/reactbits/PillNav';
+import PixelCard from '@/components/reactbits/PixelCard';
 import {
   DEFAULT_DURATION_TIERS,
   DEFAULT_SUBSCRIPTION_PLANS,
@@ -238,85 +241,117 @@ export function BillingPage() {
       )}
 
       {/* Wallet & Usage Strip */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
-          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-            <span>Remaining Credits</span>
-            <CreditCard className="h-4 w-4 text-[var(--accent)]" />
-          </div>
-          <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
-            {loading ? '—' : credits.toLocaleString()}
-          </p>
-          <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
-            Credits never expire on pay-as-you-go
-          </p>
-        </div>
-
-        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
-          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-            <span>Active Plan</span>
-            <Sparkles className="h-4 w-4 text-[var(--accent)]" />
-          </div>
-          <p className="mt-2 font-display text-[28px] leading-tight text-[var(--text)] capitalize">
-            {plan.replace(/_/g, ' ')}
-          </p>
-          <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
-            {expiryAt
-              ? `Renews / Expires ${new Date(expiryAt).toLocaleDateString()}`
-              : 'Pay-per-interview enabled'}
-          </p>
-        </div>
-
-        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
-          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-            <span>Completed Calls</span>
-            <Activity className="h-4 w-4 text-[var(--accent)]" />
-          </div>
-          <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
-            {usage?.stats?.total_interviews ?? usage?.completedInterviews ?? 0}
-          </p>
-          <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
-            Across {usage?.totalJobs ?? 0} configured role(s)
-          </p>
-        </div>
-
-        <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
-          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-            <span>Estimated AI Usage</span>
-            <Receipt className="h-4 w-4 text-[var(--accent)]" />
-          </div>
-          <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
-            ₹{(usage?.stats?.total_est_cost_inr || 0).toFixed(2)}
-          </p>
-          <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
-            {totalTokens.toLocaleString()} tokens processed
-          </p>
-        </div>
-      </div>
+      <MagicBento
+        columns={4}
+        minCellWidth={190}
+        rowHeight={152}
+        autoHeight
+        interactive
+        enableTilt
+        intro={false}
+        textAutoHide={false}
+        gap={14}
+        radius={14}
+        items={[
+          {
+            id: 'bill-credits',
+            title: 'Remaining Credits',
+            content: (
+              <div className="flex h-full flex-col justify-between">
+                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <span>Remaining Credits</span>
+                  <CreditCard className="h-4 w-4 text-[var(--accent)]" />
+                </div>
+                <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
+                  {loading ? '—' : credits.toLocaleString()}
+                </p>
+                <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
+                  Credits never expire on pay-as-you-go
+                </p>
+              </div>
+            ),
+          },
+          {
+            id: 'bill-plan',
+            title: 'Active Plan',
+            content: (
+              <div className="flex h-full flex-col justify-between">
+                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <span>Active Plan</span>
+                  <Sparkles className="h-4 w-4 text-[var(--accent)]" />
+                </div>
+                <p className="mt-2 font-display text-[28px] leading-tight text-[var(--text)] capitalize">
+                  {plan.replace(/_/g, ' ')}
+                </p>
+                <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
+                  {expiryAt
+                    ? `Renews / Expires ${new Date(expiryAt).toLocaleDateString()}`
+                    : 'Pay-per-interview enabled'}
+                </p>
+              </div>
+            ),
+          },
+          {
+            id: 'bill-calls',
+            title: 'Completed Calls',
+            content: (
+              <div className="flex h-full flex-col justify-between">
+                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <span>Completed Calls</span>
+                  <Activity className="h-4 w-4 text-[var(--accent)]" />
+                </div>
+                <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
+                  {usage?.stats?.total_interviews ?? usage?.completedInterviews ?? 0}
+                </p>
+                <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
+                  Across {usage?.totalJobs ?? 0} configured role(s)
+                </p>
+              </div>
+            ),
+          },
+          {
+            id: 'bill-usage',
+            title: 'Estimated AI Usage',
+            content: (
+              <div className="flex h-full flex-col justify-between">
+                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <span>Estimated AI Usage</span>
+                  <Receipt className="h-4 w-4 text-[var(--accent)]" />
+                </div>
+                <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
+                  ₹{(usage?.stats?.total_est_cost_inr || 0).toFixed(2)}
+                </p>
+                <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
+                  {totalTokens.toLocaleString()} tokens processed
+                </p>
+              </div>
+            ),
+          },
+        ]}
+      />
 
       {/* Inner Tabs */}
-      <div className="mt-6 flex flex-wrap gap-2 border-b border-[var(--border)] pb-3">
-        {(
-          [
-            { id: 'ppu', label: 'Pay Per Interview (From $0.50)' },
-            { id: 'sub', label: 'Subscription Packages' },
-            { id: 'history', label: `Orders & Invoices (${orders.length})` },
-          ] as const
-        ).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setTab(item.id)}
-            className="rounded-[8px] border px-4 py-2 font-mono text-[12px]"
-            style={{
-              backgroundColor: tab === item.id ? 'var(--accent)' : 'var(--surface)',
-              borderColor: tab === item.id ? 'var(--accent)' : 'var(--border)',
-              color: tab === item.id ? '#ffffff' : 'var(--text)',
-            }}
-          >
-            {item.label}
-          </button>
-        ))}
+      <div className="mt-6 border-b border-[var(--border)] pb-3">
+        <PillNav
+          tabs
+          layout="joined"
+          size="sm"
+          surface="solid"
+          itemStyle="text"
+          hoverEffect="glide"
+          indicator="pill"
+          accent
+          intro={false}
+          collapse="auto"
+          ariaLabel="Billing sections"
+          activeValue={tab}
+          items={[
+            { value: 'ppu', label: 'Pay Per Interview (From $0.50)' },
+            { value: 'sub', label: 'Subscription Packages' },
+            { value: 'history', label: `Orders & Invoices (${orders.length})` },
+          ]}
+          onValueChange={(nextTab) => setTab(nextTab as typeof tab)}
+        />
       </div>
 
       {/* TAB 1: PAY PER INTERVIEW */}
@@ -324,7 +359,7 @@ export function BillingPage() {
         <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
             {/* Step 1: Duration Tier Cards */}
-            <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+            <MagicBentoPanel bodyClassName="p-5" radius={12}>
               <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
                 1. Choose Interview Duration Tier
               </h2>
@@ -356,10 +391,10 @@ export function BillingPage() {
                   );
                 })}
               </div>
-            </div>
+            </MagicBentoPanel>
 
             {/* Step 2: Quantity & Bonus Presets */}
-            <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+            <MagicBentoPanel bodyClassName="p-5" radius={12}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
                   2. Select Quantity (Every 10 Gets +1 Free)
@@ -410,10 +445,10 @@ export function BillingPage() {
                   </button>
                 ))}
               </div>
-            </div>
+            </MagicBentoPanel>
 
             {/* Pricing Reference Table */}
-            <div className="overflow-x-auto rounded-[12px] border border-[var(--border)] bg-[var(--surface)]">
+            <MagicBentoPanel bodyClassName="overflow-x-auto" radius={12}>
               <table className="w-full border-collapse text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-[var(--border)] bg-[var(--bg)] font-mono text-[11px] uppercase text-[var(--muted)]">
@@ -445,12 +480,27 @@ export function BillingPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </MagicBentoPanel>
           </div>
 
           {/* Right: Live Quote Card */}
           <div className="lg:col-span-5">
-            <div className="rounded-[12px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
+            <PixelCard
+              fluid
+              variant="vermilion"
+              trigger="always"
+              origin="pointer"
+              pixelSize={2.4}
+              gap={7}
+              speed={26}
+              opacity={0.34}
+              fade={0.86}
+              spotlight={0.65}
+              glow={0.35}
+              radius={14}
+              noFocus
+              className="p-6"
+            >
               <h2 className="font-display text-[26px] leading-none text-[var(--text)]">
                 Order Quote
               </h2>
@@ -506,96 +556,106 @@ export function BillingPage() {
               >
                 Proceed to Checkout (${totalUsd.toFixed(2)})
               </button>
-            </div>
+            </PixelCard>
           </div>
         </div>
       )}
 
       {/* TAB 2: SUBSCRIPTION PACKAGES */}
       {tab === 'sub' && (
-        <div className="mt-6 space-y-6">
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3 xl:grid-cols-5">
-            {subPlans.map((p) => {
-              const cpi = (p.priceUsd / p.includedInterviews).toFixed(2);
-              return (
-                <div
-                  key={p.id}
-                  className="flex flex-col justify-between rounded-[12px] border bg-[var(--surface)] p-5"
-                  style={{
-                    borderColor: p.popular ? 'var(--accent)' : 'var(--border)',
-                  }}
-                >
-                  <div>
-                    <div className="flex items-center justify-between font-mono text-[11px] uppercase">
-                      <span style={{ color: p.popular ? 'var(--accent)' : 'var(--muted)' }}>
-                        {p.label}
-                      </span>
-                      {p.popular && (
-                        <span
-                          className="rounded px-2 py-0.5 text-[10px] font-bold text-white"
-                          style={{ backgroundColor: 'var(--accent)' }}
-                        >
-                          Popular
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-2 font-display text-[38px] leading-none tabular-nums">
-                      ${p.priceUsd}
-                      <span className="font-mono text-[12px] text-[var(--muted)]">
-                        /{p.months}mo
-                      </span>
-                    </p>
-                    <div className="mt-3 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 text-center">
-                      <p className="font-semibold text-[var(--text)]">
-                        {p.includedInterviews.toLocaleString()} Interviews
-                      </p>
-                      <p className="font-mono text-[11px] text-[var(--muted)]">${cpi}/interview</p>
-                    </div>
-                    {p.savingsLabel && (
-                      <p
-                        className="mt-2 inline-block rounded px-2 py-0.5 font-mono text-[11px] font-semibold"
-                        style={{
-                          color: 'var(--status-green-text)',
-                          backgroundColor: 'var(--status-green-bg)',
-                        }}
+        <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {subPlans.map((p, idx) => {
+            const cpi = (p.priceUsd / p.includedInterviews).toFixed(2);
+            return (
+              <PixelCard
+                key={p.id}
+                fluid
+                variant={p.popular ? 'vermilion' : 'default'}
+                trigger={p.popular ? 'always' : 'hover'}
+                origin="pointer"
+                intro
+                introDelay={idx * 80}
+                pixelSize={2.2}
+                gap={6}
+                speed={p.popular ? 30 : 34}
+                opacity={p.popular ? 0.36 : 0.42}
+                fade={0.84}
+                spotlight={0.6}
+                glow={p.popular ? 0.36 : 0.25}
+                radius={14}
+                noFocus
+                className="h-full justify-between p-5"
+              >
+                <div>
+                  <div className="flex items-center justify-between font-mono text-[11px] uppercase">
+                    <span style={{ color: p.popular ? 'var(--accent)' : 'var(--muted)' }}>
+                      {p.label}
+                    </span>
+                    {p.popular && (
+                      <span
+                        className="rounded px-2 py-0.5 text-[10px] font-bold text-white"
+                        style={{ backgroundColor: 'var(--accent)' }}
                       >
-                        {p.savingsLabel}
-                      </p>
+                        Popular
+                      </span>
                     )}
-                    <ul className="mt-3 space-y-1 text-[12px] text-[var(--muted)]">
-                      <li>
-                        <Check className="mr-1 inline h-3.5 w-3.5 text-[var(--accent)]" /> Full AI
-                        Voice &amp; Rubric
-                      </li>
-                      <li>
-                        <Check className="mr-1 inline h-3.5 w-3.5 text-[var(--accent)]" /> Server
-                        Code Judge &amp; Proctor
-                      </li>
-                    </ul>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedPlan(p);
-                      setCheckoutMode('subscription');
-                      setCheckoutOpen(true);
-                    }}
-                    className={`mt-5 w-full text-[13px] ${p.popular ? 'r1-btn-primary' : 'r1-btn-secondary'}`}
-                  >
-                    Choose {p.label}
-                  </button>
+                  <p className="mt-2 font-display text-[38px] leading-none tabular-nums">
+                    ${p.priceUsd}
+                    <span className="font-mono text-[12px] text-[var(--muted)]">
+                      /{p.months}mo
+                    </span>
+                  </p>
+                  <div className="mt-3 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 text-center">
+                    <p className="font-semibold text-[var(--text)]">
+                      {p.includedInterviews.toLocaleString()} Interviews
+                    </p>
+                    <p className="font-mono text-[11px] text-[var(--muted)]">${cpi}/interview</p>
+                  </div>
+                  {p.savingsLabel && (
+                    <p
+                      className="mt-2 inline-block rounded px-2 py-0.5 font-mono text-[11px] font-semibold"
+                      style={{
+                        color: 'var(--status-green-text)',
+                        backgroundColor: 'var(--status-green-bg)',
+                      }}
+                    >
+                      {p.savingsLabel}
+                    </p>
+                  )}
+                  <ul className="mt-3 space-y-1 text-[12px] text-[var(--muted)]">
+                    <li>
+                      <Check className="mr-1 inline h-3.5 w-3.5 text-[var(--accent)]" /> Full AI
+                      Voice &amp; Rubric
+                    </li>
+                    <li>
+                      <Check className="mr-1 inline h-3.5 w-3.5 text-[var(--accent)]" /> Server
+                      Code Judge &amp; Proctor
+                    </li>
+                  </ul>
                 </div>
-              );
-            })}
-          </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedPlan(p);
+                    setCheckoutMode('subscription');
+                    setCheckoutOpen(true);
+                  }}
+                  className={`mt-5 w-full text-[13px] ${p.popular ? 'r1-btn-primary' : 'r1-btn-secondary'}`}
+                >
+                  Choose {p.label}
+                </button>
+              </PixelCard>
+            );
+          })}
         </div>
       )}
 
       {/* TAB 3: ORDER HISTORY & INVOICES */}
       {tab === 'history' && (
         <div className="mt-6 space-y-6">
-          <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)]">
+          <MagicBentoPanel radius={12}>
             <div className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-4">
               <Receipt className="h-4 w-4 text-[var(--accent)]" />
               <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
@@ -677,10 +737,10 @@ export function BillingPage() {
                 </table>
               </div>
             )}
-          </div>
+          </MagicBentoPanel>
 
           {events.length > 0 && (
-            <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5">
+            <MagicBentoPanel bodyClassName="p-5" radius={12}>
               <h3 className="font-mono text-[11px] uppercase text-[var(--muted)]">
                 Recent Billing Ledger Events
               </h3>
@@ -695,7 +755,7 @@ export function BillingPage() {
                   </div>
                 ))}
               </div>
-            </div>
+            </MagicBentoPanel>
           )}
         </div>
       )}

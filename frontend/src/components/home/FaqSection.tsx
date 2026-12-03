@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
 import { RevealBlock } from '@/components/home/RevealBlock';
+import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 
 interface FaqItem {
   id: string;
@@ -78,7 +79,7 @@ export function FaqSection() {
           </RevealBlock>
 
           <RevealBlock className="lg:col-span-8" delayIndex={1}>
-            <div className="divide-y divide-[var(--border)] rounded-[12px] border border-[var(--border)] bg-[var(--surface)]">
+            <MagicBentoPanel radius={12} bodyClassName="divide-y divide-[var(--border)]">
               {FAQ_ITEMS.map((item) => {
                 const isOpen = openId === item.id;
                 return (
@@ -120,7 +121,7 @@ export function FaqSection() {
                   </div>
                 );
               })}
-            </div>
+            </MagicBentoPanel>
           </RevealBlock>
         </div>
       </div>

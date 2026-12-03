@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Calculator, Check } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
@@ -102,7 +103,7 @@ export function PricingPage() {
           </p>
 
           {/* Interactive Estimator */}
-          <div className="mt-12 overflow-hidden rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)]">
+          <MagicBentoPanel className="mt-12" radius={14}>
             <div
               className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-6 py-3 font-mono text-[11px] uppercase tracking-[0.08em]"
               style={{ backgroundColor: 'var(--code-surface)', color: 'var(--code-text)' }}
@@ -178,7 +179,12 @@ export function PricingPage() {
                 </div>
               </div>
 
-              <div className="flex flex-col justify-between rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-6 lg:col-span-5">
+              <MagicBentoPanel
+                tone="subtle"
+                className="lg:col-span-5"
+                bodyClassName="flex h-full flex-col justify-between p-6"
+                radius={12}
+              >
                 <div>
                   <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
                     Estimated Pack Total
@@ -213,84 +219,92 @@ export function PricingPage() {
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </div>
-              </div>
+              </MagicBentoPanel>
             </div>
-          </div>
+          </MagicBentoPanel>
 
           {/* Subscription Plans */}
           <div className="mt-14">
             <h2 className="font-display text-[36px] leading-tight text-[var(--text)]">
               Workspace subscriptions
             </h2>
-            <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {plans.map((plan, idx) => {
+            <MagicBento
+              className="mt-6"
+              columns={3}
+              minCellWidth={260}
+              rowHeight={300}
+              autoHeight
+              interactive
+              enableTilt={false}
+              intro={false}
+              textAutoHide={false}
+              gap={18}
+              radius={14}
+              items={plans.map((plan, idx) => {
                 const featured = Boolean(plan.popular) || idx === 1;
-                return (
-                  <article
-                    key={plan.id}
-                    className="flex flex-col justify-between rounded-[12px] border bg-[var(--surface)] p-6"
-                    style={{
-                      borderColor: featured ? 'var(--accent)' : 'var(--border)',
-                      borderTopWidth: featured ? '3px' : '1px',
-                    }}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                          {plan.includedInterviews} screens total
-                        </span>
-                        {featured && (
-                          <span
-                            className="rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase"
-                            style={{
-                              color: 'var(--accent)',
-                              backgroundColor: 'var(--accent-tint)',
-                            }}
-                          >
-                            {plan.savingsLabel || 'Recommended'}
+                return {
+                  id: plan.id,
+                  title: plan.label || plan.name || plan.id,
+                  content: (
+                    <div className="flex h-full flex-col justify-between">
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                            {plan.includedInterviews} screens total
                           </span>
+                          {featured && (
+                            <span
+                              className="rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase"
+                              style={{
+                                color: 'var(--accent)',
+                                backgroundColor: 'var(--accent-tint)',
+                              }}
+                            >
+                              {plan.savingsLabel || 'Recommended'}
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="mt-3 text-[20px] font-semibold text-[var(--text)]">
+                          {plan.label || plan.name || plan.id}
+                        </h3>
+                        <div className="mt-3 flex items-baseline gap-1.5">
+                          <span className="font-display text-[42px] leading-none text-[var(--text)]">
+                            ${plan.priceUsd}
+                          </span>
+                          <span className="font-mono text-[13px] text-[var(--muted)]">
+                            / {plan.months && plan.months > 1 ? `${plan.months} mos` : 'month'}
+                          </span>
+                        </div>
+                        {(plan.subtitle || plan.description) && (
+                          <p className="mt-3 text-[14px] text-[var(--muted)]">
+                            {plan.subtitle || plan.description}
+                          </p>
+                        )}
+                        {Array.isArray(plan.features) && plan.features.length > 0 && (
+                          <ul className="mt-5 list-none space-y-2 border-t border-[var(--border)] p-0 pt-4 text-[14px]">
+                            {plan.features.map((f) => (
+                              <li key={f} className="flex items-start gap-2">
+                                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
+                                <span>{f}</span>
+                              </li>
+                            ))}
+                          </ul>
                         )}
                       </div>
-                      <h3 className="mt-3 text-[20px] font-semibold text-[var(--text)]">
-                        {plan.label || plan.name || plan.id}
-                      </h3>
-                      <div className="mt-3 flex items-baseline gap-1.5">
-                        <span className="font-display text-[42px] leading-none text-[var(--text)]">
-                          ${plan.priceUsd}
-                        </span>
-                        <span className="font-mono text-[13px] text-[var(--muted)]">
-                          / {plan.months && plan.months > 1 ? `${plan.months} mos` : 'month'}
-                        </span>
-                      </div>
-                      {(plan.subtitle || plan.description) && (
-                        <p className="mt-3 text-[14px] text-[var(--muted)]">
-                          {plan.subtitle || plan.description}
-                        </p>
-                      )}
-                      {Array.isArray(plan.features) && plan.features.length > 0 && (
-                        <ul className="mt-5 list-none space-y-2 border-t border-[var(--border)] p-0 pt-4 text-[14px]">
-                          {plan.features.map((f) => (
-                            <li key={f} className="flex items-start gap-2">
-                              <Check className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent)]" />
-                              <span>{f}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
 
-                    <div className="mt-6">
-                      <Link
-                        to={isAuthenticated ? '/app/billing' : '/signup'}
-                        className={`${featured ? 'r1-btn-primary' : 'r1-btn-secondary'} w-full no-underline`}
-                      >
-                        {isAuthenticated ? 'Select in billing' : 'Start free trial'}
-                      </Link>
+                      <div className="mt-6">
+                        <Link
+                          to={isAuthenticated ? '/app/billing' : '/signup'}
+                          className={`${featured ? 'r1-btn-primary' : 'r1-btn-secondary'} w-full no-underline`}
+                        >
+                          {isAuthenticated ? 'Select in billing' : 'Start free trial'}
+                        </Link>
+                      </div>
                     </div>
-                  </article>
-                );
+                  ),
+                };
               })}
-            </div>
+            />
           </div>
         </div>
       </section>

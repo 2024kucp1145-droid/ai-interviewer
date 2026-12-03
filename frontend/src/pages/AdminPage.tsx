@@ -21,6 +21,8 @@ import {
   Users,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
+import MagicBento, { MagicBentoGroup, MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import PillNav from '@/components/reactbits/PillNav';
 import { useTheme } from '@/hooks/useTheme';
 
 const ADMIN_TOKEN_KEY = 'roundone_admin_token';
@@ -1057,27 +1059,33 @@ export function AdminPage() {
 
         {/* Sub-nav tabs */}
         <div className="border-t border-[var(--border)] bg-[var(--surface)]">
-          <div className="r1-container flex gap-1 overflow-x-auto py-2">
-            {TABS.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
-                className="inline-flex shrink-0 items-center gap-2 rounded-[8px] px-3.5 py-2 text-[13px] font-medium transition-colors"
-                style={{
-                  backgroundColor: tab === id ? 'var(--accent-tint)' : 'transparent',
-                  color: tab === id ? 'var(--accent)' : 'var(--muted)',
-                }}
-              >
-                <Icon className="h-4 w-4" />
-                {label}
-              </button>
-            ))}
+          <div className="r1-container py-2">
+            <PillNav
+              tabs
+              layout="joined"
+              size="sm"
+              surface="solid"
+              itemStyle="text"
+              hoverEffect="glide"
+              indicator="pill"
+              accent
+              intro={false}
+              collapse="auto"
+              ariaLabel="Admin console sections"
+              activeValue={tab}
+              items={TABS.map(({ id, label, icon: Icon }) => ({
+                value: id,
+                label,
+                icon: <Icon className="h-4 w-4" aria-hidden="true" />,
+              }))}
+              onValueChange={(nextTab) => setTab(nextTab as AdminTab)}
+            />
           </div>
         </div>
       </header>
 
       <main className="r1-container flex-1 py-8">
+        <MagicBentoGroup>
         {notice && (
           <div
             className="mb-6 flex items-center justify-between gap-3 rounded-[10px] border px-4 py-3 text-[14px]"
@@ -1099,55 +1107,91 @@ export function AdminPage() {
 
         {tab === 'overview' && statsData && (
           <div className="space-y-8">
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="r1-card p-5">
-                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                  Recruiters & Orgs
-                </span>
-                <p className="mt-2 font-display text-[38px] leading-none">
-                  {statsData.users.total}
-                </p>
-                <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                  {statsData.orgs} orgs · {statsData.users.pending} pending
-                </p>
-              </div>
-              <div className="r1-card p-5">
-                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                  Interviews
-                </span>
-                <p className="mt-2 font-display text-[38px] leading-none">
-                  {statsData.interviews.total}
-                </p>
-                <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                  {statsData.interviews.completed} completed · {statsData.completionRate}% rate
-                </p>
-              </div>
-              <div className="r1-card p-5">
-                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                  Avg Candidate Score
-                </span>
-                <p className="mt-2 font-display text-[38px] leading-none">
-                  {statsData.avgScore ?? '—'}
-                </p>
-                <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                  {statsData.candidates} candidates · {statsData.jobs} roles
-                </p>
-              </div>
-              <div className="r1-card p-5">
-                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                  Est. AI Inference Spend
-                </span>
-                <p className="mt-2 font-display text-[38px] leading-none">
-                  ${statsData.tokens.estCostUsd}
-                </p>
-                <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                  ₹{statsData.tokens.estCostInr} · {statsData.activitiesToday} events today
-                </p>
-              </div>
-            </div>
+            <MagicBento
+              columns={4}
+              minCellWidth={190}
+              rowHeight={132}
+              autoHeight
+              interactive
+              enableTilt
+              intro={false}
+              textAutoHide={false}
+              gap={14}
+              radius={14}
+              items={[
+                {
+                  id: 'adm-users',
+                  title: 'Recruiters & Orgs',
+                  content: (
+                    <div>
+                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                        Recruiters &amp; Orgs
+                      </span>
+                      <p className="mt-2 font-display text-[38px] leading-none">
+                        {statsData.users.total}
+                      </p>
+                      <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
+                        {statsData.orgs} orgs · {statsData.users.pending} pending
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  id: 'adm-interviews',
+                  title: 'Interviews',
+                  content: (
+                    <div>
+                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                        Interviews
+                      </span>
+                      <p className="mt-2 font-display text-[38px] leading-none">
+                        {statsData.interviews.total}
+                      </p>
+                      <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
+                        {statsData.interviews.completed} completed · {statsData.completionRate}% rate
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  id: 'adm-score',
+                  title: 'Avg Candidate Score',
+                  content: (
+                    <div>
+                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                        Avg Candidate Score
+                      </span>
+                      <p className="mt-2 font-display text-[38px] leading-none">
+                        {statsData.avgScore ?? '—'}
+                      </p>
+                      <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
+                        {statsData.candidates} candidates · {statsData.jobs} roles
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  id: 'adm-spend',
+                  title: 'Est. AI Inference Spend',
+                  content: (
+                    <div>
+                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                        Est. AI Inference Spend
+                      </span>
+                      <p className="mt-2 font-display text-[38px] leading-none">
+                        ${statsData.tokens.estCostUsd}
+                      </p>
+                      <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
+                        ₹{statsData.tokens.estCostInr} · {statsData.activitiesToday} events today
+                      </p>
+                    </div>
+                  ),
+                },
+              ]}
+            />
 
             <div className="grid gap-6 lg:grid-cols-2">
-              <div className="r1-card p-6">
+              <MagicBentoPanel bodyClassName="p-6" radius={12}>
                 <h2 className="font-sans text-[16px] font-semibold">Top Organizations</h2>
                 <div className="mt-4 divide-y divide-[var(--border)]">
                   {(statsData.topCompanies || []).map((c) => (
@@ -1167,9 +1211,9 @@ export function AdminPage() {
                     <p className="py-4 text-[14px] text-[var(--muted)]">No organization activity yet.</p>
                   )}
                 </div>
-              </div>
+              </MagicBentoPanel>
 
-              <div className="r1-card p-6">
+              <MagicBentoPanel bodyClassName="p-6" radius={12}>
                 <h2 className="font-sans text-[16px] font-semibold">Recent Audit Trail</h2>
                 <div className="mt-4 max-h-80 space-y-2.5 overflow-y-auto">
                   {activities.map((a, i) => (
@@ -1189,7 +1233,7 @@ export function AdminPage() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </MagicBentoPanel>
             </div>
           </div>
         )}
@@ -1216,7 +1260,7 @@ export function AdminPage() {
               </select>
             </div>
 
-            <div className="r1-card overflow-x-auto">
+            <MagicBentoPanel bodyClassName="overflow-x-auto" radius={12}>
               <table className="w-full min-w-[780px] border-collapse text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-[var(--border)] font-mono text-[11px] uppercase text-[var(--muted)]">
@@ -1320,40 +1364,70 @@ export function AdminPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </MagicBentoPanel>
           </div>
         )}
 
         {tab === 'billing' && (
           <div className="space-y-8">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="r1-card p-5">
-                <span className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Paid Revenue
-                </span>
-                <p className="mt-2 font-display text-[36px] leading-none">
-                  ${orderStats.totalRevenue.toFixed(2)}
-                </p>
-              </div>
-              <div className="r1-card p-5">
-                <span className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Paid Orders
-                </span>
-                <p className="mt-2 font-display text-[36px] leading-none">
-                  {orderStats.paidOrders}
-                </p>
-              </div>
-              <div className="r1-card p-5">
-                <span className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Pending Verification
-                </span>
-                <p className="mt-2 font-display text-[36px] leading-none">
-                  {orderStats.pendingOrders}
-                </p>
-              </div>
-            </div>
+            <MagicBento
+              columns={3}
+              minCellWidth={200}
+              rowHeight={116}
+              autoHeight
+              interactive
+              enableTilt
+              intro={false}
+              textAutoHide={false}
+              gap={14}
+              radius={14}
+              items={[
+                {
+                  id: 'adm-rev',
+                  title: 'Paid Revenue',
+                  content: (
+                    <div>
+                      <span className="font-mono text-[11px] uppercase text-[var(--muted)]">
+                        Paid Revenue
+                      </span>
+                      <p className="mt-2 font-display text-[36px] leading-none">
+                        ${orderStats.totalRevenue.toFixed(2)}
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  id: 'adm-paid',
+                  title: 'Paid Orders',
+                  content: (
+                    <div>
+                      <span className="font-mono text-[11px] uppercase text-[var(--muted)]">
+                        Paid Orders
+                      </span>
+                      <p className="mt-2 font-display text-[36px] leading-none">
+                        {orderStats.paidOrders}
+                      </p>
+                    </div>
+                  ),
+                },
+                {
+                  id: 'adm-pending',
+                  title: 'Pending Verification',
+                  content: (
+                    <div>
+                      <span className="font-mono text-[11px] uppercase text-[var(--muted)]">
+                        Pending Verification
+                      </span>
+                      <p className="mt-2 font-display text-[36px] leading-none">
+                        {orderStats.pendingOrders}
+                      </p>
+                    </div>
+                  ),
+                },
+              ]}
+            />
 
-            <div className="r1-card p-6">
+            <MagicBentoPanel bodyClassName="p-6" radius={12}>
               <h2 className="font-sans text-[16px] font-semibold">Promo Coupons</h2>
               <form onSubmit={handleCreateCoupon} className="mt-4 flex flex-wrap gap-3">
                 <input
@@ -1396,9 +1470,9 @@ export function AdminPage() {
                   </div>
                 ))}
               </div>
-            </div>
+            </MagicBentoPanel>
 
-            <div className="r1-card overflow-x-auto">
+            <MagicBentoPanel bodyClassName="overflow-x-auto" radius={12}>
               <table className="w-full min-w-[700px] border-collapse text-left text-[13px]">
                 <thead>
                   <tr className="border-b border-[var(--border)] font-mono text-[11px] uppercase text-[var(--muted)]">
@@ -1442,13 +1516,13 @@ export function AdminPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </MagicBentoPanel>
           </div>
         )}
 
         {tab === 'cms' && (
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="r1-card p-6">
+            <MagicBentoPanel bodyClassName="p-6" radius={12}>
               <h2 className="font-sans text-[16px] font-semibold">Publish Blog Article</h2>
               <form onSubmit={handleCreateArticle} className="mt-4 space-y-3">
                 <input
@@ -1484,10 +1558,10 @@ export function AdminPage() {
                   Publish to /blog
                 </button>
               </form>
-            </div>
+            </MagicBentoPanel>
 
             <div className="space-y-6">
-              <div className="r1-card p-6">
+              <MagicBentoPanel bodyClassName="p-6" radius={12}>
                 <h2 className="font-sans text-[16px] font-semibold">
                   Published Resources ({resources.length})
                 </h2>
@@ -1511,9 +1585,9 @@ export function AdminPage() {
                     </div>
                   ))}
                 </div>
-              </div>
+              </MagicBentoPanel>
 
-              <div className="r1-card p-6">
+              <MagicBentoPanel bodyClassName="p-6" radius={12}>
                 <h2 className="font-sans text-[16px] font-semibold">
                   Custom Site Pages ({pages.length})
                 </h2>
@@ -1539,14 +1613,14 @@ export function AdminPage() {
                     <p className="py-2 text-[13px] text-[var(--muted)]">No custom pages defined.</p>
                   )}
                 </div>
-              </div>
+              </MagicBentoPanel>
             </div>
           </div>
         )}
 
         {tab === 'system' && (
           <div className="grid gap-6 lg:grid-cols-2">
-            <div className="r1-card p-6 space-y-4">
+            <MagicBentoPanel bodyClassName="space-y-4 p-6" radius={12}>
               <div className="flex items-center gap-2">
                 <Database className="h-4 w-4 text-[var(--accent)]" />
                 <h2 className="font-sans text-[16px] font-semibold">
@@ -1631,9 +1705,9 @@ export function AdminPage() {
                   Send test email
                 </button>
               </div>
-            </div>
+            </MagicBentoPanel>
 
-            <form onSubmit={handleSaveSettings} className="r1-card p-6 space-y-4">
+            <MagicBentoPanel as="form" onSubmit={handleSaveSettings} bodyClassName="space-y-4 p-6" radius={12}>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
                 <h2 className="font-sans text-[16px] font-semibold">Platform Controls</h2>
@@ -1679,9 +1753,10 @@ export function AdminPage() {
               <button type="submit" className="r1-btn-primary h-10 text-[13px]">
                 Save settings
               </button>
-            </form>
+            </MagicBentoPanel>
           </div>
         )}
+        </MagicBentoGroup>
       </main>
     </div>
   );

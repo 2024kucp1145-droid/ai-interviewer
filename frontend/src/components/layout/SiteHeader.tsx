@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, Moon, Sun, X } from 'lucide-react';
+import GlitchText from '@/components/reactbits/GlitchText';
+import GradientText from '@/components/reactbits/GradientText';
+import PillNav from '@/components/reactbits/PillNav';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -61,35 +64,53 @@ export function SiteHeader(_props: SiteHeaderProps) {
             />
             R1
           </span>
-          <span className="font-display text-[23px] leading-none tracking-[-0.01em]">
+          <GradientText
+            colors={['#ffffff', '#f43f5e', '#000000']}
+            animationSpeed={4}
+            variant="conic"
+            glow={0.4}
+            className="font-display text-[23px] leading-none tracking-[-0.01em]"
+          >
             RoundOne
-          </span>
+          </GradientText>
           <span className="hidden font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] sm:inline">
             AI
           </span>
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden items-center gap-7 md:flex" aria-label="Primary navigation">
-          {NAV_LINKS.map((item) => {
-            const isActive =
-              !item.to.startsWith('/#') && location.pathname.startsWith(item.to);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => handleLinkClick(item.to)}
-                className="text-[14px] whitespace-nowrap no-underline transition-colors duration-150 hover:text-[var(--text)]"
-                style={{
-                  color: isActive ? 'var(--text)' : 'var(--muted)',
-                  fontWeight: isActive ? 600 : 400,
-                }}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        <div className="hidden min-w-0 flex-1 justify-center md:flex">
+          <PillNav
+            ariaLabel="Primary navigation"
+            theme="auto"
+            layout="joined"
+            size="sm"
+            surface="solid"
+            itemStyle="text"
+            hoverEffect="glide"
+            indicator="pill"
+            collapse="never"
+            intro={true}
+            style={
+              {
+                '--pn-shadow': 'inset 0 0 0 1px var(--border)',
+              } as CSSProperties
+            }
+            activeValue={
+              NAV_LINKS.find((item) =>
+                item.to.startsWith('/#')
+                  ? location.pathname === '/' && location.hash === item.to.slice(1)
+                  : location.pathname.startsWith(item.to),
+              )?.to ?? ''
+            }
+            items={NAV_LINKS.map((item) => ({
+              value: item.to,
+              label: item.label,
+              to: item.to,
+            }))}
+            onItemClick={(item) => handleLinkClick(item.to || '/')}
+          />
+        </div>
 
         {/* Right Controls */}
         <div className="flex shrink-0 items-center gap-2">
@@ -105,7 +126,22 @@ export function SiteHeader(_props: SiteHeaderProps) {
 
           {isAuthenticated ? (
             <Link to="/app" className="hidden sm:inline-flex r1-btn-primary text-[14px] no-underline">
-              Workspace ({(user?.fullName || user?.full_name || user?.email || 'App').split(' ')[0]})
+              <span className="inline-flex items-baseline">
+                Workspace (
+                <GlitchText
+                  inline
+                  mode="rgb"
+                  speed={0.45}
+                  intensity={0.35}
+                  offset={2}
+                  pauseBetween={2.8}
+                  shadowColors={['#FEF08A', '#7DD3FC']}
+                  className="font-sans text-[14px] font-semibold leading-none"
+                >
+                  {(user?.fullName || user?.full_name || user?.email || 'App').split(' ')[0]}
+                </GlitchText>
+                )
+              </span>
             </Link>
           ) : (
             <Link

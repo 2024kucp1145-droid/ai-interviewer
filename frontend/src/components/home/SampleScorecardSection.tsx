@@ -1,5 +1,6 @@
 import { CheckCircle2, Clock, Quote, ShieldCheck } from 'lucide-react';
 import { RevealBlock } from '@/components/home/RevealBlock';
+import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 
 const SCORECARD_METRICS = [
   { label: 'Communication & clarity', weight: 'Important', score: 94 },
@@ -43,7 +44,7 @@ export function SampleScorecardSection() {
         </RevealBlock>
 
         <RevealBlock className="mt-10" delayIndex={1}>
-          <div className="overflow-hidden rounded-[12px] border border-[var(--border-strong)] bg-[var(--surface)]">
+          <MagicBentoPanel radius={12}>
             {/* Top summary bar */}
             <div
               className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-6 py-2.5 text-[12px]"
@@ -183,7 +184,7 @@ export function SampleScorecardSection() {
                 </div>
               </div>
             </div>
-          </div>
+          </MagicBentoPanel>
         </RevealBlock>
       </div>
     </section>
