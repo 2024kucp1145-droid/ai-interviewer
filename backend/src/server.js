@@ -3193,7 +3193,8 @@ app.post('/i/:token/finish', async (req, res) => {
           email: interview.candidate_email,
           candidateName: interview.candidate_name || 'Candidate',
           jobTitle: interview.job_title || 'Interview Role',
-          companyName: interview.company_name || 'RoundOne AI Platform'
+          companyName: interview.company_name || 'RoundOne AI Platform',
+          report
         });
         emailSent = !!mailRes?.sent;
       } catch (mailErr) {
