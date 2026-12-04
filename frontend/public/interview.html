@@ -1030,9 +1030,9 @@
 
         <div style="margin-bottom: 1.15rem;">
           <label style="font-size: 0.75rem; font-weight: 700; color: var(--text); display: block; margin-bottom: 0.35rem;">
-            Resume / Portfolio Summary (Optional):
+            Resume / Portfolio Summary <span style="color:#ef4444;">* (Mandatory)</span>:
           </label>
-          <textarea id="reg-candidate-resume" rows="2" placeholder="Paste your resume summary, LinkedIn profile, or GitHub link to personalize the interview questions..." style="width: 100%; padding: 0.6rem 0.75rem; font-size: 0.8rem; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);"></textarea>
+          <textarea id="reg-candidate-resume" rows="2" required placeholder="Paste your resume summary, experience, skills, or GitHub/LinkedIn portfolio (required)..." style="width: 100%; padding: 0.6rem 0.75rem; font-size: 0.8rem; border: 1.5px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--text);"></textarea>
         </div>
 
         <button type="submit" id="btn-reg-start" class="btn" style="width: 100%; padding: 0.75rem; font-weight: 700;">
@@ -1055,10 +1055,10 @@
         <p>• You may request permanent deletion of your data at any time.</p>
       </div>
 
-      <!-- Optional Candidate Resume Upload Dropzone -->
+      <!-- Mandatory Candidate Resume Upload Dropzone -->
       <div id="candidate-resume-section" style="margin-bottom: 1.25rem;">
-        <label style="font-size: 0.75rem; font-weight: 600; color: var(--text); display: block; margin-bottom: 0.35rem;">
-          <i class="bi bi-file-earmark-person"></i> Candidate Resume (Optional Update):
+        <label style="font-size: 0.75rem; font-weight: 700; color: var(--text); display: block; margin-bottom: 0.35rem;">
+          <i class="bi bi-file-earmark-person"></i> Candidate Resume <span style="color:#ef4444;">* (Mandatory)</span>:
         </label>
         <div id="candidate-resume-dropzone" class="resume-dropzone" style="padding: 0.85rem; text-align: center;" ondragover="handleCandidateResumeDragOver(event)" ondragleave="handleCandidateResumeDragLeave(event)" ondrop="handleCandidateResumeDrop(event)" onclick="document.getElementById('candidate-resume-file').click()">
           <input type="file" id="candidate-resume-file" accept=".pdf,.docx,.txt" style="display: none;" onchange="handleCandidateResumeUpload(this.files[0])">

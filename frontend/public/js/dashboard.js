@@ -2765,13 +2765,17 @@ window.addCompanyQuestionsToInterview = function(companyName, fieldId) {
     q.company.toLowerCase() === companyName.toLowerCase() &&
     (fieldId === 'all' || q.field === fieldId)
   );
-  let addedCount = 0;
-  matching.forEach(q => {
-    if (!activeInterviewQuestions.includes(q.question)) {
-      activeInterviewQuestions.push(q.question);
-      addedCount++;
-    }
-  });
+  const allAdded = matching.length > 0 && matching.every(q => activeInterviewQuestions.includes(q.question));
+  if (allAdded) {
+    const toRemove = new Set(matching.map(q => q.question));
+    activeInterviewQuestions = activeInterviewQuestions.filter(q => !toRemove.has(q));
+  } else {
+    matching.forEach(q => {
+      if (!activeInterviewQuestions.includes(q.question)) {
+        activeInterviewQuestions.push(q.question);
+      }
+    });
+  }
   syncActiveQuestionsToTextarea();
   filterQBankQuestions();
 };
@@ -3496,9 +3500,7 @@ window.toggleLeetCodeSelection = function(problemId) {
   const idStr = String(problemId);
   const idx = (window.lcSelectedProblems || []).findIndex(p => String(p.id) === idStr);
   if (idx >= 0) {
-    if (window.lcSelectedProblems.length > 1) {
-      window.lcSelectedProblems.splice(idx, 1);
-    }
+    window.lcSelectedProblems.splice(idx, 1);
   } else {
     const prob = lcCatalogItemsCache[idStr] || { id: idStr, frontend_id: Number(idStr) || 0, title: `Problem #${idStr}`, difficulty: 'Medium', topics: [] };
     const maxWanted = Math.max(1, parseInt(document.getElementById('wiz-dsa-count')?.value || '1', 10));
@@ -3519,9 +3521,6 @@ window.toggleLeetCodeSelection = function(problemId) {
 
 window.removeSelectedLeetCodeProblem = function(problemId) {
   window.lcSelectedProblems = (window.lcSelectedProblems || []).filter(p => String(p.id) !== String(problemId));
-  if (window.lcSelectedProblems.length === 0) {
-    window.lcSelectedProblems = [{ id: '1', frontend_id: 1, title: 'Two Sum', difficulty: 'Easy', topics: ['Array', 'Hash Table'] }];
-  }
   renderSelectedLeetCodeChips();
   updateLeetCodePreview();
   loadLeetCodeCatalog(lcCatalogPage);
@@ -3531,12 +3530,14 @@ window.renderSelectedLeetCodeChips = function() {
   const container = document.getElementById('lc-selected-chips');
   const countBadge = document.getElementById('lc-selected-count');
   const targetCount = parseInt(document.getElementById('wiz-dsa-count')?.value || '1', 10) || 1;
-  if (!window.lcSelectedProblems || window.lcSelectedProblems.length === 0) {
-    window.lcSelectedProblems = [{ id: '1', frontend_id: 1, title: 'Two Sum', difficulty: 'Easy', topics: ['Array', 'Hash Table'] }];
-  }
-  if (countBadge) countBadge.textContent = `${window.lcSelectedProblems.length} / ${targetCount}`;
+  const list = window.lcSelectedProblems || [];
+  if (countBadge) countBadge.textContent = `${list.length} / ${targetCount}`;
   if (!container) return;
-  container.innerHTML = window.lcSelectedProblems.map(p => `
+  if (list.length === 0) {
+    container.innerHTML = `<span style="font-size:0.72rem; color:var(--text-muted); font-style:italic;">No problems selected — click <strong>+ Add</strong> below or leave empty.</span>`;
+    return;
+  }
+  container.innerHTML = list.map(p => `
     <span class="badge badge-dark" style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.7rem; padding:0.25rem 0.55rem;">
       ${p.frontend_id ? `#${p.frontend_id} ` : ''}${escapeHtml(p.title)} (${p.difficulty || 'Med'})
       <button type="button" onclick="removeSelectedLeetCodeProblem('${String(p.id).replace(/'/g, "\\'")}')" style="background:none; border:none; color:#fff; cursor:pointer; font-size:0.75rem; padding:0; line-height:1;">&times;</button>
@@ -3753,7 +3754,7 @@ window.handleWizardFinalSubmit = async function(e) {
   // Tools & Compiler
   const terminal_required = document.getElementById('wiz-tool-terminal').checked ? 1 : 0;
   const word_editor_required = document.getElementById('wiz-tool-word').checked ? 1 : 0;
-  const resume_required = document.getElementById('wiz-tool-resume').checked ? 1 : 0;
+  const resume_required = 1; // Resume is strictly mandatory for all interviews
 
   const compiler_langs = Array.from(document.querySelectorAll('.compiler-lang-check:checked'))
     .map(c => c.value).join(',');

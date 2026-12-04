@@ -1666,6 +1666,9 @@ window.handleCandidateResumeUpload = async function(file) {
     if (!res.ok) throw new Error(result.error || 'Failed to upload resume');
 
     const skillCount = result.data?.skills?.length || 0;
+    window.hasCandidateResume = true;
+    const dz = document.getElementById('candidate-resume-dropzone');
+    if (dz) dz.style.borderColor = '#16a34a';
     if (statusText) {
       statusText.textContent = `✓ Resume attached (${skillCount} skills detected). RoundOne AI will tailor questions accordingly.`;
     }
@@ -1685,6 +1688,20 @@ consentCheckbox.addEventListener('change', () => {
 });
 
 btnConsentNext.addEventListener('click', async () => {
+  const hasExistingResume = Boolean(
+    window.hasCandidateResume ||
+    (interviewData && (interviewData.resume_text || interviewData.candidate_resume_text))
+  );
+  if (!hasExistingResume) {
+    const dz = document.getElementById('candidate-resume-dropzone');
+    if (dz) {
+      dz.style.borderColor = '#ef4444';
+      dz.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    alert('Resume is mandatory! Please upload your Resume (PDF, DOCX, or TXT) before proceeding.');
+    return;
+  }
+
   try {
     const res = await fetch(`/i/${token}/consent`, { method: 'POST' });
     if (!res.ok) throw new Error('Consent registration failed');
