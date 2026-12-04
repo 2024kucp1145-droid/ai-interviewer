@@ -60,21 +60,35 @@ export async function processInterviewTurn({ interviewId, candidateText = null }
   // Fetch turns
   const turns = db.prepare('SELECT * FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interviewId);
 
+  // Detect if candidate does not know / wants to skip / gave a non-answer
+  const unknownOrSkipRegex = /^(no|nope|na|nahi|nahi aata|nhi aata|pata nahi|idk|i don'?t know|don'?t know|do not know|no idea|not sure|skip|pass|next|next question|move on|nothing|none|nil|n\/a|\s*|\.)$/i;
+  const trimmedCandidateText = (candidateText || '').trim();
+  const isUnknownOrSkip = Boolean(
+    trimmedCandidateText && (
+      unknownOrSkipRegex.test(trimmedCandidateText) ||
+      /\b(don'?t know|do not know|no idea|nahi aata|nhi aata|pata nahi|skip this|move to next|next question)\b/i.test(trimmedCandidateText)
+    )
+  );
+
   // If candidateText is provided, save candidate turn first
-  if (candidateText && candidateText.trim()) {
+  if (trimmedCandidateText) {
     const nextIdx = turns.length + 1;
     const turnId = 'turn_' + crypto.randomUUID();
+    const turnSkill = isUnknownOrSkip ? 'Answer (Skipped/Unknown)' : 'Answer';
+    const turnLevel = isUnknownOrSkip ? 0 : 1;
     db.prepare(`
       INSERT INTO turns (id, interview_id, idx, role, text, skill, level)
       VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(turnId, interviewId, nextIdx, 'candidate', candidateText.trim(), 'Answer', 1);
+    `).run(turnId, interviewId, nextIdx, 'candidate', trimmedCandidateText, turnSkill, turnLevel);
 
     turns.push({
       id: turnId,
       interview_id: interviewId,
       idx: nextIdx,
       role: 'candidate',
-      text: candidateText.trim()
+      text: trimmedCandidateText,
+      skill: turnSkill,
+      level: turnLevel
     });
   }
 
@@ -118,7 +132,8 @@ export async function processInterviewTurn({ interviewId, candidateText = null }
   }
 
   // Check if an adaptive follow-up question is warranted (max 1-2 per topic)
-  if (!parsedQuestion && candidateText && candidateText.trim() && turns.length > 1) {
+  // Skip follow-ups completely if the candidate didn't know or skipped the question — move straight to a new topic!
+  if (!parsedQuestion && !isUnknownOrSkip && trimmedCandidateText && turns.length > 1) {
     let consecutiveFollowUps = 0;
     for (let i = turns.length - 2; i >= 0; i--) {
       if (turns[i].role === 'ai') {

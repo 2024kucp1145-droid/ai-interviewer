@@ -42,8 +42,9 @@ export function enforceStrictScoringAudit(report, turns, job) {
     };
   }
 
-  // Refusal and low-effort pattern detector
-  const refusalRegex = /^(no|nope|na|nahi|idk|i don'?t know|don'?t know|skip|pass|nothing|none|nil|n\/a|not sure|\s*|\.)$/i;
+  // Refusal / unknown / skip pattern detector (counts as negative/0-knowledge)
+  const refusalRegex = /^(no|nope|na|nahi|nahi aata|nhi aata|pata nahi|idk|i don'?t know|don'?t know|do not know|no idea|skip|pass|next|next question|move on|nothing|none|nil|n\/a|not sure|\s*|\.)$/i;
+  const refusalPhraseRegex = /\b(don'?t know|do not know|no idea|nahi aata|nhi aata|pata nahi|skip this|move to next|next question)\b/i;
 
   let refusalCount = 0;
   let shortAnswerCount = 0;
@@ -54,7 +55,7 @@ export function enforceStrictScoringAudit(report, turns, job) {
     const words = raw.split(/\s+/).filter(Boolean).length;
     totalWordCount += words;
 
-    if (refusalRegex.test(raw) || raw.length < 8 || words <= 2) {
+    if (t.level === 0 || refusalRegex.test(raw) || refusalPhraseRegex.test(raw) || raw.length < 8 || words <= 2) {
       refusalCount++;
     } else if (words < 6) {
       shortAnswerCount++;
@@ -68,59 +69,92 @@ export function enforceStrictScoringAudit(report, turns, job) {
   let audited = { ...report };
   audited.red_flags = Array.isArray(audited.red_flags) ? [...audited.red_flags] : [];
 
-    const qEvals = report.question_evaluations || [];
-  const avgCoverage = qEvals.length > 0 
-    ? Math.round(qEvals.reduce((acc, q) => acc + (q.coverage_score || 0), 0) / qEvals.length) 
+  const qEvals = report.question_evaluations || [];
+  const avgCoverage = qEvals.length > 0
+    ? Math.round(qEvals.reduce((acc, q) => acc + (q.coverage_score || 0), 0) / qEvals.length)
     : 0;
 
-  // CASE 1: Extreme failure - Candidate answered "no" or gave non-answers to 35%+ of questions, or avg coverage under 20%
+  // Standardized 100-point rubric:
+  // - Each skipped/unknown/refused question scores 0% coverage + -5 negative penalty
+  // - Base score = avgCoverage - (refusalCount * 5), bounded 0..100
+  // - If >= 50% questions skipped/unknown, score capped at 25
+  const negativePenalty = refusalCount * 5;
+  let standardizedScore = Math.max(0, Math.min(100, Math.round(avgCoverage - negativePenalty)));
+  if (refusalRatio >= 0.5) {
+    standardizedScore = Math.min(standardizedScore, 25);
+  }
+
+  // Standardized 1-5 skill rating scale
+  const toStandardSkillScore = (pct) => {
+    if (pct >= 88) return 5;
+    if (pct >= 70) return 4;
+    if (pct >= 46) return 3;
+    if (pct >= 21) return 2;
+    return 1;
+  };
+
+  audited.scoring_breakdown = {
+    method: 'standard_100_point_rubric',
+    questions_evaluated: qEvals.length || totalCandidateAnswers,
+    skipped_or_unknown_count: refusalCount,
+    negative_penalty_points: negativePenalty,
+    average_coverage_pct: avgCoverage,
+    standardized_score: standardizedScore
+  };
+
+  // CASE 1: Extreme failure - Candidate skipped/didn't know 35%+ of questions, or avg coverage under 20%
   if (refusalRatio >= 0.35 || refusalCount >= 2 || (qEvals.length > 0 && avgCoverage < 20)) {
-    const calculatedScore = Math.max(5, Math.min(20, Math.round(18 - refusalCount * 4)));
+    const calculatedScore = Math.max(0, Math.min(25, standardizedScore));
     audited.overall_score = calculatedScore;
     audited.candidate_verdict = 'NOT_RECOMMENDED';
     audited.recommendation = 'reject';
-    audited.hiring_clarification = `STRONG REJECT: Candidate failed technical requirement coverage (average coverage: ${avgCoverage}%). The candidate repeatedly answered 'no' or provided evasive non-answers (${refusalCount} questions refused). Zero technical competence demonstrated.`;
-    audited.overall_summary = `Candidate failed the technical screening with an overall requirement coverage of ${avgCoverage}%. Multiple core questions were refused with 'no' or non-answers.`;
+    audited.hiring_clarification = `NOT RECOMMENDED (${calculatedScore}/100): ${refusalCount} question(s) skipped/unknown (-${negativePenalty} penalty). Average technical coverage: ${avgCoverage}%.`;
+    audited.overall_summary = `Candidate scored ${calculatedScore}/100 under the standardized rubric (average coverage: ${avgCoverage}%, skipped/unknown answers: ${refusalCount}).`;
 
     if (Array.isArray(audited.skills)) {
       audited.skills = audited.skills.map(s => ({
         ...s,
-        score: 1,
+        score: toStandardSkillScore(calculatedScore),
         confidence: 'high',
-        gaps: Array.isArray(s.gaps) ? [...s.gaps, "Failed required technical key points and answered with 'no'."] : ["Failed required concepts."]
+        gaps: Array.isArray(s.gaps) ? [...s.gaps, 'Skipped or unable to answer core technical questions.'] : ['Failed required concepts.']
       }));
     }
 
-    if (!audited.red_flags.some(rf => rf.includes('answered "no"') || rf.includes('refused'))) {
-      audited.red_flags.unshift(`Candidate answered 'no' or refused ${refusalCount} technical questions (Coverage: ${avgCoverage}%).`);
+    if (!audited.red_flags.some(rf => rf.includes('skipped') || rf.includes('refused'))) {
+      audited.red_flags.unshift(`Candidate skipped or did not know ${refusalCount} technical question(s) (Coverage: ${avgCoverage}%, Penalty: -${negativePenalty} pts).`);
     }
     return audited;
   }
-  // CASE 2: Low-effort / superficial answers (average words under 12 or coverage under 45%)
-  else if (lowEffortRatio >= 0.5 || avgWordsPerAnswer < 12 || (qEvals.length > 0 && avgCoverage < 45)) {
-    audited.overall_score = Math.min(audited.overall_score || 35, 40);
+  // CASE 2: Below passing threshold (< 50) or superficial answers
+  else if (standardizedScore < 50 || lowEffortRatio >= 0.5 || avgWordsPerAnswer < 12) {
+    const finalScore = Math.min(standardizedScore, 49);
+    audited.overall_score = finalScore;
     audited.candidate_verdict = 'NOT_RECOMMENDED';
     audited.recommendation = 'reject';
-    audited.hiring_clarification = `REJECT: Candidate answers were superficial (averaging ${Math.round(avgWordsPerAnswer)} words, ${avgCoverage}% requirement coverage) with no conceptual depth, code architecture, or tradeoff analysis.`;
-    
+    audited.hiring_clarification = `NOT RECOMMENDED (${finalScore}/100): Below passing threshold (50/100). Average coverage: ${avgCoverage}%, skipped/unknown: ${refusalCount}.`;
+
     if (Array.isArray(audited.skills)) {
       audited.skills = audited.skills.map(s => ({
         ...s,
-        score: Math.min(s.score || 2, 2),
-        gaps: Array.isArray(s.gaps) ? [...s.gaps, "Lack of technical explanation and depth in candidate response."] : ["Superficial answer."]
+        score: Math.min(s.score || 2, toStandardSkillScore(finalScore)),
+        gaps: Array.isArray(s.gaps) ? [...s.gaps, 'Insufficient conceptual depth in candidate response.'] : ['Superficial answer.']
       }));
     }
 
-    if (!audited.red_flags.some(rf => rf.includes('superficial') || rf.includes('substance'))) {
+    if (!audited.red_flags.some(rf => rf.includes('depth') || rf.includes('substance'))) {
       audited.red_flags.push(`Candidate responses lacked technical depth (average answer length: ${Math.round(avgWordsPerAnswer)} words, coverage: ${avgCoverage}%).`);
     }
     return audited;
   }
-  // CASE 3: Qualified candidate
-  else if (avgCoverage >= 70) {
-    audited.overall_score = Math.max(audited.overall_score || 78, 78);
+  // CASE 3: Borderline (50-74) vs Recommended Hire (75-100)
+  else if (standardizedScore >= 75) {
+    audited.overall_score = standardizedScore;
     audited.candidate_verdict = 'RECOMMENDED_HIRE';
     audited.recommendation = 'advance';
+  } else {
+    audited.overall_score = standardizedScore;
+    audited.candidate_verdict = 'BORDERLINE_REVIEW';
+    audited.recommendation = 'maybe';
   }
 
   return audited;
