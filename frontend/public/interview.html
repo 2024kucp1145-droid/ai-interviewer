@@ -1235,36 +1235,93 @@
           </div>
 
           <!-- RoundOne AI Visualizer Avatar -->
-          <div id="avatar" class="ai-avatar" style="box-shadow: 0 0 25px rgba(232, 85, 26, 0.36);">
+          <div id="avatar" class="ai-avatar" style="box-shadow: 0 0 25px rgba(232, 85, 26, 0.36); margin-bottom: 0.75rem;">
             <i class="bi bi-robot"></i>
           </div>
 
-          <!-- AI Question Card -->
-          <div class="question-box" style="background: var(--hr-surface-subtle); border: 1px solid var(--hr-border); border-left: 4px solid var(--hr-green); border-radius: var(--hr-radius-md);">
-            <div style="font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--hr-text-muted); margin-bottom: 0.45rem; display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-weight: 700; color: var(--hr-green);"><i class="bi bi-cpu"></i> AI Technical Interviewer</span>
-              <button id="btn-repeat-audio" style="background: none; border: none; color: var(--hr-text-muted); cursor: pointer; font-size: 0.72rem; display: inline-flex; align-items: center; gap: 0.3rem;">
-                <i class="bi bi-volume-up"></i> Repeat Audio
-              </button>
+          <!-- Hidden compatibility anchor for latest AI question text -->
+          <div id="ai-question-text" style="display: none;">Loading technical question...</div>
+
+          <!-- Live Voice Chat Conversation Thread (No Keyboard Section) -->
+          <div id="interview-chat-thread" style="
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            min-height: 240px;
+            max-height: 360px;
+            overflow-y: auto;
+            padding: 0.85rem;
+            background: var(--hr-surface-subtle);
+            border: 1px solid var(--hr-border);
+            border-radius: var(--hr-radius-md);
+            scroll-behavior: smooth;
+          ">
+            <div class="chat-msg chat-msg-ai" style="align-self: flex-start; max-width: 88%; background: var(--hr-surface); border: 1px solid var(--hr-border); border-left: 3px solid var(--hr-green); border-radius: 12px 12px 12px 4px; padding: 0.75rem 0.9rem;">
+              <div style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--hr-green); margin-bottom: 0.3rem; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;">
+                <span><i class="bi bi-cpu"></i> RoundOne AI</span>
+                <button id="btn-repeat-audio" type="button" style="background: none; border: none; color: var(--hr-text-muted); cursor: pointer; font-size: 0.68rem; display: inline-flex; align-items: center; gap: 0.25rem;">
+                  <i class="bi bi-volume-up"></i> Repeat
+                </button>
+              </div>
+              <div id="initial-ai-bubble-text" style="font-size: 0.85rem; line-height: 1.55; color: var(--hr-text);">Connecting to your AI interviewer...</div>
             </div>
-            <div id="ai-question-text" style="font-size: 0.875rem; line-height: 1.6; color: var(--hr-text);">Loading technical question...</div>
           </div>
 
-          <!-- Candidate Live Speech Input Box (Hands-Free Voice Only - Typing Disabled) -->
-          <div class="answer-input-area" style="margin-top: 1rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem;">
-              <label style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--hr-text-muted);">
-                <i class="bi bi-mic-fill" style="color: var(--hr-green);"></i> Real-Time Voice Transcription (Voice Only Mode):
-              </label>
+          <!-- Voice-Only Push-to-Talk Control Bar -->
+          <div class="ptt-voice-bar" style="margin-top: 0.9rem; padding: 0.85rem; background: var(--hr-surface); border: 1.5px solid var(--hr-border); border-radius: var(--hr-radius-md); display: flex; flex-direction: column; gap: 0.65rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;">
+              <span style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--hr-text-muted); display: inline-flex; align-items: center; gap: 0.4rem;">
+                <i class="bi bi-chat-dots-fill" style="color: var(--hr-green);"></i> Voice Chat Mode
+              </span>
               <span id="voice-indicator" style="font-size: 0.7rem; color: var(--hr-green); display: none; font-weight: 700;">
-                <i class="bi bi-record-circle-fill" style="animation: pulse 1.2s infinite;"></i> Listening & Transcribing
+                <i class="bi bi-record-circle-fill" style="animation: pulse 1.2s infinite;"></i> Listening...
               </span>
             </div>
 
-            <!-- Read-only speech stream box (typing disabled per requirement) -->
-            <textarea id="candidate-answer-box" class="hr-code-editor" readonly style="min-height: 120px; border: 1.5px solid var(--hr-border); border-radius: var(--hr-radius-md); font-family: var(--hr-font-sans); font-size: 0.85rem; background: var(--hr-surface-subtle); color: var(--hr-text); cursor: default; resize: none;" placeholder="Hands-free voice interview: Speak your answer clearly into your microphone. Your spoken words will transcribe here automatically and submit upon natural pause..."></textarea>
-            <div style="margin-top: 0.35rem; font-size: 0.7rem; color: var(--hr-text-muted); display: flex; align-items: center; gap: 0.3rem;">
-              <i class="bi bi-info-circle"></i> Pure conversational voice interview. Typing is disabled — please answer by speaking.
+            <!-- Live Transcription Preview (Read-only display, no keyboard input) -->
+            <div id="live-speech-preview" style="
+              min-height: 44px;
+              padding: 0.55rem 0.75rem;
+              border-radius: 8px;
+              background: var(--hr-surface-subtle);
+              border: 1px dashed var(--hr-border);
+              font-size: 0.82rem;
+              line-height: 1.45;
+              color: var(--hr-text-muted);
+              font-style: italic;
+            ">Press &amp; hold (or tap) <strong>Push to Talk</strong> below to speak your answer...</div>
+
+            <!-- Primary Push-to-Talk Action Row -->
+            <div style="display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;">
+              <button type="button" id="btn-push-to-talk" class="btn btn-primary" style="
+                flex: 1;
+                min-height: 48px;
+                font-size: 0.9rem;
+                font-weight: 700;
+                border-radius: 10px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.55rem;
+                cursor: pointer;
+                user-select: none;
+                -webkit-user-select: none;
+                transition: all 0.18s ease;
+                background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+                border: none;
+                color: #ffffff;
+                box-shadow: 0 4px 14px rgba(16, 185, 129, 0.28);
+              ">
+                <i class="bi bi-mic-fill" style="font-size: 1.1rem;"></i>
+                <span id="ptt-btn-label">Push to Talk (Hold or Tap)</span>
+              </button>
+              <button type="button" id="btn-submit-answer" class="btn btn-outline" style="min-height: 48px; padding: 0 1rem; border-radius: 10px; display: none;" title="Send captured voice answer">
+                <i class="bi bi-send-fill"></i> Send
+              </button>
+            </div>
+
+            <div style="font-size: 0.68rem; color: var(--hr-text-muted); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.4rem;">
+              <span><i class="bi bi-mic"></i> Hold button (or Spacebar) while speaking, release to send — or tap to start/stop.</span>
             </div>
           </div>
         </div>
@@ -1275,7 +1332,7 @@
             <i class="bi bi-box-arrow-right"></i> Conclude Interview Early
           </button>
           <span style="font-size: 0.6875rem; color: var(--hr-text-muted); display: inline-flex; align-items: center; gap: 0.35rem;">
-            <i class="bi bi-shield-check" style="color: var(--hr-green);"></i> Continuous VAD Speech Detection Active
+            <i class="bi bi-shield-check" style="color: var(--hr-green);"></i> Push-to-Talk Voice Chat Active
           </span>
         </div>
       </div>
@@ -1470,11 +1527,8 @@
           <button type="button" class="hud-pill-btn" id="btn-interrupt-ai" onclick="interruptAiSpeaking()" title="Cut in and speak now" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); display: none;">
             <i class="bi bi-mic-fill"></i> <span>Respond Now</span>
           </button>
-          <button class="hud-pill-btn" onclick="toggleFloatingScratchpad()" title="Open Floating Engineering Notes">
-            <i class="bi bi-pencil-square" style="color: var(--hr-cyan);"></i> <span>Notes</span>
-          </button>
-          <button id="btn-submit-answer" class="hud-pill-btn primary" title="Submit Spoken Answer Now">
-            <span>Submit</span> <i class="bi bi-send-fill"></i>
+          <button type="button" id="btn-hud-ptt" class="hud-pill-btn primary" title="Push to Talk">
+            <i class="bi bi-mic-fill"></i> <span id="hud-ptt-label">Push to Talk</span>
           </button>
         </div>
       </div>
