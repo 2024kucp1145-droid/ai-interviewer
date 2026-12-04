@@ -94,25 +94,15 @@ window.addEventListener('DOMContentLoaded', async () => {
 });
 
 function initTheme() {
-  const savedTheme = localStorage.getItem('ai_interviewer_theme') || localStorage.getItem('roundone_theme') || localStorage.getItem('admin_theme') || 'dark';
-  if (typeof window.setTheme === 'function') {
-    window.setTheme(savedTheme);
-  } else {
-    document.documentElement.setAttribute('data-theme', savedTheme);
-    document.documentElement.classList.toggle('dark', savedTheme === 'dark');
-  }
+  const savedTheme = localStorage.getItem('admin_theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', savedTheme);
   const btnTheme = document.getElementById('btn-theme-toggle');
   if (btnTheme) {
     btnTheme.innerHTML = savedTheme === 'dark' ? '<i class="bi bi-sun-fill"></i>' : '<i class="bi bi-moon-stars"></i>';
-    btnTheme.addEventListener('click', (e) => {
+    btnTheme.addEventListener('click', () => {
       const current = document.documentElement.getAttribute('data-theme');
       const next = current === 'dark' ? 'light' : 'dark';
-      if (typeof window.setTheme === 'function') {
-        window.setTheme(next, e);
-      } else {
-        document.documentElement.setAttribute('data-theme', next);
-        document.documentElement.classList.toggle('dark', next === 'dark');
-      }
+      document.documentElement.setAttribute('data-theme', next);
       localStorage.setItem('admin_theme', next);
       btnTheme.innerHTML = next === 'dark' ? '<i class="bi bi-sun-fill"></i>' : '<i class="bi bi-moon-stars"></i>';
     });
