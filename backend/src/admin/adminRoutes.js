@@ -28,7 +28,7 @@ import {
 import { getServerEvents, clearServerEvents, recordServerEvent } from '../services/serverMonitorService.js';
 import { resetRateLimits, getRateLimitStats } from '../middleware/rateLimit.js';
 import { checkPostgresConnection, getPostgresConfig } from '../db/postgres.js';
-import { getSupabasePublicConfig, isSupabaseConfigured } from '../services/supabaseService.js';
+import { getSupabasePublicConfig, isSupabaseConfigured, verifySupabaseToken } from '../services/supabaseService.js';
 import { getEffectiveCaptchaConfig } from '../services/captchaService.js';
 import { runMigration as runPostgresMigration } from '../db/migrateToPostgres.js';
 
@@ -675,6 +675,113 @@ adminRouter.post('/auth/forgot-password-verify', async (req, res) => {
     res.json({
       success: true,
       message: 'Password reset successfully! You can now log in with your new password.'
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * Supabase Auth Token Exchange for Superadmin Gateway
+ */
+adminRouter.post('/auth/supabase-exchange', async (req, res) => {
+  try {
+    const accessToken = (req.body?.accessToken || '').trim();
+    if (!accessToken) {
+      return res.status(400).json({ error: 'Supabase accessToken is required.' });
+    }
+
+    const sbUser = await verifySupabaseToken(accessToken);
+    if (!sbUser || !sbUser.email) {
+      return res.status(401).json({ error: 'Invalid or expired Supabase session.' });
+    }
+
+    const cleanEmail = sbUser.email.toLowerCase().trim();
+    const displayName = (sbUser.user_metadata?.full_name || sbUser.user_metadata?.name || cleanEmail.split('@')[0] || 'Platform Admin').trim();
+
+    let adminUser = db.prepare(`SELECT * FROM users WHERE email = ?`).get(cleanEmail);
+
+    if (adminUser && adminUser.role !== 'superadmin') {
+      return res.status(403).json({
+        error: `Access denied: ${cleanEmail} is registered as a recruiter, not a Superadmin.`
+      });
+    }
+
+    if (!adminUser) {
+      // Allow auto-bootstrap if no superadmin exists yet (e.g., fresh DB / Vercel /tmp) or matches configured owner email
+      const superadminCount = db.prepare(`SELECT COUNT(*) as c FROM users WHERE role = 'superadmin'`).get()?.c || 0;
+      const ownerEmails = [
+        process.env.ADMIN_EMAIL,
+        process.env.SMTP_USER,
+        'fealyourfear99@gmail.com',
+        '2024kucp1145@iiitkota.ac.in'
+      ].filter(Boolean).map(e => String(e).toLowerCase().trim());
+
+      if (superadminCount > 0 && !ownerEmails.includes(cleanEmail)) {
+        return res.status(403).json({
+          error: `No Superadmin account found for ${cleanEmail}. Please register an Admin ID first or sign in with an authorized admin email.`
+        });
+      }
+
+      const adminUserId = 'usr_adm_' + crypto.randomUUID();
+      const adminOrgId = 'org_platform_admins';
+      const adminUid = generateReadableAdminId(displayName);
+      const randomPassHash = hashPassword(crypto.randomUUID());
+
+      db.transaction(() => {
+        db.prepare(`
+          INSERT OR IGNORE INTO organizations (id, name, industry, plan, included_interviews)
+          VALUES (?, 'Platform Operations & Administration', 'Platform Management', 'enterprise', 999999)
+        `).run(adminOrgId);
+
+        db.prepare(`
+          INSERT INTO users (
+            id, org_id, full_name, phone, job_title, email, password_hash,
+            role, admin_uid, is_verified, approval_status, last_login_at
+          ) VALUES (?, ?, ?, '', 'Platform Administrator', ?, ?, 'superadmin', ?, 1, 'approved', CURRENT_TIMESTAMP)
+        `).run(adminUserId, adminOrgId, displayName, cleanEmail, randomPassHash, adminUid);
+      })();
+
+      adminUser = db.prepare(`SELECT * FROM users WHERE id = ?`).get(adminUserId);
+    } else {
+      if (adminUser.approval_status === 'suspended' || adminUser.approval_status === 'rejected') {
+        return res.status(403).json({ error: 'This administrator account has been suspended.' });
+      }
+      db.prepare(`UPDATE users SET is_verified = 1, last_login_at = CURRENT_TIMESTAMP WHERE id = ?`).run(adminUser.id);
+    }
+
+    const token = signToken({
+      id: adminUser.id,
+      org_id: adminUser.org_id,
+      email: adminUser.email,
+      role: 'superadmin',
+      admin_uid: adminUser.admin_uid,
+      full_name: adminUser.full_name
+    });
+
+    logActivity({
+      action: 'ADMIN_LOGIN_SUPABASE',
+      actorType: 'admin',
+      actorId: adminUser.id,
+      actorEmail: adminUser.email,
+      actorName: adminUser.full_name,
+      orgId: adminUser.org_id,
+      entityType: 'user',
+      entityId: adminUser.id,
+      details: { adminUid: adminUser.admin_uid, provider: sbUser.app_metadata?.provider || 'supabase' },
+      ipAddress: req.ip
+    });
+
+    res.json({
+      success: true,
+      token,
+      user: {
+        id: adminUser.id,
+        full_name: adminUser.full_name,
+        email: adminUser.email,
+        admin_uid: adminUser.admin_uid,
+        role: adminUser.role
+      }
     });
   } catch (err) {
     res.status(500).json({ error: err.message });

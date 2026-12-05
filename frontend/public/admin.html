@@ -1782,16 +1782,56 @@
       </div>
 
       <div class="auth-tabs">
-        <button id="tab-auth-login" class="auth-tab active" onclick="switchAuthMode('login')">
-          <i class="bi bi-key-fill"></i> Admin Login (Name + ID)
+        <button id="tab-auth-supabase" class="auth-tab active" onclick="switchAuthMode('supabase')">
+          <i class="bi bi-shield-lock-fill"></i> Supabase Login
+        </button>
+        <button id="tab-auth-login" class="auth-tab" onclick="switchAuthMode('login')">
+          <i class="bi bi-key-fill"></i> Admin ID
         </button>
         <button id="tab-auth-register" class="auth-tab" onclick="switchAuthMode('register')">
-          <i class="bi bi-person-plus-fill"></i> Admin Sign Up
+          <i class="bi bi-person-plus-fill"></i> Sign Up
         </button>
       </div>
 
+      <!-- Mode S: Supabase Auth Login (Google / GitHub OAuth + Email/Password + Magic Link) -->
+      <div id="flow-supabase">
+        <div id="sb-admin-oauth-wrap" style="display: none; flex-direction: column; gap: 0.55rem; margin-bottom: 1rem;">
+          <button type="button" id="btn-sb-admin-google" class="btn btn-secondary" style="width: 100%; display: none; justify-content: center; gap: 0.5rem;" onclick="handleAdminSupabaseOAuth('google')">
+            <i class="bi bi-google"></i> Continue with Google
+          </button>
+          <button type="button" id="btn-sb-admin-github" class="btn btn-secondary" style="width: 100%; display: none; justify-content: center; gap: 0.5rem;" onclick="handleAdminSupabaseOAuth('github')">
+            <i class="bi bi-github"></i> Continue with GitHub
+          </button>
+          <div style="display: flex; align-items: center; gap: 0.65rem; margin: 0.35rem 0;">
+            <div style="flex: 1; height: 1px; background: var(--border);"></div>
+            <span style="font-size: 0.68rem; color: var(--text-subtle); text-transform: uppercase;">or email</span>
+            <div style="flex: 1; height: 1px; background: var(--border);"></div>
+          </div>
+        </div>
+
+        <form onsubmit="handleAdminSupabasePasswordLogin(event)">
+          <div class="form-group">
+            <label class="form-label">Admin Email <span style="color: var(--danger);">*</span></label>
+            <input type="email" id="sb-admin-email" class="form-input" placeholder="admin@company.com" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Supabase Password</label>
+            <input type="password" id="sb-admin-password" class="form-input" placeholder="Enter your password (or leave blank for Magic Link)">
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-direction: column;">
+            <button type="submit" id="btn-sb-admin-login" class="btn btn-primary" style="width: 100%;">
+              <i class="bi bi-box-arrow-in-right"></i> Sign In with Supabase
+            </button>
+            <button type="button" id="btn-sb-admin-magic" class="btn btn-secondary btn-sm" style="width: 100%;" onclick="handleAdminSupabaseMagicLink()">
+              <i class="bi bi-envelope-paper"></i> Send Magic Login Link
+            </button>
+          </div>
+          <div id="sb-admin-status" style="display: none; margin-top: 0.75rem; font-size: 0.78rem; text-align: center; padding: 0.55rem; border-radius: 6px;"></div>
+        </form>
+      </div>
+
       <!-- Mode A: Admin Login Flow (Name + Unique Admin ID -> OTP to Linked Email) -->
-      <div id="flow-login">
+      <div id="flow-login" style="display: none;">
         <!-- Step 1: Name & Unique Admin ID -->
         <div id="login-step-1">
           <div class="form-group">
@@ -3473,6 +3513,8 @@
   <!-- Toast Notification Container -->
   <div id="toast-container" class="toast-container"></div>
 
+  <!-- Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Platform Admin Controller Script -->
   <script type="module" src="/js/admin.js"></script>
 </body>
