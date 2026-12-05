@@ -58,7 +58,13 @@ import {
   hydrateOrgJobsFromPostgres,
   persistCustomQuestionToPostgres,
   deleteCustomQuestionFromPostgres,
-  hydrateOrgCustomQuestionsFromPostgres
+  hydrateOrgCustomQuestionsFromPostgres,
+  persistInterviewToPostgres,
+  persistTurnsToPostgres,
+  persistReportToPostgres,
+  hydrateJobByIdFromPostgres,
+  hydrateInterviewFromPostgres,
+  hydrateOrgResponsesFromPostgres
 } from './services/supabaseLiveSync.js';
 import {
   getSupabasePublicConfig,
@@ -2095,6 +2101,8 @@ app.post('/jobs/:id/interviews', requireAuth, async (req, res) => {
       db.prepare("UPDATE interviews SET dispatch_status = 'dispatched' WHERE id = ?").run(interviewId);
     }
 
+    await persistInterviewToPostgres(interviewId);
+
     logActivity({
       action: 'INTERVIEW_DISPATCHED',
       actorType: 'user',
@@ -2244,8 +2252,9 @@ app.post('/jobs/:id/dispatch-batch', requireAuth, async (req, res) => {
   }
 });
 
-app.get('/jobs/:id/interviews', requireAuth, (req, res) => {
+app.get('/jobs/:id/interviews', requireAuth, async (req, res) => {
   try {
+    await hydrateOrgResponsesFromPostgres(req.user.org_id);
     const job = getOrgJobOrNull(req.params.id, req.user.org_id);
     if (!job) return res.status(404).json({ error: 'Interview round not found' });
 
@@ -2373,8 +2382,9 @@ app.patch('/interviews/:id/decision', requireAuth, (req, res) => {
   }
 });
 
-app.get('/org/responses', requireAuth, (req, res) => {
+app.get('/org/responses', requireAuth, async (req, res) => {
   try {
+    await hydrateOrgResponsesFromPostgres(req.user.org_id);
     const rows = db.prepare(`
       SELECT 
         i.id as interview_id,
@@ -2713,9 +2723,9 @@ app.post('/api/compiler/judge', async (req, res) => {
 });
 
 // --- Public Job Info & Candidate Self-Registration Direct Link Endpoints ---
-app.get('/public/jobs/:id', (req, res) => {
+app.get('/public/jobs/:id', async (req, res) => {
   try {
-    let job = db.prepare(`
+    const queryPublicJob = () => db.prepare(`
       SELECT 
         j.id, j.title, j.category, j.purpose, j.experience_required, j.skills, 
         j.qualifications, j.jd_text, j.max_minutes, j.max_questions,
@@ -2727,6 +2737,12 @@ app.get('/public/jobs/:id', (req, res) => {
       LEFT JOIN organizations o ON j.org_id = o.id
       WHERE j.id = ?
     `).get(req.params.id);
+
+    let job = queryPublicJob();
+    if (!job) {
+      await hydrateJobByIdFromPostgres(req.params.id);
+      job = queryPublicJob();
+    }
 
     // If job was not found in SQLite (e.g. fresh ephemeral container restart on Vercel),
     // check if portable configuration payload was attached via ?d=
@@ -2808,6 +2824,10 @@ app.post('/public/jobs/:id/start', async (req, res) => {
     }
 
     let job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
+    if (!job) {
+      await hydrateJobByIdFromPostgres(jobId);
+      job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
+    }
     
     // Rehydrate if jobData passed from client
     if (!job && jobData) {
@@ -2887,6 +2907,8 @@ app.post('/public/jobs/:id/start', async (req, res) => {
 
     const interviewUrl = `/interview.html?token=${rawToken}`;
 
+    await persistInterviewToPostgres(interviewId);
+
     // Auto-dispatch confirmation to candidate's email or WhatsApp so they have the link saved!
     try {
       const rules = buildInterviewRulesText(job);
@@ -2915,11 +2937,15 @@ app.post('/public/jobs/:id/start', async (req, res) => {
 });
 
 // --- Candidate Interview Portal Endpoints ---
-app.get('/i/:token', (req, res) => {
+app.get('/i/:token', async (req, res) => {
   try {
     const rawToken = req.params.token;
 
     let interview = getOrHydrateInterview(rawToken);
+    if (!interview) {
+      await hydrateInterviewFromPostgres(rawToken);
+      interview = getOrHydrateInterview(rawToken);
+    }
 
     if (!interview) {
       // Check if rawToken is actually a job_id
@@ -3001,11 +3027,15 @@ app.get('/i/:token', (req, res) => {
   }
 });
 
-app.post('/i/:token/consent', (req, res) => {
+app.post('/i/:token/consent', async (req, res) => {
   try {
     const rawToken = req.params.token;
 
-    const interview = getOrHydrateInterview(rawToken);
+    let interview = getOrHydrateInterview(rawToken);
+    if (!interview) {
+      await hydrateInterviewFromPostgres(rawToken);
+      interview = getOrHydrateInterview(rawToken);
+    }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
 
     // DPDP 2023 Consent audit trail
@@ -3025,6 +3055,8 @@ app.post('/i/:token/consent', (req, res) => {
       entityId: interview.id,
       ipAddress: req.ip
     });
+
+    await persistInterviewToPostgres(interview.id);
 
     res.json({ success: true, state: 'in_progress' });
   } catch (err) {
@@ -3123,7 +3155,11 @@ app.post('/i/:token/answer', async (req, res) => {
     const rawToken = req.params.token;
     const answerText = req.body.answerText || req.body.text || null;
 
-    const interview = getOrHydrateInterview(rawToken);
+    let interview = getOrHydrateInterview(rawToken);
+    if (!interview) {
+      await hydrateInterviewFromPostgres(rawToken);
+      interview = getOrHydrateInterview(rawToken);
+    }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
 
     if (interview.state === 'completed' || interview.state === 'report_ready') {
@@ -3135,6 +3171,11 @@ app.post('/i/:token/answer', async (req, res) => {
       candidateText: answerText || null
     });
 
+    await persistTurnsToPostgres(interview.id);
+    if (nextStep?.isCompleted) {
+      await persistInterviewToPostgres(interview.id);
+    }
+
     res.json(nextStep);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -3145,7 +3186,11 @@ app.post('/i/:token/finish', async (req, res) => {
   try {
     const rawToken = req.params.token;
 
-    const interview = getOrHydrateInterview(rawToken);
+    let interview = getOrHydrateInterview(rawToken);
+    if (!interview) {
+      await hydrateInterviewFromPostgres(rawToken);
+      interview = getOrHydrateInterview(rawToken);
+    }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
 
     // Auto-evaluate candidate code draft on server if candidate didn't click submit before finishing
@@ -3188,6 +3233,7 @@ app.post('/i/:token/finish', async (req, res) => {
 
     // Generate evidence-backed report automatically
     const report = await generateReport(interview.id);
+    await persistReportToPostgres(interview.id);
 
     logActivity({
       action: 'INTERVIEW_COMPLETED',
@@ -3240,7 +3286,11 @@ app.post('/i/:token/disqualify', async (req, res) => {
     const rawToken = req.params.token;
     const { reason, warnings, violations } = req.body || {};
 
-    const interview = getOrHydrateInterview(rawToken);
+    let interview = getOrHydrateInterview(rawToken);
+    if (!interview) {
+      await hydrateInterviewFromPostgres(rawToken);
+      interview = getOrHydrateInterview(rawToken);
+    }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
 
     const disqualificationReason = reason || 'Proctoring breach / Cheating detected';
@@ -3291,6 +3341,8 @@ app.post('/i/:token/disqualify', async (req, res) => {
         model = excluded.model,
         created_at = CURRENT_TIMESTAMP
     `).run(reportId, interview.id, JSON.stringify(disqualifiedReport));
+
+    await persistReportToPostgres(interview.id);
 
     logActivity({
       action: 'INTERVIEW_DISQUALIFIED',
@@ -3444,7 +3496,7 @@ app.get('/interviews/:id/snapshots', requireAuth, (req, res) => {
 // --- Recruiter Report View ---
 app.get('/interviews/:id/report', requireAuth, async (req, res) => {
   try {
-    const interview = db.prepare(`
+    const fetchIvForReport = () => db.prepare(`
       SELECT 
         i.*,
         j.title as job_title,
@@ -3462,6 +3514,12 @@ app.get('/interviews/:id/report', requireAuth, async (req, res) => {
       LEFT JOIN organizations o ON (j.org_id = o.id OR c.org_id = o.id)
       WHERE i.id = ? AND (j.org_id = ? OR j.org_id = 'org_default' OR j.org_id IS NULL OR c.org_id = ?)
     `).get(req.params.id, req.user.org_id, req.user.org_id);
+
+    let interview = fetchIvForReport();
+    if (!interview) {
+      await hydrateInterviewFromPostgres(req.params.id);
+      interview = fetchIvForReport();
+    }
 
     if (!interview) return res.status(404).json({ error: 'Interview not found' });
 
