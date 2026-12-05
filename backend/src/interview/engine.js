@@ -105,15 +105,15 @@ export async function processInterviewTurn({ interviewId, candidateText = null }
     };
   }
 
-  // Check if recruiter defined custom questions
+  // Check if recruiter defined custom / inserted questions
   const customQuestionsList = (job.custom_questions || '')
     .split('\n')
-    .map(q => q.trim())
+    .map(q => q.replace(/^\d+[\.\)]\s*/, '').replace(/^[-*]\s*/, '').trim())
     .filter(Boolean);
 
   let parsedQuestion = null;
 
-  if (job.question_mode === 'custom_questions' && customQuestionsList.length > 0) {
+  if (customQuestionsList.length > 0) {
     if (aiTurnsCount < customQuestionsList.length) {
       parsedQuestion = {
         question: customQuestionsList[aiTurnsCount],
@@ -121,11 +121,11 @@ export async function processInterviewTurn({ interviewId, candidateText = null }
         level: 2
       };
     } else {
-      // Completed all custom questions
+      // Completed all inserted questions — automatically conclude before timer expires
       db.prepare(`UPDATE interviews SET state = 'completed', ended_at = CURRENT_TIMESTAMP WHERE id = ?`).run(interviewId);
       return {
         isCompleted: true,
-        message: 'All custom screening questions answered. Interview completed.',
+        message: 'All interview questions answered. Interview concluded automatically.',
         state: 'completed'
       };
     }

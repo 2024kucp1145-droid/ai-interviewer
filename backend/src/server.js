@@ -1904,8 +1904,8 @@ function hydrateInterviewFromToken(decoded, rawToken) {
     db.prepare(`
       INSERT OR IGNORE INTO jobs (
         id, org_id, title, jd_text, skills, qualifications, level, max_minutes, max_questions,
-        interview_type, question_mode, category, show_timer, auto_submit_timer
-      ) VALUES (?, ?, ?, 'Technical Assessment', ?, 'Degree in CS or equivalent experience', 'junior', ?, ?, ?, ?, ?, 1, 1)
+        interview_type, question_mode, custom_questions, leetcode_problem, category, show_timer, auto_submit_timer
+      ) VALUES (?, ?, ?, 'Technical Assessment', ?, 'Degree in CS or equivalent experience', 'junior', ?, ?, ?, ?, ?, ?, ?, 1, 1)
     `).run(
       decoded.jobId,
       orgId,
@@ -1914,7 +1914,9 @@ function hydrateInterviewFromToken(decoded, rawToken) {
       decoded.max_minutes || 15,
       decoded.max_questions || 6,
       decoded.interview_type || 'technical',
-      decoded.question_mode || 'ai_adaptive',
+      decoded.question_mode || (decoded.custom_questions ? 'custom_questions' : 'ai_adaptive'),
+      decoded.custom_questions || '',
+      decoded.leetcode_problem || '',
       decoded.category || 'Software & Tech'
     );
 
@@ -2041,6 +2043,8 @@ app.post('/jobs/:id/interviews', requireAuth, async (req, res) => {
       max_questions: job.max_questions,
       interview_type: job.interview_type,
       question_mode: job.question_mode,
+      custom_questions: job.custom_questions || '',
+      leetcode_problem: job.leetcode_problem || '',
       category: job.category
     });
     const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
@@ -2163,6 +2167,8 @@ app.post('/jobs/:id/dispatch-batch', requireAuth, async (req, res) => {
         max_questions: job.max_questions,
         interview_type: job.interview_type,
         question_mode: job.question_mode,
+        custom_questions: job.custom_questions || '',
+        leetcode_problem: job.leetcode_problem || '',
         category: job.category
       });
       const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
@@ -2843,6 +2849,8 @@ app.post('/public/jobs/:id/start', async (req, res) => {
       max_questions: job.max_questions,
       interview_type: job.interview_type,
       question_mode: job.question_mode,
+      custom_questions: job.custom_questions || '',
+      leetcode_problem: job.leetcode_problem || '',
       category: job.category
     });
     const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');

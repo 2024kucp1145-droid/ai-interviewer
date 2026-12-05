@@ -3762,7 +3762,7 @@ window.handleWizardFinalSubmit = async function(e) {
   // Questions & DSA
   const rawQMode = document.getElementById('wiz-question-mode-input')?.value || 'ai_adaptive';
   const custom_questions = document.getElementById('wiz-custom-questions-text')?.value.trim() || '';
-  const question_mode = ((rawQMode === 'company_bank' || rawQMode === 'custom_questions') && custom_questions) ? 'custom_questions' : 'ai_adaptive';
+  const question_mode = custom_questions ? 'custom_questions' : (rawQMode === 'company_bank' ? 'custom_questions' : 'ai_adaptive');
 
   let leetcode_problem = '';
   let dsa_time_limit_ms = 2000;
@@ -6456,6 +6456,7 @@ window.copyTrackingUrl = async function(source) {
         max_questions: currentShareJobData.max_questions,
         interview_type: currentShareJobData.interview_type,
         question_mode: currentShareJobData.question_mode,
+        custom_questions: currentShareJobData.custom_questions || '',
         leetcode_problem: currentShareJobData.leetcode_problem,
         org_id: currentShareJobData.org_id || (typeof currentOrg !== 'undefined' && currentOrg ? currentOrg.id : 'org_default'),
         company_name: (typeof currentOrg !== 'undefined' && currentOrg?.name) ? currentOrg.name : 'Technical Hiring Team'
