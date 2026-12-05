@@ -52,7 +52,13 @@ import {
 import {
   startSupabaseLiveSync,
   persistOrgAndUserToPostgres,
-  hydrateUserFromPostgres
+  hydrateUserFromPostgres,
+  persistJobToPostgres,
+  deleteJobFromPostgres,
+  hydrateOrgJobsFromPostgres,
+  persistCustomQuestionToPostgres,
+  deleteCustomQuestionFromPostgres,
+  hydrateOrgCustomQuestionsFromPostgres
 } from './services/supabaseLiveSync.js';
 import {
   getSupabasePublicConfig,
@@ -1325,7 +1331,7 @@ app.delete('/org/provider-key', requireAuth, (req, res) => {
 });
 
 // --- Jobs Endpoints ---
-app.post('/jobs', requireAuth, (req, res) => {
+app.post('/jobs', requireAuth, async (req, res) => {
   try {
     const { 
       title, 
@@ -1423,6 +1429,7 @@ app.post('/jobs', requireAuth, (req, res) => {
     );
 
     const created = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
+    await persistJobToPostgres(created);
 
     logActivity({
       action: 'JOB_CREATED',
@@ -1576,7 +1583,7 @@ function enrichInterviewRow(row, selectedCutoff = 70, borderlineCutoff = 50) {
 function getOrgJobOrNull(jobId, orgId) {
   return db.prepare(`
     SELECT * FROM jobs
-    WHERE id = ? AND (org_id = ? OR org_id = 'org_default' OR org_id IS NULL)
+    WHERE id = ? AND org_id = ?
   `).get(jobId, orgId);
 }
 
@@ -1650,13 +1657,14 @@ function fetchEnrichedJobInterviews(job, orgId, selectedCutoff, borderlineCutoff
   return rows.map(r => enrichInterviewRow(r, selectedCutoff, borderlineCutoff));
 }
 
-app.get('/jobs', requireAuth, (req, res) => {
+app.get('/jobs', requireAuth, async (req, res) => {
   try {
+    await hydrateOrgJobsFromPostgres(req.user.org_id);
     const jobs = db.prepare(`
       SELECT j.*, o.name as company_name, o.website as company_website, o.industry as company_industry
       FROM jobs j 
       LEFT JOIN organizations o ON j.org_id = o.id
-      WHERE j.org_id = ? OR j.org_id = 'org_default' OR j.org_id IS NULL
+      WHERE j.org_id = ?
       ORDER BY j.created_at DESC
     `).all(req.user.org_id);
 
@@ -1673,7 +1681,7 @@ app.get('/jobs', requireAuth, (req, res) => {
       JOIN candidates c ON i.candidate_id = c.id
       JOIN jobs j ON i.job_id = j.id
       LEFT JOIN reports r ON r.interview_id = i.id
-      WHERE (j.org_id = ? OR j.org_id = 'org_default' OR j.org_id IS NULL OR c.org_id = ?)
+      WHERE (j.org_id = ? OR c.org_id = ?)
         AND (c.deleted_at IS NULL AND c.name != '[DELETED_DPDP]')
     `).all(req.user.org_id, req.user.org_id);
 
@@ -1752,7 +1760,7 @@ app.get('/jobs/:id', requireAuth, (req, res) => {
   }
 });
 
-app.put('/jobs/:id', requireAuth, (req, res) => {
+app.put('/jobs/:id', requireAuth, async (req, res) => {
   try {
     const jobId = req.params.id;
     const existing = db.prepare('SELECT * FROM jobs WHERE id = ? AND org_id = ?').get(jobId, req.user.org_id);
@@ -1852,13 +1860,14 @@ app.put('/jobs/:id', requireAuth, (req, res) => {
     );
 
     const updated = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
+    await persistJobToPostgres(updated);
     res.json(updated);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-app.delete('/jobs/:id', requireAuth, (req, res) => {
+app.delete('/jobs/:id', requireAuth, async (req, res) => {
   try {
     const jobId = req.params.id;
     const existing = db.prepare('SELECT * FROM jobs WHERE id = ? AND org_id = ?').get(jobId, req.user.org_id);
@@ -1873,6 +1882,7 @@ app.delete('/jobs/:id', requireAuth, (req, res) => {
       db.prepare('DELETE FROM interviews WHERE job_id = ?').run(jobId);
       db.prepare('DELETE FROM jobs WHERE id = ? AND org_id = ?').run(jobId, req.user.org_id);
     })();
+    await deleteJobFromPostgres(jobId, req.user.org_id);
 
     logActivity({
       action: 'JOB_DELETED',
@@ -2398,7 +2408,7 @@ app.get('/org/responses', requireAuth, (req, res) => {
       JOIN candidates c ON i.candidate_id = c.id
       JOIN jobs j ON i.job_id = j.id
       LEFT JOIN reports r ON r.interview_id = i.id
-      WHERE (j.org_id = ? OR j.org_id = 'org_default' OR j.org_id IS NULL OR c.org_id = ?)
+      WHERE (j.org_id = ? OR c.org_id = ?)
         AND (c.deleted_at IS NULL AND c.name != '[DELETED_DPDP]')
       ORDER BY COALESCE(i.ended_at, i.started_at, i.expires_at) DESC, i.id DESC
     `).all(req.user.org_id, req.user.org_id);
@@ -2474,9 +2484,10 @@ const handleGetCatalog = (req, res) => {
 app.get('/question-bank/catalog', handleGetCatalog);
 app.get('/api/question-bank/catalog', handleGetCatalog);
 
-const handleGetCustom = (req, res) => {
+const handleGetCustom = async (req, res) => {
   try {
     const orgId = req.user.org_id;
+    await hydrateOrgCustomQuestionsFromPostgres(orgId);
     const rows = db.prepare(`
       SELECT * FROM org_question_bank WHERE org_id = ? ORDER BY created_at DESC
     `).all(orgId);
@@ -2488,7 +2499,7 @@ const handleGetCustom = (req, res) => {
 app.get('/question-bank/custom', requireAuth, handleGetCustom);
 app.get('/api/question-bank/custom', requireAuth, handleGetCustom);
 
-const handlePostCustom = (req, res) => {
+const handlePostCustom = async (req, res) => {
   try {
     const orgId = req.user.org_id;
     const { question, skill = '', category = '', difficulty = 'Medium', expected_answer = '', company_tag = '' } = req.body;
@@ -2502,6 +2513,7 @@ const handlePostCustom = (req, res) => {
     `).run(id, orgId, question.trim(), skill.trim(), category.trim(), difficulty, expected_answer.trim(), company_tag.trim());
 
     const created = db.prepare(`SELECT * FROM org_question_bank WHERE id = ?`).get(id);
+    await persistCustomQuestionToPostgres(created);
     res.json({ success: true, question: created });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -2510,11 +2522,12 @@ const handlePostCustom = (req, res) => {
 app.post('/question-bank/custom', requireAuth, handlePostCustom);
 app.post('/api/question-bank/custom', requireAuth, handlePostCustom);
 
-const handleDeleteCustom = (req, res) => {
+const handleDeleteCustom = async (req, res) => {
   try {
     const orgId = req.user.org_id;
     const { id } = req.params;
     const result = db.prepare(`DELETE FROM org_question_bank WHERE id = ? AND org_id = ?`).run(id, orgId);
+    await deleteCustomQuestionFromPostgres(id, orgId);
     if (result.changes === 0) {
       return res.status(404).json({ error: 'Custom question not found or unauthorized' });
     }

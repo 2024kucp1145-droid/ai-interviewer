@@ -2796,11 +2796,28 @@ window.clearAllSelectedQuestions = function() {
   renderCustomQuestionsList();
 };
 
+function getCustomQDraftKey() {
+  const orgKey = (typeof currentOrg !== 'undefined' && currentOrg?.id) ? currentOrg.id : 'default';
+  return `roundone_custom_q_draft_${orgKey}`;
+}
+
+function saveCustomQDraft() {
+  try {
+    const val = document.getElementById('wiz-custom-questions-text')?.value || '';
+    if (val.trim()) {
+      localStorage.setItem(getCustomQDraftKey(), val);
+    } else {
+      localStorage.removeItem(getCustomQDraftKey());
+    }
+  } catch {}
+}
+
 window.syncTextareaToActiveQuestions = function() {
   const text = document.getElementById('wiz-custom-questions-text')?.value || '';
   activeInterviewQuestions = text.split('\n')
     .map(line => line.replace(/^\d+[\.\)]\s*/, '').trim())
     .filter(Boolean);
+  saveCustomQDraft();
   renderActiveQuestionsTray();
 };
 
@@ -2809,6 +2826,7 @@ window.syncActiveQuestionsToTextarea = function() {
   if (ta) {
     ta.value = activeInterviewQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n');
   }
+  saveCustomQDraft();
   renderActiveQuestionsTray();
 };
 
