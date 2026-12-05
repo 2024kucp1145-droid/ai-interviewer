@@ -687,7 +687,7 @@
           <div class="wizard-nav-step" id="wiz-tab-7">7. Launch</div>
         </div>
 
-        <form id="form-job-wizard" onsubmit="handleWizardFinalSubmit(event)">
+        <form id="form-job-wizard" onsubmit="handleWizardFinalSubmit(event)" novalidate>
 
           <!-- SCREEN 1: Purpose of Interview -->
           <div id="wiz-step-1" class="card">
@@ -889,7 +889,7 @@
             </div>
 
             <label>Role / Position Title</label>
-            <input type="text" id="wiz-job-title" placeholder="e.g. Junior Python / Backend Engineer" value="Junior Python / Backend Engineer" required>
+            <input type="text" id="wiz-job-title" placeholder="e.g. Junior Python / Backend Engineer" value="Junior Python / Backend Engineer">
 
             <label>Search & Select Required Skills (Click tags to toggle):</label>
             <input type="text" id="skill-search-input" placeholder="Search skills (e.g. Python, Docker, AWS, SQL)..." oninput="filterSkillsCloud()" style="margin-bottom: 0.4rem;">
@@ -915,10 +915,10 @@
             </div>
 
             <label>Selected Skills List (Editable):</label>
-            <input type="text" id="wiz-job-skills" value="Python, SQL, REST APIs, Git" required>
+            <input type="text" id="wiz-job-skills" value="Python, SQL, REST APIs, Git">
 
             <label>Job Description (JD) / Role Context</label>
-            <textarea id="wiz-job-jd" rows="4" placeholder="Paste full Job Description here..." required>Looking for a software engineer proficient in Python, SQL databases, API integration, and Git. Candidates will be assessed on foundational problem-solving, clean code execution, and database queries.</textarea>
+            <textarea id="wiz-job-jd" rows="4" placeholder="Paste full Job Description here...">Looking for a software engineer proficient in Python, SQL databases, API integration, and Git. Candidates will be assessed on foundational problem-solving, clean code execution, and database queries.</textarea>
 
             <div style="display: flex; justify-content: space-between; margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1rem;">
               <button type="button" class="btn btn-outline" onclick="goToWizardStep(2)">

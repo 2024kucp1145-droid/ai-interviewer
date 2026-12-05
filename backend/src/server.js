@@ -1745,14 +1745,15 @@ app.get('/jobs', requireAuth, async (req, res) => {
   }
 });
 
-app.get('/jobs/:id', requireAuth, (req, res) => {
+app.get('/jobs/:id', requireAuth, async (req, res) => {
   try {
+    await hydrateOrgJobsFromPostgres(req.user.org_id);
     const job = db.prepare(`
       SELECT j.*, o.name as company_name, o.website as company_website, o.industry as company_industry
       FROM jobs j
       LEFT JOIN organizations o ON j.org_id = o.id
-      WHERE j.id = ?
-    `).get(req.params.id);
+      WHERE j.id = ? AND j.org_id = ?
+    `).get(req.params.id, req.user.org_id);
     if (!job) return res.status(404).json({ error: 'Interview not found' });
     res.json(job);
   } catch (err) {
@@ -1763,6 +1764,7 @@ app.get('/jobs/:id', requireAuth, (req, res) => {
 app.put('/jobs/:id', requireAuth, async (req, res) => {
   try {
     const jobId = req.params.id;
+    await hydrateOrgJobsFromPostgres(req.user.org_id);
     const existing = db.prepare('SELECT * FROM jobs WHERE id = ? AND org_id = ?').get(jobId, req.user.org_id);
     if (!existing) return res.status(404).json({ error: 'Interview not found' });
 
@@ -1870,6 +1872,7 @@ app.put('/jobs/:id', requireAuth, async (req, res) => {
 app.delete('/jobs/:id', requireAuth, async (req, res) => {
   try {
     const jobId = req.params.id;
+    await hydrateOrgJobsFromPostgres(req.user.org_id);
     const existing = db.prepare('SELECT * FROM jobs WHERE id = ? AND org_id = ?').get(jobId, req.user.org_id);
     if (!existing) return res.status(404).json({ error: 'Interview not found' });
 
@@ -1878,6 +1881,8 @@ app.delete('/jobs/:id', requireAuth, async (req, res) => {
       for (const intv of interviews) {
         db.prepare('DELETE FROM turns WHERE interview_id = ?').run(intv.id);
         db.prepare('DELETE FROM reports WHERE interview_id = ?').run(intv.id);
+        try { db.prepare('DELETE FROM proctor_snapshots WHERE interview_id = ?').run(intv.id); } catch (_) {}
+        try { db.prepare('DELETE FROM report_shares WHERE interview_id = ?').run(intv.id); } catch (_) {}
       }
       db.prepare('DELETE FROM interviews WHERE job_id = ?').run(jobId);
       db.prepare('DELETE FROM jobs WHERE id = ? AND org_id = ?').run(jobId, req.user.org_id);

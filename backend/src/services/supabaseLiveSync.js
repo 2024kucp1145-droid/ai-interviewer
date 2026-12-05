@@ -320,13 +320,24 @@ export async function deleteJobFromPostgres(jobId, orgId) {
   return withTimeout((async () => {
     try {
       const pool = getPostgresPool();
+      await ensurePgJobsAndQBankSchema(pool);
+      const childQueries = [
+        'DELETE FROM turns WHERE interview_id IN (SELECT id FROM interviews WHERE job_id = $1)',
+        'DELETE FROM reports WHERE interview_id IN (SELECT id FROM interviews WHERE job_id = $1)',
+        'DELETE FROM proctor_snapshots WHERE interview_id IN (SELECT id FROM interviews WHERE job_id = $1)',
+        'DELETE FROM report_shares WHERE interview_id IN (SELECT id FROM interviews WHERE job_id = $1)',
+        'DELETE FROM interviews WHERE job_id = $1'
+      ];
+      for (const q of childQueries) {
+        try { await pool.query(q, [jobId]); } catch (_) {}
+      }
       await pool.query('DELETE FROM jobs WHERE id = $1 AND org_id = $2', [jobId, orgId]);
       return true;
     } catch (err) {
       console.warn('⚠️ Postgres job delete notice:', err.message);
       return false;
     }
-  })(), 3500, false);
+  })(), 4500, false);
 }
 
 export async function hydrateOrgJobsFromPostgres(orgId) {

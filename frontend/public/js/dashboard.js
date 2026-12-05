@@ -3751,12 +3751,24 @@ function updateWizardSummaryReview() {
 window.handleWizardFinalSubmit = async function(e) {
   e.preventDefault();
 
+  // Prevent accidental premature submission (e.g. pressing Enter on steps 1-6)
+  if (typeof wizardCurrentStep === 'number' && wizardCurrentStep < 7) {
+    goToWizardStep(wizardCurrentStep + 1);
+    return;
+  }
+
   const purpose = document.getElementById('wiz-purpose-input').value;
   const qualifications = document.getElementById('wiz-qualifications-custom').value.trim();
   const experience_required = document.getElementById('wiz-experience-input').value;
   const title = document.getElementById('wiz-job-title').value.trim();
   const skills = document.getElementById('wiz-job-skills').value.trim();
   const jd_text = document.getElementById('wiz-job-jd').value.trim();
+
+  if (!title) {
+    alert('Please enter a Role / Position Title in Step 3.');
+    goToWizardStep(3);
+    return;
+  }
 
   // Rules
   const rules = [];
@@ -3778,6 +3790,12 @@ window.handleWizardFinalSubmit = async function(e) {
     .map(c => c.value).join(',');
 
   // Questions & DSA
+  if (typeof activeInterviewQuestions !== 'undefined' && Array.isArray(activeInterviewQuestions) && activeInterviewQuestions.length > 0) {
+    const taVal = document.getElementById('wiz-custom-questions-text')?.value.trim() || '';
+    if (!taVal && typeof syncActiveQuestionsToTextarea === 'function') {
+      syncActiveQuestionsToTextarea();
+    }
+  }
   const rawQMode = document.getElementById('wiz-question-mode-input')?.value || 'ai_adaptive';
   const custom_questions = document.getElementById('wiz-custom-questions-text')?.value.trim() || '';
   const question_mode = custom_questions ? 'custom_questions' : (rawQMode === 'company_bank' ? 'custom_questions' : 'ai_adaptive');
