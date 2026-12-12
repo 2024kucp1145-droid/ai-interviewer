@@ -46,7 +46,7 @@ export function HomePage() {
         <InterviewDemoSection />
         <CapabilitiesSection />
         <SampleScorecardSection />
-        <PricingTeaserSection onActionPreview={handleAction} />
+        <PricingTeaserSection />
         <FaqSection />
         <FinalCtaSection onStartTrial={() => handleAction('Start free trial')} />
       </main>
