@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Banknote, CheckCircle2, CreditCard, Loader2, QrCode, Tag, X } from 'lucide-react';
 import PillNav from '@/components/reactbits/PillNav';
 import PixelCard from '@/components/reactbits/PixelCard';
-import type { InterviewOffer } from '@/components/InterviewOffers';
+import { dollars, type InterviewOffer } from '@/components/InterviewOffers';
 import { apiFetch } from '@/lib/api';
 
 interface BillingMethodsConfig {
@@ -58,7 +58,7 @@ export function CheckoutModal({
     label?: string;
     discountPercent?: number;
     discountUsd?: number;
-    finalAmountInr?: number;
+    finalAmountUsd?: number;
   } | null>(null);
   const [couponMsg, setCouponMsg] = useState('');
   const [activeOrderId, setActiveOrderId] = useState('');
@@ -110,13 +110,16 @@ export function CheckoutModal({
 
   if (!open) return null;
 
-  const baseInr = offer.totalInr;
-  const finalInr = appliedCoupon?.finalAmountInr ?? baseInr;
-  const discountInr = baseInr - finalInr;
+  const baseUsd = offer.totalUsd;
+  const finalUsd = appliedCoupon?.finalAmountUsd ?? baseUsd;
+  const discountUsd = baseUsd - finalUsd;
+  const rate = methods?.usdToInrRate;
+  const finalInr = rate ? +(finalUsd * rate).toFixed(2) : undefined;
   const buildPayload = (gateway: string) => ({
     type: 'pay_per_use',
     quantity: offer.quantity,
-    expectedAmountInr: finalInr,
+    expectedAmountUsd: finalUsd,
+    expectedAmountInr: gateway === 'stripe' ? undefined : finalInr,
     gateway,
     couponCode: appliedCoupon?.valid ? appliedCoupon.code : undefined,
   });
@@ -154,7 +157,7 @@ export function CheckoutModal({
         label?: string;
         discountPercent?: number;
         discountUsd?: number;
-        finalAmountInr?: number;
+        finalAmountUsd?: number;
       }>('/billing/coupon/validate', {
         method: 'POST',
         body: JSON.stringify({ ...buildPayload('stripe'), code }),
@@ -383,18 +386,18 @@ export function CheckoutModal({
         >
           <div className="flex justify-between">
             <span className="text-[var(--muted)]">Base total</span>
-            <span className="font-mono">{formatInr(baseInr)}</span>
+            <span className="font-mono">{dollars(baseUsd)}</span>
           </div>
-          {discountInr > 0 && (
+          {discountUsd > 0 && (
             <div className="flex justify-between" style={{ color: 'var(--status-green-text)' }}>
               <span>Coupon ({appliedCoupon?.code})</span>
-              <span className="font-mono">-{formatInr(discountInr)}</span>
+              <span className="font-mono">-{dollars(discountUsd)}</span>
             </div>
           )}
           <div className="flex justify-between border-t border-[var(--border)] pt-2 font-semibold">
             <span>Total due</span>
             <span className="font-mono">
-              {formatInr(finalInr)}
+              {dollars(finalUsd)}
             </span>
           </div>
         </PixelCard>
@@ -494,7 +497,7 @@ export function CheckoutModal({
                 className="r1-btn-primary w-full"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                {busy ? 'Processing...' : `Pay ${formatInr(finalInr)} now`}
+                {busy ? 'Processing...' : `Pay ${dollars(finalUsd)} now`}
               </button>
             </div>
           )}
@@ -509,7 +512,7 @@ export function CheckoutModal({
                   className="r1-btn-primary w-full"
                 >
                   <QrCode className="h-4 w-4" />
-                  {busy ? 'Creating UPI Order...' : `Generate 0%-Fee UPI QR (₹${finalInr})`}
+                  {busy ? 'Creating UPI Order...' : `Generate 0%-Fee UPI QR (${finalInr != null ? formatInr(finalInr) : dollars(finalUsd)})`}
                 </button>
               ) : (
                 <PixelCard
@@ -582,7 +585,7 @@ export function CheckoutModal({
                   className="r1-btn-primary w-full"
                 >
                   <Banknote className="h-4 w-4" />
-                  {busy ? 'Locking order...' : `Lock Order & Show Bank Details (₹${finalInr})`}
+                  {busy ? 'Locking order...' : `Lock Order & Show Bank Details (${finalInr != null ? formatInr(finalInr) : dollars(finalUsd)})`}
                 </button>
               ) : (
                 <PixelCard

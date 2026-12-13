@@ -14,6 +14,7 @@ import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
 import { InterviewOffers, type InterviewOffer } from '@/components/InterviewOffers';
+import { isValidQuantity, quoteQuantity } from '../../../../backend/src/billing/interviewQuantity.js';
 import offers from '../../../../backend/src/billing/interviewOffers.json';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
@@ -93,14 +94,15 @@ export function BillingPage() {
   const [usage, setUsage] = useState<UsageTelemetry | null>(null);
 
   const requested = Number(params.get('quantity'));
-  const [offer, setOffer] = useState<InterviewOffer>(offers.find(item => item.quantity === requested) ?? offers[0]);
+  const validQuantity = isValidQuantity(requested);
+  const [offer, setOffer] = useState<InterviewOffer>(validQuantity ? quoteQuantity(requested) : offers[0]);
 
   const [orders, setOrders] = useState<BillingOrder[]>([]);
   const [events, setEvents] = useState<BillingEvent[]>([]);
   const [methods, setMethods] = useState<BillingMethods | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [checkoutOpen, setCheckoutOpen] = useState(offers.some(item => item.quantity === requested));
+  const [checkoutOpen, setCheckoutOpen] = useState(validQuantity);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
