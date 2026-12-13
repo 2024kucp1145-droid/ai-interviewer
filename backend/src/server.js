@@ -1,3 +1,4 @@
+import { readInterviewSession, changeInterviewSession, candidateScorecard, savedReport } from './interview/sessionStore.js';
 import express from 'express';
 import cors from 'cors';
 import { candidateRouter } from './candidate/candidateRoutes.js';
@@ -39,7 +40,7 @@ import {
   syncPublicLeetCodeBank,
   importLeetCodeDataset
 } from './services/leetcodeCatalogService.js';
-import { generateNeuralAudio, NEURAL_VOICES } from './services/neuralTtsService.js';
+import { generateNeuralAudio, generateSarvamAudio, NEURAL_VOICES } from './services/neuralTtsService.js';
 import { adminRouter } from './admin/adminRoutes.js';
 import { logActivity } from './services/activityService.js';
 import { getEffectiveAuthConfig, getEffectiveSiteConfig } from './services/platformConfigService.js';
@@ -62,7 +63,6 @@ import {
   deleteCustomQuestionFromPostgres,
   hydrateOrgCustomQuestionsFromPostgres,
   persistInterviewToPostgres,
-  persistTurnsToPostgres,
   persistReportToPostgres,
   hydrateJobByIdFromPostgres,
   hydrateInterviewFromPostgres,
@@ -1135,6 +1135,12 @@ app.get('/auth/me', requireAuth, async (req, res) => {
       user = db.prepare("SELECT id, full_name, email, phone, job_title, role, COALESCE(org_role, role, 'owner') as org_role, is_verified, approval_status FROM users WHERE id = ?").get(req.user.id);
     }
     const org = db.prepare('SELECT * FROM organizations WHERE id = ?').get(req.user.org_id);
+    // A profile save and the next refresh can reach different Vercel instances.
+    if (org && isPostgresConfigured()) {
+      const company = await pgQueryOne(`SELECT name, industry, company_size, country,
+        to_jsonb(o)->>'discovery_source' AS discovery_source FROM organizations o WHERE id = $1`, [org.id]);
+      if (company) Object.assign(org, company);
+    }
     res.json({ user, org });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -2990,17 +2996,11 @@ app.get('/i/:token', async (req, res) => {
       return res.status(404).json({ error: 'Interview round not found or has expired.' });
     }
 
-    // Auto-extend link validity if expires_at is passed - NEVER block candidate!
-    if (interview.expires_at && new Date(interview.expires_at) < new Date()) {
-      const extendedExpires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-      try {
-        db.prepare('UPDATE interviews SET expires_at = ? WHERE id = ?').run(extendedExpires, interview.id);
-        interview.expires_at = extendedExpires;
-      } catch (e) {}
-      interview.is_late = true;
-    }
-
-    const turns = db.prepare('SELECT idx, role, text, skill, level FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interview.id);
+    const session = await readInterviewSession(rawToken);
+    interview.state = session.interview.state;
+    interview.max_questions = Math.min(interview.max_questions || 6, 6);
+    const turns = session.turns.map(({idx, role, text, skill, level}) => ({idx, role, text, skill, level}));
+    const finalReport = ['completed','report_ready'].includes(interview.state) ? await savedReport(session) : null;
 
     // Compute exact remaining seconds when candidate reloads an active session
     const totalMinutes = Number(interview.link_timer_minutes || interview.max_minutes || 60);
@@ -3028,13 +3028,13 @@ app.get('/i/:token', async (req, res) => {
       ...interview,
       custom_problem: customProblem,
       leetcode_problems: leetcodeProblems,
-      remainingSeconds,
+      remainingSeconds, finalReport,
       code_draft: interview.code_draft || null,
       code_lang: interview.code_lang || 'javascript',
       turns
     });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.status ? err.message : 'Interview request failed. Please retry.' });
   }
 });
 
@@ -3127,6 +3127,20 @@ app.post('/api/tts/speak', async (req, res) => {
       return res.status(400).json({ error: 'Text is required for TTS synthesis' });
     }
 
+    if (req.body.interviewToken && process.env.SARVAM_API_KEY) {
+      const {interview, turns} = await readInterviewSession(req.body.interviewToken);
+      if (interview.state !== 'in_progress' || !turns.some(turn => turn.role === 'ai' && turn.text === text)) {
+        return res.status(403).json({error: 'Choose a question from your active interview.'});
+      }
+      if (text.trim().length > 2500) return res.status(400).json({ error: 'Question exceeds the voice length limit.' });
+      try {
+        const audio = await generateSarvamAudio(text.trim());
+        return res.set('Cache-Control', 'no-store').type('audio/mpeg').send(audio);
+      } catch {
+        return res.status(503).json({ error: 'Interviewer voice is temporarily unavailable.' });
+      }
+    }
+
     const voiceKey = NEURAL_VOICES[voiceName] || NEURAL_VOICES['en-IN-female'];
     const audioBuffer = await generateNeuralAudio(text.trim(), { voice: voiceKey });
 
@@ -3173,23 +3187,12 @@ app.post('/i/:token/answer', async (req, res) => {
     }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
 
-    if (interview.state === 'completed' || interview.state === 'report_ready') {
-      return res.json({ isCompleted: true, message: 'Interview already concluded.' });
-    }
-
-    const nextStep = await processInterviewTurn({
-      interviewId: interview.id,
-      candidateText: answerText || null
-    });
-
-    await persistTurnsToPostgres(interview.id);
-    if (nextStep?.isCompleted) {
-      await persistInterviewToPostgres(interview.id);
-    }
-
+    const nextStep = await changeInterviewSession(rawToken, session => processInterviewTurn({
+      interviewId: session.interview.id, candidateText: answerText, questionIndex: req.body.questionIndex, session
+    }));
     res.json(nextStep);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.status ? err.message : 'Interview request failed. Please retry.' });
   }
 });
 
@@ -3204,47 +3207,59 @@ app.post('/i/:token/finish', async (req, res) => {
     }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
 
-    // Auto-evaluate candidate code draft on server if candidate didn't click submit before finishing
-    try {
-      const ivRow = db.prepare('SELECT dsa_result, code_draft, code_lang FROM interviews WHERE id = ?').get(interview.id);
-      const finalCode = (req.body && req.body.code_draft) || ivRow?.code_draft || interview.code_draft || '';
-      const finalLang = (req.body && req.body.code_lang) || ivRow?.code_lang || interview.code_lang || 'javascript';
-      const primaryProbId = String(interview.leetcode_problem || '').split(',').map(s => s.trim()).filter(Boolean)[0];
-      if (!ivRow?.dsa_result && primaryProbId && finalCode.trim().length > 10) {
-        const customSuite = loadCustomProblemMeta(primaryProbId);
-        const autoRes = await judgeLeetCodeSolution(primaryProbId, finalLang, finalCode, customSuite, {
-          timeLimitMs: interview.dsa_time_limit_ms || 2000,
-          memoryLimitMb: interview.dsa_memory_limit_mb || 256
-        });
-        const meta = !customSuite ? getLeetCodeProblem(primaryProbId, { includeTests: false }) : null;
-        const summary = {
-          problemId: primaryProbId,
-          problemTitle: customSuite?.title || (meta ? `#${meta.frontend_id}: ${meta.title}` : `LeetCode #${primaryProbId}`),
-          lang: finalLang,
-          mode: interview.dsa_question_mode || 'solve',
-          verdict: autoRes.verdict,
-          status: autoRes.status,
-          passedCount: autoRes.passedCount,
-          totalCount: autoRes.totalCount,
-          runtimeMs: autoRes.runtimeMs,
-          timeLimitMs: autoRes.timeLimitMs || interview.dsa_time_limit_ms || 2000,
-          memoryMb: autoRes.memoryMb,
-          memoryLimitMb: autoRes.memoryLimitMb || interview.dsa_memory_limit_mb || 256,
-          code: finalCode.slice(0, 12000),
-          error: autoRes.error || null,
-          timestamp: new Date().toISOString()
-        };
-        db.prepare('UPDATE interviews SET dsa_result = ? WHERE id = ?').run(JSON.stringify(summary), interview.id);
+    const finished = await changeInterviewSession(rawToken, async session => {
+      const existing = await savedReport(session);
+      if (existing) return {cached: true, finalReport: existing};
+      if (session.interview.state === 'disqualified') throw Object.assign(new Error('Interview closed.'), {status: 409});
+      // Auto-evaluate candidate code draft on server if candidate didn't click submit before finishing
+      try {
+        const ivRow = db.prepare('SELECT dsa_result, code_draft, code_lang FROM interviews WHERE id = ?').get(interview.id);
+        const finalCode = (req.body && req.body.code_draft) || ivRow?.code_draft || interview.code_draft || '';
+        const finalLang = (req.body && req.body.code_lang) || ivRow?.code_lang || interview.code_lang || 'javascript';
+        const primaryProbId = String(interview.leetcode_problem || '').split(',').map(s => s.trim()).filter(Boolean)[0];
+        if (!ivRow?.dsa_result && primaryProbId && finalCode.trim().length > 10) {
+          const customSuite = loadCustomProblemMeta(primaryProbId);
+          const autoRes = await judgeLeetCodeSolution(primaryProbId, finalLang, finalCode, customSuite, {
+            timeLimitMs: interview.dsa_time_limit_ms || 2000,
+            memoryLimitMb: interview.dsa_memory_limit_mb || 256
+          });
+          const meta = !customSuite ? getLeetCodeProblem(primaryProbId, { includeTests: false }) : null;
+          const summary = {
+            problemId: primaryProbId,
+            problemTitle: customSuite?.title || (meta ? `#${meta.frontend_id}: ${meta.title}` : `LeetCode #${primaryProbId}`),
+            lang: finalLang,
+            mode: interview.dsa_question_mode || 'solve',
+            verdict: autoRes.verdict,
+            status: autoRes.status,
+            passedCount: autoRes.passedCount,
+            totalCount: autoRes.totalCount,
+            runtimeMs: autoRes.runtimeMs,
+            timeLimitMs: autoRes.timeLimitMs || interview.dsa_time_limit_ms || 2000,
+            memoryMb: autoRes.memoryMb,
+            memoryLimitMb: autoRes.memoryLimitMb || interview.dsa_memory_limit_mb || 256,
+            code: finalCode.slice(0, 12000),
+            error: autoRes.error || null,
+            timestamp: new Date().toISOString()
+          };
+          db.prepare('UPDATE interviews SET dsa_result = ? WHERE id = ?').run(JSON.stringify(summary), interview.id);
+        }
+      } catch (autoEvalErr) {
+        console.warn('[Finish Auto-Judge] Notice:', autoEvalErr.message);
       }
-    } catch (autoEvalErr) {
-      console.warn('[Finish Auto-Judge] Notice:', autoEvalErr.message);
-    }
 
-    db.prepare(`UPDATE interviews SET state = 'completed', ended_at = CURRENT_TIMESTAMP WHERE id = ?`).run(interview.id);
+      db.prepare(`UPDATE interviews SET state = 'completed', ended_at = CURRENT_TIMESTAMP WHERE id = ?`).run(interview.id);
 
-    // Generate evidence-backed report automatically
-    const report = await generateReport(interview.id);
-    await persistReportToPostgres(interview.id);
+      // Generate evidence-backed report automatically
+      const report = await generateReport(interview.id, session.turns);
+      if (session.client) {
+        const row = db.prepare('SELECT id, model FROM reports WHERE interview_id=?').get(interview.id);
+        await session.client.query('INSERT INTO reports(id,interview_id,json,model) VALUES($1,$2,$3,$4)', [row.id, interview.id, JSON.stringify(report), row.model]);
+        await session.client.query("UPDATE interviews SET state='report_ready',ended_at=COALESCE(ended_at,NOW()) WHERE id=$1",[interview.id]);
+      }
+      return {report, finalReport: candidateScorecard(report)};
+    });
+    if (finished.cached) return res.json({success: true, finalReport: finished.finalReport});
+    const {report, finalReport} = finished;
 
     logActivity({
       action: 'INTERVIEW_COMPLETED',
@@ -3284,9 +3299,9 @@ app.post('/i/:token/finish', async (req, res) => {
       }
     }
 
-    res.json({ success: true, message: emailSent ? 'Done — interview submitted. Mail sent.' : 'Done — interview submitted.', emailSent });
+    res.json({ success: true, finalReport, message: emailSent ? 'Done — interview submitted. Mail sent.' : 'Done — interview submitted.', emailSent });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({ error: err.status ? err.message : 'Interview request failed. Please retry.' });
   }
 });
 

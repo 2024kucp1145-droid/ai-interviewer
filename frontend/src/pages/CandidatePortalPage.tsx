@@ -50,7 +50,10 @@ interface CodingProblem {
   examples?: Array<{ input?: string; output?: string; explanation?: string }>;
 }
 
+import { CandidateScorecard, type FinalReport } from '@/components/CandidateScorecard';
+
 interface InterviewSessionPayload {
+  finalReport?: FinalReport | null;
   isJobLink?: boolean;
   jobId?: string;
   jobTitle?: string;
@@ -158,6 +161,10 @@ export function CandidatePortalPage() {
   const [finishing, setFinishing] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState<number>(900);
   const [ttsMuted, setTtsMuted] = useState(false);
+  const [finalReport, setFinalReport] = useState<FinalReport | null>(null);
+  const [voiceNotice, setVoiceNotice] = useState('');
+  const audioGeneration = useRef(0);
+  const audioUrl = useRef('');
   const [speakingAi, setSpeakingAi] = useState(false);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
 
@@ -227,63 +234,61 @@ export function CandidatePortalPage() {
   }, []);
 
   const stopAiAudio = useCallback(() => {
-    if (audioElRef.current) {
-      audioElRef.current.pause();
-      audioElRef.current = null;
+    audioGeneration.current++;
+    const audio = audioElRef.current;
+    if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
     }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
+    audioUrl.current = '';
     setSpeakingAi(false);
   }, []);
 
-  const speakQuestion = useCallback(
-    async (text: string) => {
-      if (ttsMuted || !text.trim()) return;
-      stopAiAudio();
-      setSpeakingAi(true);
-      try {
-        const res = await fetch('/api/tts/speak', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text }),
-        });
-        if (res.ok && (res.headers.get('content-type') || '').includes('audio')) {
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          const audio = new Audio(url);
-          audioElRef.current = audio;
-          audio.onended = () => {
-            URL.revokeObjectURL(url);
-            setSpeakingAi(false);
-          };
-          audio.onerror = () => {
-            URL.revokeObjectURL(url);
-            setSpeakingAi(false);
-          };
-          await audio.play().catch(() => setSpeakingAi(false));
-          return;
-        }
-      } catch {
-        // Fallback to Web Speech API below
-      }
+  // Unlock one media element during a user gesture, before awaiting the question.
+  const enableVoice = () => {
+    if (ttsMuted || audioElRef.current) return;
+    const audio = new Audio('data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==');
+    audioElRef.current = audio;
+    void audio.play().catch(() => {});
+  };
 
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  const speakQuestion = useCallback(async (text: string) => {
+    if (ttsMuted || !text.trim()) return;
+    stopAiAudio();
+    const generation = audioGeneration.current;
+    setVoiceNotice('');
+    setSpeakingAi(true);
+    try {
+      let blob: Blob | undefined;
+      for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.rate = 1.02;
-          utter.onend = () => setSpeakingAi(false);
-          utter.onerror = () => setSpeakingAi(false);
-          window.speechSynthesis.speak(utter);
-          return;
-        } catch {
-          // Ignore synthesis failure
+          const res = await fetch('/api/tts/speak', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({text, interviewToken: resolvedToken}), signal: AbortSignal.timeout(20000),
+          });
+          if (!res.ok || !res.headers.get('content-type')?.includes('audio')) throw new Error('Voice unavailable');
+          blob = await res.blob();
+          break;
+        } catch (err) {
+          if (attempt || generation !== audioGeneration.current) throw err;
         }
       }
-      setSpeakingAi(false);
-    },
-    [stopAiAudio, ttsMuted],
-  );
+      if (!blob || generation !== audioGeneration.current) return;
+      const audio = audioElRef.current ??= new Audio();
+      audioUrl.current = URL.createObjectURL(blob);
+      audio.src = audioUrl.current;
+      audio.onended = () => setSpeakingAi(false);
+      audio.onerror = () => { setSpeakingAi(false); setVoiceNotice('Audio interrupted. Select Repeat question to listen again.'); };
+      await audio.play();
+    } catch {
+      if (generation === audioGeneration.current) {
+        setSpeakingAi(false);
+        setVoiceNotice('Select Repeat question to play interviewer audio.');
+      }
+    }
+  }, [resolvedToken, stopAiAudio, ttsMuted]);
 
   const loadSession = useCallback(async (tok: string) => {
     if (!tok) {
@@ -297,6 +302,7 @@ export function CandidatePortalPage() {
         skipAuth: true,
       });
       setSession(data);
+      setFinalReport(data.finalReport ?? null);
       if (data.candidate_email) setFbEmail(data.candidate_email);
 
       if (data.isJobLink) {
@@ -523,6 +529,7 @@ export function CandidatePortalPage() {
 
   const beginLiveInterview = async () => {
     if (!resolvedToken) return;
+    enableVoice();
     stopPreflightMic();
     setPreflightBusy(true);
     setErrorMsg('');
@@ -571,21 +578,23 @@ export function CandidatePortalPage() {
     stopAiAudio();
     setFinishing(true);
     try {
-      await apiFetch(`/i/${encodeURIComponent(resolvedToken)}/finish`, {
+      const result = await apiFetch<{finalReport: FinalReport}>(`/i/${encodeURIComponent(resolvedToken)}/finish`, {
         method: 'POST',
         skipAuth: true,
         body: JSON.stringify({ code_draft: codeText, code_lang: codeLang }),
       });
+      setFinalReport(result.finalReport);
+      setStage('completed');
     } catch {
-      // Transition cleanly even if report generation completes asynchronously
+      setErrorMsg('Your report could not be loaded. Select View final report to retry.');
+      setStage('completed');
     } finally {
       setFinishing(false);
-      setStage('completed');
     }
   };
 
   const submitAnswer = async () => {
-    if (!resolvedToken || !answerText.trim() || submittingAnswer) return;
+    if (!resolvedToken || !answerText.trim() || submittingAnswer || finishing || speakingAi) return;
     const submitted = answerText.trim();
     setSubmittingAnswer(true);
     setErrorMsg('');
@@ -609,7 +618,7 @@ export function CandidatePortalPage() {
       }>(`/i/${encodeURIComponent(resolvedToken)}/answer`, {
         method: 'POST',
         skipAuth: true,
-        body: JSON.stringify({ answerText: submitted }),
+        body: JSON.stringify({ answerText: submitted, questionIndex: lastAiTurn?.idx }),
       });
 
       if (res.isCompleted) {
@@ -642,6 +651,7 @@ export function CandidatePortalPage() {
       setErrorMsg(
         err instanceof ApiError ? err.message : 'Answer submission failed. Please retry.',
       );
+      setTurns(prev => prev.filter(t => t !== optimisticCandidate));
       setAnswerText(submitted);
     } finally {
       setSubmittingAnswer(false);
@@ -857,7 +867,7 @@ export function CandidatePortalPage() {
                 )}
                 <button
                   type="button"
-                  onClick={() => setTtsMuted((v) => !v)}
+                  onClick={() => { stopAiAudio(); setTtsMuted(v => !v); }}
                   aria-label={ttsMuted ? 'Unmute interviewer voice' : 'Mute interviewer voice'}
                   className="flex h-9 w-9 items-center justify-center rounded-[8px] border transition-colors"
                   style={{
@@ -1355,6 +1365,7 @@ export function CandidatePortalPage() {
                   </MagicBentoPanel>
                 )}
 
+                {voiceNotice && <p role="status">{voiceNotice}</p>}
                 {/* Answer Input */}
                 <MagicBentoPanel bodyClassName="p-5" radius={12}>
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -1421,7 +1432,7 @@ export function CandidatePortalPage() {
                     </button>
                     <button
                       type="button"
-                      disabled={!answerText.trim() || submittingAnswer}
+                      disabled={!answerText.trim() || submittingAnswer || finishing || speakingAi}
                       onClick={() => void submitAnswer()}
                       className="r1-btn-primary disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -1599,7 +1610,7 @@ export function CandidatePortalPage() {
                         'Your session was closed by room integrity rules and flagged for hiring review.'
                       : 'The hiring team can now review your answers and any code you submitted.'}
                   </p>
-                  <Link className="r1-btn-secondary mt-4" to="/portal/profile">View my interview profile</Link>
+                  <Link className="r1-btn-secondary mt-4" to="/portal/profile">View my interviews and hiring decisions</Link>
                 </div>
               </div>
             </MagicBentoPanel>
@@ -1626,7 +1637,7 @@ export function CandidatePortalPage() {
                   id: 'done-turns',
                   label: 'Transcript Logged',
                   title: `${turns.length} Dialogue Turn${turns.length === 1 ? '' : 's'}`,
-                  description: 'Verified timestamps & verbatim responses',
+                  description: 'Your questions and answers',
                 },
                 {
                   id: 'done-status',
@@ -1636,6 +1647,14 @@ export function CandidatePortalPage() {
                 },
               ]}
             />
+
+            {stage === 'completed' && <MagicBentoPanel as="section" bodyClassName="space-y-4 p-6" aria-label="Interview report">
+              <h2 className="font-display text-2xl">AI interview report</h2>
+              {finalReport ? <>
+                <CandidateScorecard report={finalReport} />
+              </> : <><p role="status">{errorMsg || 'Your assessment is ready to generate.'}</p>
+                <button className="r1-btn-secondary" disabled={finishing} onClick={() => void completeInterviewSession()}>View final report</button></>}
+            </MagicBentoPanel>}
 
             {/* Candidate Experience Feedback */}
             <MagicBentoPanel

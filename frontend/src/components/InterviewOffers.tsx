@@ -1,3 +1,4 @@
+import MagicBento from '@/components/reactbits/MagicBento';
 import { useState } from 'react';
 import { isValidQuantity, quoteQuantity } from '../../../backend/src/billing/interviewQuantity.js';
 import offers from '../../../backend/src/billing/interviewOffers.json';
@@ -12,13 +13,26 @@ export function InterviewOffers({ onChoose }: { onChoose: (offer: InterviewOffer
   const custom = valid ? quoteQuantity(quantity) : null;
 
   return (
-    <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-      {offers.map(offer => {
+    <MagicBento
+      className="mt-6 r1-pricing-offers"
+      columns={3}
+      minCellWidth={275}
+      gap={20}
+      radius={12}
+      rowHeight={220}
+      autoHeight
+      interactive
+      enableTilt
+      enableSpotlight
+      enableBorderGlow
+      intro={false}
+      textAutoHide={false}
+      items={offers.map(offer => {
         const single = offer.quantity === 1;
         const selected = single ? custom : offer;
         const regularPrice = (selected?.quantity ?? 0) * offers[0].totalUsd;
-        return (
-          <article key={offer.quantity} className={`flex flex-col rounded-xl border bg-[var(--surface)] p-6 md:p-8 ${single ? 'border-[var(--border)]' : 'border-[var(--accent)]'}`}>
+        return { id: offer.quantity, content: (
+          <article className="flex flex-1 flex-col p-3 md:p-4">
             <h3 className="text-lg font-semibold">{single ? 'Choose your quantity' : `${offer.quantity.toLocaleString('en-IN')}-interview pack`}</h3>
             <div className="mt-6 flex flex-wrap items-baseline gap-3">
               <strong aria-live="polite" className="text-4xl tracking-tight">{selected ? dollars(selected.totalUsd) : '—'}</strong>
@@ -39,8 +53,8 @@ export function InterviewOffers({ onChoose }: { onChoose: (offer: InterviewOffer
               {single ? (selected ? `Buy ${quantity.toLocaleString()} interview${quantity === 1 ? '' : 's'}` : 'Choose quantity') : `Choose ${offer.quantity.toLocaleString('en-IN')} interviews`}
             </button>
           </article>
-        );
+        ) };
       })}
-    </div>
+    />
   );
 }
