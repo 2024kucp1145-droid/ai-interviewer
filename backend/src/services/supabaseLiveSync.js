@@ -1129,7 +1129,7 @@ export async function hydrateOrgResponsesFromPostgres(orgId) {
       })();
 
       const ivRes = await pool.query(
-        `SELECT DISTINCT i.* FROM interviews i
+        `SELECT i.* FROM interviews i
          LEFT JOIN jobs j ON i.job_id = j.id
          LEFT JOIN candidates c ON i.candidate_id = c.id
          WHERE j.org_id = $1 OR c.org_id = $1

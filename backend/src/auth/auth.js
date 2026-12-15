@@ -28,6 +28,10 @@ export function signToken(payload) {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: '30d' });
 }
 
+export function roundTwoToken(interviewId) {
+  return crypto.createHmac('sha256', JWT_SECRET).update('round-two:' + interviewId).digest('hex');
+}
+
 export function verifyToken(token) {
   try {
     return jwt.verify(token, JWT_SECRET);

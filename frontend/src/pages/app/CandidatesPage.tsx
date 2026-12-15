@@ -1,3 +1,4 @@
+import { CandidatePipeline } from '@/components/app/CandidatePipeline';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -41,7 +42,7 @@ export function CandidatesPage() {
       'Find candidates by role, compare their interviews, and open their scorecards and transcripts.',
   });
 
-  const [subtab, setSubtab] = useState<'roster' | 'rounds'>('roster');
+  const [subtab, setSubtab] = useState<'pipeline' | 'roster' | 'rounds'>('pipeline');
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [selectedJobId, setSelectedJobId] = useState('');
   const [rows, setRows] = useState<EnrichedInterviewRow[]>([]);
@@ -176,7 +177,7 @@ export function CandidatesPage() {
   return (
     <RecruiterShell
       title="Candidates and results"
-      actions={
+      actions={subtab === 'pipeline' ? undefined : (
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -210,7 +211,7 @@ export function CandidatesPage() {
             Compare ({compareIds.length})
           </button>
         </div>
-      }
+      )}
     >
       {/* Subtab Bar + Round Filter */}
       <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -229,6 +230,7 @@ export function CandidatesPage() {
             ariaLabel="Candidates view mode"
             activeValue={subtab}
             items={[
+              { value: 'pipeline', label: 'Pipeline' },
               { value: 'roster', label: `Candidates (${rows.length})` },
               { value: 'rounds', label: `Interview rounds (${jobs.length})` },
             ]}
@@ -236,7 +238,7 @@ export function CandidatesPage() {
           />
         </div>
 
-        <select
+        {subtab !== 'pipeline' && <select
           value={selectedJobId}
           onChange={(e) => handleRoundChange(e.target.value)}
           aria-label="Filter by interview round"
@@ -248,7 +250,7 @@ export function CandidatesPage() {
               {j.title} ({j.total_candidates ?? 0})
             </option>
           ))}
-        </select>
+        </select>}
       </div>
 
       {toast && (
@@ -260,7 +262,11 @@ export function CandidatesPage() {
         </div>
       )}
 
-      {subtab === 'rounds' ? (
+      {subtab === 'pipeline' ? (
+        loading && !jobs.length ? <p role="status">Loading assessments…</p> :
+          <CandidatePipeline jobs={jobs} onInspect={inspectDossier}
+            onAssessmentSaved={job => setJobs(previous => [...previous, job])} />
+      ) : subtab === 'rounds' ? (
         <MagicBento
           className="mt-6"
           columns={3}
