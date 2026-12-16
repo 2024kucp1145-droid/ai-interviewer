@@ -1,6 +1,19 @@
 import { ModalDialog } from '@/components/ModalDialog';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { CloudDownload, Code2, Eye, Plus, Search, Sparkles, X } from 'lucide-react';
+import {
+  BookOpen,
+  Building2,
+  ChevronDown,
+  CloudDownload,
+  Code2,
+  Eye,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+  Wand2,
+  X,
+} from 'lucide-react';
 import Stepper, { Step } from '@/components/reactbits/Stepper';
 import {
   COMPILER_LANGUAGE_OPTIONS,
@@ -35,7 +48,8 @@ const STEP_LABELS = [
   '4. Rules',
   '5. Tools & Compiler',
   '6. Questions & DSA',
-  '7. Launch',
+  '7. Final Questions',
+  '8. Launch',
 ] as const;
 
 const DURATION_PRESETS = [10, 20, 30, 40, 50, 60];
@@ -44,8 +58,20 @@ interface CatalogBankQ {
   id: string;
   domain?: string;
   category?: string;
+  company?: string;
   skill?: string;
   question: string;
+}
+
+type QuestionSource = 'ai_dynamic' | 'custom_bank' | 'top_companies' | 'leetcode';
+
+interface SelectedQuestionItem {
+  uid: string;
+  source: QuestionSource;
+  sourceLabel: string;
+  text: string;
+  meta?: string;
+  problemId?: string;
 }
 
 export function RoleWizardModal({
@@ -95,11 +121,17 @@ export function RoleWizardModal({
   const [resumeRequired, setResumeRequired] = useState(true);
   const [compilerLangs, setCompilerLangs] = useState<string[]>(['javascript', 'python', 'sql']);
 
-  // Step 6: Questions & Coding/DSA
+  // Step 6: Questions & Coding/DSA (4 collapsible sections)
   const [questionMode, setQuestionMode] = useState<'ai_adaptive' | 'custom_questions'>('ai_adaptive');
+  const [openQSection, setOpenQSection] = useState<QuestionSource | null>('ai_dynamic');
+  const [selectedQuestions, setSelectedQuestions] = useState<SelectedQuestionItem[]>([]);
+  const [newCustomDraft, setNewCustomDraft] = useState('');
   const [customQuestions, setCustomQuestions] = useState('');
   const [qBankCatalog, setQBankCatalog] = useState<CatalogBankQ[]>([]);
   const [orgCustomQs, setOrgCustomQs] = useState<CatalogBankQ[]>([]);
+  const [topCompaniesList, setTopCompaniesList] = useState<string[]>([]);
+  const [selectedCompanyFilter, setSelectedCompanyFilter] = useState('all');
+  const [companySearch, setCompanySearch] = useState('');
   const [qBankFilter, setQBankFilter] = useState('');
 
   const [dsaEnabled, setDsaEnabled] = useState(false);
@@ -114,7 +146,7 @@ export function RoleWizardModal({
   const [lcDiff, setLcDiff] = useState('');
   const [syncingLc, setSyncingLc] = useState(false);
 
-  // Step 7: Review & Launch
+  // Step 7 & 8: Final Questions & Review/Launch
   const [maxQuestions, setMaxQuestions] = useState(6);
   const [previewQs, setPreviewQs] = useState<PlannedQuestionItem[]>([]);
   const [loadingPreview, setLoadingPreview] = useState(false);
@@ -172,6 +204,25 @@ export function RoleWizardModal({
         .filter(Boolean);
       setDsaEnabled(ids.length > 0);
       setSelectedProblemIds(ids);
+      const parsedCustom: SelectedQuestionItem[] = (editingJob.custom_questions || '')
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((line, idx) => ({
+          uid: `edit_q_${idx}_${line.slice(0, 12)}`,
+          source: 'custom_bank' as const,
+          sourceLabel: 'Custom Bank',
+          text: line,
+        }));
+      const parsedDsa: SelectedQuestionItem[] = ids.map((pid) => ({
+        uid: `lc_${pid}`,
+        source: 'leetcode' as const,
+        sourceLabel: 'LeetCode DSA',
+        text: `Coding Task #${pid}`,
+        problemId: pid,
+      }));
+      setSelectedQuestions([...parsedCustom, ...parsedDsa]);
+      setOpenQSection(ids.length > 0 && parsedCustom.length === 0 ? 'leetcode' : parsedCustom.length > 0 ? 'custom_bank' : 'ai_dynamic');
       setDsaMode(editingJob.dsa_question_mode === 'fix_bug' ? 'fix_bug' : 'solve');
       setDsaTimeLimit(editingJob.dsa_time_limit_ms || 2000);
       setDsaMemLimit(editingJob.dsa_memory_limit_mb || 256);
@@ -192,6 +243,12 @@ export function RoleWizardModal({
       }
       setDsaEnabled(Boolean(defaults.dsa));
       setSelectedProblemIds(defaults.dsa ? ['1'] : []);
+      setSelectedQuestions(
+        defaults.dsa
+          ? [{ uid: 'lc_1', source: 'leetcode', sourceLabel: 'LeetCode DSA', text: 'LeetCode #1: Two Sum', meta: 'Easy', problemId: '1' }]
+          : [],
+      );
+      setOpenQSection('ai_dynamic');
       setMaxMinutes(defaults.dsa ? 30 : 20);
       setMaxQuestions(6);
     } else {
@@ -213,6 +270,9 @@ export function RoleWizardModal({
       setCompilerLangs(['javascript', 'python', 'sql']);
       setQuestionMode('ai_adaptive');
       setCustomQuestions('');
+      setSelectedQuestions([]);
+      setNewCustomDraft('');
+      setOpenQSection('ai_dynamic');
       setDsaEnabled(false);
       setSelectedProblemIds([]);
       setMaxQuestions(6);
@@ -238,8 +298,11 @@ export function RoleWizardModal({
     apiFetch<{ problems?: OrgCustomProblem[] }>('/org/problems')
       .then((res) => setOrgProblems(res.problems || []))
       .catch(() => {});
-    apiFetch<{ questions?: CatalogBankQ[] }>('/question-bank/catalog', { skipAuth: true })
-      .then((res) => setQBankCatalog(res.questions || []))
+    apiFetch<{ questions?: CatalogBankQ[]; companies?: string[] }>('/question-bank/catalog', { skipAuth: true })
+      .then((res) => {
+        setQBankCatalog(res.questions || []);
+        if (Array.isArray(res.companies)) setTopCompaniesList(res.companies);
+      })
       .catch(() => {});
     apiFetch<{ questions?: CatalogBankQ[] }>('/question-bank/custom')
       .then((res) => setOrgCustomQs(res.questions || []))
@@ -312,6 +375,70 @@ export function RoleWizardModal({
     setQualifications(next.join(', '));
   };
 
+  const toggleSelectedQuestion = (item: SelectedQuestionItem) => {
+    setSelectedQuestions((prev) => {
+      const exists = prev.some(
+        (q) =>
+          q.uid === item.uid ||
+          (q.text.trim().toLowerCase() === item.text.trim().toLowerCase() && q.source === item.source),
+      );
+      if (exists) {
+        if (item.problemId) {
+          setSelectedProblemIds((ids) => ids.filter((id) => id !== item.problemId));
+        }
+        return prev.filter(
+          (q) =>
+            !(
+              q.uid === item.uid ||
+              (q.text.trim().toLowerCase() === item.text.trim().toLowerCase() && q.source === item.source)
+            ),
+        );
+      }
+      if (item.problemId) {
+        setDsaEnabled(true);
+        setSelectedProblemIds((ids) => (ids.includes(item.problemId!) ? ids : [...ids, item.problemId!]));
+      }
+      return [...prev, item];
+    });
+  };
+
+  const isQuestionSelected = (uid: string, text?: string, source?: QuestionSource) =>
+    selectedQuestions.some(
+      (q) =>
+        q.uid === uid ||
+        (text && source && q.text.trim().toLowerCase() === text.trim().toLowerCase() && q.source === source),
+    );
+
+  const removeFinalQuestion = (uid: string) => {
+    setSelectedQuestions((prev) => {
+      const target = prev.find((q) => q.uid === uid);
+      if (target?.problemId) {
+        setSelectedProblemIds((ids) => ids.filter((id) => id !== target.problemId));
+      }
+      return prev.filter((q) => q.uid !== uid);
+    });
+  };
+
+  const updateFinalQuestionText = (uid: string, nextText: string) => {
+    setSelectedQuestions((prev) => prev.map((q) => (q.uid === uid ? { ...q, text: nextText } : q)));
+  };
+
+  const addManualCustomQuestion = () => {
+    const trimmed = newCustomDraft.trim();
+    if (!trimmed) return;
+    setSelectedQuestions((prev) => [
+      ...prev,
+      {
+        uid: `manual_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        source: 'custom_bank',
+        sourceLabel: 'Custom Bank',
+        text: trimmed,
+        meta: 'Manual',
+      },
+    ]);
+    setNewCustomDraft('');
+  };
+
   const appendPromptToCustom = (promptText: string) => {
     const trimmed = promptText.trim();
     if (!trimmed) return;
@@ -354,7 +481,7 @@ export function RoleWizardModal({
   const goToStep = (nextStep: number) => {
     setRoleDraft(null);
     setStep(nextStep);
-    if (nextStep === 7 && previewQs.length === 0) {
+    if (nextStep === 8 && previewQs.length === 0) {
       runPreview();
     }
   };
@@ -380,6 +507,20 @@ export function RoleWizardModal({
             ? 'mid'
             : 'junior';
 
+      const verbalSelected = selectedQuestions
+        .filter((q) => q.source !== 'leetcode')
+        .map((q) => q.text.trim())
+        .filter(Boolean);
+      const finalCustomQuestionsText =
+        verbalSelected.length > 0 ? verbalSelected.join('\n') : customQuestions.trim();
+      const effectiveDsaIds = Array.from(
+        new Set([
+          ...selectedProblemIds,
+          ...selectedQuestions.filter((q) => q.source === 'leetcode' && q.problemId).map((q) => q.problemId!),
+        ]),
+      );
+      const effectiveDsaEnabled = dsaEnabled || effectiveDsaIds.length > 0;
+
       const payload = {
         title: title.trim(),
         jd_text: jdText.trim(),
@@ -389,20 +530,17 @@ export function RoleWizardModal({
         experience_required: experienceRequired,
         assessment_rules: ruleLines.join('\n'),
         interview_type: terminalRequired ? 'coding' : wordEditorRequired ? 'written' : 'technical',
-        question_mode:
-          questionMode === 'custom_questions' && customQuestions.trim()
-            ? 'custom_questions'
-            : 'ai_adaptive',
-        custom_questions: customQuestions.trim(),
-        terminal_required: terminalRequired || dsaEnabled ? 1 : 0,
+        question_mode: finalCustomQuestionsText ? 'custom_questions' : questionMode,
+        custom_questions: finalCustomQuestionsText,
+        terminal_required: terminalRequired || effectiveDsaEnabled ? 1 : 0,
         word_editor_required: wordEditorRequired ? 1 : 0,
         resume_required: resumeRequired ? 1 : 0,
-        leetcode_problem: dsaEnabled ? selectedProblemIds.join(',') : '',
+        leetcode_problem: effectiveDsaEnabled ? effectiveDsaIds.join(',') : '',
         compiler_languages: compilerLangs.join(',') || 'javascript,python,sql',
         dsa_time_limit_ms: dsaTimeLimit,
         dsa_memory_limit_mb: dsaMemLimit,
         dsa_question_mode: dsaMode,
-        dsa_questions_count: Math.max(1, selectedProblemIds.length),
+        dsa_questions_count: Math.max(1, effectiveDsaIds.length),
         dsa_blind_mode: dsaBlindMode ? 1 : 0,
         level: finalLevel,
         max_minutes: maxMinutes,
@@ -436,7 +574,7 @@ export function RoleWizardModal({
 
   const handleFinalSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (step < 7) {
+    if (step < 8) {
       goToStep(step + 1);
       return;
     }
@@ -930,132 +1068,369 @@ export function RoleWizardModal({
               </div>
             </Step>
 
-            {/* STEP 6: QUESTIONS & CODING / DSA */}
+            {/* STEP 6: QUESTIONS & CODING / DSA (4 Collapsible Sections) */}
             <Step
               title="Questions & DSA"
-              description={
-                dsaEnabled
-                  ? `${selectedProblemIds.length} DSA task(s)`
-                  : questionMode === 'custom_questions'
-                    ? 'Custom script'
-                    : 'AI adaptive'
-              }
+              description={`${selectedQuestions.length} selected · ${dsaEnabled ? `${selectedProblemIds.length} DSA` : questionMode === 'ai_adaptive' ? 'AI dynamic' : 'Custom'}`}
             >
-              <div className="space-y-5">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    onClick={() => setQuestionMode('ai_adaptive')}
-                    className="rounded-[10px] border p-3.5 text-left"
-                    style={{
-                      backgroundColor:
-                        questionMode === 'ai_adaptive' ? 'var(--accent-tint)' : 'var(--bg)',
-                      borderColor:
-                        questionMode === 'ai_adaptive' ? 'var(--accent)' : 'var(--border)',
-                    }}
-                  >
-                    <strong className="block text-[14px]">AI Adaptive Screening</strong>
-                    <span className="text-[12px] text-[var(--muted)]">
-                      Dynamically generates follow-ups based on JD, resume &amp; responses.
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setQuestionMode('custom_questions')}
-                    className="rounded-[10px] border p-3.5 text-left"
-                    style={{
-                      backgroundColor:
-                        questionMode === 'custom_questions' ? 'var(--accent-tint)' : 'var(--bg)',
-                      borderColor:
-                        questionMode === 'custom_questions' ? 'var(--accent)' : 'var(--border)',
-                    }}
-                  >
-                    <strong className="block text-[14px]">Custom Question Script</strong>
-                    <span className="text-[12px] text-[var(--muted)]">
-                      Ask your curated prompts from org bank or line-by-line script.
-                    </span>
-                  </button>
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5">
+                  <span className="text-[12px] text-[var(--muted)]">
+                    Click any section below to open it and tick the questions you want. Review all selected questions in <strong>Step 7: Final Questions</strong>.
+                  </span>
+                  <span className="rounded-full bg-[var(--accent-tint)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent)]">
+                    {selectedQuestions.length} Selected
+                  </span>
                 </div>
 
-                <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                      Required / Curated Interview Prompts (one per line)
-                    </label>
-                    <input
-                      type="search"
-                      value={qBankFilter}
-                      onChange={(e) => setQBankFilter(e.target.value)}
-                      placeholder="Filter catalog prompts to add..."
-                      className="h-[30px] w-56 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[12px]"
-                    />
-                  </div>
-                  <textarea
-                    rows={3}
-                    value={customQuestions}
-                    onChange={(e) => setCustomQuestions(e.target.value)}
-                    placeholder="1. Explain how idempotency works in payment webhooks..."
-                    className="mt-1.5 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-[12px]"
-                  />
-                  <div className="mt-2 max-h-[120px] space-y-1.5 overflow-y-auto rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5">
-                    {[...orgCustomQs, ...qBankCatalog]
-                      .filter(
-                        (q) =>
-                          !qBankFilter.trim() ||
-                          q.question.toLowerCase().includes(qBankFilter.toLowerCase()) ||
-                          (q.skill || '').toLowerCase().includes(qBankFilter.toLowerCase()),
-                      )
-                      .slice(0, 12)
-                      .map((q) => (
-                        <div
-                          key={q.id}
-                          className="flex items-center justify-between gap-2 rounded bg-[var(--surface)] px-2.5 py-1.5 text-[12px]"
-                        >
-                          <span className="truncate">
-                            <strong className="font-mono text-[10px] text-[var(--accent)]">
-                              {q.skill || q.domain || 'Bank'}
-                            </strong>{' '}
-                            {q.question}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => appendPromptToCustom(q.question)}
-                            className="shrink-0 rounded border border-[var(--border)] px-2 py-0.5 font-mono text-[10px]"
-                          >
-                            <Plus className="inline h-3 w-3" /> Add
-                          </button>
-                        </div>
-                      ))}
-                  </div>
-                </div>
-
-                {/* DSA / Coding Exercise Picker */}
-                <div className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="inline-flex items-center gap-2 text-[14px] font-semibold">
-                      <input
-                        type="checkbox"
-                        checked={dsaEnabled}
-                        onChange={(e) => setDsaEnabled(e.target.checked)}
+                {/* SECTION 1: AI DYNAMIC QUESTIONS */}
+                <div className="overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--bg)]">
+                  <button
+                    type="button"
+                    onClick={() => setOpenQSection((prev) => (prev === 'ai_dynamic' ? null : 'ai_dynamic'))}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-[var(--surface)]"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Wand2 className="h-4 w-4 text-[var(--accent)]" />
+                      <div>
+                        <strong className="block text-[14px]">AI Dynamic Questions</strong>
+                        <span className="text-[12px] text-[var(--muted)]">
+                          Generate AI questions for this role &amp; tick the ones you want to ask.
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted)]">
+                        {selectedQuestions.filter((q) => q.source === 'ai_dynamic').length} ticked
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform ${openQSection === 'ai_dynamic' ? 'rotate-180' : ''}`}
                       />
-                      <Code2 className="h-4 w-4 text-[var(--accent)]" />
-                      Attach Live Server-Judged Coding Tasks
-                    </label>
-                    {dsaEnabled && (
-                      <button
-                        type="button"
-                        onClick={handleSyncLeetCode}
-                        disabled={syncingLc}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px]"
-                      >
-                        <CloudDownload className="h-3.5 w-3.5" />
-                        {syncingLc ? 'Syncing...' : 'Sync 4,000+ Problems'}
-                      </button>
-                    )}
-                  </div>
+                    </div>
+                  </button>
+                  {openQSection === 'ai_dynamic' && (
+                    <div className="space-y-3 border-t border-[var(--border)] p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="inline-flex items-center gap-2 text-[12px]">
+                          <input
+                            type="checkbox"
+                            checked={questionMode === 'ai_adaptive'}
+                            onChange={(e) =>
+                              setQuestionMode(e.target.checked ? 'ai_adaptive' : 'custom_questions')
+                            }
+                          />
+                          Enable AI adaptive follow-ups if no fixed questions are selected
+                        </label>
+                        <button
+                          type="button"
+                          onClick={runPreview}
+                          disabled={loadingPreview}
+                          className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono text-[11px] font-medium"
+                        >
+                          <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
+                          {loadingPreview ? 'Generating AI Questions...' : 'Generate AI Questions'}
+                        </button>
+                      </div>
+                      <div className="max-h-[190px] space-y-1.5 overflow-y-auto rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2.5">
+                        {previewQs.length === 0 && !loadingPreview && (
+                          <p className="py-2 text-center text-[12px] text-[var(--muted)]">
+                            Click <strong>Generate AI Questions</strong> to preview and tick AI-generated questions for {title || 'this role'}.
+                          </p>
+                        )}
+                        {previewQs.map((q, idx) => {
+                          const qText = (q.question || q.text || '').trim();
+                          if (!qText) return null;
+                          const uid = `ai_${idx}_${qText.slice(0, 16)}`;
+                          const checked = isQuestionSelected(uid, qText, 'ai_dynamic');
+                          return (
+                            <label
+                              key={uid}
+                              className="flex cursor-pointer items-start gap-2.5 rounded-[6px] px-2.5 py-2 text-[12px] hover:bg-[var(--bg)]"
+                            >
+                              <input
+                                type="checkbox"
+                                className="mt-0.5"
+                                checked={checked}
+                                onChange={() =>
+                                  toggleSelectedQuestion({
+                                    uid,
+                                    source: 'ai_dynamic',
+                                    sourceLabel: 'AI Dynamic',
+                                    text: qText,
+                                    meta: q.skill || q.type || 'AI',
+                                  })
+                                }
+                              />
+                              <div className="min-w-0 flex-1">
+                                <span className="mr-1.5 rounded bg-[var(--accent-tint)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--accent)]">
+                                  {q.skill || q.type || 'AI Dynamic'}
+                                </span>
+                                <span>{qText}</span>
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
 
-                  {dsaEnabled && (
-                    <div className="mt-4 space-y-3">
+                {/* SECTION 2: CUSTOM QUESTION BANK */}
+                <div className="overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--bg)]">
+                  <button
+                    type="button"
+                    onClick={() => setOpenQSection((prev) => (prev === 'custom_bank' ? null : 'custom_bank'))}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-[var(--surface)]"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <BookOpen className="h-4 w-4 text-emerald-500" />
+                      <div>
+                        <strong className="block text-[14px]">Custom Question Bank</strong>
+                        <span className="text-[12px] text-[var(--muted)]">
+                          Tick questions from your saved org bank or write your own custom questions.
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted)]">
+                        {selectedQuestions.filter((q) => q.source === 'custom_bank').length} ticked
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform ${openQSection === 'custom_bank' ? 'rotate-180' : ''}`}
+                      />
+                    </div>
+                  </button>
+                  {openQSection === 'custom_bank' && (
+                    <div className="space-y-3 border-t border-[var(--border)] p-4">
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          type="text"
+                          value={newCustomDraft}
+                          onChange={(e) => setNewCustomDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              addManualCustomQuestion();
+                            }
+                          }}
+                          placeholder="Write your own custom question and click Add..."
+                          className="h-[34px] flex-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[12px]"
+                        />
+                        <button
+                          type="button"
+                          onClick={addManualCustomQuestion}
+                          className="inline-flex h-[34px] items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3 font-mono text-[11px] font-semibold"
+                        >
+                          <Plus className="h-3.5 w-3.5" /> Add Question
+                        </button>
+                      </div>
+                      <input
+                        type="search"
+                        value={qBankFilter}
+                        onChange={(e) => setQBankFilter(e.target.value)}
+                        placeholder="Filter custom bank questions..."
+                        className="h-[32px] w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[12px]"
+                      />
+                      <div className="max-h-[175px] space-y-1.5 overflow-y-auto rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2.5">
+                        {[...orgCustomQs, ...qBankCatalog]
+                          .filter(
+                            (q) =>
+                              !qBankFilter.trim() ||
+                              q.question.toLowerCase().includes(qBankFilter.toLowerCase()) ||
+                              (q.skill || '').toLowerCase().includes(qBankFilter.toLowerCase()),
+                          )
+                          .slice(0, 20)
+                          .map((q) => {
+                            const uid = `cb_${q.id}`;
+                            const checked = isQuestionSelected(uid, q.question, 'custom_bank');
+                            return (
+                              <label
+                                key={uid}
+                                className="flex cursor-pointer items-start gap-2.5 rounded-[6px] px-2.5 py-1.5 text-[12px] hover:bg-[var(--bg)]"
+                              >
+                                <input
+                                  type="checkbox"
+                                  className="mt-0.5"
+                                  checked={checked}
+                                  onChange={() => {
+                                    setQuestionMode('custom_questions');
+                                    toggleSelectedQuestion({
+                                      uid,
+                                      source: 'custom_bank',
+                                      sourceLabel: 'Custom Bank',
+                                      text: q.question,
+                                      meta: q.skill || q.domain || 'Custom Bank',
+                                    });
+                                  }}
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <strong className="mr-1.5 font-mono text-[10px] text-emerald-500">
+                                    {q.skill || q.domain || 'Bank'}
+                                  </strong>
+                                  <span>{q.question}</span>
+                                </div>
+                              </label>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* SECTION 3: TOP COMPANIES QUESTIONS */}
+                <div className="overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--bg)]">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setOpenQSection((prev) => (prev === 'top_companies' ? null : 'top_companies'))
+                    }
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-[var(--surface)]"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Building2 className="h-4 w-4 text-amber-500" />
+                      <div>
+                        <strong className="block text-[14px]">Top Companies Questions</strong>
+                        <span className="text-[12px] text-[var(--muted)]">
+                          Real interview questions asked at Google, Amazon, Microsoft, Meta, Netflix &amp; more.
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted)]">
+                        {selectedQuestions.filter((q) => q.source === 'top_companies').length} ticked
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform ${openQSection === 'top_companies' ? 'rotate-180' : ''}`}
+                      />
+                    </div>
+                  </button>
+                  {openQSection === 'top_companies' && (
+                    <div className="space-y-3 border-t border-[var(--border)] p-4">
+                      <div className="flex flex-wrap gap-1.5">
+                        {['all', ...topCompaniesList].map((comp) => (
+                          <button
+                            key={comp}
+                            type="button"
+                            onClick={() => setSelectedCompanyFilter(comp)}
+                            className="rounded-full border px-2.5 py-0.5 font-mono text-[11px]"
+                            style={{
+                              backgroundColor:
+                                selectedCompanyFilter === comp ? 'var(--accent)' : 'var(--surface)',
+                              borderColor:
+                                selectedCompanyFilter === comp ? 'var(--accent)' : 'var(--border)',
+                              color: selectedCompanyFilter === comp ? '#ffffff' : 'var(--text)',
+                            }}
+                          >
+                            {comp === 'all' ? 'All Companies' : comp}
+                          </button>
+                        ))}
+                      </div>
+                      <input
+                        type="search"
+                        value={companySearch}
+                        onChange={(e) => setCompanySearch(e.target.value)}
+                        placeholder="Search Top Companies questions by keyword or skill..."
+                        className="h-[32px] w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[12px]"
+                      />
+                      <div className="max-h-[180px] space-y-1.5 overflow-y-auto rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2.5">
+                        {qBankCatalog
+                          .filter((q) => {
+                            const matchesComp =
+                              selectedCompanyFilter === 'all' ||
+                              (q.company || '').toLowerCase() === selectedCompanyFilter.toLowerCase();
+                            const matchesSearch =
+                              !companySearch.trim() ||
+                              q.question.toLowerCase().includes(companySearch.toLowerCase()) ||
+                              (q.company || '').toLowerCase().includes(companySearch.toLowerCase()) ||
+                              (q.skill || '').toLowerCase().includes(companySearch.toLowerCase());
+                            return matchesComp && matchesSearch;
+                          })
+                          .slice(0, 25)
+                          .map((q) => {
+                            const uid = `tc_${q.id}`;
+                            const checked = isQuestionSelected(uid, q.question, 'top_companies');
+                            const compLabel = q.company ? `Top Companies · ${q.company}` : 'Top Companies';
+                            return (
+                              <label
+                                key={uid}
+                                className="flex cursor-pointer items-start gap-2.5 rounded-[6px] px-2.5 py-1.5 text-[12px] hover:bg-[var(--bg)]"
+                              >
+                                <input
+                                  type="checkbox"
+                                  className="mt-0.5"
+                                  checked={checked}
+                                  onChange={() => {
+                                    setQuestionMode('custom_questions');
+                                    toggleSelectedQuestion({
+                                      uid,
+                                      source: 'top_companies',
+                                      sourceLabel: compLabel,
+                                      text: q.question,
+                                      meta: q.skill || q.domain || 'Company Bank',
+                                    });
+                                  }}
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <strong className="mr-1.5 font-mono text-[10px] text-amber-500">
+                                    {q.company || q.domain || 'Top Co.'}
+                                  </strong>
+                                  <span>{q.question}</span>
+                                </div>
+                              </label>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* SECTION 4: LEETCODE DSA QUESTIONS */}
+                <div className="overflow-hidden rounded-[10px] border border-[var(--border)] bg-[var(--bg)]">
+                  <button
+                    type="button"
+                    onClick={() => setOpenQSection((prev) => (prev === 'leetcode' ? null : 'leetcode'))}
+                    className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-[var(--surface)]"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <Code2 className="h-4 w-4 text-sky-500" />
+                      <div>
+                        <strong className="block text-[14px]">LeetCode Questions (Live Coding / DSA)</strong>
+                        <span className="text-[12px] text-[var(--muted)]">
+                          Tick coding challenges to run in the live server-judged sandbox.
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted)]">
+                        {selectedProblemIds.length} ticked
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform ${openQSection === 'leetcode' ? 'rotate-180' : ''}`}
+                      />
+                    </div>
+                  </button>
+                  {openQSection === 'leetcode' && (
+                    <div className="space-y-3 border-t border-[var(--border)] p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="inline-flex items-center gap-2 text-[13px] font-medium">
+                          <input
+                            type="checkbox"
+                            checked={dsaEnabled}
+                            onChange={(e) => setDsaEnabled(e.target.checked)}
+                          />
+                          Enable Live Coding Sandbox for Candidate
+                        </label>
+                        <button
+                          type="button"
+                          onClick={handleSyncLeetCode}
+                          disabled={syncingLc}
+                          className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px]"
+                        >
+                          <CloudDownload className="h-3.5 w-3.5" />
+                          {syncingLc ? 'Syncing...' : 'Sync 4,000+ Problems'}
+                        </button>
+                      </div>
+
                       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                         <div>
                           <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
@@ -1134,22 +1509,27 @@ export function RoleWizardModal({
                         </select>
                       </div>
 
-                      <div className="max-h-[150px] space-y-1 overflow-y-auto rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2">
+                      <div className="max-h-[155px] space-y-1 overflow-y-auto rounded-[8px] border border-[var(--border)] bg-[var(--surface)] p-2">
                         {orgProblems.map((cp) => {
                           const checked = selectedProblemIds.includes(cp.id);
                           return (
                             <label
                               key={cp.id}
-                              className="flex items-center justify-between gap-2 rounded px-2 py-1 text-[12px] hover:bg-[var(--bg)]"
+                              className="flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1 text-[12px] hover:bg-[var(--bg)]"
                             >
                               <span className="inline-flex items-center gap-2">
                                 <input
                                   type="checkbox"
                                   checked={checked}
                                   onChange={() =>
-                                    setSelectedProblemIds((prev) =>
-                                      checked ? prev.filter((x) => x !== cp.id) : [...prev, cp.id],
-                                    )
+                                    toggleSelectedQuestion({
+                                      uid: `lc_${cp.id}`,
+                                      source: 'leetcode',
+                                      sourceLabel: 'LeetCode DSA',
+                                      text: `${cp.title} (Org Custom)`,
+                                      meta: cp.difficulty,
+                                      problemId: cp.id,
+                                    })
                                   }
                                 />
                                 <strong>{cp.title}</strong>
@@ -1166,24 +1546,28 @@ export function RoleWizardModal({
                         {problems.map((p) => {
                           const sid = String(p.id);
                           const checked = selectedProblemIds.includes(sid);
+                          const labelText = `#${p.frontend_id || sid} · ${p.title}`;
                           return (
                             <label
                               key={sid}
-                              className="flex items-center justify-between gap-2 rounded px-2 py-1 text-[12px] hover:bg-[var(--bg)]"
+                              className="flex cursor-pointer items-center justify-between gap-2 rounded px-2 py-1 text-[12px] hover:bg-[var(--bg)]"
                             >
                               <span className="inline-flex items-center gap-2">
                                 <input
                                   type="checkbox"
                                   checked={checked}
                                   onChange={() =>
-                                    setSelectedProblemIds((prev) =>
-                                      checked ? prev.filter((x) => x !== sid) : [...prev, sid],
-                                    )
+                                    toggleSelectedQuestion({
+                                      uid: `lc_${sid}`,
+                                      source: 'leetcode',
+                                      sourceLabel: 'LeetCode DSA',
+                                      text: labelText,
+                                      meta: p.difficulty,
+                                      problemId: sid,
+                                    })
                                   }
                                 />
-                                <span>
-                                  #{p.frontend_id || sid} · {p.title}
-                                </span>
+                                <span>{labelText}</span>
                               </span>
                               <span className="font-mono text-[11px] text-[var(--muted)]">
                                 {p.difficulty}
@@ -1198,7 +1582,113 @@ export function RoleWizardModal({
               </div>
             </Step>
 
-            {/* STEP 7: REVIEW & LAUNCH */}
+            {/* STEP 7: FINAL QUESTIONS REVIEW & CLARIFY */}
+            <Step
+              title="Final Questions"
+              description={`${selectedQuestions.length} question(s) ready`}
+            >
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
+                  <div>
+                    <strong className="block text-[14px]">
+                      Final Selected Questions ({selectedQuestions.length})
+                    </strong>
+                    <span className="text-[12px] text-[var(--muted)]">
+                      Verify, edit/clarify wording, see which section each question came from, or delete any question before launch.
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
+                    <span className="rounded bg-[var(--accent-tint)] px-2 py-0.5 text-[var(--accent)]">
+                      AI Dynamic: {selectedQuestions.filter((q) => q.source === 'ai_dynamic').length}
+                    </span>
+                    <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-500">
+                      Custom Bank: {selectedQuestions.filter((q) => q.source === 'custom_bank').length}
+                    </span>
+                    <span className="rounded bg-amber-500/15 px-2 py-0.5 text-amber-500">
+                      Top Co.: {selectedQuestions.filter((q) => q.source === 'top_companies').length}
+                    </span>
+                    <span className="rounded bg-sky-500/15 px-2 py-0.5 text-sky-500">
+                      LeetCode: {selectedQuestions.filter((q) => q.source === 'leetcode').length}
+                    </span>
+                  </div>
+                </div>
+
+                {selectedQuestions.length === 0 ? (
+                  <div className="rounded-[10px] border border-dashed border-[var(--border-strong)] bg-[var(--bg)] p-6 text-center">
+                    <p className="text-[13px] font-medium text-[var(--text)]">
+                      No specific questions ticked yet.
+                    </p>
+                    <p className="mt-1 text-[12px] text-[var(--muted)]">
+                      {questionMode === 'ai_adaptive'
+                        ? 'AI Adaptive mode is active — AI will dynamically generate questions from your JD & skills, or go back to Step 6 to tick specific questions.'
+                        : 'Go back to Step 6 to tick questions from AI Dynamic, Custom Bank, Top Companies, or LeetCode.'}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="max-h-[340px] space-y-2.5 overflow-y-auto pr-1">
+                    {selectedQuestions.map((item, idx) => {
+                      const badgeClass =
+                        item.source === 'ai_dynamic'
+                          ? 'bg-[var(--accent-tint)] text-[var(--accent)]'
+                          : item.source === 'custom_bank'
+                            ? 'bg-emerald-500/15 text-emerald-500'
+                            : item.source === 'top_companies'
+                              ? 'bg-amber-500/15 text-amber-500'
+                              : 'bg-sky-500/15 text-sky-500';
+                      return (
+                        <div
+                          key={item.uid}
+                          className="flex items-start justify-between gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3"
+                        >
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-mono text-[11px] font-bold text-[var(--muted)]">
+                                Q{idx + 1}
+                              </span>
+                              <span
+                                className={`rounded px-2 py-0.5 font-mono text-[10px] font-semibold ${badgeClass}`}
+                              >
+                                {item.sourceLabel}
+                              </span>
+                              {item.meta && (
+                                <span className="font-mono text-[10px] text-[var(--muted)]">
+                                  · {item.meta}
+                                </span>
+                              )}
+                            </div>
+                            {item.source === 'leetcode' ? (
+                              <p className="text-[13px] font-medium text-[var(--text)]">
+                                {item.text}
+                              </p>
+                            ) : (
+                              <input
+                                type="text"
+                                value={item.text}
+                                onChange={(e) => updateFinalQuestionText(item.uid, e.target.value)}
+                                aria-label={`Edit question ${idx + 1}`}
+                                className="w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[13px] text-[var(--text)]"
+                              />
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeFinalQuestion(item.uid)}
+                            title="Delete this question"
+                            aria-label={`Delete question ${idx + 1}`}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-[7px] border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 font-mono text-[11px] font-medium text-red-400 transition hover:bg-red-500/20"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </Step>
+
+            {/* STEP 8: REVIEW & LAUNCH */}
             <Step title="Launch" description={`${maxQuestions} Q · ${maxMinutes}m`}>
               <div className="space-y-5">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
