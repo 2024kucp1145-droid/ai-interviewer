@@ -163,6 +163,10 @@ export function CandidatePortalPage() {
   const [ttsMuted, setTtsMuted] = useState(false);
   const [finalReport, setFinalReport] = useState<FinalReport | null>(null);
   const [voiceNotice, setVoiceNotice] = useState('');
+  const [assistance, setAssistance] = useState('');
+  const voiceFetch = useRef<AbortController | null>(null);
+  const lastClip = useRef<{token:string, text:string, blob:Blob} | null>(null);
+  const utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const audioGeneration = useRef(0);
   const audioUrl = useRef('');
   const [speakingAi, setSpeakingAi] = useState(false);
@@ -235,6 +239,11 @@ export function CandidatePortalPage() {
 
   const stopAiAudio = useCallback(() => {
     audioGeneration.current++;
+    voiceFetch.current?.abort();
+    if (utterance.current) {
+      utterance.current = null;
+      window.speechSynthesis.cancel();
+    }
     const audio = audioElRef.current;
     if (audio) {
       audio.onended = null;
@@ -254,28 +263,33 @@ export function CandidatePortalPage() {
     void audio.play().catch(() => {});
   };
 
-  const speakQuestion = useCallback(async (text: string) => {
+  const speakQuestion = useCallback(async (text: string, deviceOnly = false) => {
     if (ttsMuted || !text.trim()) return;
     stopAiAudio();
     const generation = audioGeneration.current;
     setVoiceNotice('');
     setSpeakingAi(true);
     try {
-      let blob: Blob | undefined;
-      for (let attempt = 0; attempt < 2; attempt++) {
+      if (deviceOnly) throw new Error('Local guidance');
+      const clip = lastClip.current;
+      let blob = clip?.token === resolvedToken && clip.text === text ? clip.blob : null;
+      if (!blob) {
+        const controller = new AbortController();
+        voiceFetch.current = controller;
+        const timer = window.setTimeout(() => controller.abort(), 3500);
         try {
           const res = await fetch('/api/tts/speak', {
             method: 'POST', headers: {'Content-Type':'application/json'},
-            body: JSON.stringify({text, interviewToken: resolvedToken}), signal: AbortSignal.timeout(20000),
+            body: JSON.stringify({text, interviewToken: resolvedToken}), signal: controller.signal,
           });
           if (!res.ok || !res.headers.get('content-type')?.includes('audio')) throw new Error('Voice unavailable');
           blob = await res.blob();
-          break;
-        } catch (err) {
-          if (attempt || generation !== audioGeneration.current) throw err;
+        } finally {
+          window.clearTimeout(timer);
         }
+        if (generation !== audioGeneration.current) return;
+        lastClip.current = {token:resolvedToken, text, blob};
       }
-      if (!blob || generation !== audioGeneration.current) return;
       const audio = audioElRef.current ??= new Audio();
       audioUrl.current = URL.createObjectURL(blob);
       audio.src = audioUrl.current;
@@ -285,7 +299,19 @@ export function CandidatePortalPage() {
     } catch {
       if (generation === audioGeneration.current) {
         setSpeakingAi(false);
-        setVoiceNotice('Select Repeat question to play interviewer audio.');
+        const lang = /[\u0900-\u097f]/.test(text) ? 'hi' : 'en';
+        const voice = window.speechSynthesis?.getVoices().find(v => v.localService && v.lang.startsWith(lang));
+        if (voice) {
+          const speech = new SpeechSynthesisUtterance(text);
+          speech.voice = voice;
+          speech.lang = voice.lang;
+          speech.onend = speech.onerror = () => {
+            if (generation === audioGeneration.current) setSpeakingAi(false);
+          };
+          utterance.current = speech;
+          setSpeakingAi(true);
+          window.speechSynthesis.speak(speech);
+        } else if (!deviceOnly) setVoiceNotice('Voice unavailable. You can read the question or try again.');
       }
     }
   }, [resolvedToken, stopAiAudio, ttsMuted]);
@@ -594,7 +620,9 @@ export function CandidatePortalPage() {
   };
 
   const submitAnswer = async () => {
-    if (!resolvedToken || !answerText.trim() || submittingAnswer || finishing || speakingAi) return;
+    if (!resolvedToken || !answerText.trim() || submittingAnswer || finishing || recording || transcribing) return;
+    stopAiAudio();
+    setAssistance('');
     const submitted = answerText.trim();
     setSubmittingAnswer(true);
     setErrorMsg('');
@@ -614,12 +642,21 @@ export function CandidatePortalPage() {
         skill?: string;
         level?: number;
         turnIndex?: number;
+        assistance?: string;
+        intent?: string;
         isFollowUp?: boolean;
       }>(`/i/${encodeURIComponent(resolvedToken)}/answer`, {
         method: 'POST',
         skipAuth: true,
         body: JSON.stringify({ answerText: submitted, questionIndex: lastAiTurn?.idx }),
       });
+
+      if (res.assistance) {
+        setTurns(prev => prev.filter(t => t !== optimisticCandidate));
+        setAssistance(res.intent === 'repeat' ? 'Here’s the question again.' : res.assistance);
+        void speakQuestion(res.assistance, res.intent !== 'repeat');
+        return;
+      }
 
       if (res.isCompleted) {
         await completeInterviewSession();
@@ -666,6 +703,7 @@ export function CandidatePortalPage() {
       return;
     }
 
+    stopAiAudio();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       recStreamRef.current = stream;
@@ -1322,11 +1360,12 @@ export function CandidatePortalPage() {
                       {lastAiTurn?.text && (
                         <button
                           type="button"
-                          onClick={() => void speakQuestion(lastAiTurn.text)}
+                          disabled={recording || submittingAnswer}
+                          onClick={() => speakingAi ? stopAiAudio() : void speakQuestion(lastAiTurn.text)}
                           className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] px-2.5 py-1 font-mono text-[11px] text-[var(--muted)] hover:text-[var(--text)]"
                         >
                           <RotateCcw className="h-3 w-3" />
-                          Repeat question
+                          {speakingAi ? 'Stop voice' : 'Repeat question'}
                         </button>
                       )}
                       <button
@@ -1343,6 +1382,9 @@ export function CandidatePortalPage() {
                   <h1 className="mt-4 font-display text-[28px] leading-[1.2] tracking-[-0.015em] sm:text-[32px]">
                     {lastAiTurn?.text || 'Preparing your next question…'}
                   </h1>
+                  <p role="status" className="mt-3 text-sm text-[var(--muted)]">
+                    {assistance || 'You can say or type “Please clarify” or “Repeat the question”.'}
+                  </p>
                 </MagicBentoPanel>
 
                 {/* Previous turns transcript */}
@@ -1374,7 +1416,7 @@ export function CandidatePortalPage() {
                     </span>
                     <button
                       type="button"
-                      disabled={transcribing}
+                      disabled={transcribing || submittingAnswer || finishing}
                       onClick={() => void toggleRecording()}
                       className="inline-flex items-center gap-1.5 rounded-[8px] border px-3 py-1.5 font-mono text-[12px] font-medium transition-colors"
                       style={{
@@ -1432,7 +1474,7 @@ export function CandidatePortalPage() {
                     </button>
                     <button
                       type="button"
-                      disabled={!answerText.trim() || submittingAnswer || finishing || speakingAi}
+                      disabled={!answerText.trim() || submittingAnswer || finishing || recording || transcribing}
                       onClick={() => void submitAnswer()}
                       className="r1-btn-primary disabled:cursor-not-allowed disabled:opacity-50"
                     >

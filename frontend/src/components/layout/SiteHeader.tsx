@@ -2,7 +2,6 @@ import { useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import GlitchText from '@/components/reactbits/GlitchText';
-import GradientText from '@/components/reactbits/GradientText';
 import PillNav from '@/components/reactbits/PillNav';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';

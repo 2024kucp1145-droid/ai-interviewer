@@ -77,9 +77,6 @@ export class GeminiProvider {
     while (attempt <= maxRetries) {
       const model = models[attempt % models.length];
       try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
         const contents = [];
         for (const msg of messages) {
           contents.push({
@@ -106,10 +103,8 @@ export class GeminiProvider {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(requestBody),
-          signal: controller.signal
+          signal: AbortSignal.timeout(timeoutMs)
         });
-
-        clearTimeout(timeoutId);
 
         if (!response.ok) {
           const errBody = await response.text();
