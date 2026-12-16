@@ -1382,7 +1382,6 @@ app.post('/jobs', requireAuth, async (req, res) => {
       custom_questions = '',
       terminal_required = 0,
       word_editor_required = 0,
-      resume_required = 1,
       purpose = 'job',
       experience_required = '0-2 Yrs',
       assessment_rules = '',
@@ -1448,7 +1447,7 @@ app.post('/jobs', requireAuth, async (req, res) => {
       custom_questions ? custom_questions.trim() : '',
       terminal_required ? 1 : 0,
       word_editor_required ? 1 : 0,
-      resume_required ? 1 : 0,
+      1,
       purpose,
       experience_required,
       assessment_rules ? assessment_rules.trim() : '',
@@ -1819,7 +1818,6 @@ app.put('/jobs/:id', requireAuth, async (req, res) => {
       custom_questions = '',
       terminal_required = 0,
       word_editor_required = 0,
-      resume_required = 1,
       purpose = 'job',
       experience_required = '0-2 Yrs',
       assessment_rules = '',
@@ -1881,7 +1879,7 @@ app.put('/jobs/:id', requireAuth, async (req, res) => {
       custom_questions ? custom_questions.trim() : '',
       terminal_required ? 1 : 0,
       word_editor_required ? 1 : 0,
-      resume_required ? 1 : 0,
+      1,
       purpose,
       experience_required,
       assessment_rules ? assessment_rules.trim() : '',
@@ -2741,6 +2739,12 @@ app.post('/api/leetcode/sync', requireAuth, async (req, res) => {
 });
 
 // --- Automated LeetCode & Coding Judge Runner Endpoint ---
+function permitsCompiler(interview, language) {
+  if (!interview.terminal_required && (!interview.leetcode_problem || interview.leetcode_problem === 'None')) return false;
+  const allowed = (interview.compiler_languages || 'javascript,python,sql').toLowerCase().split(',').map(s => s.trim());
+  return allowed.includes(language);
+}
+
 app.post('/api/compiler/judge', async (req, res) => {
   try {
     const { problemId = '1', lang = 'javascript', code = '', token = '' } = req.body;
@@ -2758,13 +2762,17 @@ app.post('/api/compiler/judge', async (req, res) => {
     let blindMode = false;
 
     if (token) {
+      if (!getOrHydrateInterview(token)) await hydrateInterviewFromPostgres(token);
       const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
       interview = db.prepare(`
-        SELECT i.id, i.dsa_result, j.dsa_time_limit_ms, j.dsa_memory_limit_mb, j.dsa_question_mode, j.dsa_blind_mode
+        SELECT i.id, i.dsa_result, j.terminal_required, j.leetcode_problem, j.compiler_languages, j.dsa_time_limit_ms, j.dsa_memory_limit_mb, j.dsa_question_mode, j.dsa_blind_mode
         FROM interviews i
         LEFT JOIN jobs j ON i.job_id = j.id
         WHERE i.token_hash = ? OR i.id = ?
       `).get(tokenHash, token);
+      if (!interview || !permitsCompiler(interview, lang)) {
+        return res.status(403).json({error:'This compiler language is not enabled for the interview.'});
+      }
       if (interview) {
         if (interview.dsa_time_limit_ms) timeLimitMs = Number(interview.dsa_time_limit_ms);
         if (interview.dsa_memory_limit_mb) memoryLimitMb = Number(interview.dsa_memory_limit_mb);
@@ -2902,7 +2910,7 @@ app.get('/public/jobs/:id', async (req, res) => {
             decoded.custom_questions || '',
             decoded.terminal_required ? 1 : 0,
             decoded.word_editor_required ? 1 : 0,
-            decoded.resume_required ? 1 : 0,
+            1,
             decoded.purpose || 'job',
             decoded.experience_required || '0-2 Yrs',
             decoded.assessment_rules || '',
@@ -3058,6 +3066,15 @@ app.post('/public/jobs/:id/start', async (req, res) => {
 });
 
 // --- Candidate Interview Portal Endpoints ---
+async function resumeOnFile(interview) {
+  if (interview.resume_text?.trim()) return true;
+  if (!isPostgresConfigured()) return false;
+  const row = await pgQueryOne('SELECT resume_text FROM candidates WHERE id = $1', [interview.candidate_id]);
+  if (!row?.resume_text?.trim()) return false;
+  db.prepare('UPDATE candidates SET resume_text = ? WHERE id = ?').run(row.resume_text, interview.candidate_id);
+  return true;
+}
+
 app.get('/i/:token', async (req, res) => {
   try {
     const rawToken = req.params.token;
@@ -3130,6 +3147,7 @@ app.get('/i/:token', async (req, res) => {
 
     res.json({
       ...interview,
+      resume_attached: await resumeOnFile(interview),
       custom_problem: customProblem,
       leetcode_problems: leetcodeProblems,
       remainingSeconds, finalReport,
@@ -3152,6 +3170,11 @@ app.post('/i/:token/consent', async (req, res) => {
       interview = getOrHydrateInterview(rawToken);
     }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
+
+    if (interview.resume_required && !['in_progress', 'completed', 'report_ready', 'disqualified'].includes(interview.state)
+        && !(await resumeOnFile(interview))) {
+      return res.status(400).json({error:'Please attach your resume before starting.'});
+    }
 
     // DPDP 2023 Consent audit trail
     db.prepare(`
@@ -3289,6 +3312,11 @@ app.post('/i/:token/answer', async (req, res) => {
       interview = getOrHydrateInterview(rawToken);
     }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
+
+    if (interview.resume_required && !['in_progress', 'completed', 'report_ready', 'disqualified'].includes(interview.state)
+        && !(await resumeOnFile(interview))) {
+      return res.status(400).json({error:'Please attach your resume before starting.'});
+    }
 
     const nextStep = await changeInterviewSession(rawToken, session => processInterviewTurn({
       interviewId: session.interview.id, candidateText: answerText, questionIndex: req.body.questionIndex, session
@@ -3569,13 +3597,15 @@ app.post('/i/:token/snapshot', (req, res) => {
 });
 
 // Autosave candidate code editor draft + keystroke timeline replay keyframes
-app.post('/i/:token/draft', (req, res) => {
+app.post('/i/:token/draft', async (req, res) => {
   try {
+    if (!getOrHydrateInterview(req.params.token)) await hydrateInterviewFromPostgres(req.params.token);
     const interview = getOrHydrateInterview(req.params.token);
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
 
     const codeDraft = typeof req.body?.code === 'string' ? req.body.code.slice(0, 100_000) : '';
     const codeLang = String(req.body?.lang || 'javascript').slice(0, 32);
+    if (!permitsCompiler(interview, codeLang)) return res.status(403).json({error:'Language not enabled.'});
     const keyframe = req.body?.keyframe && typeof req.body.keyframe === 'object' ? req.body.keyframe : null;
 
     let history = [];
@@ -3768,6 +3798,7 @@ app.post('/api/resume/parse', upload.single('resume'), async (req, res) => {
 // Candidate resume upload/update in candidate room
 app.post('/i/:token/resume', upload.single('resume'), async (req, res) => {
   try {
+    if (!getOrHydrateInterview(req.params.token)) await hydrateInterviewFromPostgres(req.params.token);
     const interview = getOrHydrateInterview(req.params.token);
     if (!interview) return res.status(404).json({ error: 'Interview not found' });
 
@@ -3781,13 +3812,16 @@ app.post('/i/:token/resume', upload.single('resume'), async (req, res) => {
       return res.status(400).json({ error: 'No resume file or text provided' });
     }
 
+    if (typeof rawText !== 'string' || !rawText.trim()) {
+      return res.status(400).json({error:'No readable resume text found. Try a text-based PDF or TXT file.'});
+    }
     const parsed = parseResumeText(rawText);
-
-    // Update candidate record with parsed structured resume summary
-    db.prepare('UPDATE candidates SET resume_text = ? WHERE id = ?').run(
-      parsed.summary,
-      interview.candidate_id
-    );
+    const summary = parsed.summary?.trim() || rawText.trim().slice(0, 4000);
+    if (isPostgresConfigured()) {
+      const updated = await pgExecute('UPDATE candidates SET resume_text = $1 WHERE id = $2', [summary, interview.candidate_id]);
+      if (!updated) return res.status(409).json({error: 'Please reload the invitation and try again.'});
+    }
+    db.prepare('UPDATE candidates SET resume_text = ? WHERE id = ?').run(summary, interview.candidate_id);
 
     res.json({
       success: true,

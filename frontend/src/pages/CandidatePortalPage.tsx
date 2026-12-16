@@ -1,3 +1,4 @@
+import { compilerLanguages, COMPILER_LANGUAGE_OPTIONS } from '@/data/roleCatalog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -53,6 +54,11 @@ interface CodingProblem {
 import { CandidateScorecard, type FinalReport } from '@/components/CandidateScorecard';
 
 interface InterviewSessionPayload {
+  terminal_required?: number;
+  word_editor_required?: number;
+  compiler_languages?: string;
+  resume_required?: number;
+  resume_attached?: boolean;
   finalReport?: FinalReport | null;
   isJobLink?: boolean;
   jobId?: string;
@@ -180,6 +186,9 @@ export function CandidatePortalPage() {
   const recStreamRef = useRef<MediaStream | null>(null);
 
   // Coding workbench
+  const needsResume = Boolean(session?.resume_required && !session.resume_attached);
+  const allowedLanguages = compilerLanguages(session?.compiler_languages);
+  const compilerEnabled = Boolean(session?.terminal_required || session?.leetcode_problems?.length || session?.custom_problem);
   const [showCodePanel, setShowCodePanel] = useState(false);
   const [activeProbIdx, setActiveProbIdx] = useState(0);
   const [codeLang, setCodeLang] = useState('javascript');
@@ -352,7 +361,8 @@ export function CandidatePortalPage() {
       } else if (maxCapSecs) {
         setRemainingSeconds(maxCapSecs);
       }
-      if (data.code_lang) setCodeLang(data.code_lang);
+      const languages = compilerLanguages(data.compiler_languages);
+      setCodeLang(data.code_lang && languages.includes(data.code_lang) ? data.code_lang : languages[0]);
       if (data.code_draft) {
         setCodeText(data.code_draft);
       } else if (data.leetcode_problems?.[0]?.starterCode || data.custom_problem?.starterCode) {
@@ -495,6 +505,7 @@ export function CandidatePortalPage() {
           body: fd,
         },
       );
+      setSession(prev => prev ? { ...prev, resume_attached: true } : prev);
       const count = res.data?.skills?.length || 0;
       setResumeNote(
         count > 0
@@ -509,7 +520,7 @@ export function CandidatePortalPage() {
   };
 
   const handleConsentContinue = async () => {
-    if (!resolvedToken || !consentChecked) return;
+    if (!resolvedToken || !consentChecked || needsResume || resumeBusy) return;
     setConsentSubmitting(true);
     setErrorMsg('');
     try {
@@ -607,7 +618,7 @@ export function CandidatePortalPage() {
       const result = await apiFetch<{finalReport: FinalReport}>(`/i/${encodeURIComponent(resolvedToken)}/finish`, {
         method: 'POST',
         skipAuth: true,
-        body: JSON.stringify({ code_draft: codeText, code_lang: codeLang }),
+        body: JSON.stringify(compilerEnabled ? { code_draft: codeText, code_lang: codeLang } : {}),
       });
       setFinalReport(result.finalReport);
       setStage('completed');
@@ -1112,7 +1123,7 @@ export function CandidatePortalPage() {
               </div>
               <div>
                 <label className="mb-1.5 block text-[13px] font-medium">
-                  Brief background / resume summary (optional)
+                  Resume summary (or upload your resume in the next step)
                 </label>
                 <textarea
                   rows={4}
@@ -1157,11 +1168,11 @@ export function CandidatePortalPage() {
                 verbatim, and scored strictly against this role’s rubric.
               </p>
 
-              {/* Optional Resume Upload */}
+              {/* Resume upload */}
               <div className="mt-6 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-[14px] font-semibold">Attach resume (optional)</p>
+                    <p className="text-[14px] font-semibold">{session?.resume_attached ? 'Resume on file' : needsResume ? 'Attach resume (required)' : 'Attach resume'}</p>
                     <p className="text-[13px] text-[var(--muted)]">
                       PDF, TXT, MD, or DOCX — used to tailor follow-up questions to your work.
                     </p>
@@ -1174,6 +1185,7 @@ export function CandidatePortalPage() {
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) void handleResumeUpload(file);
+                      e.target.value = '';
                     }}
                   />
                   <button
@@ -1187,7 +1199,7 @@ export function CandidatePortalPage() {
                     ) : (
                       <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
-                    {resumeBusy ? 'Uploading…' : 'Upload resume'}
+                    {resumeBusy ? 'Uploading…' : session?.resume_attached ? 'Replace resume' : 'Upload resume'}
                   </button>
                 </div>
                 {resumeNote && (
@@ -1222,7 +1234,7 @@ export function CandidatePortalPage() {
               <div className="mt-6 flex flex-wrap justify-end gap-3">
                 <button
                   type="button"
-                  disabled={!consentChecked || consentSubmitting}
+                  disabled={!consentChecked || consentSubmitting || needsResume || resumeBusy}
                   onClick={handleConsentContinue}
                   className="r1-btn-primary disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -1335,7 +1347,7 @@ export function CandidatePortalPage() {
 
             <div
               className={`grid gap-6 ${
-                showCodePanel ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]' : 'mx-auto max-w-3xl'
+                compilerEnabled && showCodePanel ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]' : 'mx-auto max-w-3xl'
               }`}
             >
               {/* Left Column: Interview Prompt & Response */}
@@ -1368,6 +1380,7 @@ export function CandidatePortalPage() {
                           {speakingAi ? 'Stop voice' : 'Repeat question'}
                         </button>
                       )}
+                      {compilerEnabled && (
                       <button
                         type="button"
                         onClick={() => setShowCodePanel((v) => !v)}
@@ -1376,6 +1389,7 @@ export function CandidatePortalPage() {
                         <Code2 className="h-3 w-3" />
                         {showCodePanel ? 'Hide editor' : 'Code editor'}
                       </button>
+                      )}
                     </div>
                   </div>
 
@@ -1412,7 +1426,7 @@ export function CandidatePortalPage() {
                 <MagicBentoPanel bodyClassName="p-5" radius={12}>
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                      Your response
+                      {session?.word_editor_required ? 'Written docs · ' + (answerText.trim() ? answerText.trim().split(/\s+/).length : 0) + ' words' : 'Your response'}
                     </span>
                     <button
                       type="button"
@@ -1445,7 +1459,8 @@ export function CandidatePortalPage() {
                   </div>
 
                   <textarea
-                    rows={5}
+                    rows={session?.word_editor_required ? 14 : 5}
+                    aria-label={session?.word_editor_required ? 'Written document' : 'Your response'}
                     value={answerText}
                     onChange={(e) => setAnswerText(e.target.value)}
                     onKeyDown={(e) => {
@@ -1454,7 +1469,7 @@ export function CandidatePortalPage() {
                         void submitAnswer();
                       }
                     }}
-                    placeholder="Speak via Dictate answer or type your reasoning here…"
+                    placeholder={session?.word_editor_required ? 'Write your response here. Use paragraphs to structure your answer.' : 'Speak via Dictate answer or type your reasoning here…'}
                     className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3.5 text-[15px] leading-[1.55] text-[var(--text)] outline-none focus:border-[var(--accent)]"
                   />
 
@@ -1495,7 +1510,7 @@ export function CandidatePortalPage() {
               </section>
 
               {/* Right Column: Embedded Coding / SQL Workbench */}
-              {showCodePanel && (
+              {compilerEnabled && showCodePanel && (
                 <MagicBentoPanel as="section" bodyClassName="flex flex-col" radius={12}>
                   {problems.length > 0 && (
                     <div className="border-b border-[var(--border)] p-5">
@@ -1555,12 +1570,9 @@ export function CandidatePortalPage() {
                         aria-label="Programming language"
                         className="h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-[12px]"
                       >
-                        <option value="javascript">JavaScript</option>
-                        <option value="typescript">TypeScript</option>
-                        <option value="python">Python</option>
-                        <option value="sql">SQL</option>
-                        <option value="java">Java</option>
-                        <option value="cpp">C++</option>
+                        {COMPILER_LANGUAGE_OPTIONS.filter(lang => allowedLanguages.includes(lang.id)).map(lang => (
+                          <option key={lang.id} value={lang.id}>{lang.label}</option>
+                        ))}
                       </select>
                       {draftNote && (
                         <span className="font-mono text-[11px] text-[var(--muted)]">
