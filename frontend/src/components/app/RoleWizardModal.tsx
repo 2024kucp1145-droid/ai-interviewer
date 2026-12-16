@@ -1,6 +1,7 @@
 import { ModalDialog } from '@/components/ModalDialog';
-import { useEffect, useLayoutEffect, useRef, useMemo, useState, type FormEvent } from 'react';
-import { CloudDownload, Code2, Eye, Plus, Search, Sparkles, X } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { Popover } from 'radix-ui';
+import { Check, ChevronDown, CloudDownload, Code2, Eye, Plus, Search, Sparkles, X } from 'lucide-react';
 import Stepper, { Step } from '@/components/reactbits/Stepper';
 import {
   COMPILER_LANGUAGE_OPTIONS,
@@ -46,6 +47,102 @@ interface CatalogBankQ {
   category?: string;
   skill?: string;
   question: string;
+}
+
+function RoleLibrary({ category, title, onSelect, onPreset }: {
+  category: string;
+  title: string;
+  onSelect: (role: string, industry: string) => void;
+  onPreset?: (key: string) => void;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [container, setContainer] = useState<HTMLDialogElement | null>(null);
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
+  const groups = ROLE_CATEGORIES.map(group => ({
+    category: group.category,
+    roles: group.roles.filter(role => (role + ' ' + group.category).toLowerCase().includes(query)),
+  })).filter(group => group.roles.length).sort((a, b) =>
+    Number(b.category === category) - Number(a.category === category));
+  const selected = ROLE_CATEGORIES.some(group => group.category === category && group.roles.includes(title));
+  const presets = onPreset ? Object.entries(ROLE_PRESETS).filter(([, preset]) =>
+    (preset.label + ' ' + preset.title).toLowerCase().includes(query)) : [];
+
+  return (
+    <div className="min-w-0">
+      <p className="text-sm font-medium">Role library</p>
+      <Popover.Root open={Boolean(container)} onOpenChange={open => {
+        // Keep the popup inside the native modal, outside the stepper's scroll area.
+        setContainer(open ? trigger.current?.closest('dialog') ?? null : null);
+        setSearch('');
+      }}>
+        <Popover.Trigger asChild>
+          <button ref={trigger} type="button"
+            className="mt-1.5 flex h-10 w-full items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-left text-sm hover:border-[var(--accent)] data-[state=open]:border-[var(--accent)]">
+            <Search size={15} className="shrink-0 text-[var(--muted)]" />
+            <span className="flex-1 truncate">{selected ? title : 'Select from library'}</span>
+            <ChevronDown size={16} className="shrink-0 text-[var(--muted)]" />
+          </button>
+        </Popover.Trigger>
+        {container && (
+          <Popover.Portal container={container}>
+            <Popover.Content align="start" sideOffset={5} collisionPadding={12} aria-label="Role library"
+              className="z-50 flex flex-col overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] shadow-xl"
+              style={{ width: 'max(var(--radix-popover-trigger-width), 340px)', maxWidth: 'var(--radix-popover-content-available-width)', maxHeight: 'min(360px, var(--radix-popover-content-available-height))' }}
+              onKeyDown={event => {
+                const root = event.currentTarget;
+                const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('button[data-role]'));
+                const index = buttons.indexOf(event.target as HTMLButtonElement);
+                if (event.key === 'Enter' && index === -1) {
+                  event.preventDefault();
+                  buttons[0]?.click();
+                }
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  if (event.key === 'ArrowUp' && index === 0) root.querySelector('input')?.focus();
+                  else buttons[event.key === 'ArrowDown' ? index + 1 : index < 0 ? buttons.length - 1 : index - 1]?.focus();
+                }
+              }}>
+              <label className="flex shrink-0 items-center gap-2 border-b border-[var(--border)] px-3">
+                <Search size={16} className="text-[var(--muted)]" />
+                <input type="search" value={search} onChange={event => setSearch(event.target.value)}
+                  aria-label="Search roles or industries" placeholder="Search roles or industries"
+                  className="h-11 min-w-0 flex-1 bg-transparent text-sm outline-none" />
+              </label>
+              <div key={query} className="min-h-0 overflow-y-auto overscroll-contain p-1.5">
+                {groups.map(group => (
+                  <div key={group.category} role="group" aria-label={group.category}>
+                    <p className="sticky top-0 bg-[var(--surface)] px-2.5 py-2 font-mono text-[11px] uppercase text-[var(--muted)]">{group.category}</p>
+                    {group.roles.map(role => (
+                      <Popover.Close key={role} asChild>
+                        <button type="button" data-role="" onClick={() => onSelect(role, group.category)}
+                          className="flex w-full scroll-mt-9 items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-sm hover:bg-[var(--accent-tint)] focus:bg-[var(--accent-tint)]">
+                          {role}
+                          {role === title && group.category === category && <Check size={15} className="text-[var(--accent)]" />}
+                        </button>
+                      </Popover.Close>
+                    ))}
+                  </div>
+                ))}
+                {presets.length > 0 && <p className="px-2.5 py-2 font-mono text-[11px] uppercase text-[var(--muted)]">Quick presets</p>}
+                {presets.map(([key, preset]) => (
+                  <Popover.Close key={key} asChild>
+                    <button type="button" data-role="" onClick={() => onPreset?.(key)}
+                      className="block w-full rounded-md px-2.5 py-2 text-left text-sm hover:bg-[var(--accent-tint)] focus:bg-[var(--accent-tint)]">
+                      {preset.label}
+                    </button>
+                  </Popover.Close>
+                ))}
+                {!groups.length && !presets.length && (
+                  <p role="status" className="p-3 text-sm text-[var(--muted)]">No matches. Try another search or enter your own role title.</p>
+                )}
+              </div>
+            </Popover.Content>
+          </Popover.Portal>
+        )}
+      </Popover.Root>
+    </div>
+  );
 }
 
 function DraftButton({ field, title, value, onChange, active }: {
@@ -130,7 +227,6 @@ export function RoleWizardModal({
   const fromTemplate = Boolean(initialPreset && !editingJob);
   const [roleDraft, setRoleDraft] = useState<{ title: string; category: string } | null>(null);
   const pickerCategory = roleDraft?.category ?? category;
-  const [roleSearch, setRoleSearch] = useState('');
   const [title, setTitle] = useState('');
   const [skills, setSkills] = useState('');
   const [jdText, setJdText] = useState('');
@@ -183,7 +279,6 @@ export function RoleWizardModal({
     if (!open) return;
     setStep(1);
     setRoleDraft(null);
-    setRoleSearch('');
     setError('');
     setPreviewQs([]);
 
@@ -303,29 +398,14 @@ export function RoleWizardModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
-  const roleCatalogMatches = useMemo(() => {
-    const q = roleSearch.trim().toLowerCase();
-    const out: Array<{ role: string; category: string }> = [];
-    for (const grp of ROLE_CATEGORIES) {
-      if (pickerCategory && grp.category !== pickerCategory && !q) continue;
-      for (const role of grp.roles) {
-        if (!q || role.toLowerCase().includes(q) || grp.category.toLowerCase().includes(q)) {
-          out.push({ role, category: grp.category });
-        }
-      }
-    }
-    return out;
-  }, [pickerCategory, roleSearch]);
-
   if (!open) return null;
 
   const applyCatalogRole = (roleTitle: string, roleCat: string) => {
     if (fromTemplate) {
       setRoleDraft(null);
-      setRoleSearch('');
       if (roleTitle === title && roleCat === category) return;
-      setPreviewQs([]);
     }
+    setPreviewQs([]);
     const spec = getDefaultsForRole(roleTitle, roleCat);
     setCategory(roleCat);
     setTitle(roleTitle);
@@ -351,6 +431,8 @@ export function RoleWizardModal({
   const applyQuickPreset = (presetKey: string) => {
     const p = ROLE_PRESETS[presetKey];
     if (!p) return;
+    setPreviewQs([]);
+    setCategory(presetKey === 'data_sql' ? 'Data, AI & Analytics' : 'Software & Tech');
     setTitle(p.title);
     setSkills(p.skills);
     setJdText(p.jd);
@@ -718,7 +800,6 @@ export function RoleWizardModal({
                       className="r1-btn-secondary shrink-0"
                       aria-expanded={Boolean(roleDraft)}
                       onClick={() => {
-                        setRoleSearch('');
                         setRoleDraft(roleDraft ? null : { title, category });
                       }}
                     >
@@ -730,23 +811,14 @@ export function RoleWizardModal({
                 {(!fromTemplate || roleDraft) && (
                   <div className="space-y-3">
                     <div className="grid items-start gap-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-3">
-                      <label className="min-w-0 text-sm font-medium">
-                        Choose from library
-                        <span className="relative mt-1.5 block">
-                          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
-                          <input type="search" value={roleSearch}
-                            onChange={e => setRoleSearch(e.target.value)}
-                            placeholder="Search 100+ roles"
-                            className="h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] pr-3 pl-9 text-sm font-normal" />
-                        </span>
-                      </label>
+                      <RoleLibrary category={pickerCategory} title={roleDraft?.title ?? title}
+                        onSelect={applyCatalogRole} onPreset={fromTemplate ? undefined : applyQuickPreset} />
                       <span className="self-center text-center font-mono text-[11px] uppercase text-[var(--muted)] sm:mt-6">or</span>
                       <label className="min-w-0 text-sm font-medium">
                         Enter your own role title
                         <input type="text" required={!roleDraft} maxLength={160}
                           value={roleDraft?.title ?? title}
                           onChange={e => {
-                            setRoleSearch('');
                             if (roleDraft) setRoleDraft({ ...roleDraft, title: e.target.value });
                             else { setTitle(e.target.value); setPreviewQs([]); }
                           }}
@@ -759,7 +831,6 @@ export function RoleWizardModal({
                         Industry
                         <select value={pickerCategory}
                           onChange={e => {
-                            setRoleSearch('');
                             if (roleDraft) setRoleDraft({ ...roleDraft, category: e.target.value });
                             else setCategory(e.target.value);
                           }}
@@ -774,30 +845,6 @@ export function RoleWizardModal({
                         </button>
                       )}
                     </div>
-                    <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
-                      {roleCatalogMatches.map(item => (
-                        <button key={item.category + item.role} type="button"
-                          aria-pressed={title === item.role && category === item.category}
-                          onClick={() => { setRoleSearch(''); applyCatalogRole(item.role, item.category); }}
-                          className="rounded-full border border-[var(--border)] px-3 py-1.5 text-xs hover:border-[var(--accent)] aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent-tint)] aria-pressed:text-[var(--accent)]">
-                          {item.role}
-                        </button>
-                      ))}
-                      {!roleCatalogMatches.length && <p className="text-xs text-[var(--muted)]">No matches. Enter your own role title above.</p>}
-                    </div>
-                    {!fromTemplate && (
-                      <details className="text-xs text-[var(--muted)]">
-                        <summary className="cursor-pointer">Quick presets</summary>
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {Object.entries(ROLE_PRESETS).map(([key, preset]) => (
-                            <button key={key} type="button" className="rounded-md border border-[var(--border)] px-2 py-1"
-                              onClick={() => { setRoleSearch(''); setPreviewQs([]); applyQuickPreset(key); }}>
-                              {preset.label}
-                            </button>
-                          ))}
-                        </div>
-                      </details>
-                    )}
                   </div>
                 )}
 
