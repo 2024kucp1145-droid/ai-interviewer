@@ -38,7 +38,7 @@ const STEP_LABELS = [
   '7. Launch',
 ] as const;
 
-const DURATION_PRESETS = [5, 10, 15, 20, 30, 45, 60];
+const DURATION_PRESETS = [10, 20, 30, 40, 50, 60];
 
 interface CatalogBankQ {
   id: string;
@@ -59,7 +59,7 @@ export function RoleWizardModal({
 
   // Step 1: Purpose & Duration & Timer
   const [purpose, setPurpose] = useState('job');
-  const [maxMinutes, setMaxMinutes] = useState(15);
+  const [maxMinutes, setMaxMinutes] = useState(20);
   const [showTimer, setShowTimer] = useState(true);
   const [autoSubmitTimer, setAutoSubmitTimer] = useState(true);
 
@@ -540,10 +540,11 @@ export function RoleWizardModal({
                     ))}
                     <input
                       type="number"
-                      min={3}
-                      max={120}
+                      min={10}
+                      max={60}
+                      step={10}
                       value={maxMinutes}
-                      onChange={(e) => setMaxMinutes(Number(e.target.value) || 15)}
+                      onChange={(e) => setMaxMinutes(Math.max(10, Math.min(60, Number(e.target.value) || 20)))}
                       aria-label="Custom minutes"
                       className="h-[34px] w-20 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[12px]"
                     />
