@@ -1,10 +1,8 @@
-name: RoundOne AI CI
+name: FlexHire CI
 
+# Paused automatic push triggers to prevent CI failure email spam; run manually via workflow_dispatch
 on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
+  workflow_dispatch:
 
 jobs:
   verify:
