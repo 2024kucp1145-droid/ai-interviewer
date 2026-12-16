@@ -23,7 +23,8 @@ import { encryptApiKey, maskKey, validateVaultSecret } from './keys/vault.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
 import { triggerOrgWebhooks, deliverWebhook } from './services/webhookService.js';
 import { GeminiProvider } from './ai/gemini.js';
-import { processInterviewTurn } from './interview/engine.js';
+import { draftRoleField } from './ai/roleDraft.js';
+import { getProviderForOrg, processInterviewTurn } from './interview/engine.js';
 import { generateReport } from './reports/generator.js';
 import multer from 'multer';
 import { extractTextFromBuffer, parseResumeText } from './services/resumeParser.js';
@@ -1355,6 +1356,17 @@ app.delete('/org/provider-key', requireAuth, (req, res) => {
 });
 
 // --- Jobs Endpoints ---
+const draftLimiter = createRateLimiter({ windowMs: 60_000, max: 15, keyPrefix: 'role_draft', message: 'Please wait a minute before generating more drafts.' });
+app.post('/jobs/draft-field', requireAuth, draftLimiter, async (req, res) => {
+  try {
+    const draft = await draftRoleField(getProviderForOrg(req.user.org_id), req.body);
+    res.set('Cache-Control', 'no-store').json({ draft });
+  } catch (err) {
+    if (err.status === 400) return res.status(400).json({error: err.message});
+    res.status(503).json({error:'AI drafting is unavailable. Try again or enter your own text.'});
+  }
+});
+
 app.post('/jobs', requireAuth, async (req, res) => {
   try {
     const { 
@@ -3194,7 +3206,6 @@ app.post('/i/:token/transcribe', upload.single('audio'), async (req, res) => {
       return res.status(400).json({ error: 'No audio stream or buffer received' });
     }
 
-    const { getProviderForOrg } = await import('./interview/engine.js');
     const provider = getProviderForOrg(interview.org_id);
     const transcript = await provider.transcribeAudio(audioBuffer, mimeType);
 

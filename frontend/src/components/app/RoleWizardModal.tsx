@@ -1,5 +1,5 @@
 import { ModalDialog } from '@/components/ModalDialog';
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useMemo, useState, type FormEvent } from 'react';
 import { CloudDownload, Code2, Eye, Plus, Search, Sparkles, X } from 'lucide-react';
 import Stepper, { Step } from '@/components/reactbits/Stepper';
 import {
@@ -46,6 +46,62 @@ interface CatalogBankQ {
   category?: string;
   skill?: string;
   question: string;
+}
+
+function DraftButton({ field, title, value, onChange, active }: {
+  field: 'skills' | 'description';
+  title: string;
+  value: string;
+  onChange: (text: string) => void;
+  active: boolean;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [undo, setUndo] = useState<{ before: string; after: string } | null>(null);
+  const request = useRef<AbortController | null>(null);
+  useLayoutEffect(() => {
+    setMessage('');
+    setBusy(false);
+    return () => request.current?.abort();
+  }, [active, title, value]);
+  useEffect(() => { setUndo(null); }, [title, active]);
+
+  const write = async () => {
+    if (!title.trim() || busy || !active) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    setMessage('');
+    try {
+      const { draft } = await apiFetch<{ draft: string }>('/jobs/draft-field', {
+        method: 'POST',
+        body: JSON.stringify({ title: title.trim(), field }),
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      if (!draft?.trim()) throw new Error();
+      setUndo({ before: value, after: draft });
+      onChange(draft);
+    } catch {
+      if (!controller.signal.aborted) setMessage('Couldn’t write a draft. Try again or type your own.');
+    } finally {
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+      <button type="button" disabled={!active || !title.trim() || busy}
+        onClick={() => void write()} aria-label={field === 'skills' ? 'Write with AI for evaluated skills' : 'Write with AI for job description'}
+        className="inline-flex items-center gap-1.5 py-1 font-medium text-[var(--accent)] hover:underline disabled:cursor-not-allowed disabled:opacity-50">
+        <Sparkles size={14} /> {busy ? 'Writing…' : 'Write with AI'}
+      </button>
+      {undo && undo.after === value && !busy && (
+        <button type="button" className="underline" onClick={() => { onChange(undo.before); setUndo(null); }}>Undo</button>
+      )}
+      <span role="status" className="text-[var(--muted)]">{message}</span>
+    </div>
+  );
 }
 
 export function RoleWizardModal({
@@ -670,111 +726,78 @@ export function RoleWizardModal({
                   </div>
                 )}
 
-                {!fromTemplate && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[11px] uppercase text-[var(--muted)]">Presets:</span>
-                    {Object.entries(ROLE_PRESETS).map(([key, preset]) => (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => applyQuickPreset(key)}
-                        className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] hover:border-[var(--accent)]"
-                      >
-                        <Sparkles className="mr-1 inline h-3 w-3 text-[var(--accent)]" />
-                        {preset.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-
                 {(!fromTemplate || roleDraft) && (
-                  <>
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div>
-                        <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                          Industry Category (11 Categories)
-                        </label>
-                        <select
-                          value={pickerCategory}
-                          onChange={(e) => {
-                            if (roleDraft) {
-                              setRoleDraft({ ...roleDraft, category: e.target.value });
-                              setRoleSearch('');
-                            } else setCategory(e.target.value);
-                          }}
-                          className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
-                        >
-                          {ROLE_CATEGORIES.map((grp) => (
-                            <option key={grp.category} value={grp.category}>
-                              {grp.category} ({grp.roles.length})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                          Search 100+ Role Library
-                        </label>
-                        <div className="relative mt-1">
-                          <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[var(--muted)]" />
-                          <input
-                            type="search"
-                            value={roleSearch}
-                            onChange={(e) => setRoleSearch(e.target.value)}
-                            placeholder="Filter role (Python, Nurse, CA, Sales...)"
-                            className="h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] pr-3 pl-8 text-[13px]"
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="max-h-[120px] overflow-y-auto rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5">
-                      <div className="flex flex-wrap gap-1.5">
-                        {roleCatalogMatches.slice(0, 36).map((item) => (
-                          <button
-                            key={`${item.category}-${item.role}`}
-                            type="button"
-                            onClick={() => applyCatalogRole(item.role, item.category)}
-                            className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
-                            style={{
-                              backgroundColor:
-                                title === item.role ? 'var(--accent)' : 'var(--surface)',
-                              borderColor: title === item.role ? 'var(--accent)' : 'var(--border)',
-                              color: title === item.role ? '#ffffff' : 'var(--text)',
-                            }}
-                          >
-                            {item.role}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                        Role Title *
+                  <div className="space-y-3">
+                    <div className="grid items-start gap-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-3">
+                      <label className="min-w-0 text-sm font-medium">
+                        Choose from library
+                        <span className="relative mt-1.5 block">
+                          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
+                          <input type="search" value={roleSearch}
+                            onChange={e => setRoleSearch(e.target.value)}
+                            placeholder="Search 100+ roles"
+                            className="h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] pr-3 pl-9 text-sm font-normal" />
+                        </span>
                       </label>
-                      <input
-                        type="text"
-                        required={!roleDraft}
-                        value={roleDraft?.title ?? title}
-                        onChange={(e) => roleDraft
-                          ? setRoleDraft({ ...roleDraft, title: e.target.value })
-                          : setTitle(e.target.value)}
-                        placeholder="Senior Backend Engineer"
-                        className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                      />
+                      <span className="self-center text-center font-mono text-[11px] uppercase text-[var(--muted)] sm:mt-6">or</span>
+                      <label className="min-w-0 text-sm font-medium">
+                        Enter your own role title
+                        <input type="text" required={!roleDraft} maxLength={160}
+                          value={roleDraft?.title ?? title}
+                          onChange={e => {
+                            setRoleSearch('');
+                            if (roleDraft) setRoleDraft({ ...roleDraft, title: e.target.value });
+                            else { setTitle(e.target.value); setPreviewQs([]); }
+                          }}
+                          placeholder="e.g. Robotics Engineer"
+                          className="mt-1.5 block h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm font-normal" />
+                      </label>
                     </div>
-                    {roleDraft && (
-                      <button
-                        type="button"
-                        className="r1-btn-secondary"
-                        disabled={!roleDraft.title.trim()}
-                        onClick={() => applyCatalogRole(roleDraft.title.trim(), roleDraft.category)}
-                      >
-                        Apply role
-                      </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="flex min-w-0 items-center gap-2 text-xs text-[var(--muted)]">
+                        Industry
+                        <select value={pickerCategory}
+                          onChange={e => {
+                            setRoleSearch('');
+                            if (roleDraft) setRoleDraft({ ...roleDraft, category: e.target.value });
+                            else setCategory(e.target.value);
+                          }}
+                          className="h-9 min-w-0 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2 text-[13px] text-[var(--text)]">
+                          {ROLE_CATEGORIES.map(grp => <option key={grp.category}>{grp.category}</option>)}
+                        </select>
+                      </label>
+                      {roleDraft && (
+                        <button type="button" className="r1-btn-secondary" disabled={!roleDraft.title.trim()}
+                          onClick={() => applyCatalogRole(roleDraft.title.trim(), roleDraft.category)}>
+                          Apply role
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+                      {roleCatalogMatches.map(item => (
+                        <button key={item.category + item.role} type="button"
+                          aria-pressed={title === item.role && category === item.category}
+                          onClick={() => { setRoleSearch(''); applyCatalogRole(item.role, item.category); }}
+                          className="rounded-full border border-[var(--border)] px-3 py-1.5 text-xs hover:border-[var(--accent)] aria-pressed:border-[var(--accent)] aria-pressed:bg-[var(--accent-tint)] aria-pressed:text-[var(--accent)]">
+                          {item.role}
+                        </button>
+                      ))}
+                      {!roleCatalogMatches.length && <p className="text-xs text-[var(--muted)]">No matches. Enter your own role title above.</p>}
+                    </div>
+                    {!fromTemplate && (
+                      <details className="text-xs text-[var(--muted)]">
+                        <summary className="cursor-pointer">Quick presets</summary>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {Object.entries(ROLE_PRESETS).map(([key, preset]) => (
+                            <button key={key} type="button" className="rounded-md border border-[var(--border)] px-2 py-1"
+                              onClick={() => { setRoleSearch(''); setPreviewQs([]); applyQuickPreset(key); }}>
+                              {preset.label}
+                            </button>
+                          ))}
+                        </div>
+                      </details>
                     )}
-                  </>
+                  </div>
                 )}
 
                 <div>
@@ -784,10 +807,12 @@ export function RoleWizardModal({
                   <input
                     type="text"
                     value={skills}
-                    onChange={(e) => setSkills(e.target.value)}
+                    onChange={(e) => { setSkills(e.target.value); setPreviewQs([]); }}
                     placeholder="Node.js, PostgreSQL, Redis, System Design"
                     className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
                   />
+                  <DraftButton field="skills" title={title} value={skills} active={open && step === 3 && !roleDraft}
+                    onChange={text => { setSkills(text); setPreviewQs([]); }} />
                 </div>
 
                 <div>
@@ -798,10 +823,12 @@ export function RoleWizardModal({
                     rows={3}
                     required
                     value={jdText}
-                    onChange={(e) => setJdText(e.target.value)}
+                    onChange={(e) => { setJdText(e.target.value); setPreviewQs([]); }}
                     placeholder="Describe technical responsibilities and depth expected..."
                     className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[14px]"
                   />
+                  <DraftButton field="description" title={title} value={jdText} active={open && step === 3 && !roleDraft}
+                    onChange={text => { setJdText(text); setPreviewQs([]); }} />
                 </div>
               </div>
             </Step>
