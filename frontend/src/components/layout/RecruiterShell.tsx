@@ -17,6 +17,7 @@ import { MagicBentoGroup, MagicBentoPanel } from '@/components/reactbits/MagicBe
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { apiFetch } from '@/lib/api';
+import { FlexHireIcon } from '@/components/BrandMark';
 
 interface RecruiterShellProps {
   title: string;
@@ -139,29 +140,10 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
             className="flex min-w-0 items-center gap-2.5 px-2 py-1.5 no-underline"
             style={{ color: 'var(--text)' }}
           >
-            <span
-              className="flex h-7 items-center gap-1.5 rounded-[7px] border px-2 font-mono text-[12px] font-semibold"
-              style={{
-                backgroundColor: 'var(--code-surface)',
-                borderColor: 'var(--border-strong)',
-                color: 'var(--code-text)',
-              }}
-            >
-              <span
-                className="h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: 'var(--accent)' }}
-              />
-              R1
+            <FlexHireIcon className="h-6 w-6 shrink-0" />
+            <span className="font-display text-[21px] font-bold leading-none tracking-[-0.02em]">
+              Flex<span style={{ color: '#4F46E5' }}>Hire</span>
             </span>
-            <GradientText
-              colors={['#ffffff', '#f43f5e', '#000000']}
-              animationSpeed={4}
-              variant="conic"
-              glow={0.4}
-              className="font-display text-[22px] leading-none"
-            >
-              RoundOne
-            </GradientText>
           </Link>
 
           <button

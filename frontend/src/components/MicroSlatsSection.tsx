@@ -23,7 +23,7 @@ export function MicroSlatsSection() {
   return (
     <section
       id="microslats-showcase-band"
-      aria-label="RoundOne AI Autonomous Technical Screening Showcase"
+      aria-label="FlexHire Autonomous Technical Screening Showcase"
       style={{
         width: '100%',
         height: '600px',

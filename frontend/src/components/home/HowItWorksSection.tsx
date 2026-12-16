@@ -27,7 +27,7 @@ export function HowItWorksSection() {
             </h2>
           </div>
           <p className="max-w-[42ch] text-[16px] leading-[1.6] text-[var(--muted)]">
-            No complex software to learn. Set up once in two minutes and let RoundOne handle the
+            No complex software to learn. Set up once in two minutes and let FlexHire handle the
             first round for every applicant.
           </p>
         </RevealBlock>

@@ -19,6 +19,7 @@ import {
   CandidateDossierModal,
   type LoadedDossierPayload,
 } from '@/components/app/CandidateDossierModal';
+import { CandidatePipeline } from '@/components/app/CandidatePipeline';
 import { CompareCandidatesModal } from '@/components/app/CompareCandidatesModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
@@ -36,12 +37,12 @@ const TIER_ORDER: Record<string, number> = {
 
 export function CandidatesPage() {
   useDocumentHead({
-    title: 'Candidates Roster — RoundOne AI Workspace',
+    title: 'Candidate Pipeline — FlexHire Workspace',
     description:
       'Merit-sorted candidate roster, assessment round blocks, side-by-side comparison, exports, and dossiers.',
   });
 
-  const [subtab, setSubtab] = useState<'roster' | 'rounds'>('roster');
+  const [subtab, setSubtab] = useState<'pipeline' | 'roster' | 'rounds'>('pipeline');
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [selectedJobId, setSelectedJobId] = useState('');
   const [rows, setRows] = useState<EnrichedInterviewRow[]>([]);
@@ -175,8 +176,8 @@ export function CandidatesPage() {
 
   return (
     <RecruiterShell
-      title="Candidates Roster"
-      subtitle="Merit-ranked pipeline across every role screen with round blocks, comparison matrix, CSV exports, and dossiers."
+      title="Candidate Pipeline"
+      subtitle="Review first-round outcomes and follow each candidate through Round 2."
       actions={
         <div className="flex flex-wrap gap-2">
           <button
@@ -215,7 +216,7 @@ export function CandidatesPage() {
     >
       {/* Subtab Bar + Round Filter */}
       <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 overflow-x-clip">
           <PillNav
             tabs
             layout="joined"
@@ -230,6 +231,7 @@ export function CandidatesPage() {
             ariaLabel="Candidates view mode"
             activeValue={subtab}
             items={[
+              { value: 'pipeline', label: 'Pipeline' },
               { value: 'roster', label: `Candidate Roster (${rows.length})` },
               { value: 'rounds', label: `Assessment Rounds (${jobs.length})` },
             ]}
@@ -237,7 +239,7 @@ export function CandidatesPage() {
           />
         </div>
 
-        <select
+        {subtab !== 'pipeline' && <select
           value={selectedJobId}
           onChange={(e) => handleRoundChange(e.target.value)}
           aria-label="Filter by interview round"
@@ -249,7 +251,7 @@ export function CandidatesPage() {
               {j.title} ({j.total_candidates ?? 0})
             </option>
           ))}
-        </select>
+        </select>}
       </div>
 
       {toast && (
@@ -261,7 +263,14 @@ export function CandidatesPage() {
         </div>
       )}
 
-      {subtab === 'rounds' ? (
+      {subtab === 'pipeline' ? (
+        loading && jobs.length === 0 ? (
+          <p role="status" className="mt-6 text-[13px] text-[var(--muted)]">Loading assessments…</p>
+        ) : (
+          <CandidatePipeline jobs={jobs} onInspect={inspectDossier}
+            onAssessmentSaved={job => setJobs(previous => [...previous, job])} />
+        )
+      ) : subtab === 'rounds' ? (
         <MagicBento
           className="mt-6"
           columns={3}

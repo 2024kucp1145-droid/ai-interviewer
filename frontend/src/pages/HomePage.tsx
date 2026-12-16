@@ -15,9 +15,9 @@ import { FinalCtaSection } from '@/components/home/FinalCtaSection';
 
 export function HomePage() {
   useDocumentHead({
-    title: 'RoundOne AI — Simple AI Interviews & Clear Hiring Scorecards',
+    title: 'FlexHire — Simple AI Interviews & Clear Hiring Scorecards',
     description:
-      'Skip repetitive screening calls. Send one RoundOne link and receive clear, quote-backed candidate scorecards in minutes.',
+      'Skip repetitive screening calls. Send one FlexHire link and receive clear, quote-backed candidate scorecards in minutes.',
   });
 
   const navigate = useNavigate();

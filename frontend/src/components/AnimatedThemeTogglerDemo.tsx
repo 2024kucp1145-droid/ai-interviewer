@@ -9,7 +9,7 @@ function readTheme(): 'light' | 'dark' {
 }
 
 /**
- * Controlled Magic UI AnimatedThemeToggler synced with RoundOne's global data-theme store.
+ * Controlled Magic UI AnimatedThemeToggler synced with FlexHire's global data-theme store.
  */
 export function AnimatedThemeTogglerDemo() {
   const [theme, setTheme] = useState<'light' | 'dark'>(readTheme);

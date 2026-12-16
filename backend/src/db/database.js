@@ -5,9 +5,11 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const isVercel = Boolean(process.env.VERCEL);
-const dbPath = isVercel
-  ? path.join('/tmp', 'ai_interviewer.db')
-  : path.resolve(__dirname, '../../../ai_interviewer.db');
+const dbPath = process.env.NODE_ENV === 'test' && process.env.TEST_SQLITE_IN_MEMORY === '1'
+  ? ':memory:'
+  : isVercel
+    ? path.join('/tmp', 'ai_interviewer.db')
+    : path.resolve(__dirname, '../../../ai_interviewer.db');
 
 export const db = new Database(dbPath);
 db.pragma('journal_mode = WAL');
@@ -15,6 +17,35 @@ db.pragma('busy_timeout = 5000');
 // Turn off strict foreign keys constraint enforcement at database connection level
 // to prevent runtime crashes during container redeployments, distributed scaling, and async dispatches
 db.pragma('foreign_keys = OFF');
+
+export function eraseLocalCandidate(candidateId, orgId) {
+  return db.transaction(() => {
+    const candidate = db.prepare('SELECT id FROM candidates WHERE id = ? AND org_id = ?').get(candidateId, orgId);
+    if (!candidate) return false;
+
+    const interviews = db.prepare('SELECT id FROM interviews WHERE candidate_id = ?').all(candidateId);
+    for (const { id } of interviews) {
+      db.prepare(`
+        DELETE FROM webhook_deliveries WHERE org_id = ? AND
+          CASE WHEN json_valid(payload) THEN json_extract(payload, '$.data.interviewId') END = ?
+      `).run(orgId, id);
+      db.prepare('DELETE FROM turns WHERE interview_id = ?').run(id);
+      db.prepare('DELETE FROM reports WHERE interview_id = ?').run(id);
+      db.prepare('DELETE FROM report_shares WHERE interview_id = ?').run(id);
+      db.prepare('DELETE FROM proctor_snapshots WHERE interview_id = ?').run(id);
+      db.prepare('DELETE FROM platform_activities WHERE entity_id = ? AND org_id = ?').run(id, orgId);
+    }
+    db.prepare('DELETE FROM interviews WHERE candidate_id = ?').run(candidateId);
+    db.prepare("DELETE FROM platform_activities WHERE actor_type = 'candidate' AND actor_id = ?").run(candidateId);
+    db.prepare(`
+      UPDATE candidates
+      SET name = '[DELETED_DPDP]', email = '', phone = NULL, resume_text = NULL,
+          consent_at = NULL, consent_version = NULL, deleted_at = COALESCE(deleted_at, CURRENT_TIMESTAMP)
+      WHERE id = ? AND org_id = ?
+    `).run(candidateId, orgId);
+    return true;
+  })();
+}
 
 export function initDatabase() {
   db.exec(`

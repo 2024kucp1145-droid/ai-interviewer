@@ -1937,6 +1937,8 @@ if (btnToggleToolsPanel) {
   });
 }
 
+let currentQuestionTurn;
+
 async function fetchNextQuestion(answerText) {
   if (aiQuestionText) {
     aiQuestionText.textContent = 'AI is preparing the next question...';
@@ -1946,10 +1948,12 @@ async function fetchNextQuestion(answerText) {
     const res = await fetch(`/i/${token}/answer`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ answerText })
+      body: JSON.stringify({ answerText, questionTurn: answerText ? currentQuestionTurn : undefined })
     });
 
     const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Answer submission failed.");
+    currentQuestionTurn = data.turnIndex;
 
     if (data.isCompleted) {
       finishInterview();
@@ -1970,7 +1974,7 @@ async function fetchNextQuestion(answerText) {
     voice.speak(data.question);
   } catch (err) {
     if (aiQuestionText) {
-      aiQuestionText.textContent = 'Network or AI connection error. Please click Repeat Question or Submit again.';
+      aiQuestionText.textContent = err.message || 'Answer submission failed. Please retry.';
     }
     console.error(err);
     setVoiceBarState('listening');

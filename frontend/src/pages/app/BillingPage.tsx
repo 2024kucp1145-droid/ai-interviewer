@@ -77,7 +77,7 @@ interface UsageTelemetry {
 
 export function BillingPage() {
   useDocumentHead({
-    title: 'Usage & Billing — RoundOne AI Workspace',
+    title: 'Usage & Billing — FlexHire Workspace',
     description:
       'Live token/cost usage telemetry, one-time interview pricing, UPI/Stripe checkout, and PDF invoices.',
   });

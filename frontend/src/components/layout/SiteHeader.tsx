@@ -6,6 +6,7 @@ import GradientText from '@/components/reactbits/GradientText';
 import PillNav from '@/components/reactbits/PillNav';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
+import { FlexHireIcon } from '@/components/BrandMark';
 
 interface SiteHeaderProps {
   onActionPreview?: (actionLabel: string) => void;
@@ -49,32 +50,9 @@ export function SiteHeader(_props: SiteHeaderProps) {
           className="flex shrink-0 items-center gap-2.5 no-underline"
           style={{ color: 'var(--text)' }}
         >
-          <span
-            className="flex h-7 items-center gap-1.5 rounded-[7px] border px-2 font-mono text-[12px] font-semibold tracking-tight"
-            style={{
-              backgroundColor: 'var(--code-surface)',
-              borderColor: 'var(--border-strong)',
-              color: 'var(--code-text)',
-            }}
-            aria-hidden="true"
-          >
-            <span
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: 'var(--accent)' }}
-            />
-            R1
-          </span>
-          <GradientText
-            colors={['#ffffff', '#f43f5e', '#000000']}
-            animationSpeed={4}
-            variant="conic"
-            glow={0.4}
-            className="font-display text-[23px] leading-none tracking-[-0.01em]"
-          >
-            RoundOne
-          </GradientText>
-          <span className="hidden font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] sm:inline">
-            AI
+          <FlexHireIcon className="h-7 w-7 shrink-0" />
+          <span className="font-display text-[23px] font-bold leading-none tracking-[-0.02em] text-[var(--text)]">
+            Flex<span style={{ color: '#4F46E5' }}>Hire</span>
           </span>
         </Link>
 

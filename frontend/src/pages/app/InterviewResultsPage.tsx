@@ -65,7 +65,7 @@ export function InterviewResultsPage() {
   const [toast, setToast] = useState('');
 
   useDocumentHead({
-    title: job ? `${job.title} Merit Ranking — RoundOne AI` : 'Merit Ranking — RoundOne AI',
+    title: job ? `${job.title} Merit Ranking — FlexHire` : 'Merit Ranking — FlexHire',
     description:
       'Grouped candidate ranking, customizable cutoffs, CSV/JSON/PDF exports, side-by-side comparison, and forensic dossiers.',
   });

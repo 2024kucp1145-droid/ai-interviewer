@@ -48,7 +48,7 @@ interface BillingBalanceResponse {
 
 export function OverviewPage() {
   useDocumentHead({
-    title: 'Overview — RoundOne AI Workspace',
+    title: 'Overview — FlexHire Workspace',
     description: 'Overview of active role interviews, candidate scores, usage telemetry, and screening credits.',
   });
 

@@ -279,7 +279,7 @@ export function MicroSuiteSection() {
             color: palette.muted,
           }}
         >
-          Every voice probe, rubric toggle, quota dial, invite code slot, and compliance shredder on RoundOne AI is powered by spring-physics micro controls.
+          Every voice probe, rubric toggle, quota dial, invite code slot, and compliance shredder on FlexHire is powered by spring-physics micro controls.
         </p>
 
         {/* Category filter bar */}
@@ -1238,7 +1238,7 @@ export function MicroSuiteSection() {
               <div style={stageStyle}>
                 <PaperCrumple
                   src="/img/mpl-editorial-feature.jpg"
-                  alt="Interactive RoundOne Candidate Scorecard"
+                  alt="Interactive FlexHire Candidate Scorecard"
                   width={isMobile ? 220 : 250}
                   height={155}
                   sceneHeight={200}

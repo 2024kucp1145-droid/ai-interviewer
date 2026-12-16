@@ -609,7 +609,10 @@ export function CandidatePortalPage() {
       }>(`/i/${encodeURIComponent(resolvedToken)}/answer`, {
         method: 'POST',
         skipAuth: true,
-        body: JSON.stringify({ answerText: submitted }),
+        body: JSON.stringify({
+          answerText: submitted,
+          questionTurn: turns.slice().reverse().find((turn) => turn.role === 'ai')?.idx,
+        }),
       });
 
       if (res.isCompleted) {
@@ -829,7 +832,7 @@ export function CandidatePortalPage() {
                 glow={0.4}
                 className="font-display text-[21px] leading-none"
               >
-                RoundOne
+                FlexHire
               </GradientText>
             </Link>
             {session?.job_title || session?.jobTitle ? (
@@ -1011,7 +1014,7 @@ export function CandidatePortalPage() {
                     Enter another token
                   </button>
                   <Link to="/" className="r1-btn-primary no-underline">
-                    Back to RoundOne AI
+                    Back to FlexHire
                   </Link>
                 </div>
               </div>
@@ -1662,7 +1665,7 @@ export function CandidatePortalPage() {
                 How was your screening experience?
               </h2>
               <p className="mt-1 text-[13px] text-[var(--muted)]">
-                Optional product feedback goes to the RoundOne reliability team, not your evaluation
+                Optional product feedback goes to the FlexHire reliability team, not your evaluation
                 score.
               </p>
 

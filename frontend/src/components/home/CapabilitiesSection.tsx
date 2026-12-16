@@ -59,7 +59,7 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
     label: '3-Click Workflow',
     title: 'From invite link to shortlist automatically',
     description:
-      'Pick any department template, send one browser link by email or WhatsApp, and let RoundOne conduct structured follow-ups.',
+      'Pick any department template, send one browser link by email or WhatsApp, and let FlexHire conduct structured follow-ups.',
     icon: <HugeiconsIcon icon={Mic01Icon} size={14} strokeWidth={1.9} />,
     visual: 'automation',
     colSpan: 2,

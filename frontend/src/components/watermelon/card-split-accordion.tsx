@@ -21,7 +21,7 @@ const DEFAULT_FAQ_ITEMS: SplitFaqItem[] = [
   },
   {
     id: 2,
-    title: 'How does RoundOne prevent AI score hallucinations?',
+    title: 'How does FlexHire prevent AI score hallucinations?',
     icon: <ShieldCheck size={17} className="text-[#e8551a] dark:text-[#ff6a2b]" />,
     content:
       'Our anti-hallucination verifier cross-checks every scorecard claim against exact candidate transcript turns and real code execution output before generating the final 0–100 dossier.',

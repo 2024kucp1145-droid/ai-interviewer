@@ -154,6 +154,8 @@ CREATE TABLE IF NOT EXISTS reports (
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS manual_decision VARCHAR(32);
+
 -- 9. Usage Events (Token Consumption & Telemetry)
 CREATE TABLE IF NOT EXISTS usage_events (
   id VARCHAR(64) PRIMARY KEY,

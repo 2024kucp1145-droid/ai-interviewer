@@ -17,9 +17,9 @@ interface HealthStatus {
 
 export function AboutPage() {
   useDocumentHead({
-    title: 'About & Security Architecture — RoundOne AI',
+    title: 'About & Security Architecture — FlexHire',
     description:
-      'Learn how RoundOne AI enforces quote-verified AI scoring, zero audio storage privacy, AES-256-GCM BYOK encryption, and human-in-the-loop accountability.',
+      'Learn how FlexHire enforces quote-verified AI scoring, zero audio storage privacy, AES-256-GCM BYOK encryption, and human-in-the-loop accountability.',
   });
 
   const [health, setHealth] = useState<HealthStatus | null>(null);
@@ -44,7 +44,7 @@ export function AboutPage() {
             </em>
           </h1>
           <p className="mt-4 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--muted)]">
-            RoundOne AI treats automated interviews as structured evidence collection—not autonomous
+            FlexHire treats automated interviews as structured evidence collection—not autonomous
             hiring judgment. Every claim inside a candidate dossier links straight back to verbatim
             turns and executed tests.
           </p>

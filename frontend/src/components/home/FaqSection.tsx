@@ -15,7 +15,7 @@ const FAQ_ITEMS: FaqItem[] = [
     id: 'beginner',
     question: 'Do I need any technical skills to set up and run interviews?',
     answer:
-      'Not at all. Just pick a role template or type your job description in plain English, and RoundOne builds the interview for you in under two minutes.',
+      'Not at all. Just pick a role template or type your job description in plain English, and FlexHire builds the interview for you in under two minutes.',
   },
   {
     id: 'candidate-setup',
@@ -25,7 +25,7 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     id: 'roles',
-    question: 'Which types of jobs work with RoundOne?',
+    question: 'Which types of jobs work with FlexHire?',
     answer:
       'Any role that starts with a screening conversation — customer support, sales, operations, marketing, finance, management, as well as software and engineering jobs.',
   },
@@ -33,7 +33,7 @@ const FAQ_ITEMS: FaqItem[] = [
     id: 'followups',
     question: 'How does it know if someone really has the experience?',
     answer:
-      'Instead of reading a rigid checklist, RoundOne listens to each answer and asks polite, natural follow-up questions so you see real stories and reasoning in the summary.',
+      'Instead of reading a rigid checklist, FlexHire listens to each answer and asks polite, natural follow-up questions so you see real stories and reasoning in the summary.',
   },
   {
     id: 'sharing',

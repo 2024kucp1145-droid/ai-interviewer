@@ -23,6 +23,7 @@ export function validateVaultSecret() {
  * @returns {string} iv:authTag:encryptedText in hex
  */
 export function encryptApiKey(plainKey) {
+  validateVaultSecret();
   if (!plainKey || typeof plainKey !== 'string') {
     throw new Error('Invalid key provided for encryption');
   }
@@ -42,6 +43,7 @@ export function encryptApiKey(plainKey) {
  * @returns {string} plainKey
  */
 export function decryptApiKey(encryptedPayload) {
+  validateVaultSecret();
   if (!encryptedPayload || !encryptedPayload.includes(':')) {
     throw new Error('Invalid encrypted payload format');
   }

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import GradientText from '@/components/reactbits/GradientText';
+import { FlexHireIcon } from '@/components/BrandMark';
 
 export function SiteFooter() {
   return (
@@ -9,30 +9,10 @@ export function SiteFooter() {
           {/* Column 1: Brand */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2.5 text-[var(--text)]">
-              <span
-                className="flex h-6 items-center gap-1.5 rounded-[6px] border px-2 font-mono text-[11px] font-semibold"
-                style={{
-                  backgroundColor: 'var(--code-surface)',
-                  borderColor: 'var(--border-strong)',
-                  color: 'var(--code-text)',
-                }}
-                aria-hidden="true"
-              >
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                />
-                R1
+              <FlexHireIcon className="h-6 w-6 shrink-0" />
+              <span className="font-display text-[22px] font-bold leading-none tracking-[-0.02em]">
+                Flex<span style={{ color: '#4F46E5' }}>Hire</span>
               </span>
-              <GradientText
-                colors={['#ffffff', '#f43f5e', '#000000']}
-                animationSpeed={4}
-                variant="conic"
-                glow={0.4}
-                className="font-display text-[22px] leading-none"
-              >
-                RoundOne AI
-              </GradientText>
             </div>
             <p className="m-0 max-w-[30ch] text-[14px] leading-relaxed text-[var(--muted)]">
               Friendly automated first-round interviews and clear scorecards for growing hiring
@@ -108,7 +88,7 @@ export function SiteFooter() {
                   to="/about"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
-                  About RoundOne
+                  About FlexHire
                 </Link>
               </li>
               <li>
@@ -173,7 +153,7 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-[var(--border)] pt-6 text-[13px] text-[var(--muted)] sm:flex-row sm:items-center">
-          <span>&copy; 2026 RoundOne AI. All rights reserved.</span>
+          <span>&copy; 2026 FlexHire. All rights reserved.</span>
           <span className="font-mono text-[12px]">Easy setup · 120+ Role Templates</span>
         </div>
       </div>

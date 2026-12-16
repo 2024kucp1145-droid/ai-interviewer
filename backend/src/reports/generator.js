@@ -172,18 +172,18 @@ export function validateEvidenceQuotes(reportJson, transcriptTurns) {
     let verifiedEvidence = [];
     if (skill.evidence && Array.isArray(skill.evidence)) {
       verifiedEvidence = skill.evidence.map(ev => {
-        const quote = (ev.quote || '').toLowerCase();
+        const quote = typeof ev.quote === 'string' ? ev.quote.trim().toLowerCase() : '';
         // Check if substring exists in candidate answers
-        const match = candidateTexts.find(c => c.text.includes(quote) || quote.includes(c.text.slice(0, 30)));
+        const match = quote && candidateTexts.find(c => c.text.includes(quote) && (ev.turn == null || Number(ev.turn) === Number(c.turn)));
         return {
           quote: ev.quote,
-          turn: ev.turn || (match ? match.turn : null),
+          turn: match ? match.turn : null,
           verified_in_transcript: Boolean(match)
         };
       });
     }
 
-    const hasUnverified = verifiedEvidence.some(e => !e.verified_in_transcript);
+    const hasUnverified = !verifiedEvidence.length || verifiedEvidence.some(e => !e.verified_in_transcript);
     return {
       ...skill,
       confidence: hasUnverified ? 'low' : (skill.confidence || 'medium'),
@@ -222,36 +222,35 @@ INTERVIEW FULL TRANSCRIPT:
 ${transcriptFormatted}
 `;
 
-  const provider = getProviderForOrg(job.org_id);
-  const aiResult = await provider.generate({
-    systemPrompt: REPORT_PROMPT_TEMPLATE,
-    messages: [{ role: 'candidate', text: promptInput }],
-    temperature: 0.2
-  });
-
-  trackUsage(job.org_id, interviewId, 'report_gen', aiResult.inputTokens, aiResult.outputTokens);
-
-  let parsedReport = null;
+  let aiResult;
+  let parsedReport;
   try {
+    const provider = getProviderForOrg(job.org_id);
+    aiResult = await provider.generate({
+      systemPrompt: REPORT_PROMPT_TEMPLATE,
+      messages: [{ role: 'candidate', text: promptInput }],
+      temperature: 0.2
+    });
+    trackUsage(job.org_id, interviewId, 'report_gen', aiResult.inputTokens, aiResult.outputTokens);
+    if (aiResult.model === 'strict-evaluator-engine') throw new Error('Provider returned simulated evaluation');
     const cleanedText = aiResult.text.replace(/```json/g, '').replace(/```/g, '').trim();
     parsedReport = JSON.parse(cleanedText);
+    if (!Array.isArray(parsedReport?.skills) || !parsedReport.skills.length ||
+        !parsedReport.skills.every(skill => typeof skill?.skill === 'string' &&
+          Number.isInteger(skill.score) && skill.score >= 1 && skill.score <= 5)) {
+      throw new Error('Invalid skill ratings');
+    }
   } catch (err) {
-    console.warn('[ReportGenerator] Error parsing AI report JSON:', err.message);
+    console.warn('[ReportGenerator] AI evaluation unavailable:', err.message);
     parsedReport = {
-      overall_summary: "Candidate completed technical screening interview. AI summary generated from transcript review.",
-      skills: [
-        {
-          skill: "Core Technical Competence",
-          score: 3,
-          confidence: "medium",
-          evidence: [{ quote: turns.find(t => t.role === 'candidate')?.text || "Answer provided", turn: 2, verified_in_transcript: true }],
-          gaps: ["Detailed hands-on evaluation recommended in next round."]
-        }
-      ],
-      resume_claims: [{ claim: "Junior developer skills", status: "partial" }],
-      red_flags: [],
-      recommendation: "maybe",
-      meta: { questions: turns.filter(t => t.role === 'ai').length, minutes: 15 }
+      overall_summary: 'Needs manual review. The automated evaluation could not be generated.',
+      evaluation_status: 'needs_review',
+      overall_score: null,
+      candidate_verdict: 'NEEDS_REVIEW',
+      recommendation: 'needs_review',
+      skills: [],
+      resume_claims: [],
+      red_flags: []
     };
   }
 
@@ -281,7 +280,9 @@ ${transcriptFormatted}
 
   // Enforce Section 6.3 evidence validation
   let validatedReport = validateEvidenceQuotes(parsedReport, turns);
-  validatedReport = enforceStrictScoringAudit(validatedReport, turns, job);
+  if (validatedReport.evaluation_status !== 'needs_review') {
+    validatedReport = enforceStrictScoringAudit(validatedReport, turns, job);
+  }
   validatedReport.question_evaluations = questionEvaluations;
 
   // Attach LeetCode & DSA Automated Judge Evaluation if available
@@ -304,7 +305,7 @@ ${transcriptFormatted}
         summary: `${dsaData.problemTitle || `LeetCode #${dsaData.problemId}`}: ${dsaData.verdict} (${dsaData.passedCount}/${dsaData.totalCount} Passed · ${dsaData.runtimeMs}ms/${dsaData.timeLimitMs || 2000}ms · ${dsaData.memoryMb}MB/${dsaData.memoryLimitMb || 256}MB)`
       };
 
-      if (dsaData.verdict === 'ACCEPTED') {
+      if (dsaData.verdict === 'ACCEPTED' && validatedReport.evaluation_status !== 'needs_review') {
         if (!validatedReport.skills.some(s => s.skill.toLowerCase().includes('data structure') || s.skill.toLowerCase().includes('dsa') || s.skill.toLowerCase().includes('algorithms'))) {
           validatedReport.skills.unshift({
             skill: 'Data Structures & Algorithms (DSA)',
@@ -329,7 +330,7 @@ ${transcriptFormatted}
       json = excluded.json,
       model = excluded.model,
       created_at = CURRENT_TIMESTAMP
-  `).run(reportId, interviewId, JSON.stringify(validatedReport), aiResult.model || 'gemini-2.5-flash');
+  `).run(reportId, interviewId, JSON.stringify(validatedReport), aiResult?.model || 'unavailable');
 
   // Mark interview state as report_ready
   db.prepare(`UPDATE interviews SET state = 'report_ready' WHERE id = ?`).run(interviewId);

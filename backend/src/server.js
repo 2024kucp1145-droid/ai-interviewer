@@ -5,11 +5,13 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 
-import { db, initDatabase, isPostgresConfigured, checkPostgresConnection } from './db/database.js';
+import { getPostgresPool } from './db/postgres.js';
+import { eraseLocalCandidate, db, initDatabase, isPostgresConfigured, checkPostgresConnection } from './db/database.js';
 import {
   hashPassword,
   comparePassword,
   signToken,
+  createRoundTwoInterviewId,
   verifyToken,
   requireAuth,
   createStatelessOtpChallenge,
@@ -64,6 +66,7 @@ import {
   persistReportToPostgres,
   hydrateJobByIdFromPostgres,
   hydrateInterviewFromPostgres,
+  erasePostgresCandidate,
   hydrateOrgResponsesFromPostgres
 } from './services/supabaseLiveSync.js';
 import {
@@ -1593,10 +1596,10 @@ function getOrgJobOrNull(jobId, orgId) {
   `).get(jobId, orgId);
 }
 
-function fetchEnrichedJobInterviews(job, orgId, selectedCutoff, borderlineCutoff) {
+function fetchEnrichedJobInterviews(job, orgId, selectedCutoff, borderlineCutoff, { pipeline = false } = {}) {
   // Auto-heal: Ensure any candidates belonging to this organization have an interview row for this job
   try {
-    const orphanedCandidates = db.prepare(`
+    const orphanedCandidates = pipeline ? [] : db.prepare(`
       SELECT c.id, c.name, c.email, c.phone, c.source, c.resume_text
       FROM candidates c
       WHERE c.org_id = ?
@@ -1655,10 +1658,10 @@ function fetchEnrichedJobInterviews(job, orgId, selectedCutoff, borderlineCutoff
     JOIN candidates c ON i.candidate_id = c.id
     JOIN jobs j ON i.job_id = j.id
     LEFT JOIN reports r ON r.interview_id = i.id
-    WHERE j.id = ?
+    WHERE j.id = ? AND (? IS NULL OR c.org_id = ?)
       AND (c.deleted_at IS NULL AND c.name != '[DELETED_DPDP]')
     ORDER BY COALESCE(i.ended_at, i.started_at, i.expires_at) DESC, i.id DESC
-  `).all(job.id);
+  `).all(job.id, pipeline ? orgId : null, orgId);
 
   return rows.map(r => enrichInterviewRow(r, selectedCutoff, borderlineCutoff));
 }
@@ -1945,6 +1948,8 @@ function hydrateInterviewFromToken(decoded, rawToken) {
       INSERT OR IGNORE INTO candidates (id, org_id, name, email, phone, source)
       VALUES (?, ?, ?, ?, ?, 'token_hydrate')
     `).run(decoded.candidateId, orgId, decoded.candidateName || 'Candidate', decoded.candidateEmail || 'candidate@applicant.local', decoded.phone || null);
+
+    if (db.prepare('SELECT deleted_at FROM candidates WHERE id = ?').get(decoded.candidateId)?.deleted_at) return null;
 
     const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -2252,9 +2257,70 @@ app.post('/jobs/:id/dispatch-batch', requireAuth, async (req, res) => {
   }
 });
 
+app.post('/jobs/:id/round-two', requireAuth, async (req, res) => {
+  const { sourceJobId, interviewIds } = req.body || {};
+  const orgId = req.user.org_id;
+  if (typeof sourceJobId !== 'string' || sourceJobId === req.params.id ||
+      !Array.isArray(interviewIds) || !interviewIds.length || interviewIds.length > 100 ||
+      interviewIds.some(id => typeof id !== 'string')) {
+    return res.status(400).json({ error: 'Choose a different Round 2 assessment and up to 100 candidates.' });
+  }
+
+  try {
+    if (process.env.VERCEL && !isPostgresConfigured()) {
+      return res.status(503).json({ error: 'Interview storage is unavailable. Please retry.' });
+    }
+    await hydrateOrgResponsesFromPostgres(orgId, [sourceJobId, req.params.id]);
+    const source = getOrgJobOrNull(sourceJobId, orgId);
+    const target = getOrgJobOrNull(req.params.id, orgId);
+    if (!source || !target) return res.status(404).json({ error: 'Interview round not found.' });
+
+    const findSource = db.prepare(`
+      SELECT c.id FROM interviews i JOIN candidates c ON c.id = i.candidate_id
+      WHERE i.id = ? AND i.job_id = ? AND c.org_id = ? AND c.deleted_at IS NULL
+        AND i.state IN ('completed', 'report_ready', 'disqualified')
+    `);
+    const findTarget = db.prepare('SELECT id, state FROM interviews WHERE job_id = ? AND candidate_id = ? ORDER BY id LIMIT 1');
+    const insert = db.prepare(`
+      INSERT OR IGNORE INTO interviews
+        (id, job_id, candidate_id, token_hash, state, link_timer_minutes, expires_at, dispatch_status, dispatch_channel, source)
+      VALUES (?, ?, ?, ?, 'created', 10080, ?, 'created', 'link', 'round_two')
+    `);
+
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const candidates = [...new Set(interviewIds)].map(id => ({ id, candidate: findSource.get(id, source.id, orgId) }));
+    if (candidates.some(({ candidate }) => !candidate)) {
+      return res.status(400).json({ error: 'Only candidates who finished the selected first round can be added.' });
+    }
+
+    const results = [];
+    for (const { id, candidate } of candidates) {
+      const existing = findTarget.get(target.id, candidate.id);
+      const interviewId = existing?.id || createRoundTwoInterviewId(target.id, candidate.id);
+      if (!existing) {
+        const tokenHash = crypto.createHash('sha256').update(interviewId).digest('hex');
+        insert.run(interviewId, target.id, candidate.id, tokenHash, expiresAt);
+      }
+
+      if ((!existing || existing.state === 'created') && isPostgresConfigured() &&
+          !await persistInterviewToPostgres(interviewId)) {
+        if (!existing) db.prepare("DELETE FROM interviews WHERE id = ? AND state = 'created'").run(interviewId);
+        results.push({ sourceInterviewId: id, status: 'failed' });
+        continue;
+      }
+
+      results.push({ sourceInterviewId: id, interviewId, status: existing ? 'existing' : 'created' });
+    }
+    return res.json({ results });
+  } catch (err) {
+    return res.status(500).json({ error: 'Could not set up Round 2. Refresh the pipeline before retrying.' });
+  }
+});
+
 app.get('/jobs/:id/interviews', requireAuth, async (req, res) => {
   try {
-    await hydrateOrgResponsesFromPostgres(req.user.org_id);
+    const pipeline = req.query.view === 'pipeline';
+    await hydrateOrgResponsesFromPostgres(req.user.org_id, pipeline ? [req.params.id] : null);
     const job = getOrgJobOrNull(req.params.id, req.user.org_id);
     if (!job) return res.status(404).json({ error: 'Interview round not found' });
 
@@ -2263,7 +2329,7 @@ app.get('/jobs/:id/interviews', requireAuth, async (req, res) => {
       req.query.borderlineCutoff ?? job.borderline_threshold
     );
 
-    const enriched = fetchEnrichedJobInterviews(job, req.user.org_id, selectedCutoff, borderlineCutoff);
+    const enriched = fetchEnrichedJobInterviews(job, req.user.org_id, selectedCutoff, borderlineCutoff, { pipeline });
     res.json(enriched);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -2937,12 +3003,53 @@ app.post('/public/jobs/:id/start', async (req, res) => {
 });
 
 // --- Candidate Interview Portal Endpoints ---
+app.use('/i/:token', async (req, res, next) => {
+  const rawToken = req.params.token;
+  const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+  const local = db.prepare(`
+    SELECT c.id, c.org_id, c.deleted_at FROM candidates c
+    JOIN interviews i ON i.candidate_id = c.id WHERE i.token_hash = ? OR i.id = ?
+  `).get(tokenHash, rawToken);
+  let candidateId = local?.id;
+  if (!candidateId) {
+    try {
+      candidateId = verifyToken(rawToken)?.candidateId;
+    } catch {}
+  }
+  if (local?.deleted_at || (candidateId && db.prepare('SELECT deleted_at FROM candidates WHERE id = ?').get(candidateId)?.deleted_at)) {
+    return res.status(404).json({ error: 'Interview is unavailable.' });
+  }
+  if (candidateId && isPostgresConfigured()) {
+    try {
+      const result = await getPostgresPool().query(
+        'SELECT id, org_id FROM candidates WHERE id = $1 AND deleted_at IS NOT NULL', [candidateId]
+      );
+      if (result.rowCount) {
+        eraseLocalCandidate(result.rows[0].id, result.rows[0].org_id);
+        return res.status(404).json({ error: 'Interview is unavailable.' });
+      }
+    } catch (err) {
+      console.warn('Candidate record check failed:', err.message);
+      return res.status(503).json({ error: 'Interview storage is unavailable. Please retry.' });
+    }
+  }
+  next();
+});
+
 app.get('/i/:token', async (req, res) => {
   try {
     const rawToken = req.params.token;
 
     let interview = getOrHydrateInterview(rawToken);
-    if (!interview) {
+    if (process.env.VERCEL && interview && !pendingInterviewAnswers.has(interview.id)) {
+      pendingInterviewAnswers.add(interview.id);
+      const refreshed = await hydrateInterviewFromPostgres(interview.id, { refreshTurns: true })
+        .finally(() => pendingInterviewAnswers.delete(interview.id));
+      if (!refreshed && interview.state !== 'created') {
+        return res.status(503).json({ error: 'Interview progress is unavailable. Please retry.' });
+      }
+      interview = getOrHydrateInterview(rawToken);
+    } else if (!interview) {
       await hydrateInterviewFromPostgres(rawToken);
       interview = getOrHydrateInterview(rawToken);
     }
@@ -3045,7 +3152,7 @@ app.post('/i/:token/consent', async (req, res) => {
       WHERE id = ?
     `).run(interview.candidate_id);
 
-    db.prepare(`UPDATE interviews SET state = 'in_progress', started_at = COALESCE(started_at, CURRENT_TIMESTAMP) WHERE id = ?`).run(interview.id);
+    db.prepare(`UPDATE interviews SET state = 'in_progress', started_at = COALESCE(started_at, CURRENT_TIMESTAMP) WHERE id = ? AND state = 'created'`).run(interview.id);
 
     logActivity({
       action: 'INTERVIEW_STARTED',
@@ -3150,39 +3257,77 @@ app.get('/api/tts/speak', async (req, res) => {
   }
 });
 
+const pendingInterviewAnswers = new Set();
+
 app.post('/i/:token/answer', async (req, res) => {
+  const rawToken = req.params.token;
+  const interview = getOrHydrateInterview(rawToken) || (
+    await hydrateInterviewFromPostgres(rawToken) && getOrHydrateInterview(rawToken)
+  );
+  if (!interview) return res.status(404).json({ error: 'Invalid token' });
+  if (pendingInterviewAnswers.has(interview.id)) {
+    return res.status(409).json({ error: 'An answer is already being processed. Please wait before retrying.' });
+  }
+
+  pendingInterviewAnswers.add(interview.id);
+  let previousTurns;
+  let previousState;
+  let committed = false;
   try {
-    const rawToken = req.params.token;
-    const answerText = req.body.answerText || req.body.text || null;
-
-    let interview = getOrHydrateInterview(rawToken);
-    if (!interview) {
-      await hydrateInterviewFromPostgres(rawToken);
-      interview = getOrHydrateInterview(rawToken);
+    const requireDurableWrite = Boolean(process.env.VERCEL);
+    if (requireDurableWrite && !await hydrateInterviewFromPostgres(interview.id, { refreshTurns: true })) {
+      return res.status(503).json({ error: 'Interview storage is unavailable. Please retry.' });
     }
-    if (!interview) return res.status(404).json({ error: 'Invalid token' });
-
-    if (interview.state === 'completed' || interview.state === 'report_ready') {
+    previousState = db.prepare('SELECT state, started_at, ended_at FROM interviews WHERE id = ?').get(interview.id);
+    if (['completed', 'report_ready'].includes(previousState.state)) {
       return res.json({ isCompleted: true, message: 'Interview already concluded.' });
     }
-
-    const nextStep = await processInterviewTurn({
-      interviewId: interview.id,
-      candidateText: answerText || null
-    });
-
-    await persistTurnsToPostgres(interview.id);
-    if (nextStep?.isCompleted) {
-      await persistInterviewToPostgres(interview.id);
+    previousTurns = db.prepare('SELECT id, idx, role, text, skill, level FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interview.id);
+    const latestQuestion = previousTurns.findLast(turn => turn.role === 'ai');
+    const answerText = req.body.answerText || req.body.text || null;
+    if (!answerText && latestQuestion) {
+      return res.json({
+        question: latestQuestion.text, skill: latestQuestion.skill,
+        level: latestQuestion.level, turnIndex: latestQuestion.idx, state: previousState.state
+      });
     }
-
-    res.json(nextStep);
+    if (req.body.questionTurn != null && Number(req.body.questionTurn) !== latestQuestion?.idx) {
+      return res.status(409).json({ error: 'The interview has moved to another question. Refresh before retrying.' });
+    }
+    const nextStep = await processInterviewTurn({ interviewId: interview.id, candidateText: answerText });
+    if (requireDurableWrite && !await persistTurnsToPostgres(interview.id, previousTurns)) {
+      return res.status(503).json({ error: 'Answer could not be confirmed. Refresh the interview before retrying.' });
+    }
+    committed = true;
+    if (!requireDurableWrite) {
+      await persistTurnsToPostgres(interview.id);
+      if (nextStep?.isCompleted) await persistInterviewToPostgres(interview.id);
+    }
+    return res.json(nextStep);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    return res.status(500).json({ error: err.message });
+  } finally {
+    try {
+      if (!committed && previousTurns) {
+        db.transaction(() => {
+          const previousIds = new Set(previousTurns.map(turn => turn.id));
+          const currentTurns = db.prepare('SELECT id FROM turns WHERE interview_id = ?').all(interview.id);
+          const deleteTurn = db.prepare('DELETE FROM turns WHERE id = ?');
+          for (const turn of currentTurns) {
+            if (!previousIds.has(turn.id)) deleteTurn.run(turn.id);
+          }
+          db.prepare('UPDATE interviews SET state = ?, started_at = ?, ended_at = ? WHERE id = ?')
+            .run(previousState.state, previousState.started_at, previousState.ended_at, interview.id);
+        })();
+      }
+    } finally {
+      pendingInterviewAnswers.delete(interview.id);
+    }
   }
 });
 
 app.post('/i/:token/finish', async (req, res) => {
+  let finishingId;
   try {
     const rawToken = req.params.token;
 
@@ -3192,6 +3337,26 @@ app.post('/i/:token/finish', async (req, res) => {
       interview = getOrHydrateInterview(rawToken);
     }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
+    if (pendingInterviewAnswers.has(interview.id)) {
+      return res.status(409).json({ error: 'An interview request is still processing. Please retry.' });
+    }
+    finishingId = interview.id;
+    pendingInterviewAnswers.add(finishingId);
+    if (process.env.VERCEL) {
+      if (!isPostgresConfigured()) {
+        return res.status(503).json({ error: 'Interview storage is unavailable. Please retry.' });
+      }
+      const result = await getPostgresPool().query(`
+        UPDATE interviews SET state = CASE WHEN state = 'report_ready' THEN state ELSE 'completed' END,
+          ended_at = COALESCE(ended_at, NOW())
+        WHERE id = $1 AND state IN ('in_progress', 'completed', 'report_ready')
+      `, [finishingId]);
+      if (!result.rowCount || !await hydrateInterviewFromPostgres(finishingId, { refreshTurns: true })) {
+        return res.status(503).json({ error: 'Interview progress could not be confirmed. Please retry.' });
+      }
+      interview = getOrHydrateInterview(rawToken);
+    }
+
 
     // Auto-evaluate candidate code draft on server if candidate didn't click submit before finishing
     try {
@@ -3233,7 +3398,10 @@ app.post('/i/:token/finish', async (req, res) => {
 
     // Generate evidence-backed report automatically
     const report = await generateReport(interview.id);
-    await persistReportToPostgres(interview.id);
+    const reportSaved = await persistReportToPostgres(interview.id);
+    if (process.env.VERCEL && !reportSaved) {
+      return res.status(503).json({ error: 'Report storage is unavailable. Please retry.' });
+    }
 
     logActivity({
       action: 'INTERVIEW_COMPLETED',
@@ -3277,6 +3445,8 @@ app.post('/i/:token/finish', async (req, res) => {
     res.json({ success: true, message: emailSent ? 'Done — interview submitted. Mail sent.' : 'Done — interview submitted.', emailSent, report });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  } finally {
+    if (finishingId) pendingInterviewAnswers.delete(finishingId);
   }
 });
 
@@ -3584,27 +3754,34 @@ app.get('/usage', requireAuth, (req, res) => {
 });
 
 // --- DPDP 2023 Candidate Erasure Endpoint (Section 5.4 & 9.2) ---
-app.delete('/candidates/:id', requireAuth, (req, res) => {
+app.delete('/candidates/:id', requireAuth, async (req, res) => {
+  const candidateId = req.params.id;
+  const orgId = req.user.org_id;
   try {
-    const candidate = db.prepare('SELECT id FROM candidates WHERE id = ? AND org_id = ?').get(req.params.id, req.user.org_id);
+    let candidate = db.prepare('SELECT id FROM candidates WHERE id = ? AND org_id = ?').get(candidateId, orgId);
+    if (!candidate && isPostgresConfigured()) {
+      const result = await getPostgresPool().query(
+        'SELECT id FROM candidates WHERE id = $1 AND org_id = $2', [candidateId, orgId]
+      );
+      candidate = result.rows[0];
+    }
     if (!candidate) return res.status(404).json({ error: 'Candidate not found' });
+    if (process.env.VERCEL && !isPostgresConfigured()) {
+      return res.status(503).json({ error: 'Candidate storage is unavailable. Please retry.' });
+    }
 
-    // Anonymize/Delete personal data under Right to Erasure
-    db.prepare(`
-      UPDATE candidates 
-      SET name = '[DELETED_DPDP]', email = 'deleted@erased.dpdp', resume_text = NULL, deleted_at = CURRENT_TIMESTAMP
-      WHERE id = ?
-    `).run(candidate.id);
-
-    // Audit log
-    db.prepare(`
-      INSERT INTO audit_logs (id, org_id, actor, action, target)
-      VALUES (?, ?, ?, 'DPDP_ERASURE', ?)
-    `).run('audit_' + crypto.randomUUID(), req.user.org_id, req.user.email, `Candidate ID ${candidate.id}`);
-
-    res.json({ success: true, message: 'Candidate personal records erased in compliance with DPDP Act.' });
+    if (isPostgresConfigured()) await erasePostgresCandidate(candidateId, orgId);
+    db.transaction(() => {
+      eraseLocalCandidate(candidateId, orgId);
+      db.prepare(`
+        INSERT INTO audit_logs (id, org_id, actor, action, target)
+        VALUES (?, ?, ?, 'CANDIDATE_ERASURE', ?)
+      `).run('audit_' + crypto.randomUUID(), orgId, req.user.email, candidateId);
+    })();
+    return res.json({ success: true, message: 'Candidate records erased.' });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    console.warn('Candidate erasure failed:', err.message);
+    return res.status(503).json({ error: 'Candidate erasure could not be confirmed. Please retry.' });
   }
 });
 

@@ -1,4 +1,4 @@
-import { db, isPostgresConfigured } from '../db/database.js';
+import { eraseLocalCandidate, db, isPostgresConfigured } from '../db/database.js';
 import { getPostgresPool } from '../db/postgres.js';
 
 let syncInterval = null;
@@ -315,6 +315,40 @@ export async function persistJobToPostgres(job) {
   })(), 4000, false);
 }
 
+export async function erasePostgresCandidate(candidateId, orgId) {
+  const client = await getPostgresPool().connect();
+  try {
+    await client.query('BEGIN');
+    // Retain an identifier-only tombstone so a stale SQLite instance cannot restore personal data.
+    const candidate = await client.query(`
+      INSERT INTO candidates (id, org_id, name, email, deleted_at)
+      VALUES ($1, $2, '[DELETED_DPDP]', '', NOW())
+      ON CONFLICT (id) DO UPDATE SET name = '[DELETED_DPDP]', email = '', phone = NULL,
+        resume_text = NULL, consent_at = NULL, consent_version = NULL,
+        deleted_at = COALESCE(candidates.deleted_at, NOW())
+      WHERE candidates.org_id = $2
+      RETURNING id
+    `, [candidateId, orgId]);
+    if (!candidate.rowCount) throw new Error('Candidate organization mismatch');
+    await client.query(`
+      DELETE FROM platform_activities WHERE
+        (actor_type = 'candidate' AND actor_id = $1) OR
+        entity_id IN (SELECT id FROM interviews WHERE candidate_id = $1)
+    `, [candidateId]);
+    await client.query(`
+      DELETE FROM webhook_deliveries WHERE org_id = $2 AND
+        payload #>> '{data,interviewId}' IN (SELECT id FROM interviews WHERE candidate_id = $1)
+    `, [candidateId, orgId]);
+    await client.query('DELETE FROM interviews WHERE candidate_id = $1', [candidateId]);
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 export async function deleteJobFromPostgres(jobId, orgId) {
   if (!isPostgresConfigured() || !jobId) return false;
   return withTimeout((async () => {
@@ -571,7 +605,7 @@ export async function pullFromSupabase() {
 
     // 5. Pull candidates
     const pgCandidates = await pool.query(
-      'SELECT id, org_id, name, email, phone, source, resume_text, created_at FROM candidates'
+      'SELECT id, org_id, name, email, phone, source, resume_text, created_at, deleted_at FROM candidates'
     );
     const updateCandStmt = db.prepare(`
       INSERT INTO candidates (id, org_id, name, email, phone, source, resume_text, created_at)
@@ -584,10 +618,14 @@ export async function pullFromSupabase() {
     `);
     db.transaction(() => {
       for (const c of pgCandidates.rows) {
+        if (c.deleted_at) {
+          eraseLocalCandidate(c.id, c.org_id);
+          continue;
+        }
         updateCandStmt.run(
           c.id, c.org_id || 'org_default', c.name || 'Candidate', c.email || '',
           c.phone || null, c.source || 'direct', c.resume_text || '',
-          c.created_at || new Date().toISOString()
+          sqliteTimestamp(c.created_at) || new Date().toISOString()
         );
       }
     })();
@@ -622,7 +660,7 @@ export async function pullFromSupabase() {
       for (const i of pgInterviews.rows) {
         updateIvStmt.run(
           i.id, i.job_id, i.candidate_id, i.token_hash || '', i.state || 'created',
-          i.started_at, i.ended_at, i.expires_at,
+          sqliteTimestamp(i.started_at), sqliteTimestamp(i.ended_at), sqliteTimestamp(i.expires_at),
           i.link_timer_minutes || 60, i.show_timer ?? 1, i.auto_submit_timer ?? 1,
           i.proctor_warnings || 0, i.disqualified_reason,
           typeof i.proctor_logs === 'object' ? JSON.stringify(i.proctor_logs) : i.proctor_logs,
@@ -655,8 +693,8 @@ export async function pullFromSupabase() {
           r.id, r.interview_id,
           typeof r.json === 'object' ? JSON.stringify(r.json) : r.json,
           r.model || 'gemini-2.5-flash',
-          r.reviewed_by, r.reviewer_note, r.manual_decision,
-          r.created_at || new Date().toISOString()
+          r.reviewed_by ?? null, r.reviewer_note ?? null, r.manual_decision ?? null,
+          sqliteTimestamp(r.created_at) || new Date().toISOString()
         );
       }
     })();
@@ -703,7 +741,7 @@ export async function pushToSupabase() {
 
   try {
     // 1. Push new candidates
-    const sqliteCandidates = db.prepare('SELECT * FROM candidates').all();
+    const sqliteCandidates = db.prepare('SELECT * FROM candidates WHERE deleted_at IS NULL').all();
     for (const c of sqliteCandidates) {
       await pool.query(`
         INSERT INTO candidates (id, org_id, name, email, phone, source, resume_text, created_at)
@@ -711,6 +749,7 @@ export async function pushToSupabase() {
         ON CONFLICT (id) DO UPDATE SET
           name = EXCLUDED.name,
           email = EXCLUDED.email
+        WHERE candidates.deleted_at IS NULL
       `, [c.id, c.org_id, c.name, c.email, c.phone, c.source || 'direct', c.resume_text, c.created_at]);
     }
 
@@ -732,7 +771,9 @@ export async function pushToSupabase() {
           id, job_id, candidate_id, token_hash, state, started_at, ended_at, expires_at,
           link_timer_minutes, show_timer, auto_submit_timer, proctor_warnings, disqualified_reason,
           proctor_logs, dispatch_status, dispatch_channel, source, dsa_result, code_draft, code_lang, code_history
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+        )
+        SELECT $1, $2, c.id, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21
+        FROM candidates c WHERE c.id = $3 AND c.deleted_at IS NULL FOR SHARE
         ON CONFLICT (id) DO UPDATE SET
           state = EXCLUDED.state,
           started_at = EXCLUDED.started_at,
@@ -740,7 +781,7 @@ export async function pushToSupabase() {
           proctor_warnings = EXCLUDED.proctor_warnings,
           disqualified_reason = EXCLUDED.disqualified_reason
       `, [
-        i.id, i.job_id, i.candidate_id, i.token_hash, i.state, i.started_at, i.ended_at, i.expires_at,
+        i.id, i.job_id, i.candidate_id, i.token_hash, i.state, sqliteTimestamp(i.started_at), sqliteTimestamp(i.ended_at), sqliteTimestamp(i.expires_at),
         i.link_timer_minutes, i.show_timer, i.auto_submit_timer, i.proctor_warnings, i.disqualified_reason,
         safeJson(i.proctor_logs), i.dispatch_status, i.dispatch_channel, i.source, safeJson(i.dsa_result),
         i.code_draft, i.code_lang, safeJson(i.code_history)
@@ -808,6 +849,10 @@ function safeJson(val) {
   try { return JSON.parse(val); } catch (_) { return val; }
 }
 
+function sqliteTimestamp(value) {
+  return value instanceof Date ? value.toISOString() : value;
+}
+
 function safeJsonStr(val) {
   if (val === null || val === undefined || val === '') return null;
   if (typeof val === 'string') return val;
@@ -831,14 +876,15 @@ export async function persistCandidateToPostgres(candidate) {
       );
       await pool.query(
         `INSERT INTO candidates (id, org_id, name, email, phone, source, resume_text, consent_at, consent_version, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE($10, NOW()::text))
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, COALESCE($10, NOW()))
          ON CONFLICT (id) DO UPDATE SET
            name = COALESCE(EXCLUDED.name, candidates.name),
            email = COALESCE(EXCLUDED.email, candidates.email),
            phone = COALESCE(EXCLUDED.phone, candidates.phone),
            resume_text = COALESCE(NULLIF(EXCLUDED.resume_text, ''), candidates.resume_text),
            consent_at = COALESCE(EXCLUDED.consent_at, candidates.consent_at),
-           consent_version = COALESCE(EXCLUDED.consent_version, candidates.consent_version)`,
+           consent_version = COALESCE(EXCLUDED.consent_version, candidates.consent_version)
+         WHERE candidates.deleted_at IS NULL`,
         [
           candidate.id,
           orgId,
@@ -872,18 +918,22 @@ export async function persistInterviewToPostgres(interviewId) {
       const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(iv.job_id);
       if (job) await persistJobToPostgres(job);
       const cand = db.prepare('SELECT * FROM candidates WHERE id = ?').get(iv.candidate_id);
-      if (cand) await persistCandidateToPostgres(cand);
+      if (!cand || cand.deleted_at || !await persistCandidateToPostgres(cand)) return false;
 
       const pool = getPostgresPool();
-      await pool.query(
+      const result = await pool.query(
         `INSERT INTO interviews (
            id, job_id, candidate_id, token_hash, state, started_at, ended_at, expires_at,
            link_timer_minutes, show_timer, auto_submit_timer, proctor_warnings, disqualified_reason,
            proctor_logs, dispatch_status, dispatch_channel, source, dsa_result, code_draft, code_lang, code_history
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
+         )
+         SELECT $1,$2,c.id,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21
+         FROM candidates c WHERE c.id = $3 AND c.deleted_at IS NULL FOR SHARE
          ON CONFLICT (id) DO UPDATE SET
-           state = COALESCE(EXCLUDED.state, interviews.state),
-           started_at = COALESCE(EXCLUDED.started_at, interviews.started_at),
+           state = CASE
+             WHEN EXCLUDED.state IN ('created', 'in_progress') AND interviews.state NOT IN ('created', 'in_progress')
+             THEN interviews.state ELSE EXCLUDED.state END,
+           started_at = COALESCE(interviews.started_at, EXCLUDED.started_at),
            ended_at = COALESCE(EXCLUDED.ended_at, interviews.ended_at),
            expires_at = COALESCE(EXCLUDED.expires_at, interviews.expires_at),
            proctor_warnings = COALESCE(EXCLUDED.proctor_warnings, interviews.proctor_warnings),
@@ -903,7 +953,7 @@ export async function persistInterviewToPostgres(interviewId) {
           iv.code_draft || null, iv.code_lang || 'javascript', safeJson(iv.code_history)
         ]
       );
-      return true;
+      return result.rowCount > 0;
     } catch (err) {
       console.warn('⚠️ Postgres interview persist notice:', err.message);
       return false;
@@ -914,27 +964,52 @@ export async function persistInterviewToPostgres(interviewId) {
 /**
  * Real-time persistence for all turns of an interview to Postgres.
  */
-export async function persistTurnsToPostgres(interviewId) {
+export async function persistTurnsToPostgres(interviewId, expectedTurns = null) {
   if (!isPostgresConfigured() || !interviewId) return false;
-  return withTimeout((async () => {
-    try {
-      const turns = db.prepare('SELECT * FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interviewId);
-      if (!turns.length) return true;
-      const pool = getPostgresPool();
-      for (const t of turns) {
-        await pool.query(
-          `INSERT INTO turns (id, interview_id, idx, role, text, skill, level, created_at)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, NOW()::text))
-           ON CONFLICT (id) DO NOTHING`,
-          [t.id, t.interview_id, t.idx, t.role, t.text, t.skill || null, t.level || null, t.created_at || null]
-        );
+  const interview = db.prepare('SELECT state, started_at, ended_at FROM interviews WHERE id = ?').get(interviewId);
+  const turns = db.prepare('SELECT * FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interviewId);
+  let client;
+  try {
+    client = await getPostgresPool().connect();
+    await client.query('BEGIN');
+    const locked = await client.query(
+      'SELECT state FROM interviews WHERE id = $1 FOR UPDATE', [interviewId]
+    );
+    if (!locked.rowCount) throw new Error('Interview is unavailable');
+    if (expectedTurns !== null) {
+      const existing = await client.query(
+        'SELECT id FROM turns WHERE interview_id = $1 ORDER BY idx ASC', [interviewId]
+      );
+      if (!['created', 'in_progress'].includes(locked.rows[0].state) ||
+          existing.rows.length !== expectedTurns.length ||
+          existing.rows.some((row, index) => row.id !== expectedTurns[index].id)) {
+        await client.query('ROLLBACK');
+        return false;
       }
-      return true;
-    } catch (err) {
-      console.warn('⚠️ Postgres turns persist notice:', err.message);
-      return false;
     }
-  })(), 4500, false);
+    for (const t of turns.slice(expectedTurns?.length ?? 0)) {
+      await client.query(
+        `INSERT INTO turns (id, interview_id, idx, role, text, skill, level, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, NOW()))
+         ON CONFLICT (id) DO NOTHING`,
+        [t.id, t.interview_id, t.idx, t.role, t.text, t.skill || null, t.level ?? null, t.created_at || null]
+      );
+    }
+    if (expectedTurns !== null) {
+      await client.query(
+        'UPDATE interviews SET state = $2, started_at = $3, ended_at = $4 WHERE id = $1',
+        [interviewId, interview.state, interview.started_at, interview.ended_at]
+      );
+    }
+    await client.query('COMMIT');
+    return true;
+  } catch (err) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    console.warn('Postgres turns persistence failed:', err.message);
+    return false;
+  } finally {
+    client?.release();
+  }
 }
 
 /**
@@ -951,7 +1026,7 @@ export async function persistReportToPostgres(interviewId) {
       const pool = getPostgresPool();
       await pool.query(
         `INSERT INTO reports (id, interview_id, json, model, reviewed_by, reviewer_note, manual_decision, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, NOW()::text))
+         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, NOW()))
          ON CONFLICT (interview_id) DO UPDATE SET
            json = EXCLUDED.json,
            model = EXCLUDED.model,
@@ -1000,9 +1075,9 @@ export async function hydrateJobByIdFromPostgres(jobId) {
 /**
  * Hydrate a single interview (+ job, candidate, turns, report) from Postgres by ID or raw token.
  */
-export async function hydrateInterviewFromPostgres(rawTokenOrId) {
+export async function hydrateInterviewFromPostgres(rawTokenOrId, { refreshTurns = false } = {}) {
   if (!isPostgresConfigured() || !rawTokenOrId) return false;
-  return withTimeout((async () => {
+  const hydrate = (async () => {
     try {
       const cryptoMod = await import('node:crypto');
       const tokenHash = cryptoMod.default.createHash('sha256').update(rawTokenOrId).digest('hex');
@@ -1027,7 +1102,7 @@ export async function hydrateInterviewFromPostgres(rawTokenOrId) {
             name = COALESCE(excluded.name, candidates.name),
             email = COALESCE(excluded.email, candidates.email),
             resume_text = COALESCE(NULLIF(excluded.resume_text, ''), candidates.resume_text)
-        `).run(c.id, c.org_id || 'org_default', c.name || 'Candidate', c.email || '', c.phone || null, c.source || 'direct', c.resume_text || '', c.created_at || new Date().toISOString());
+        `).run(c.id, c.org_id || 'org_default', c.name || 'Candidate', c.email || '', c.phone || null, c.source || 'direct', c.resume_text || '', sqliteTimestamp(c.created_at) || new Date().toISOString());
       }
 
       db.prepare(`
@@ -1044,7 +1119,7 @@ export async function hydrateInterviewFromPostgres(rawTokenOrId) {
           code_draft = COALESCE(excluded.code_draft, interviews.code_draft)
       `).run(
         iv.id, iv.job_id, iv.candidate_id, iv.token_hash || '', iv.state || 'created',
-        iv.started_at, iv.ended_at, iv.expires_at,
+        sqliteTimestamp(iv.started_at), sqliteTimestamp(iv.ended_at), sqliteTimestamp(iv.expires_at),
         iv.link_timer_minutes || 60, iv.show_timer ?? 1, iv.auto_submit_timer ?? 1,
         iv.proctor_warnings || 0, iv.disqualified_reason,
         safeJsonStr(iv.proctor_logs), iv.dispatch_status || 'created', iv.dispatch_channel || 'link',
@@ -1052,10 +1127,13 @@ export async function hydrateInterviewFromPostgres(rawTokenOrId) {
       );
 
       const turnsRes = await pool.query('SELECT * FROM turns WHERE interview_id = $1 ORDER BY idx ASC', [iv.id]);
-      for (const t of turnsRes.rows) {
-        db.prepare(`INSERT OR IGNORE INTO turns (id, interview_id, idx, role, text, skill, level, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
-          .run(t.id, t.interview_id, t.idx, t.role, t.text, t.skill || null, t.level || null, t.created_at || new Date().toISOString());
-      }
+      db.transaction(() => {
+        if (refreshTurns) db.prepare('DELETE FROM turns WHERE interview_id = ?').run(iv.id);
+        for (const t of turnsRes.rows) {
+          db.prepare(`INSERT OR IGNORE INTO turns (id, interview_id, idx, role, text, skill, level, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(t.id, t.interview_id, t.idx, t.role, t.text, t.skill || null, t.level ?? null, sqliteTimestamp(t.created_at) || new Date().toISOString());
+        }
+      })();
 
       const repRes = await pool.query('SELECT * FROM reports WHERE interview_id = $1 LIMIT 1', [iv.id]);
       if (repRes.rows.length > 0) {
@@ -1063,21 +1141,22 @@ export async function hydrateInterviewFromPostgres(rawTokenOrId) {
         db.prepare(`
           INSERT INTO reports (id, interview_id, json, model, reviewed_by, reviewer_note, manual_decision, created_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-          ON CONFLICT(id) DO UPDATE SET json = COALESCE(excluded.json, reports.json)
-        `).run(r.id, r.interview_id, safeJsonStr(r.json) || '{}', r.model || 'gemini-2.5-flash', r.reviewed_by, r.reviewer_note, r.manual_decision, r.created_at || new Date().toISOString());
+          ON CONFLICT(interview_id) DO UPDATE SET json = COALESCE(excluded.json, reports.json)
+        `).run(r.id, r.interview_id, safeJsonStr(r.json) || '{}', r.model || 'gemini-2.5-flash', r.reviewed_by ?? null, r.reviewer_note ?? null, r.manual_decision ?? null, sqliteTimestamp(r.created_at) || new Date().toISOString());
       }
       return true;
     } catch (err) {
       console.warn('⚠️ Postgres single-interview hydrate notice:', err.message);
       return false;
     }
-  })(), 4500, false);
+  })();
+  return refreshTurns ? hydrate : withTimeout(hydrate, 4500, false);
 }
 
 /**
  * Hydrate all jobs, candidates, interviews, turns, and reports for an org from Postgres.
  */
-export async function hydrateOrgResponsesFromPostgres(orgId) {
+export async function hydrateOrgResponsesFromPostgres(orgId, jobIds = null) {
   if (!isPostgresConfigured() || !orgId) return 0;
   return withTimeout((async () => {
     try {
@@ -1088,11 +1167,16 @@ export async function hydrateOrgResponsesFromPostgres(orgId) {
         `SELECT DISTINCT c.* FROM candidates c
          LEFT JOIN interviews i ON i.candidate_id = c.id
          LEFT JOIN jobs j ON i.job_id = j.id
-         WHERE c.org_id = $1 OR j.org_id = $1`,
-        [orgId]
+         WHERE ($2::varchar[] IS NULL AND (c.org_id = $1 OR j.org_id = $1))
+            OR (c.org_id = $1 AND j.org_id = $1 AND i.job_id = ANY($2))`,
+        [orgId, jobIds]
       );
       db.transaction(() => {
         for (const c of candRes.rows) {
+          if (c.deleted_at) {
+            eraseLocalCandidate(c.id, c.org_id);
+            continue;
+          }
           db.prepare(`
             INSERT INTO candidates (id, org_id, name, email, phone, source, resume_text, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -1100,18 +1184,19 @@ export async function hydrateOrgResponsesFromPostgres(orgId) {
               name = COALESCE(excluded.name, candidates.name),
               email = COALESCE(excluded.email, candidates.email),
               resume_text = COALESCE(NULLIF(excluded.resume_text, ''), candidates.resume_text)
-          `).run(c.id, c.org_id || orgId, c.name || 'Candidate', c.email || '', c.phone || null, c.source || 'direct', c.resume_text || '', c.created_at || new Date().toISOString());
+          `).run(c.id, c.org_id || orgId, c.name || 'Candidate', c.email || '', c.phone || null, c.source || 'direct', c.resume_text || '', sqliteTimestamp(c.created_at) || new Date().toISOString());
         }
       })();
 
       const ivRes = await pool.query(
-        `SELECT DISTINCT i.* FROM interviews i
+        `SELECT i.* FROM interviews i
          LEFT JOIN jobs j ON i.job_id = j.id
          LEFT JOIN candidates c ON i.candidate_id = c.id
-         WHERE j.org_id = $1 OR c.org_id = $1
+         WHERE ($2::varchar[] IS NULL AND (j.org_id = $1 OR c.org_id = $1))
+            OR (j.org_id = $1 AND c.org_id = $1 AND i.job_id = ANY($2))
          ORDER BY COALESCE(i.ended_at, i.started_at, i.expires_at) DESC NULLS LAST
-         LIMIT 200`,
-        [orgId]
+         LIMIT (CASE WHEN $2::varchar[] IS NULL THEN 200 ELSE NULL END)`,
+        [orgId, jobIds]
       );
       if (ivRes.rows.length === 0) return 0;
 
@@ -1131,7 +1216,7 @@ export async function hydrateOrgResponsesFromPostgres(orgId) {
               code_draft = COALESCE(excluded.code_draft, interviews.code_draft)
           `).run(
             iv.id, iv.job_id, iv.candidate_id, iv.token_hash || '', iv.state || 'created',
-            iv.started_at, iv.ended_at, iv.expires_at,
+            sqliteTimestamp(iv.started_at), sqliteTimestamp(iv.ended_at), sqliteTimestamp(iv.expires_at),
             iv.link_timer_minutes || 60, iv.show_timer ?? 1, iv.auto_submit_timer ?? 1,
             iv.proctor_warnings || 0, iv.disqualified_reason,
             safeJsonStr(iv.proctor_logs), iv.dispatch_status || 'created', iv.dispatch_channel || 'link',
@@ -1147,12 +1232,12 @@ export async function hydrateOrgResponsesFromPostgres(orgId) {
           db.prepare(`
             INSERT INTO reports (id, interview_id, json, model, reviewed_by, reviewer_note, manual_decision, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(id) DO UPDATE SET
+            ON CONFLICT(interview_id) DO UPDATE SET
               json = COALESCE(excluded.json, reports.json),
               reviewed_by = COALESCE(excluded.reviewed_by, reports.reviewed_by),
               reviewer_note = COALESCE(excluded.reviewer_note, reports.reviewer_note),
               manual_decision = COALESCE(excluded.manual_decision, reports.manual_decision)
-          `).run(r.id, r.interview_id, safeJsonStr(r.json) || '{}', r.model || 'gemini-2.5-flash', r.reviewed_by, r.reviewer_note, r.manual_decision, r.created_at || new Date().toISOString());
+          `).run(r.id, r.interview_id, safeJsonStr(r.json) || '{}', r.model || 'gemini-2.5-flash', r.reviewed_by ?? null, r.reviewer_note ?? null, r.manual_decision ?? null, sqliteTimestamp(r.created_at) || new Date().toISOString());
         }
       })();
 

@@ -30,7 +30,7 @@ type SortOption = 'newest' | 'oldest' | 'title' | 'duration';
 
 export function InterviewsPage() {
   useDocumentHead({
-    title: 'Interviews — RoundOne AI Workspace',
+    title: 'Interviews — FlexHire Workspace',
     description:
       'Create multi-step screening blueprints, browse 100+ role templates, preview AI questions, and share apply links.',
   });

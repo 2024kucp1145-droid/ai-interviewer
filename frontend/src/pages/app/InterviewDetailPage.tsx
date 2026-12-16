@@ -94,7 +94,7 @@ export function InterviewDetailPage() {
   const [showPreviewModal, setShowPreviewModal] = useState(false);
 
   useDocumentHead({
-    title: job ? `${job.title} — Configure Screen` : 'Configure Role Screen — RoundOne AI',
+    title: job ? `${job.title} — Configure Screen` : 'Configure Role Screen — FlexHire',
     description:
       'Edit rubric weights, proctoring rules, coding judge benchmarks, parse resumes, and dispatch invites.',
   });

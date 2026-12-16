@@ -37,7 +37,7 @@ export function HeroSection({ onStartTrial }: HeroSectionProps) {
         armGroupRef.current.setAttribute('transform', `rotate(${deg.toFixed(2)} 180 18)`);
       }
       if (bobGlowRef.current) {
-        // Positive deg swings rod clockwise (left = Manual HR); negative deg swings right (RoundOne AI)
+        // Positive deg swings rod clockwise (left = Manual HR); negative deg swings right (FlexHire)
         bobGlowRef.current.setAttribute('opacity', deg < 0 ? '0.95' : '0.45');
       }
       if (trailArcRef.current) {
@@ -64,7 +64,7 @@ export function HeroSection({ onStartTrial }: HeroSectionProps) {
     const tick = (now: number) => {
       const elapsed = now - startTime;
       const phase = ((elapsed % cycleMs) / cycleMs) * Math.PI * 2;
-      // +25 deg puts bob physically on LEFT (Manual HR), -25 deg puts bob on RIGHT (RoundOne AI)
+      // +25 deg puts bob physically on LEFT (Manual HR), -25 deg puts bob on RIGHT (FlexHire)
       const angle = 25 * Math.cos(phase);
       applyAngle(angle);
 
@@ -124,7 +124,7 @@ export function HeroSection({ onStartTrial }: HeroSectionProps) {
 
           <p className="mx-auto mt-3 max-w-[54ch] text-[16px] leading-[1.55] text-[var(--muted)]">
             Watch the difference. Instead of chasing calendars and drowning in interview notes,
-            share one simple RoundOne link and get clear hiring recommendations automatically.
+            share one simple FlexHire link and get clear hiring recommendations automatically.
           </p>
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
@@ -152,7 +152,7 @@ export function HeroSection({ onStartTrial }: HeroSectionProps) {
                 />
                 <span>
                   {roundOneActive
-                    ? 'Swinging right: Using RoundOne (Fast & simple)'
+                    ? 'Swinging right: Using FlexHire (Fast & simple)'
                     : 'Swinging left: Manual HR screening (Stressful & slow)'}
                 </span>
               </div>
@@ -185,7 +185,7 @@ export function HeroSection({ onStartTrial }: HeroSectionProps) {
                       ),
                     ariaLabel: focusMode === 'auto' ? 'Pause pendulum' : 'Resume pendulum swing',
                   },
-                  { value: 'roundone', label: 'RoundOne' },
+                  { value: 'roundone', label: 'FlexHire' },
                 ]}
                 onValueChange={(value) => {
                   if (value === 'manual') setFocusMode('manual');
@@ -201,7 +201,7 @@ export function HeroSection({ onStartTrial }: HeroSectionProps) {
                 viewBox="0 0 360 112"
                 className="h-[78px] w-full overflow-visible sm:h-[92px]"
                 role="img"
-                aria-label="Animated pendulum swinging between manual HR struggle and simple RoundOne workflow"
+                aria-label="Animated pendulum swinging between manual HR struggle and simple FlexHire workflow"
               >
                 {/* Scale baseline marks */}
                 <path
@@ -241,7 +241,7 @@ export function HeroSection({ onStartTrial }: HeroSectionProps) {
                   fontWeight="600"
                   fontFamily="var(--font-sans)"
                 >
-                  RoundOne AI
+                  FlexHire
                 </text>
 
                 {/* Fixed Pivot Mount */}
@@ -442,7 +442,7 @@ export function HeroSection({ onStartTrial }: HeroSectionProps) {
               </div>
             </div>
 
-            {/* RIGHT PANEL: Using RoundOne (Easy to Operate) */}
+            {/* RIGHT PANEL: Using FlexHire (Easy to Operate) */}
             <div
               role="button"
               tabIndex={0}
@@ -469,7 +469,7 @@ export function HeroSection({ onStartTrial }: HeroSectionProps) {
                   }}
                 >
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                  With RoundOne · Effortless
+                  With FlexHire · Effortless
                 </span>
                 <span
                   className="text-[12px] font-semibold"
@@ -489,7 +489,7 @@ export function HeroSection({ onStartTrial }: HeroSectionProps) {
                 <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-subtle)] px-3.5 py-2 text-[11.5px] font-medium text-[var(--muted)]">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
-                    RoundOne Simple Workspace
+                    FlexHire Simple Workspace
                   </span>
                   <span style={{ color: 'var(--status-green-text)' }}>No tech setup needed</span>
                 </div>

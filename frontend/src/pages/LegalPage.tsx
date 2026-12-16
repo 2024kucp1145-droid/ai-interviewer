@@ -13,8 +13,8 @@ export function LegalPage({ doc }: LegalPageProps) {
 
   useDocumentHead({
     title: isPrivacy
-      ? 'Privacy Policy (DPDP Act 2023) — RoundOne AI'
-      : 'Terms of Service — RoundOne AI',
+      ? 'Privacy Policy (DPDP Act 2023) — FlexHire'
+      : 'Terms of Service — FlexHire',
     description: isPrivacy
       ? 'Zero audio storage policy, data minimization, 90-day retention, and candidate rights under the DPDP Act 2023.'
       : 'Terms of Service, human-in-the-loop requirement, fairness constraints, and BYOK security obligations.',
@@ -29,7 +29,7 @@ export function LegalPage({ doc }: LegalPageProps) {
             className="inline-flex items-center gap-2 font-mono text-[12px] uppercase text-[var(--muted)] no-underline hover:text-[var(--text)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Back to RoundOne AI
+            Back to FlexHire
           </Link>
 
           <div className="mt-6">
@@ -61,7 +61,7 @@ export function LegalPage({ doc }: LegalPageProps) {
                 </>
               ) : (
                 <>
-                  <strong>Key Principle:</strong> RoundOne AI supplies structured screening data,
+                  <strong>Key Principle:</strong> FlexHire supplies structured screening data,
                   adaptive follow-up transcripts, and test verification signals. It is{' '}
                   <strong>strictly advisory</strong>—all hiring decisions are made by human teams.
                 </>
@@ -132,7 +132,7 @@ export function LegalPage({ doc }: LegalPageProps) {
                   1. Data Fiduciary &amp; Processor Role
                 </h2>
                 <p className="mt-2 text-[var(--muted)]">
-                  Under the Digital Personal Data Protection Act, 2023, RoundOne AI acts as a data
+                  Under the Digital Personal Data Protection Act, 2023, FlexHire acts as a data
                   processor on behalf of participating hiring organizations (Data Fiduciaries). For
                   privacy inquiries contact <code>support@roundone.ai</code>.
                 </p>
@@ -171,7 +171,7 @@ export function LegalPage({ doc }: LegalPageProps) {
               <section>
                 <h2 className="font-sans text-[20px] font-semibold">1. Permitted Use</h2>
                 <p className="mt-2 text-[var(--muted)]">
-                  You agree to operate RoundOne AI solely for lawful engineering recruitment,
+                  You agree to operate FlexHire solely for lawful engineering recruitment,
                   technical screening, and internal calibration workflows.
                 </p>
               </section>

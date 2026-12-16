@@ -241,7 +241,7 @@ export function CheckoutModal({
         const rzp = new Rzp({
           key: res.providerSession.keyId,
           order_id: res.providerSession.razorpayOrderId,
-          name: 'RoundOne AI',
+          name: 'FlexHire',
           description: `Order ${res.orderId}`,
           handler: async (rzpResp: Record<string, unknown>) => {
             await apiFetch(`/billing/order/${encodeURIComponent(res.orderId)}/verify-razorpay`, {
