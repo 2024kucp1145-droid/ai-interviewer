@@ -1,8 +1,11 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import { HomePage } from '@/pages/HomePage';
+import { shouldSetUpRecruiter, workspaceDestination } from '@/lib/recruiterSetup';
+const CandidateProfilePage = lazy(() => import('@/pages/CandidateProfilePage').then(m => ({ default: m.CandidateProfilePage })));
+const RecruiterSetupPage = lazy(() => import('@/pages/app/RecruiterSetupPage').then(m => ({ default: m.RecruiterSetupPage })));
+const HomePage = lazy(() => import('@/pages/HomePage').then(m => ({ default: m.HomePage })));
 
 const PricingPage = lazy(() =>
   import('@/pages/PricingPage').then((m) => ({ default: m.PricingPage })),
@@ -47,6 +50,7 @@ const TemplatesPage = lazy(() =>
 const BillingPage = lazy(() =>
   import('@/pages/app/BillingPage').then((m) => ({ default: m.BillingPage })),
 );
+const ProfilePage = lazy(() => import('@/pages/app/ProfilePage').then(m => ({ default: m.ProfilePage })));
 const SettingsPage = lazy(() =>
   import('@/pages/app/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
@@ -60,8 +64,9 @@ function RouteFallback() {
 }
 
 function RequireAuth() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, org, user, supabaseSession } = useAuth();
   const location = useLocation();
+  const [dismissed, setDismissed] = useState('');
 
   if (loading) {
     return (
@@ -82,7 +87,12 @@ function RequireAuth() {
     return <Navigate to={`/signin?next=${next}`} replace />;
   }
 
-  return <Outlet />;
+  if (location.pathname === '/app/setup') {
+    return <Navigate to={workspaceDestination(new URLSearchParams(location.search).get('next'))} replace />;
+  }
+  const key = JSON.stringify([user?.id, org?.id]);
+  return <><Outlet />{dismissed !== key && shouldSetUpRecruiter(user, org, supabaseSession?.user.app_metadata?.provider) &&
+    <Suspense fallback={null}><RecruiterSetupPage key={key} onDismiss={() => setDismissed(key)} /></Suspense>}</>;
 }
 
 export function App() {
@@ -117,6 +127,7 @@ export function App() {
               <Route path="/interview" element={<CandidatePortalPage />} />
               <Route path="/interview/:token" element={<CandidatePortalPage />} />
               <Route path="/interview.html" element={<CandidatePortalPage />} />
+              <Route path="/portal/profile" element={<CandidateProfilePage />} />
               <Route path="/portal/:token" element={<CandidatePortalPage />} />
 
               {/* Shared Scorecard */}
@@ -130,6 +141,7 @@ export function App() {
 
               {/* Recruiter App */}
               <Route element={<RequireAuth />}>
+                <Route path="/app/setup" element={null} />
                 <Route path="/app" element={<OverviewPage />} />
                 <Route path="/app/interviews" element={<InterviewsPage />} />
                 <Route path="/app/interviews/:id" element={<InterviewDetailPage />} />
@@ -137,7 +149,8 @@ export function App() {
                 <Route path="/app/candidates" element={<CandidatesPage />} />
                 <Route path="/app/templates" element={<TemplatesPage />} />
                 <Route path="/app/billing" element={<BillingPage />} />
-                <Route path="/app/settings" element={<SettingsPage />} />
+                <Route path="/app/profile" element={<ProfilePage />} />
+              <Route path="/app/settings" element={<SettingsPage />} />
               </Route>
               <Route path="/results.html" element={<Navigate to="/app/interviews" replace />} />
 

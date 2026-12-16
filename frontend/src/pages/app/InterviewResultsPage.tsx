@@ -29,6 +29,7 @@ type SortMode = 'score_desc' | 'score_asc' | 'name_asc' | 'recent';
 export function InterviewResultsPage() {
   const { id = '' } = useParams<{ id: string }>();
 
+  const [loadError, setLoadError] = useState('');
   const [job, setJob] = useState<JobRecord | null>(null);
   const [rows, setRows] = useState<EnrichedInterviewRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,12 +66,13 @@ export function InterviewResultsPage() {
   const [toast, setToast] = useState('');
 
   useDocumentHead({
-    title: job ? `${job.title} Merit Ranking — FlexHire` : 'Merit Ranking — FlexHire',
+    title: job ? `${job.title} Interview results — FlexHire` : 'Interview results — FlexHire',
     description:
-      'Grouped candidate ranking, customizable cutoffs, CSV/JSON/PDF exports, side-by-side comparison, and forensic dossiers.',
+      'Compare interview scores, review the supporting evidence, and record your hiring decision.',
   });
 
   const loadData = () => {
+    setLoadError('');
     setLoading(true);
     Promise.all([
       apiFetch<JobRecord>(`/jobs/${encodeURIComponent(id)}`),
@@ -99,7 +101,7 @@ export function InterviewResultsPage() {
         }
         setRows(Array.isArray(ivs) ? ivs : []);
       })
-      .catch(() => {})
+      .catch((err) => setLoadError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'))
       .finally(() => setLoading(false));
   };
 
@@ -375,7 +377,7 @@ export function InterviewResultsPage() {
                         }
                         className="h-[32px] rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[11px]"
                       >
-                        <option value="auto">AI Auto</option>
+                        <option value="auto">AI suggestion</option>
                         <option value="selected">Selected</option>
                         <option value="borderline">Borderline</option>
                         <option value="rejected">Rejected</option>
@@ -417,8 +419,7 @@ export function InterviewResultsPage() {
 
   return (
     <RecruiterShell
-      title={reportTitle || (job ? `${job.title} — Merit Ranking` : 'Merit Ranking')}
-      subtitle="Weighted evaluation ranking, customizable cutoffs, CSV/JSON/PDF export, side-by-side comparison & forensics."
+      title={reportTitle || (job ? `${job.title} — Interview results` : 'Interview results')}
       actions={
         <div className="flex flex-wrap gap-2">
           <Link to={`/app/interviews/${id}`} className="r1-btn-secondary h-[38px] text-[12px] no-underline">
@@ -465,6 +466,7 @@ export function InterviewResultsPage() {
         </div>
       }
     >
+      {loadError && <div role="alert">{loadError} <button className="r1-btn-secondary" onClick={loadData}>Retry</button></div>}
       {toast && (
         <div
           className="mb-4 rounded-[8px] px-4 py-2.5 font-mono text-[12px]"
@@ -489,10 +491,10 @@ export function InterviewResultsPage() {
         items={[
           {
             id: 'res-tested',
-            title: 'Total Tested',
+            title: 'Candidates assessed',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Total Tested</span>
+                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Candidates assessed</span>
                 <p className="mt-1 font-display text-[30px] leading-none tabular-nums">{buckets.tested}</p>
               </div>
             ),
@@ -553,7 +555,7 @@ export function InterviewResultsPage() {
         <MagicBentoPanel className="mt-4" bodyClassName="p-5" radius={12} style={{ '--mb-edge': 'var(--accent)' } as CSSProperties}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
             <h2 className="font-sans text-[15px] font-semibold">
-              Customize Thresholds, Fields &amp; Report Layout
+              Scoring thresholds and report layout
             </h2>
             <button
               type="button"
@@ -668,7 +670,7 @@ export function InterviewResultsPage() {
                 checked={showFields.proctor}
                 onChange={(e) => setShowFields((p) => ({ ...p, proctor: e.target.checked }))}
               />
-              Proctoring Telemetry
+              Interview activity
             </label>
           </div>
         </MagicBentoPanel>
@@ -734,7 +736,7 @@ export function InterviewResultsPage() {
         </p>
       ) : processed.length === 0 ? (
         <MagicBentoPanel className="mt-6" bodyClassName="p-8 text-center text-[14px] text-[var(--muted)]" radius={12}>
-          No candidates in this ranking bucket yet.
+          No candidates match this result filter.
         </MagicBentoPanel>
       ) : (
         <div className="mt-6 space-y-8">

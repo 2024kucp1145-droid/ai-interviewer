@@ -1,3 +1,4 @@
+import { ModalDialog } from '@/components/ModalDialog';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { CloudDownload, Code2, Eye, Plus, Search, Sparkles, X } from 'lucide-react';
 import Stepper, { Step } from '@/components/reactbits/Stepper';
@@ -408,10 +409,11 @@ export function RoleWizardModal({
 
       const savedJob =
         'job' in res && res.job ? res.job : (res as JobRecord);
-      onSaved(savedJob);
+      if (!savedJob?.id) throw new Error('The role could not be opened. Check your interviews before trying again.');
       onClose();
+      onSaved(savedJob);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save role screen.');
+      setError(err instanceof Error ? err.message : 'Unable to save the interview role.');
     } finally {
       setSubmitting(false);
     }
@@ -427,9 +429,9 @@ export function RoleWizardModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <ModalDialog
+      onCloseRequest={onClose}
+      aria-label="Interview setup"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4"
     >
       <div className="flex max-h-[92vh] w-full max-w-[960px] flex-col overflow-hidden rounded-[16px] border border-[var(--border-strong)] bg-[var(--surface)]">
@@ -437,7 +439,7 @@ export function RoleWizardModal({
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)] px-5 py-4">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--accent)]">
-              {editingJob ? `Editing Role · ${editingJob.title}` : '7-Step Screening Setup Wizard'}
+              {editingJob ? `Editing Role · ${editingJob.title}` : 'Set up an interview role'}
             </p>
             <h2 className="mt-1 font-display text-[26px] leading-none text-[var(--text)]">
               {STEP_LABELS[step - 1]}
@@ -482,7 +484,7 @@ export function RoleWizardModal({
               submitting
                 ? 'Saving...'
                 : editingJob
-                  ? 'Save Changes & Update'
+                  ? 'Save changes'
                   : 'Launch Interview Role'
             }
             nextButtonProps={{ disabled: submitting }}
@@ -1227,6 +1229,6 @@ export function RoleWizardModal({
           </Stepper>
         </form>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

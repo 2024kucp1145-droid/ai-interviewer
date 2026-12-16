@@ -1,8 +1,9 @@
+import { ModalDialog } from '@/components/ModalDialog';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Briefcase, Clock, Globe, X } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
-import MagicBento from '@/components/reactbits/MagicBento';
+import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 
@@ -115,14 +116,13 @@ export function CareersPage() {
             <div className="mx-auto max-w-[820px]">
               <div className="mx-auto max-w-[540px] rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8">
                 <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-                  Public Careers Lookup
+                  Company careers
                 </p>
                 <h1 className="mt-2 font-display text-[38px] leading-tight text-[var(--text)]">
-                  Open a hiring portal
+                  Find a company’s open roles
                 </h1>
                 <p className="mt-2.5 text-[15px] text-[var(--muted)]">
-                  Enter an organization ID shared by a hiring team (or sign in to copy your own
-                  company careers URL).
+                  Enter the organization ID from the hiring team to see its open roles.
                 </p>
                 <form
                   onSubmit={(e) => {
@@ -140,7 +140,7 @@ export function CareersPage() {
                     className="h-[44px] flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[14px] text-[var(--text)]"
                   />
                   <button type="submit" className="r1-btn-primary">
-                    Open portal
+                    View open roles
                   </button>
                 </form>
               </div>
@@ -173,7 +173,7 @@ export function CareersPage() {
                     id: 'careers-flex',
                     label: 'On Your Schedule',
                     title: 'Async & Flexible',
-                    description: 'Start when ready with a quiet room, clear audio check, and instant submission.',
+                    description: 'After submission, open your candidate profile to revisit your AI report and read the hiring team’s decision when published.',
                   },
                 ]}
               />
@@ -215,7 +215,7 @@ export function CareersPage() {
 
               {jobs.length === 0 ? (
                 <p className="mt-8 text-[16px] text-[var(--muted)]">
-                  No open screening roles posted at this time.
+                  This company has no open roles listed here.
                 </p>
               ) : (
                 <MagicBento
@@ -225,7 +225,7 @@ export function CareersPage() {
                   rowHeight={240}
                   autoHeight
                   interactive
-                  enableTilt={false}
+                  enableTilt
                   intro={false}
                   textAutoHide={false}
                   gap={18}
@@ -273,7 +273,7 @@ export function CareersPage() {
                             className="r1-btn-primary w-full"
                           >
                             <Briefcase className="h-4 w-4" />
-                            Apply &amp; start AI screen
+                            Apply for this role
                             <ArrowRight className="h-4 w-4" />
                           </button>
                         </div>
@@ -285,16 +285,16 @@ export function CareersPage() {
 
               {/* Candidate Quick Apply Modal */}
               {selectedJob && (
-                <div
-                  role="dialog"
-                  aria-modal="true"
+                <ModalDialog
+                  onCloseRequest={() => setSelectedJob(null)}
+                  aria-label="Apply for a role"
                   className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
                 >
-                  <div className="w-full max-w-[520px] rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
+                  <MagicBentoPanel className="w-full max-w-[520px]" radius={14} bodyClassName="p-6">
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <p className="font-mono text-[11px] uppercase text-[var(--accent)]">
-                          Start First-Round Screen
+                          Start your application
                         </p>
                         <h3 className="mt-1 text-[20px] font-semibold text-[var(--text)]">
                           {selectedJob.title}
@@ -379,8 +379,8 @@ export function CareersPage() {
                         </button>
                       </div>
                     </form>
-                  </div>
-                </div>
+                  </MagicBentoPanel>
+                </ModalDialog>
               )}
             </div>
           )}

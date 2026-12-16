@@ -1,3 +1,4 @@
+import { CandidatePipeline } from '@/components/app/CandidatePipeline';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -19,7 +20,6 @@ import {
   CandidateDossierModal,
   type LoadedDossierPayload,
 } from '@/components/app/CandidateDossierModal';
-import { CandidatePipeline } from '@/components/app/CandidatePipeline';
 import { CompareCandidatesModal } from '@/components/app/CompareCandidatesModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
@@ -37,9 +37,9 @@ const TIER_ORDER: Record<string, number> = {
 
 export function CandidatesPage() {
   useDocumentHead({
-    title: 'Candidate Pipeline — FlexHire Workspace',
+    title: 'Candidates and results — FlexHire Workspace',
     description:
-      'Merit-sorted candidate roster, assessment round blocks, side-by-side comparison, exports, and dossiers.',
+      'Find candidates by role, compare their interviews, and open their scorecards and transcripts.',
   });
 
   const [subtab, setSubtab] = useState<'pipeline' | 'roster' | 'rounds'>('pipeline');
@@ -176,9 +176,8 @@ export function CandidatesPage() {
 
   return (
     <RecruiterShell
-      title="Candidate Pipeline"
-      subtitle="Review first-round outcomes and follow each candidate through Round 2."
-      actions={
+      title="Candidates and results"
+      actions={subtab === 'pipeline' ? undefined : (
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -200,7 +199,7 @@ export function CandidatesPage() {
               className="r1-btn-secondary h-[38px] px-3 text-[13px]"
             >
               <Download className="h-3.5 w-3.5" />
-              Export Round CSV
+              Export role as CSV
             </button>
           )}
           <button
@@ -212,11 +211,11 @@ export function CandidatesPage() {
             Compare ({compareIds.length})
           </button>
         </div>
-      }
+      )}
     >
       {/* Subtab Bar + Round Filter */}
       <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 flex-1 overflow-x-clip">
+        <div className="min-w-0 flex-1">
           <PillNav
             tabs
             layout="joined"
@@ -232,8 +231,8 @@ export function CandidatesPage() {
             activeValue={subtab}
             items={[
               { value: 'pipeline', label: 'Pipeline' },
-              { value: 'roster', label: `Candidate Roster (${rows.length})` },
-              { value: 'rounds', label: `Assessment Rounds (${jobs.length})` },
+              { value: 'roster', label: `Candidates (${rows.length})` },
+              { value: 'rounds', label: `Interview rounds (${jobs.length})` },
             ]}
             onValueChange={(nextSubtab) => setSubtab(nextSubtab as typeof subtab)}
           />
@@ -245,7 +244,7 @@ export function CandidatesPage() {
           aria-label="Filter by interview round"
           className="h-[38px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] sm:w-72"
         >
-          <option value="">All Interview Rounds (Combined)</option>
+          <option value="">All interview roles</option>
           {jobs.map((j) => (
             <option key={j.id} value={j.id}>
               {j.title} ({j.total_candidates ?? 0})
@@ -264,12 +263,9 @@ export function CandidatesPage() {
       )}
 
       {subtab === 'pipeline' ? (
-        loading && jobs.length === 0 ? (
-          <p role="status" className="mt-6 text-[13px] text-[var(--muted)]">Loading assessments…</p>
-        ) : (
+        loading && !jobs.length ? <p role="status">Loading assessments…</p> :
           <CandidatePipeline jobs={jobs} onInspect={inspectDossier}
             onAssessmentSaved={job => setJobs(previous => [...previous, job])} />
-        )
       ) : subtab === 'rounds' ? (
         <MagicBento
           className="mt-6"
@@ -278,7 +274,7 @@ export function CandidatesPage() {
           rowHeight={224}
           autoHeight
           interactive
-          enableTilt={false}
+          enableTilt
           intro={false}
           textAutoHide={false}
           gap={14}
@@ -421,11 +417,11 @@ export function CandidatesPage() {
 
           {loading ? (
             <p className="mt-6 font-mono text-[13px] text-[var(--muted)]">
-              Loading candidate roster...
+              Loading candidates…
             </p>
           ) : filtered.length === 0 ? (
             <MagicBentoPanel className="mt-6" bodyClassName="p-8 text-center text-[14px] text-[var(--muted)]" radius={12}>
-              No candidate evaluations match your current search.
+              No candidates match. Try another name or role.
             </MagicBentoPanel>
           ) : viewMode === 'cards' ? (
             <div className="mt-6 space-y-4">
@@ -560,7 +556,7 @@ export function CandidatesPage() {
                             className="r1-btn-primary h-[34px] px-3 text-[12px]"
                           >
                             <Eye className="h-3.5 w-3.5" />
-                            Full Report &amp; Transcript
+                            Report and transcript
                           </button>
                         ) : (
                           <>
@@ -579,7 +575,7 @@ export function CandidatesPage() {
                               className="r1-btn-primary h-[34px] px-3 text-[12px] no-underline"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
-                              Open Room
+                              Open interview
                             </a>
                           </>
                         )}

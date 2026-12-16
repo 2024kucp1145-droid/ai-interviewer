@@ -17,6 +17,7 @@ import {
   getEffectiveSubscriptionPlans,
   buildPayPerUseQuote,
   buildSubscriptionQuote,
+  workspacePlans,
   getPlan,
 } from './pricing.js';
 
@@ -31,14 +32,14 @@ function getMerchantPayoutConfig() {
   return getEffectivePaymentConfig();
 }
 
-function applyCouponDiscount(baseInr, rawCode, rate, consume = false) {
+function applyCouponDiscount(baseUsd, rawCode, consume = false) {
   const code = String(rawCode || '').trim().toUpperCase();
   if (!code) {
     return {
       code: null,
       discountPercent: 0,
-      discountInr: 0,
-      finalAmountInr: +Number(baseInr).toFixed(2),
+      discountUsd: 0,
+      finalAmountUsd: +Number(baseUsd).toFixed(2),
       label: null,
     };
   }
@@ -53,28 +54,31 @@ function applyCouponDiscount(baseInr, rawCode, rate, consume = false) {
     throw new Error(`Coupon code "${code}" has reached its redemption limit.`);
   }
 
-  let discountInr = 0;
+  let discountUsd = 0;
   if (Number(coupon.discount_percent) > 0) {
-    discountInr = +(Number(baseInr) * (Number(coupon.discount_percent) / 100)).toFixed(2);
+    discountUsd = +(Number(baseUsd) * (Number(coupon.discount_percent) / 100)).toFixed(2);
   } else if (Number(coupon.discount_usd) > 0) {
-    discountInr = +(Number(coupon.discount_usd) * rate).toFixed(2);
+    discountUsd = +Number(coupon.discount_usd).toFixed(2);
   }
-  discountInr = Math.min(Number(baseInr), Math.max(0, discountInr));
-  const finalAmountInr = +Math.max(0, Number(baseInr) - discountInr).toFixed(2);
+  discountUsd = Math.min(Number(baseUsd), Math.max(0, discountUsd));
+  const finalAmountUsd = +Math.max(0, Number(baseUsd) - discountUsd).toFixed(2);
 
   if (consume) {
-    db.prepare('UPDATE billing_coupons SET used_count = used_count + 1 WHERE code = ?').run(code);
+    const upd = db.prepare('UPDATE billing_coupons SET used_count = used_count + 1 WHERE code = ? AND (max_uses IS NULL OR used_count < max_uses)').run(code);
+    if (upd.changes === 0) {
+      throw new Error('This coupon has reached its maximum usage limit.');
+    }
   }
 
   const label = Number(coupon.discount_percent) > 0
     ? `${coupon.discount_percent}% OFF (${code})`
-    : `₹${discountInr.toFixed(2)} OFF (${code})`;
+    : `$${discountUsd.toFixed(2)} OFF (${code})`;
 
   return {
     code,
     discountPercent: Number(coupon.discount_percent) || 0,
-    discountInr,
-    finalAmountInr,
+    discountUsd,
+    finalAmountUsd,
     label,
   };
 }
@@ -85,7 +89,7 @@ async function ensureStripeCustomer(stripe, orgId, actorEmail) {
   if (org.stripe_customer_id) return org.stripe_customer_id;
 
   const customer = await stripe.customers.create({
-    name: org.name || 'RoundOne AI Customer',
+    name: org.name || 'FlexHire Customer',
     email: actorEmail || undefined,
     metadata: { orgId },
   });
@@ -210,18 +214,18 @@ function verifyHmacHex(rawBody, sigHex, secret) {
   return crypto.timingSafeEqual(Buffer.from(expected, 'utf8'), Buffer.from(sigHex, 'utf8'));
 }
 
-async function createStripeCheckoutSession({ orderId, type, quote, amountInr, baseUrl, orgId, user }) {
+async function createStripeCheckoutSession({ orderId, type, quote, amountUsd, baseUrl, orgId, user }) {
   const stripe = getStripeClient();
   if (!stripe) return null;
 
   const customerId = await ensureStripeCustomer(stripe, orgId, user?.email);
-  const unitAmount = Math.round(amountInr * 100);
+  const unitAmount = Math.round(amountUsd * 100);
 
   const priceData = {
-    currency: 'inr',
+    currency: 'usd',
     unit_amount: unitAmount,
     product_data: {
-      name: `RoundOne AI — ${quote.breakdown}`,
+      name: `FlexHire — ${quote.breakdown}`,
     },
   };
 
@@ -262,21 +266,30 @@ async function createRazorpayOrder({ orderId, amountInr }) {
   });
   const data = await resp.json();
   if (!resp.ok) throw new Error(data.error?.description || 'Razorpay order creation failed');
+  db.prepare('UPDATE billing_orders SET stripe_session_id = ? WHERE id = ?').run(data.id, orderId);
   return { provider: 'razorpay', razorpayOrderId: data.id, keyId };
 }
 
 // ─── GET /billing/pricing ─────────────────────────────────────────────────────
 // Returns all pricing data for the frontend pricing page (no auth required)
 billingRouter.get('/pricing', (req, res) => {
-  res.json({ currency: 'INR', offers: interviewOffers, subscriptionPlans: [] });
+  res.json({ currency: 'USD', offers: interviewOffers, subscriptionPlans: workspacePlans().map(plan => ({ ...plan, totalUsd: plan.priceUsd })) });
 });
 
 // ─── POST /billing/quote ──────────────────────────────────────────────────────
 // Generate a pricing quote (no auth required, used in checkout flow)
+function checkoutQuote(request) {
+  if (request.type === 'pay_per_use') return buildPayPerUseQuote(request);
+  if (request.type !== 'subscription' || !workspacePlans().some(p => p.id === request.planId)) {
+    throw new Error('Choose an available interview pack or workspace plan.');
+  }
+  const quote = buildSubscriptionQuote(request);
+  return {...quote, totalUsd: quote.priceUsd, currency: 'USD'};
+}
+
 billingRouter.post('/quote', (req, res) => {
   try {
-    if (req.body.type !== 'pay_per_use') throw new Error('Choose a one-time interview purchase.');
-    return res.json(buildPayPerUseQuote(req.body));
+    return res.json(checkoutQuote(req.body));
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -311,10 +324,9 @@ billingRouter.get('/methods', (req, res) => {
 // Validate a promo/coupon code and calculate final discounted total
 billingRouter.post('/coupon/validate', requireAuth, (req, res) => {
   try {
-    if (req.body.type !== 'pay_per_use') throw new Error('Choose a one-time interview purchase.');
-    const quote = buildPayPerUseQuote(req.body);
-    const result = applyCouponDiscount(quote.totalInr, req.body.code, getMerchantPayoutConfig().usdToInrRate);
-    res.json({ valid: Boolean(result.code), baseAmountInr: quote.totalInr, ...result });
+    const quote = checkoutQuote(req.body);
+    const result = applyCouponDiscount(quote.totalUsd, req.body.code);
+    res.json({ valid: Boolean(result.code), baseAmountUsd: quote.totalUsd, ...result });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
@@ -324,37 +336,42 @@ billingRouter.post('/coupon/validate', requireAuth, (req, res) => {
 // Create an order (Card/Stripe, Razorpay UPI/Card, Direct 0%-fee UPI QR, Bank Transfer, or Coupon)
 billingRouter.post('/order', requireAuth, async (req, res) => {
   try {
-    const { type, quantity, minutes, gateway, couponCode } = req.body;
+    const { type, gateway, couponCode } = req.body;
     const orgId = req.user.org_id;
 
-    if (type !== 'pay_per_use') throw new Error('Choose a one-time interview purchase.');
-    const quote = buildPayPerUseQuote({ quantity, minutes });
+    const quote = checkoutQuote(req.body);
     const orderId = 'ord_' + crypto.randomUUID();
     const payout = getMerchantPayoutConfig();
     const rate = payout.usdToInrRate;
-    const couponInfo = applyCouponDiscount(quote.totalInr, couponCode, rate, Boolean(couponCode));
-    const amountInr = couponInfo.finalAmountInr;
-    const amountUsd = +(amountInr / rate).toFixed(2);
+    const couponInfo = applyCouponDiscount(quote.totalUsd, couponCode);
+    const amountUsd = couponInfo.finalAmountUsd;
+    const amountInr = +(amountUsd * rate).toFixed(2);
     const selectedMethod = String(gateway || 'stripe');
 
-    // Store order in DB
-    db.prepare(`
-      INSERT INTO billing_orders
-        (id, org_id, type, plan_id, quantity, duration_minutes, amount_usd, status, quote_json, coupon_code, discount_usd, payment_method, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-    `).run(
-      orderId,
-      orgId,
-      type,
-      null,
-      quote.quantity || null,
-      quote.durationMinutes || null,
-      amountUsd,
-      JSON.stringify({ ...quote, amountInr, coupon: couponInfo }),
-      couponInfo.code,
-      +(couponInfo.discountInr / rate).toFixed(2),
-      selectedMethod
-    );
+    if ((req.body.expectedAmountUsd != null && req.body.expectedAmountUsd !== amountUsd) ||
+        (req.body.expectedAmountInr != null && req.body.expectedAmountInr !== amountInr)) {
+      return res.status(409).json({ error: 'Pricing changed. Reload billing and review the new total.' });
+    }
+    db.transaction(() => {
+      if (couponInfo.code) applyCouponDiscount(quote.totalUsd, couponInfo.code, true);
+      db.prepare(`
+        INSERT INTO billing_orders
+          (id, org_id, type, plan_id, quantity, duration_minutes, amount_usd, status, quote_json, coupon_code, discount_usd, payment_method, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, CURRENT_TIMESTAMP)
+      `).run(
+        orderId,
+        orgId,
+        type,
+        type === 'subscription' ? quote.id : null,
+        quote.quantity || null,
+        quote.durationMinutes || null,
+        amountUsd,
+        JSON.stringify({ ...quote, amountInr, usdToInrRate: payout.usdToInrRate, coupon: couponInfo }),
+        couponInfo.code,
+        couponInfo.discountUsd,
+        selectedMethod
+      );
+    })();
 
     // 100% free coupon order -> fulfill immediately
     if (amountInr <= 0) {
@@ -421,7 +438,7 @@ billingRouter.post('/order', requireAuth, async (req, res) => {
         orderId,
         type,
         quote,
-        amountInr,
+        amountUsd,
         baseUrl,
         orgId,
         user: req.user,
@@ -484,6 +501,11 @@ billingRouter.get('/order/:id/status', requireAuth, (req, res) => {
 // Read the latest payment status without changing the order
 billingRouter.post('/order/:id/auto-detect', requireAuth, async (req, res) => {
   try {
+    if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_BILLING !== 'true') {
+      return res.status(403).json({
+        error: 'Instant client-side payment auto-detection is disabled in production. Complete payment via verified gateway webhook or manual UTR approval.',
+      });
+    }
     const orderId = req.params.id;
     const orgId = req.user.org_id;
     const order = db.prepare('SELECT * FROM billing_orders WHERE id = ? AND org_id = ?').get(orderId, orgId);
@@ -576,8 +598,12 @@ billingRouter.post('/order/:id/verify-razorpay', requireAuth, (req, res) => {
       return res.status(400).json({ error: 'Invalid Razorpay payment signature.' });
     }
 
-    const order = db.prepare('SELECT id FROM billing_orders WHERE id = ? AND org_id = ?').get(req.params.id, req.user.org_id);
+    const order = db.prepare('SELECT id, status, stripe_session_id FROM billing_orders WHERE id = ? AND org_id = ?').get(req.params.id, req.user.org_id);
     if (!order) return res.status(404).json({ error: 'Order not found' });
+    if (order.status === 'paid') return res.status(400).json({ error: 'Order is already paid.' });
+    if (order.stripe_session_id && order.stripe_session_id !== String(razorpay_order_id)) {
+      return res.status(400).json({ error: 'Razorpay order ID does not match this billing order.' });
+    }
 
     db.prepare('UPDATE billing_orders SET payment_method = ?, utr_number = ? WHERE id = ?')
       .run('razorpay', String(razorpay_payment_id), order.id);
@@ -650,7 +676,8 @@ billingRouter.get('/balance', requireAuth, (req, res) => {
     }
 
     const recentOrders = db.prepare(`
-      SELECT id, type, plan_id, quantity, duration_minutes, amount_usd, status, paid_at,
+      SELECT id, type, plan_id, quantity, duration_minutes, amount_usd,
+             CASE WHEN json_valid(quote_json) AND COALESCE(json_extract(quote_json, '$.currency'), '') != 'USD' THEN json_extract(quote_json, '$.amountInr') END as amount_inr, status, paid_at,
              stripe_invoice_id, invoice_pdf_url, hosted_invoice_url, coupon_code, discount_usd, payment_method, utr_number, created_at
       FROM billing_orders WHERE org_id = ? ORDER BY created_at DESC LIMIT 20
     `).all(orgId);
@@ -660,7 +687,11 @@ billingRouter.get('/balance', requireAuth, (req, res) => {
       subscriptionPlan = getEffectiveSubscriptionPlans({ includeInactive: true }).find(p => p.id === org.subscription_plan_id) || null;
     }
 
+    const { creditsUsed } = db.prepare(
+      "SELECT COUNT(*) AS creditsUsed FROM usage_events WHERE org_id = ? AND kind = 'interview_completed' AND id = 'completion_' || interview_id"
+    ).get(orgId);
     res.json({
+      creditsUsed,
       creditsRemaining: org.included_interviews,
       plan: org.plan,
       subscriptionExpiresAt: org.subscription_expires_at,
@@ -681,17 +712,20 @@ billingRouter.get('/history', requireAuth, (req, res) => {
   try {
     const orgId = req.user.org_id;
     const orders = db.prepare(`
-      SELECT id, type, plan_id, quantity, duration_minutes, amount_usd, status, paid_at,
+      SELECT id, type, plan_id, quantity, duration_minutes, amount_usd,
+             CASE WHEN json_valid(quote_json) AND COALESCE(json_extract(quote_json, '$.currency'), '') != 'USD' THEN json_extract(quote_json, '$.amountInr') END as amount_inr, status, paid_at,
              quote_json, stripe_invoice_id, invoice_pdf_url, hosted_invoice_url, coupon_code, discount_usd, payment_method, utr_number, created_at
       FROM billing_orders WHERE org_id = ? ORDER BY created_at DESC
     `).all(orgId);
 
     const events = db.prepare(`
-      SELECT id, order_id, event, amount_usd, created_at
-      FROM billing_events WHERE org_id = ? ORDER BY created_at DESC LIMIT 50
+      SELECT e.id, e.order_id, e.event, e.amount_usd, e.created_at,
+        CASE WHEN json_valid(o.quote_json) AND COALESCE(json_extract(o.quote_json, '$.currency'), '') != 'USD' THEN json_extract(o.quote_json, '$.amountInr') END AS amount_inr
+      FROM billing_events e LEFT JOIN billing_orders o ON o.id = e.order_id AND o.org_id = e.org_id
+      WHERE e.org_id = ? ORDER BY e.created_at DESC LIMIT 50
     `).all(orgId);
 
-    res.json({ orders: orders.map(order => ({ ...order, amount_inr: JSON.parse(order.quote_json || '{}')?.amountInr })), events });
+    res.json({ orders, events });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -857,8 +891,11 @@ billingRouter.post('/webhook/stripe', async (req, res) => {
             const plan = getEffectiveSubscriptionPlans({ includeInactive: true }).find((p) => p.id === org.subscription_plan_id);
             if (plan) {
               const renewOrderId = 'ord_ren_' + crypto.randomUUID().slice(0, 12);
-              const amountUsd = obj.amount_paid != null ? +(obj.amount_paid / 100).toFixed(2) : plan.priceUsd;
-              const quote = buildSubscriptionQuote({ planId: plan.id });
+              const paid = obj.amount_paid != null ? obj.amount_paid / 100 : null;
+              const amountInr = obj.currency === 'inr' ? paid : null;
+              const rate = Number(obj.parent?.subscription_details?.metadata?.usdToInrRate || obj.subscription_details?.metadata?.usdToInrRate);
+              const amountUsd = amountInr !== null ? (rate > 0 ? +(amountInr / rate).toFixed(2) : plan.priceUsd) : paid ?? plan.priceUsd;
+              const quote = { ...buildSubscriptionQuote({ planId: plan.id }), amountInr };
 
               db.transaction(() => {
                 db.prepare(`
@@ -945,25 +982,43 @@ billingRouter.post('/webhook/razorpay', (req, res) => {
 
 // ─── GET /billing/checkout ───────────────────────────────────────────────────
 // Clean checkout landing / return page for demo checkout & Stripe success/cancel redirects
-billingRouter.get('/checkout', (req, res) => {
+billingRouter.get('/checkout', async (req, res) => {
   const orderId = String(req.query.order || '').replace(/[^a-zA-Z0-9_-]/g, '');
   const statusParam = String(req.query.status || '').toLowerCase();
-  const order = orderId ? db.prepare('SELECT id, amount_usd, quote_json, status FROM billing_orders WHERE id = ?').get(orderId) : null;
-  const amountInr = order && JSON.parse(order.quote_json || '{}')?.amountInr;
-  const amount = amountInr != null ? `₹${Number(amountInr).toLocaleString('en-IN')}` : `$${Number(order?.amount_usd || 0).toFixed(2)} USD`;
+  let order = orderId ? db.prepare("SELECT id, type, plan_id, amount_usd, CASE WHEN json_valid(quote_json) AND COALESCE(json_extract(quote_json, '$.currency'), '') != 'USD' THEN json_extract(quote_json, '$.amountInr') END AS amount_inr, status, stripe_session_id FROM billing_orders WHERE id = ?").get(orderId) : null;
+  if (order && statusParam === 'success' && order.status !== 'paid' && req.query.session_id) {
+    try {
+      const stripe = getStripeClient();
+      if (stripe) {
+        const session = await stripe.checkout.sessions.retrieve(String(req.query.session_id));
+        if (session?.payment_status === 'paid' && session.id === order.stripe_session_id && session.metadata?.orderId === order.id) {
+          fulfillPaidOrder(order.id, {
+            provider: 'stripe_return',
+            externalRef: session.id,
+          });
+          order = db.prepare("SELECT id, type, plan_id, amount_usd, CASE WHEN json_valid(quote_json) AND COALESCE(json_extract(quote_json, '$.currency'), '') != 'USD' THEN json_extract(quote_json, '$.amountInr') END AS amount_inr, status, stripe_session_id FROM billing_orders WHERE id = ?").get(orderId);
+        }
+      }
+    } catch (stripeErr) {
+      recordServerEvent({ level: 'warn', source: 'billing.checkout', message: stripeErr.message });
+    }
+  }
   const isPaid = order?.status === 'paid';
-  const title = isPaid ? 'Payment Confirmed' : (statusParam === 'cancelled' ? 'Checkout Cancelled' : 'Awaiting Payment Confirmation');
+  const title = isPaid ? 'Payment Confirmed' : (statusParam === 'cancelled' ? 'Checkout Cancelled' : 'Complete Billing Order');
+  const displayedAmount = order?.amount_inr != null
+    ? `₹${Number(order.amount_inr).toFixed(2)}`
+    : `$${Number(order?.amount_usd || 0).toFixed(2)} USD`;
   const subtitle = isPaid
-    ? 'Your interview credits are ready to use.'
-    : (order ? `Order ${order.id} · ${amount} (${order.status})` : 'No active order selected.');
+    ? 'Your FlexHire credits and subscription benefits are now active.'
+    : (order ? `Order ${order.id} · ${displayedAmount} (${order.status})` : 'No active order selected.');
 
   res.status(200).type('html').send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${title} — RoundOne AI</title>
+<title>${title} — FlexHire</title>
 <style>body{font-family:system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:1rem;}.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;max-width:460px;width:100%;padding:2rem;box-shadow:0 10px 25px rgba(15,23,42,.06);text-align:center;}.btn{display:inline-block;margin-top:1.25rem;padding:.65rem 1.25rem;border-radius:8px;background:#0f172a;color:#fff;text-decoration:none;font-weight:600;font-size:.875rem;}</style>
 </head><body><div class="card">
 <h2 style="margin:0 0 .5rem;">${title}</h2>
 <p style="color:#475569;font-size:.9rem;margin:0;">${subtitle}</p>
-<a class="btn" href="/#metrics">Return to RoundOne Dashboard</a>
+<a class="btn" href="/#metrics">Return to FlexHire Dashboard</a>
 </div></body></html>`);
 });

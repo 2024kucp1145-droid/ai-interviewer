@@ -558,8 +558,8 @@ async function runTests() {
     assert.strictEqual(valRes.status, 200, valData.error);
     assert.strictEqual(valData.valid, true);
     assert.strictEqual(valData.discountPercent, 20);
-    assert.strictEqual(valData.discountInr, 30);
-    assert.strictEqual(valData.finalAmountInr, 120);
+    assert.strictEqual(valData.discountUsd, 0.35);
+    assert.strictEqual(valData.finalAmountUsd, 1.40);
 
     const upiOrderRes = await fetch(`${BASE_URL}/billing/order`, {
       method: 'POST',
@@ -569,7 +569,7 @@ async function runTests() {
     const upiOrderData = await upiOrderRes.json();
     assert.strictEqual(upiOrderRes.status, 200, upiOrderData.error);
     assert.ok(upiOrderData.orderId);
-    assert.strictEqual(upiOrderData.amountInr, valData.finalAmountInr);
+    assert.strictEqual(upiOrderData.amountUsd, valData.finalAmountUsd);
 
     const testUtr = `UTR${couponSuffix}998877`;
     const utrRes = await fetch(`${BASE_URL}/billing/order/${upiOrderData.orderId}/submit-utr`, {
@@ -685,9 +685,9 @@ async function runTests() {
     const livePricingRes = await fetch(`${BASE_URL}/billing/pricing`);
     const livePricing = await livePricingRes.json();
     assert.deepStrictEqual(livePricing.subscriptionPlans, []);
-    const expectedOffers = [[1, 30], [100, 2200], [250, 5000], [500, 9000], [750, 12000], [1000, 14000]];
-    assert.deepStrictEqual(livePricing.offers, expectedOffers.map(([quantity, totalInr]) => ({ quantity, totalInr })));
-    for (const [quantity, totalInr] of expectedOffers) {
+    const expectedOffers = [[1, 0.35], [100, 25.88], [250, 58.82], [500, 105.88], [750, 141.18], [1000, 164.71]];
+    assert.deepStrictEqual(livePricing.offers, expectedOffers.map(([quantity, totalUsd]) => ({ quantity, totalUsd })));
+    for (const [quantity, totalUsd] of expectedOffers) {
       const response = await fetch(`${BASE_URL}/billing/quote`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -695,8 +695,8 @@ async function runTests() {
       });
       assert.strictEqual(response.status, 200);
       const quote = await response.json();
-      assert.strictEqual(quote.totalInr, totalInr);
-      assert.strictEqual(quote.savingsInr, 30 * quantity - totalInr);
+      assert.strictEqual(quote.totalUsd, totalUsd);
+      assert.strictEqual(quote.savingsUsd, +(0.35 * quantity - totalUsd).toFixed(2));
     }
 
     const resetPlansRes = await fetch(`${BASE_URL}/api/admin/plans/reset`, {

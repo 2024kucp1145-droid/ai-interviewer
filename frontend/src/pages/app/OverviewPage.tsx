@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChartBarLineIcon, Share08Icon, ViewIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -10,7 +10,6 @@ import {
   CreditCard,
   Download,
   Eye,
-  Plus,
   Share2,
   Sparkles,
   Users,
@@ -19,12 +18,12 @@ import {
   CandidateDossierModal,
   type LoadedDossierPayload,
 } from '@/components/app/CandidateDossierModal';
+import { HiringWorkshop } from '@/components/app/HiringWorkshop';
 import { RoleWizardModal } from '@/components/app/RoleWizardModal';
 import { ShareJobModal } from '@/components/app/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import SwipeRow from '@/components/reactbits/SwipeRow';
-import { ROLE_CATEGORIES } from '@/data/roleCatalog';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 import type { EnrichedInterviewRow, JobRecord } from '@/types/app';
@@ -48,8 +47,8 @@ interface BillingBalanceResponse {
 
 export function OverviewPage() {
   useDocumentHead({
-    title: 'Overview — FlexHire Workspace',
-    description: 'Overview of active role interviews, candidate scores, usage telemetry, and screening credits.',
+    title: 'Hiring overview — FlexHire',
+    description: 'Set up a role, invite candidates, and review completed interviews in your hiring workspace.',
   });
 
   const navigate = useNavigate();
@@ -58,30 +57,37 @@ export function OverviewPage() {
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [responses, setResponses] = useState<EnrichedInterviewRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [rolesLoading, setRolesLoading] = useState(true);
+  const requestNumber = useRef(0);
+  const [rolesError, setRolesError] = useState('');
   const [notice, setNotice] = useState('');
 
   // Quick interactive modals
   const [wizardOpen, setWizardOpen] = useState(false);
-  const [wizardPreset, setWizardPreset] = useState<{ title: string; category: string } | null>(null);
   const [shareJob, setShareJob] = useState<JobRecord | null>(null);
   const [activeDossier, setActiveDossier] = useState<LoadedDossierPayload | null>(null);
   const [sampleBusy, setSampleBusy] = useState(false);
 
   const loadOverview = () => {
+    const request = ++requestNumber.current;
     setLoading(true);
+    setRolesError('');
+    apiFetch<JobRecord[]>('/jobs')
+      .then(rows => { if (request === requestNumber.current) setJobs(rows); })
+      .catch(() => { if (request === requestNumber.current) setRolesError('Your roles could not be loaded.'); })
+      .finally(() => { if (request === requestNumber.current) setRolesLoading(false); });
+
     Promise.all([
       apiFetch<UsageResponse>('/usage').catch(() => null),
       apiFetch<BillingBalanceResponse>('/billing/balance').catch(() => null),
-      apiFetch<JobRecord[]>('/jobs').catch(() => []),
       apiFetch<EnrichedInterviewRow[]>('/org/responses').catch(() => []),
-    ])
-      .then(([u, b, j, r]) => {
-        setUsage(u);
-        setBalance(b);
-        setJobs(Array.isArray(j) ? j : []);
-        setResponses(Array.isArray(r) ? r : []);
-      })
-      .finally(() => setLoading(false));
+    ]).then(([usage, balance, responses]) => {
+      if (request !== requestNumber.current) return;
+      setUsage(usage);
+      setBalance(balance);
+      setResponses(Array.isArray(responses) ? responses : []);
+      setLoading(false);
+    });
   };
 
   useEffect(() => {
@@ -207,8 +213,7 @@ export function OverviewPage() {
 
   return (
     <RecruiterShell
-      title="Workspace Overview"
-      subtitle="Active technical screens, usage telemetry, credit headroom, and recent scored dossiers."
+      title="Hiring overview"
       actions={
         <div className="flex flex-wrap gap-2">
           <button
@@ -218,22 +223,14 @@ export function OverviewPage() {
             className="r1-btn-secondary h-[38px] px-3 text-[13px]"
           >
             <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-            {sampleBusy ? 'Adding...' : 'Sample Role'}
+            {sampleBusy ? 'Adding...' : 'Add sample role'}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setWizardPreset(null);
-              setWizardOpen(true);
-            }}
-            className="r1-btn-primary h-[38px] px-4 text-[13px]"
-          >
-            <Plus className="h-4 w-4" />
-            New role screen
-          </button>
+
         </div>
       }
     >
+      <HiringWorkshop jobs={jobs} loading={rolesLoading} error={rolesError} onRetry={loadOverview}
+        onInvite={setShareJob} onCreate={() => setWizardOpen(true)} />
       {notice && (
         <div
           className="mb-5 rounded-[8px] px-4 py-2.5 font-mono text-[12px]"
@@ -279,36 +276,36 @@ export function OverviewPage() {
           },
           {
             id: 'kpi-roles',
-            title: 'Role Screens',
+            title: 'Interview roles',
             content: (
               <div className="flex h-full flex-col justify-between">
                 <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>Role Screens</span>
+                  <span>Interview roles</span>
                   <Briefcase className="h-4 w-4 text-[var(--accent)]" />
                 </div>
                 <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
                   {jobs.length || usage?.totalJobs || 0}
                 </p>
                 <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                  Active &amp; draft blueprints
+                  Roles in this workspace
                 </p>
               </div>
             ),
           },
           {
             id: 'kpi-calls',
-            title: 'Completed Calls',
+            title: 'Completed interviews',
             content: (
               <div className="flex h-full flex-col justify-between">
                 <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>Completed Calls</span>
+                  <span>Completed interviews</span>
                   <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
                 </div>
                 <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
                   {completedCount}
                 </p>
                 <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                  Of {responses.length} invited · Avg {avgScore !== null ? `${avgScore}/100` : '—'}
+                  {responses.length} responses · Avg {avgScore !== null ? `${avgScore}/100` : '—'}
                 </p>
               </div>
             ),
@@ -339,7 +336,7 @@ export function OverviewPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-sans text-[15px] font-semibold text-[var(--text)]">
-              Hiring Pipeline Funnel
+              Candidate outcomes
             </h2>
             <p className="mt-0.5 font-mono text-[11px] text-[var(--muted)]">
               {selectedCount} Selected · {borderlineCount} Borderline · {rejectedCount} Rejected ·{' '}
@@ -354,11 +351,11 @@ export function OverviewPage() {
               className="r1-btn-secondary h-[34px] px-3 text-[12px] disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
-              Export All Rounds CSV
+              Export CSV
             </button>
             <Link to="/app/candidates" className="r1-btn-secondary h-[34px] px-3 text-[12px] no-underline">
               <Users className="h-3.5 w-3.5" />
-              Full Roster
+              View candidates
             </Link>
           </div>
         </div>
@@ -401,17 +398,17 @@ export function OverviewPage() {
         )}
       </MagicBentoPanel>
 
-      {loading ? (
+      {loading || rolesLoading ? (
         <div className="mt-8 font-mono text-[13px] text-[var(--muted)]">
           Loading workspace records...
         </div>
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
-          {/* Active Role Screens */}
+          {/* Active Interview roles */}
           <MagicBentoPanel as="section" className="xl:col-span-6" radius={12}>
             <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
               <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-                Recent Role Screens
+                Recent interview roles
               </h2>
               <Link
                 to="/app/interviews"
@@ -429,7 +426,7 @@ export function OverviewPage() {
                   onClick={() => setWizardOpen(true)}
                   className="text-[var(--accent)] underline"
                 >
-                  Launch 7-step setup wizard
+                  Set up an interview
                 </button>{' '}
                 or pick a role below.
               </div>
@@ -503,7 +500,7 @@ export function OverviewPage() {
           <MagicBentoPanel as="section" className="xl:col-span-6" radius={12}>
             <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
               <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-                Recent Candidate Dossiers
+                Recent candidate reports
               </h2>
               <Link
                 to="/app/candidates"
@@ -515,7 +512,7 @@ export function OverviewPage() {
 
             {responses.length === 0 ? (
               <div className="p-6 text-[14px] text-[var(--muted)]">
-                No candidates have been invited yet. Invite candidates inside any role blueprint.
+                Open an interview role to invite your first candidate.
               </div>
             ) : (
               <div className="space-y-2 p-3">
@@ -601,43 +598,8 @@ export function OverviewPage() {
         </div>
       )}
 
-      {/* Quick Launch Role Library */}
-      <MagicBentoPanel as="section" className="mt-6" bodyClassName="p-5" radius={12}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-              Instant Role Library (11 Categories · 100+ Roles)
-            </h2>
-            <p className="mt-0.5 text-[13px] text-[var(--muted)]">
-              Click any role to launch the pre-configured interview wizard with skills and rubric.
-            </p>
-          </div>
-          <Link to="/app/interviews" className="font-mono text-[12px] text-[var(--accent)] no-underline">
-            Browse all roles
-          </Link>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {ROLE_CATEGORIES.slice(0, 6).flatMap((grp) =>
-            grp.roles.slice(0, 3).map((role) => (
-              <button
-                key={role}
-                type="button"
-                onClick={() => {
-                  setWizardPreset({ title: role, category: grp.category });
-                  setWizardOpen(true);
-                }}
-                className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-mono text-[11px] text-[var(--text)] hover:border-[var(--accent)]"
-              >
-                + {role}
-              </button>
-            )),
-          )}
-        </div>
-      </MagicBentoPanel>
-
       <RoleWizardModal
         open={wizardOpen}
-        initialPreset={wizardPreset}
         onClose={() => setWizardOpen(false)}
         onSaved={(savedJob) => {
           loadOverview();

@@ -28,11 +28,8 @@ export function signToken(payload) {
   return jwt.sign(payload, JWT_SECRET, { expiresIn: '30d' });
 }
 
-export function createRoundTwoInterviewId(jobId, candidateId) {
-  const digest = crypto.createHmac('sha256', JWT_SECRET)
-    .update(JSON.stringify(['round_two', jobId, candidateId]))
-    .digest('hex');
-  return 'int_r2_' + digest.slice(0, 40);
+export function roundTwoToken(interviewId) {
+  return crypto.createHmac('sha256', JWT_SECRET).update('round-two:' + interviewId).digest('hex');
 }
 
 export function verifyToken(token) {
@@ -128,8 +125,10 @@ export async function requireAuth(req, res, next) {
 
   const token = authHeader.split(' ')[1];
 
-  // 1. Check Supabase Auth verification if Supabase is configured
-  if (isSupabaseConfigured()) {
+  // Workspace JWTs are issued by this application, including after OAuth sign-in.
+  const decoded = verifyToken(token);
+  const isWorkspaceToken = decoded?.id && decoded?.org_id && !decoded.iss && !decoded.type;
+  if (!isWorkspaceToken && isSupabaseConfigured()) {
     try {
       const supabaseUser = await verifySupabaseToken(token);
       if (supabaseUser) {
@@ -149,8 +148,7 @@ export async function requireAuth(req, res, next) {
     }
   }
 
-  // 2. Fall back to native JWT token verification
-  const decoded = verifyToken(token);
+
   if (!decoded) {
     return res.status(401).json({ error: 'Token expired or invalid' });
   }

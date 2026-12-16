@@ -1,27 +1,10 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Analytics01Icon,
-  BookOpen01Icon,
-  Briefcase01Icon,
-  CodeIcon,
-  CpuIcon,
-  Database01Icon,
-  Delete02Icon,
-  FolderLibraryIcon,
-  GraduationCapIcon,
-  Invoice01Icon,
-  Layers01Icon,
-  Megaphone01Icon,
-  PaintBoardIcon,
-  Rocket01Icon,
-  ShieldCheckIcon,
-  UserGroupIcon,
-} from '@hugeicons/core-free-icons';
-import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
-import { BookmarkPlus, CloudDownload, Code2, Plus, Search, Trash2 } from 'lucide-react';
+import { Delete02Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { BookmarkPlus, CloudDownload, Code2, Search, Trash2 } from 'lucide-react';
+import { RoleWizardModal } from '@/components/app/RoleWizardModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
-import BranchedMenu, { type BranchedMenuGroup } from '@/components/reactbits/BranchedMenu';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
 import SwipeRow from '@/components/reactbits/SwipeRow';
@@ -29,20 +12,6 @@ import { getDefaultsForRole, ROLE_CATEGORIES } from '@/data/roleCatalog';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 import type { LeetCodeSummary, OrgCustomProblem } from '@/types/app';
-
-const CATEGORY_ICON_MAP: Record<string, IconSvgElement> = {
-  'Software & Tech': CodeIcon,
-  'Data, AI & Analytics': Analytics01Icon,
-  'Security & Networking': ShieldCheckIcon,
-  'Design & Creative': PaintBoardIcon,
-  'Marketing & Content': Megaphone01Icon,
-  'Sales & Business': Briefcase01Icon,
-  'HR & Management': UserGroupIcon,
-  'Finance & Legal': Invoice01Icon,
-  'Operations & Core Engineering': CpuIcon,
-  'Education, Healthcare & Others': GraduationCapIcon,
-  'Non-job Interviews': Rocket01Icon,
-};
 
 interface TopicItem {
   name: string;
@@ -76,7 +45,7 @@ export function TemplatesPage() {
   const [selectedTopic, setSelectedTopic] = useState('');
   const [roleCategoryFilter, setRoleCategoryFilter] = useState('');
   const [search, setSearch] = useState('');
-  const [cloningTitle, setCloningTitle] = useState('');
+  const [preset, setPreset] = useState<{ title: string; category: string } | null>(null);
   const [syncingLc, setSyncingLc] = useState(false);
   const [notice, setNotice] = useState('');
 
@@ -90,26 +59,30 @@ export function TemplatesPage() {
   const loadCustom = () => {
     apiFetch<{ questions: CatalogQuestion[] }>('/question-bank/custom')
       .then((res) => setCustomQs(res.questions || []))
-      .catch(() => {});
+      .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
   };
 
-  const loadLeetCode = (q = search, topic = selectedTopic) => {
-    const params = new URLSearchParams({ limit: '60' });
-    if (q.trim()) params.set('search', q.trim());
-    if (topic) params.set('topic', topic);
-    apiFetch<{ problems?: LeetCodeSummary[]; items?: LeetCodeSummary[] }>(
-      `/api/leetcode/problems?${params.toString()}`,
-      { skipAuth: true },
-    )
-      .then((res) => setCodingProblems(res.problems || res.items || []))
-      .catch(() => {});
-  };
+  const [catalogVersion, refreshCatalog] = useState(0);
+  useEffect(() => {
+    if (tab !== 'coding') return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams({ limit: '60' });
+      if (search.trim()) params.set('search', search.trim());
+      if (selectedTopic) params.set('topic', selectedTopic);
+      apiFetch<{ problems?: LeetCodeSummary[]; items?: LeetCodeSummary[] }>(
+        `/api/leetcode/problems?${params}`, { skipAuth: true, signal: controller.signal },
+      ).then(res => { if (!controller.signal.aborted) setCodingProblems(res.problems || res.items || []); })
+        .catch(() => { if (!controller.signal.aborted) setNotice('Unable to load coding exercises.'); });
+    }, 180);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [tab, search, selectedTopic, catalogVersion]);
 
   useEffect(() => {
-    apiFetch<{ questions: CatalogQuestion[] }>('/question-bank/catalog', { skipAuth: true })
+    if (tab === 'bank') apiFetch<{ questions: CatalogQuestion[] }>('/question-bank/catalog', { skipAuth: true })
       .then((res) => setCatalog(res.questions || []))
-      .catch(() => {});
-    apiFetch<{ topics?: Array<string | TopicItem> } | Array<string | TopicItem>>(
+      .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
+    if (tab === 'coding') apiFetch<{ topics?: Array<string | TopicItem> } | Array<string | TopicItem>>(
       '/api/leetcode/topics',
       { skipAuth: true },
     )
@@ -127,41 +100,13 @@ export function TemplatesPage() {
             .filter((item): item is TopicItem => Boolean(item)),
         );
       })
-      .catch(() => {});
-    apiFetch<{ problems?: OrgCustomProblem[] }>('/org/problems')
+      .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
+    if (tab === 'org_coding') apiFetch<{ problems?: OrgCustomProblem[] }>('/org/problems')
       .then((res) => setOrgProblems(res.problems || []))
-      .catch(() => {});
-    loadLeetCode('', '');
-    loadCustom();
+      .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
+    if (tab === 'custom') loadCustom();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const cloneRoleTemplate = async (roleTitle: string, category: string) => {
-    setCloningTitle(roleTitle);
-    try {
-      const defaults = getDefaultsForRole(roleTitle, category);
-      const created = await apiFetch<{ job?: { id: string }; id?: string }>('/jobs', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: roleTitle,
-          category,
-          skills: defaults.skills,
-          jd_text: defaults.jd,
-          terminal_required: defaults.tools?.terminal ?? 0,
-          word_editor_required: defaults.tools?.word ?? 0,
-          resume_required: defaults.tools?.resume ?? 1,
-          compiler_languages: defaults.langs || 'javascript,python,sql',
-          leetcode_problem: defaults.dsa ? '1' : '',
-          max_minutes: defaults.dsa ? 30 : 20,
-          level: 'mid',
-        }),
-      });
-      const id = created.job?.id || created.id;
-      if (id) navigate(`/app/interviews/${id}`);
-    } finally {
-      setCloningTitle('');
-    }
-  };
+  }, [tab]);
 
   const handleSaveCatalogToCustom = async (q: CatalogQuestion) => {
     await apiFetch('/question-bank/custom', {
@@ -212,7 +157,7 @@ export function TemplatesPage() {
         method: 'POST',
         body: JSON.stringify({ limit: 4200 }),
       });
-      loadLeetCode();
+      refreshCatalog(v => v + 1);
       setNotice(`Synced ${res.total ?? 'full'} coding catalog problems cleanly.`);
       setTimeout(() => setNotice(''), 3500);
     } finally {
@@ -222,91 +167,14 @@ export function TemplatesPage() {
 
   const qLower = search.trim().toLowerCase();
 
-  const totalRoleCount = useMemo(
-    () => ROLE_CATEGORIES.reduce((sum, grp) => sum + grp.roles.length, 0),
-    [],
-  );
-
-  const libraryMenuItems = useMemo<BranchedMenuGroup[]>(
-    () => [
-      {
-        label: 'Role Blueprints',
-        badge: totalRoleCount,
-        children: [
-          {
-            value: 'roles::ALL',
-            label: 'All 11 Industries',
-            icon: Layers01Icon,
-            badge: totalRoleCount,
-          },
-          ...ROLE_CATEGORIES.map((grp) => ({
-            value: `roles::${grp.category}`,
-            label: grp.category,
-            icon: CATEGORY_ICON_MAP[grp.category] || Layers01Icon,
-            badge: grp.roles.length,
-          })),
-        ],
-      },
-      {
-        label: 'Question & Code Banks',
-        children: [
-          {
-            value: 'tab::bank',
-            label: 'Domain Catalog',
-            icon: BookOpen01Icon,
-            badge: catalog.length,
-          },
-          {
-            value: 'tab::coding',
-            label: 'LeetCode Exercises',
-            icon: CodeIcon,
-            badge: codingProblems.length,
-          },
-          {
-            value: 'tab::custom',
-            label: 'Org Questions',
-            icon: FolderLibraryIcon,
-            badge: customQs.length,
-          },
-          {
-            value: 'tab::org_coding',
-            label: 'Org Coding / SQL',
-            icon: Database01Icon,
-            badge: orgProblems.length,
-          },
-        ],
-      },
-    ],
-    [totalRoleCount, catalog.length, codingProblems.length, customQs.length, orgProblems.length],
-  );
-
-  const activeTreeValue =
-    tab === 'roles'
-      ? roleCategoryFilter
-        ? `roles::${roleCategoryFilter}`
-        : 'roles::ALL'
-      : `tab::${tab}`;
-
-  const handleTreeSelect = (value: string) => {
-    if (value === 'roles::ALL') {
-      setTab('roles');
-      setRoleCategoryFilter('');
-      return;
-    }
-    if (value.startsWith('roles::')) {
-      setTab('roles');
-      setRoleCategoryFilter(value.slice('roles::'.length));
-      return;
-    }
-    if (value.startsWith('tab::')) {
-      setTab(value.slice('tab::'.length) as typeof tab);
-    }
-  };
+  const [visibleRoles, setVisibleRoles] = useState(8);
+  const matches = ROLE_CATEGORIES.filter(group => !roleCategoryFilter || group.category === roleCategoryFilter)
+    .flatMap(group => group.roles.map(role => ({ role, category: group.category })))
+    .filter(item => (item.role + ' ' + item.category).toLowerCase().includes(qLower));
 
   return (
     <RecruiterShell
-      title="Templates & Question Bank"
-      subtitle="11-category Role Library, 120+ domain prompts, 4,000+ LeetCode exercises, and org custom problems."
+      title="Templates and questions"
       actions={
         <button
           type="button"
@@ -315,7 +183,7 @@ export function TemplatesPage() {
           className="r1-btn-secondary h-[38px] px-3 text-[12px]"
         >
           <CloudDownload className="h-3.5 w-3.5 text-[var(--accent)]" />
-          {syncingLc ? 'Syncing...' : 'Sync 4,000+ Coding Catalog'}
+          {syncingLc ? 'Syncing...' : 'Sync coding exercises'}
         </button>
       }
     >
@@ -344,11 +212,11 @@ export function TemplatesPage() {
             ariaLabel="Template library sections"
             activeValue={tab}
             items={[
-              { value: 'roles', label: '100+ Roles' },
-              { value: 'bank', label: `Catalog (${catalog.length})` },
-              { value: 'coding', label: `Coding (${codingProblems.length})` },
-              { value: 'custom', label: `Org Questions (${customQs.length})` },
-              { value: 'org_coding', label: `Org Coding (${orgProblems.length})` },
+              { value: 'roles', label: 'Role templates' },
+              { value: 'bank', label: 'Catalog' },
+              { value: 'coding', label: 'Coding' },
+              { value: 'custom', label: 'Org Questions' },
+              { value: 'org_coding', label: 'Org Coding' },
             ]}
             onValueChange={(nextTab) => setTab(nextTab as typeof tab)}
           />
@@ -360,125 +228,37 @@ export function TemplatesPage() {
             type="search"
             value={search}
             onChange={(e) => {
+              setVisibleRoles(8);
               setSearch(e.target.value);
-              if (tab === 'coding') loadLeetCode(e.target.value, selectedTopic);
             }}
-            placeholder="Filter library..."
+            aria-label="Search the selected library"
+            placeholder={tab === 'roles' ? 'Search roles or industries' : 'Search this library'}
             className="h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] pr-3 pl-9 text-[13px]"
           />
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[276px_minmax(0,1fr)]">
-        <MagicBentoPanel
-          as="aside"
-          className="lg:sticky lg:top-[84px] lg:self-start"
-          bodyClassName="p-4"
-          radius={12}
-        >
-          <p className="mb-2.5 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
-            Library Explorer
-          </p>
-          <BranchedMenu
-            aria-label="Template library categories"
-            items={libraryMenuItems}
-            defaultOpen={[0, 1]}
-            activeValue={activeTreeValue}
-            onSelect={handleTreeSelect}
-            color="var(--text)"
-            mutedColor="var(--muted)"
-            accentColor="var(--accent)"
-            activeBg="var(--accent-tint)"
-            lineColor="var(--border-strong)"
-            width="100%"
-            rowHeight={34}
-            indent={36}
-            trunk={13}
-            radius={9}
-            lineWidth={1.5}
-            fontSize={13}
-            drawDuration={400}
-            foldDuration={300}
-          />
-        </MagicBentoPanel>
-
+      <div className="mt-5">
         <div className="min-w-0">
-          {tab === 'roles' && (
-            <div className="space-y-4">
-              {roleCategoryFilter && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
-                  <span className="font-mono text-[12px] text-[var(--text)]">
-                    Category: <strong className="text-[var(--accent)]">{roleCategoryFilter}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setRoleCategoryFilter('')}
-                    className="r1-btn-secondary h-[28px] px-2.5 text-[11px]"
-                  >
-                    Show all 11 industries
-                  </button>
-                </div>
-              )}
-
-              <MagicBento
-                columns={3}
-                minCellWidth={240}
-                rowHeight={220}
-                autoHeight
-                interactive
-                enableTilt={false}
-                intro={false}
-                textAutoHide={false}
-                gap={14}
-                radius={14}
-                items={ROLE_CATEGORIES.filter(
-                  (grp) => !roleCategoryFilter || grp.category === roleCategoryFilter,
-                )
-                  .flatMap((grp) => grp.roles.map((role) => ({ role, category: grp.category })))
-                  .filter(
-                    (item) =>
-                      !qLower ||
-                      item.role.toLowerCase().includes(qLower) ||
-                      item.category.toLowerCase().includes(qLower),
-                  )
-                  .slice(0, 36)
-                  .map((item) => {
-                    const defaults = getDefaultsForRole(item.role, item.category);
-                    return {
-                      id: `${item.category}-${item.role}`,
-                      title: item.role,
-                      content: (
-                        <div className="flex h-full flex-col justify-between">
-                          <div>
-                            <span className="font-mono text-[10px] uppercase text-[var(--accent)]">
-                              {item.category}
-                            </span>
-                            <h2 className="mt-1 font-sans text-[16px] font-semibold text-[var(--text)]">
-                              {item.role}
-                            </h2>
-                            <p className="mt-2 line-clamp-2 text-[13px] text-[var(--muted)]">
-                              {defaults.jd}
-                            </p>
-                            <p className="mt-2 font-mono text-[11px] text-[var(--text)]">
-                              {defaults.skills}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            disabled={cloningTitle === item.role}
-                            onClick={() => cloneRoleTemplate(item.role, item.category)}
-                            className="mt-4 r1-btn-primary h-[36px] w-full text-[12px]"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            {cloningTitle === item.role ? 'Launching...' : 'Use Role Blueprint'}
-                          </button>
-                        </div>
-                      ),
-                    };
-                  })}
-              />
-        </div>
-      )}
+          {tab === 'roles' && <section aria-label="Role templates">
+            <div className="r1-template-filter">
+              <label>Industry <select value={roleCategoryFilter} onChange={e => { setRoleCategoryFilter(e.target.value); setVisibleRoles(8); }}>
+                <option value="">All industries</option>
+                {ROLE_CATEGORIES.map(group => <option key={group.category}>{group.category}</option>)}
+              </select></label>
+              <span role="status">{matches.length} matching templates</span>
+            </div>
+            <MagicBentoPanel bodyClassName="r1-template-list">
+              {matches.slice(0,visibleRoles).map(({ role, category }) => <article key={category + role}>
+                <div><span>{category}</span><h2>{role}</h2><p>{getDefaultsForRole(role,category).skills}</p></div>
+                <button type="button" className="r1-btn-secondary" onClick={() => setPreset({ title: role, category })}>
+                  Use template
+                </button>
+              </article>)}
+              {!matches.length && <p>No matching roles. Try another industry or search term.</p>}
+            </MagicBentoPanel>
+            {matches.length > visibleRoles && <button className="r1-btn-secondary mt-4" onClick={() => setVisibleRoles(n => n+8)}>Show more templates</button>}
+          </section>}
 
       {tab === 'bank' && (
         <MagicBento
@@ -487,7 +267,7 @@ export function TemplatesPage() {
           rowHeight={156}
           autoHeight
           interactive
-          enableTilt={false}
+          enableTilt
           intro={false}
           textAutoHide={false}
           gap={14}
@@ -540,13 +320,12 @@ export function TemplatesPage() {
                 type="button"
                 onClick={() => {
                   setSelectedTopic('');
-                  loadLeetCode(search, '');
                 }}
                 className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
                 style={{
                   backgroundColor: !selectedTopic ? 'var(--accent)' : 'var(--surface)',
                   borderColor: !selectedTopic ? 'var(--accent)' : 'var(--border)',
-                  color: !selectedTopic ? '#ffffff' : 'var(--text)',
+                  color: !selectedTopic ? 'var(--accent-ink)' : 'var(--text)',
                 }}
               >
                 All Topics
@@ -558,13 +337,12 @@ export function TemplatesPage() {
                   onClick={() => {
                     const next = selectedTopic === t.name ? '' : t.name;
                     setSelectedTopic(next);
-                    loadLeetCode(search, next);
                   }}
                   className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
                   style={{
                     backgroundColor: selectedTopic === t.name ? 'var(--accent)' : 'var(--surface)',
                     borderColor: selectedTopic === t.name ? 'var(--accent)' : 'var(--border)',
-                    color: selectedTopic === t.name ? '#ffffff' : 'var(--text)',
+                    color: selectedTopic === t.name ? 'var(--accent-ink)' : 'var(--text)',
                   }}
                 >
                   {t.name}
@@ -621,11 +399,11 @@ export function TemplatesPage() {
             radius={12}
           >
             <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-              Add Custom Rubric Prompt
+              Add a question
             </h2>
             <div>
               <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Question Prompt
+                Question
               </label>
               <textarea
                 rows={3}
@@ -666,7 +444,7 @@ export function TemplatesPage() {
             </div>
             <div>
               <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Expected Key Signal
+                What should a strong answer include?
               </label>
               <textarea
                 rows={2}
@@ -689,7 +467,7 @@ export function TemplatesPage() {
           >
             {customQs.length === 0 ? (
               <div className="p-4 text-[14px] text-[var(--muted)]">
-                No custom organization prompts saved yet.
+                Your team hasn’t saved any questions yet.
               </div>
             ) : (
               customQs.map((q) => (
@@ -745,9 +523,9 @@ export function TemplatesPage() {
         <MagicBentoPanel bodyClassName="p-6" radius={12}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
             <div>
-              <h2 className="font-sans text-[16px] font-semibold">Organization Custom Coding Problems</h2>
+              <h2 className="font-sans text-[16px] font-semibold">Your team’s coding questions</h2>
               <p className="text-[13px] text-[var(--muted)]">
-                Author or delete private problems under Team, Keys &amp; Settings.
+                Add or remove your team’s coding questions in Workspace settings.
               </p>
             </div>
             <button
@@ -795,6 +573,8 @@ export function TemplatesPage() {
       )}
         </div>
       </div>
+      {preset && <RoleWizardModal open initialPreset={preset} onClose={() => setPreset(null)}
+        onSaved={job => navigate(`/app/interviews/${encodeURIComponent(job.id)}`)} />}
     </RecruiterShell>
   );
 }

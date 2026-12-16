@@ -24,7 +24,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
-import GradientText from '@/components/reactbits/GradientText';
+import { Brand } from '@/components/layout/Brand';
 import MagicBento, { MagicBentoGroup, MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -50,7 +50,10 @@ interface CodingProblem {
   examples?: Array<{ input?: string; output?: string; explanation?: string }>;
 }
 
+import { CandidateScorecard, type FinalReport } from '@/components/CandidateScorecard';
+
 interface InterviewSessionPayload {
+  finalReport?: FinalReport | null;
   isJobLink?: boolean;
   jobId?: string;
   jobTitle?: string;
@@ -158,6 +161,10 @@ export function CandidatePortalPage() {
   const [finishing, setFinishing] = useState(false);
   const [remainingSeconds, setRemainingSeconds] = useState<number>(900);
   const [ttsMuted, setTtsMuted] = useState(false);
+  const [finalReport, setFinalReport] = useState<FinalReport | null>(null);
+  const [voiceNotice, setVoiceNotice] = useState('');
+  const audioGeneration = useRef(0);
+  const audioUrl = useRef('');
   const [speakingAi, setSpeakingAi] = useState(false);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
 
@@ -227,63 +234,61 @@ export function CandidatePortalPage() {
   }, []);
 
   const stopAiAudio = useCallback(() => {
-    if (audioElRef.current) {
-      audioElRef.current.pause();
-      audioElRef.current = null;
+    audioGeneration.current++;
+    const audio = audioElRef.current;
+    if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
     }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
+    if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
+    audioUrl.current = '';
     setSpeakingAi(false);
   }, []);
 
-  const speakQuestion = useCallback(
-    async (text: string) => {
-      if (ttsMuted || !text.trim()) return;
-      stopAiAudio();
-      setSpeakingAi(true);
-      try {
-        const res = await fetch('/api/tts/speak', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text }),
-        });
-        if (res.ok && (res.headers.get('content-type') || '').includes('audio')) {
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          const audio = new Audio(url);
-          audioElRef.current = audio;
-          audio.onended = () => {
-            URL.revokeObjectURL(url);
-            setSpeakingAi(false);
-          };
-          audio.onerror = () => {
-            URL.revokeObjectURL(url);
-            setSpeakingAi(false);
-          };
-          await audio.play().catch(() => setSpeakingAi(false));
-          return;
-        }
-      } catch {
-        // Fallback to Web Speech API below
-      }
+  // Unlock one media element during a user gesture, before awaiting the question.
+  const enableVoice = () => {
+    if (ttsMuted || audioElRef.current) return;
+    const audio = new Audio('data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQIAAACAgA==');
+    audioElRef.current = audio;
+    void audio.play().catch(() => {});
+  };
 
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  const speakQuestion = useCallback(async (text: string) => {
+    if (ttsMuted || !text.trim()) return;
+    stopAiAudio();
+    const generation = audioGeneration.current;
+    setVoiceNotice('');
+    setSpeakingAi(true);
+    try {
+      let blob: Blob | undefined;
+      for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          const utter = new SpeechSynthesisUtterance(text);
-          utter.rate = 1.02;
-          utter.onend = () => setSpeakingAi(false);
-          utter.onerror = () => setSpeakingAi(false);
-          window.speechSynthesis.speak(utter);
-          return;
-        } catch {
-          // Ignore synthesis failure
+          const res = await fetch('/api/tts/speak', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({text, interviewToken: resolvedToken}), signal: AbortSignal.timeout(20000),
+          });
+          if (!res.ok || !res.headers.get('content-type')?.includes('audio')) throw new Error('Voice unavailable');
+          blob = await res.blob();
+          break;
+        } catch (err) {
+          if (attempt || generation !== audioGeneration.current) throw err;
         }
       }
-      setSpeakingAi(false);
-    },
-    [stopAiAudio, ttsMuted],
-  );
+      if (!blob || generation !== audioGeneration.current) return;
+      const audio = audioElRef.current ??= new Audio();
+      audioUrl.current = URL.createObjectURL(blob);
+      audio.src = audioUrl.current;
+      audio.onended = () => setSpeakingAi(false);
+      audio.onerror = () => { setSpeakingAi(false); setVoiceNotice('Audio interrupted. Select Repeat question to listen again.'); };
+      await audio.play();
+    } catch {
+      if (generation === audioGeneration.current) {
+        setSpeakingAi(false);
+        setVoiceNotice('Select Repeat question to play interviewer audio.');
+      }
+    }
+  }, [resolvedToken, stopAiAudio, ttsMuted]);
 
   const loadSession = useCallback(async (tok: string) => {
     if (!tok) {
@@ -297,6 +302,7 @@ export function CandidatePortalPage() {
         skipAuth: true,
       });
       setSession(data);
+      setFinalReport(data.finalReport ?? null);
       if (data.candidate_email) setFbEmail(data.candidate_email);
 
       if (data.isJobLink) {
@@ -523,6 +529,7 @@ export function CandidatePortalPage() {
 
   const beginLiveInterview = async () => {
     if (!resolvedToken) return;
+    enableVoice();
     stopPreflightMic();
     setPreflightBusy(true);
     setErrorMsg('');
@@ -571,21 +578,23 @@ export function CandidatePortalPage() {
     stopAiAudio();
     setFinishing(true);
     try {
-      await apiFetch(`/i/${encodeURIComponent(resolvedToken)}/finish`, {
+      const result = await apiFetch<{finalReport: FinalReport}>(`/i/${encodeURIComponent(resolvedToken)}/finish`, {
         method: 'POST',
         skipAuth: true,
         body: JSON.stringify({ code_draft: codeText, code_lang: codeLang }),
       });
+      setFinalReport(result.finalReport);
+      setStage('completed');
     } catch {
-      // Transition cleanly even if report generation completes asynchronously
+      setErrorMsg('Your report could not be loaded. Select View final report to retry.');
+      setStage('completed');
     } finally {
       setFinishing(false);
-      setStage('completed');
     }
   };
 
   const submitAnswer = async () => {
-    if (!resolvedToken || !answerText.trim() || submittingAnswer) return;
+    if (!resolvedToken || !answerText.trim() || submittingAnswer || finishing || speakingAi) return;
     const submitted = answerText.trim();
     setSubmittingAnswer(true);
     setErrorMsg('');
@@ -609,10 +618,7 @@ export function CandidatePortalPage() {
       }>(`/i/${encodeURIComponent(resolvedToken)}/answer`, {
         method: 'POST',
         skipAuth: true,
-        body: JSON.stringify({
-          answerText: submitted,
-          questionTurn: turns.slice().reverse().find((turn) => turn.role === 'ai')?.idx,
-        }),
+        body: JSON.stringify({ answerText: submitted, questionIndex: lastAiTurn?.idx }),
       });
 
       if (res.isCompleted) {
@@ -645,6 +651,7 @@ export function CandidatePortalPage() {
       setErrorMsg(
         err instanceof ApiError ? err.message : 'Answer submission failed. Please retry.',
       );
+      setTurns(prev => prev.filter(t => t !== optimisticCandidate));
       setAnswerText(submitted);
     } finally {
       setSubmittingAnswer(false);
@@ -799,7 +806,7 @@ export function CandidatePortalPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
-      {/* Focused Candidate Room Header */}
+      {/* Focused Your interview Header */}
       <header
         className="sticky top-0 z-30 border-b backdrop-blur-md"
         style={{ backgroundColor: 'var(--header-bg)', borderColor: 'var(--border)' }}
@@ -811,29 +818,7 @@ export function CandidatePortalPage() {
               className="flex shrink-0 items-center gap-2 no-underline"
               style={{ color: 'var(--text)' }}
             >
-              <span
-                className="flex h-7 items-center gap-1.5 rounded-[7px] border px-2 font-mono text-[12px] font-semibold"
-                style={{
-                  backgroundColor: 'var(--code-surface)',
-                  borderColor: 'var(--border-strong)',
-                  color: 'var(--code-text)',
-                }}
-              >
-                <span
-                  className="h-1.5 w-1.5 rounded-full"
-                  style={{ backgroundColor: 'var(--accent)' }}
-                />
-                R1
-              </span>
-              <GradientText
-                colors={['#ffffff', '#f43f5e', '#000000']}
-                animationSpeed={4}
-                variant="conic"
-                glow={0.4}
-                className="font-display text-[21px] leading-none"
-              >
-                FlexHire
-              </GradientText>
+              <Brand />
             </Link>
             {session?.job_title || session?.jobTitle ? (
               <div className="hidden min-w-0 items-center gap-2 border-l border-[var(--border)] pl-3 sm:flex">
@@ -848,7 +833,7 @@ export function CandidatePortalPage() {
               </div>
             ) : (
               <span className="hidden font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] sm:inline">
-                Candidate Room
+                Your interview
               </span>
             )}
           </div>
@@ -882,7 +867,7 @@ export function CandidatePortalPage() {
                 )}
                 <button
                   type="button"
-                  onClick={() => setTtsMuted((v) => !v)}
+                  onClick={() => { stopAiAudio(); setTtsMuted(v => !v); }}
                   aria-label={ttsMuted ? 'Unmute interviewer voice' : 'Mute interviewer voice'}
                   className="flex h-9 w-9 items-center justify-center rounded-[8px] border transition-colors"
                   style={{
@@ -914,6 +899,13 @@ export function CandidatePortalPage() {
       </header>
 
       <main className="r1-container flex-1 py-10 md:py-12">
+        {(['consent', 'preflight', 'in_progress'] as const).some((item) => item === stage) && (
+          <ol aria-label="Interview progress" className="r1-interview-progress">
+            {([['consent', 'Consent'], ['preflight', 'Device check'], ['in_progress', 'Interview']] as const).map(([key, label]) => (
+              <li key={key} aria-current={stage === key ? 'step' : undefined}>{label}</li>
+            ))}
+          </ol>
+        )}
         <MagicBentoGroup>
         {stage === 'loading' && (
           <MagicBentoPanel className="mx-auto max-w-lg" bodyClassName="flex flex-col items-center gap-3 p-10 text-center" radius={12}>
@@ -925,13 +917,13 @@ export function CandidatePortalPage() {
         {stage === 'entry' && (
           <MagicBentoPanel className="mx-auto max-w-lg" bodyClassName="p-7 sm:p-9" radius={12}>
             <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Candidate Room
+              Your interview
             </p>
             <h1 className="mt-2 font-display text-[36px] leading-[1.08] tracking-[-0.02em]">
-              Enter your interview link
+              Open your interview invitation
             </h1>
             <p className="mt-3 text-[15px] leading-[1.6] text-[var(--muted)]">
-              Paste the invite URL or session token emailed to you by the hiring team.
+              Paste the link or code from your interview invitation.
             </p>
             <form onSubmit={handleEntrySubmit} className="mt-6 space-y-4">
               <div>
@@ -939,7 +931,7 @@ export function CandidatePortalPage() {
                   htmlFor="candidate-token-input"
                   className="mb-1.5 block text-[13px] font-medium text-[var(--text)]"
                 >
-                  Invite URL or session token
+                  Invitation link or code
                 </label>
                 <input
                   id="candidate-token-input"
@@ -952,7 +944,7 @@ export function CandidatePortalPage() {
                 />
               </div>
               <button type="submit" className="r1-btn-primary w-full">
-                Open interview room
+                Open interview
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
@@ -978,15 +970,15 @@ export function CandidatePortalPage() {
                 },
                 {
                   id: 'room-voice',
-                  label: 'Media Hygiene',
-                  title: 'Zero Audio Saved',
-                  description: 'Real-time voice turns stay ephemeral.',
+                  label: 'Microphone',
+                  title: 'Voice or text',
+                  description: 'Speak your answer or type it.',
                 },
                 {
                   id: 'room-rubric',
-                  label: 'Fair Review',
-                  title: 'Human Reviewed',
-                  description: 'Structured quotes for hiring teams.',
+                  label: 'After the interview',
+                  title: 'Hiring team review',
+                  description: 'The team reviews your answers.',
                 },
               ]}
             />
@@ -1011,7 +1003,7 @@ export function CandidatePortalPage() {
                     }}
                     className="r1-btn-secondary"
                   >
-                    Enter another token
+                    Try another invitation
                   </button>
                   <Link to="/" className="r1-btn-primary no-underline">
                     Back to FlexHire
@@ -1031,7 +1023,7 @@ export function CandidatePortalPage() {
               {session?.jobTitle || session?.job_title || 'Technical Interview'}
             </h1>
             <p className="mt-3 text-[15px] text-[var(--muted)]">
-              Confirm your details to generate your personal screening session.
+              Confirm your details before starting the interview.
             </p>
             {errorMsg && (
               <div
@@ -1100,7 +1092,7 @@ export function CandidatePortalPage() {
                   </>
                 ) : (
                   <>
-                    Continue to pre-flight check
+                    Review interview instructions
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}
@@ -1113,7 +1105,7 @@ export function CandidatePortalPage() {
           <div className="mx-auto max-w-2xl space-y-6">
             <MagicBentoPanel bodyClassName="p-7 sm:p-9" radius={12}>
               <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-                Step 1 of 2 · Briefing & Consent
+                Step 1 of 2 · Instructions and consent
               </p>
               <h1 className="mt-2 font-display text-[38px] leading-[1.06] tracking-[-0.02em]">
                 {session?.candidate_name
@@ -1207,7 +1199,7 @@ export function CandidatePortalPage() {
         {stage === 'preflight' && (
           <MagicBentoPanel className="mx-auto max-w-xl" bodyClassName="p-7 sm:p-9" radius={12}>
             <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Step 2 of 2 · Audio Pre-flight
+              Step 2 of 2 · Microphone check
             </p>
             <h1 className="mt-2 font-display text-[36px] leading-[1.06] tracking-[-0.02em]">
               Verify your microphone
@@ -1373,6 +1365,7 @@ export function CandidatePortalPage() {
                   </MagicBentoPanel>
                 )}
 
+                {voiceNotice && <p role="status">{voiceNotice}</p>}
                 {/* Answer Input */}
                 <MagicBentoPanel bodyClassName="p-5" radius={12}>
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
@@ -1439,7 +1432,7 @@ export function CandidatePortalPage() {
                     </button>
                     <button
                       type="button"
-                      disabled={!answerText.trim() || submittingAnswer}
+                      disabled={!answerText.trim() || submittingAnswer || finishing || speakingAi}
                       onClick={() => void submitAnswer()}
                       className="r1-btn-primary disabled:cursor-not-allowed disabled:opacity-50"
                     >
@@ -1615,8 +1608,9 @@ export function CandidatePortalPage() {
                     {stage === 'disqualified'
                       ? session?.disqualified_reason ||
                         'Your session was closed by room integrity rules and flagged for hiring review.'
-                      : 'Your responses, transcript quotes, and code submissions have been compiled into a structured dossier for the hiring team.'}
+                      : 'The hiring team can now review your answers and any code you submitted.'}
                   </p>
+                  <Link className="r1-btn-secondary mt-4" to="/portal/profile">View my interviews and hiring decisions</Link>
                 </div>
               </div>
             </MagicBentoPanel>
@@ -1643,16 +1637,24 @@ export function CandidatePortalPage() {
                   id: 'done-turns',
                   label: 'Transcript Logged',
                   title: `${turns.length} Dialogue Turn${turns.length === 1 ? '' : 's'}`,
-                  description: 'Verified timestamps & verbatim responses',
+                  description: 'Your questions and answers',
                 },
                 {
                   id: 'done-status',
                   label: 'Room Status',
                   title: stage === 'disqualified' ? 'Flagged for Review' : 'Submitted Cleanly',
-                  description: stage === 'disqualified' ? 'Integrity rule triggered' : 'Advisory dossier ready for recruiters',
+                  description: stage === 'disqualified' ? 'Integrity rule triggered' : 'Ready for the hiring team to review',
                 },
               ]}
             />
+
+            {stage === 'completed' && <MagicBentoPanel as="section" bodyClassName="space-y-4 p-6" aria-label="Interview report">
+              <h2 className="font-display text-2xl">AI interview report</h2>
+              {finalReport ? <>
+                <CandidateScorecard report={finalReport} />
+              </> : <><p role="status">{errorMsg || 'Your assessment is ready to generate.'}</p>
+                <button className="r1-btn-secondary" disabled={finishing} onClick={() => void completeInterviewSession()}>View final report</button></>}
+            </MagicBentoPanel>}
 
             {/* Candidate Experience Feedback */}
             <MagicBentoPanel

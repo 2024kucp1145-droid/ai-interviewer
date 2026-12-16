@@ -1,8 +1,10 @@
+import { formatInr } from '@/lib/money';
+import { ModalDialog } from '@/components/ModalDialog';
 import { useEffect, useRef, useState } from 'react';
 import { Banknote, CheckCircle2, CreditCard, Loader2, QrCode, Tag, X } from 'lucide-react';
 import PillNav from '@/components/reactbits/PillNav';
 import PixelCard from '@/components/reactbits/PixelCard';
-import type { InterviewOffer } from '@/components/InterviewOffers';
+import { dollars, type InterviewOffer } from '@/components/InterviewOffers';
 import { apiFetch } from '@/lib/api';
 
 interface BillingMethodsConfig {
@@ -30,6 +32,7 @@ interface BillingMethodsConfig {
 interface CheckoutModalProps {
   open: boolean;
   offer: InterviewOffer;
+  plan?: {id: string; label: string; months: number; includedInterviews: number; totalUsd: number};
   methods: BillingMethodsConfig | null;
   onClose: () => void;
   onCompleted: (message: string) => void;
@@ -44,6 +47,7 @@ declare global {
 export function CheckoutModal({
   open,
   offer,
+  plan,
   methods,
   onClose,
   onCompleted,
@@ -56,7 +60,7 @@ export function CheckoutModal({
     label?: string;
     discountPercent?: number;
     discountUsd?: number;
-    finalAmountInr?: number;
+    finalAmountUsd?: number;
   } | null>(null);
   const [couponMsg, setCouponMsg] = useState('');
   const [activeOrderId, setActiveOrderId] = useState('');
@@ -108,12 +112,15 @@ export function CheckoutModal({
 
   if (!open) return null;
 
-  const baseInr = offer.totalInr;
-  const finalInr = appliedCoupon?.finalAmountInr ?? baseInr;
-  const discountInr = baseInr - finalInr;
+  const baseUsd = plan?.totalUsd ?? offer.totalUsd;
+  const finalUsd = appliedCoupon?.finalAmountUsd ?? baseUsd;
+  const discountUsd = baseUsd - finalUsd;
+  const rate = methods?.usdToInrRate;
+  const finalInr = rate ? +(finalUsd * rate).toFixed(2) : undefined;
   const buildPayload = (gateway: string) => ({
-    type: 'pay_per_use',
-    quantity: offer.quantity,
+    ...(plan ? { type: 'subscription', planId: plan.id } : { type: 'pay_per_use', quantity: offer.quantity }),
+    expectedAmountUsd: finalUsd,
+    expectedAmountInr: gateway === 'stripe' ? undefined : finalInr,
     gateway,
     couponCode: appliedCoupon?.valid ? appliedCoupon.code : undefined,
   });
@@ -151,13 +158,13 @@ export function CheckoutModal({
         label?: string;
         discountPercent?: number;
         discountUsd?: number;
-        finalAmountInr?: number;
+        finalAmountUsd?: number;
       }>('/billing/coupon/validate', {
         method: 'POST',
         body: JSON.stringify({ ...buildPayload('stripe'), code }),
       });
       setAppliedCoupon(res);
-      setCouponMsg(`${res.label || res.code} applied cleanly.`);
+      setCouponMsg(`Coupon ${res.code || code} applied.`);
     } catch (err) {
       setAppliedCoupon(null);
       setError(err instanceof Error ? err.message : 'Invalid coupon code.');
@@ -241,6 +248,8 @@ export function CheckoutModal({
         const rzp = new Rzp({
           key: res.providerSession.keyId,
           order_id: res.providerSession.razorpayOrderId,
+          currency: 'INR',
+          amount: Math.round(res.amountInr * 100),
           name: 'FlexHire',
           description: `Order ${res.orderId}`,
           handler: async (rzpResp: Record<string, unknown>) => {
@@ -335,9 +344,9 @@ export function CheckoutModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <ModalDialog
+      onCloseRequest={onClose}
+      aria-label="Workspace checkout"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
       <div className="max-h-[90vh] w-full max-w-[600px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
@@ -347,8 +356,9 @@ export function CheckoutModal({
               Workspace Checkout
             </p>
             <h2 className="mt-1 font-display text-[28px] leading-none text-[var(--text)]">
-              {offer.quantity === 1 ? 'Single interview' : `${offer.quantity.toLocaleString('en-IN')}-interview pack`}
+              {plan ? plan.label + ' plan' : offer.quantity === 1 ? 'Single interview' : `${offer.quantity.toLocaleString('en-IN')}-interview pack`}
             </h2>
+            {plan && <p className="mt-2 text-sm text-[var(--muted)]">{plan.includedInterviews} interviews for {plan.months} {plan.months === 1 ? 'month' : 'months'}. Pay once for this term.</p>}
           </div>
           <button
             type="button"
@@ -378,18 +388,18 @@ export function CheckoutModal({
         >
           <div className="flex justify-between">
             <span className="text-[var(--muted)]">Base total</span>
-            <span className="font-mono">₹{baseInr.toFixed(2)}</span>
+            <span className="font-mono">{dollars(baseUsd)}</span>
           </div>
-          {discountInr > 0 && (
+          {discountUsd > 0 && (
             <div className="flex justify-between" style={{ color: 'var(--status-green-text)' }}>
               <span>Coupon ({appliedCoupon?.code})</span>
-              <span className="font-mono">-₹{discountInr.toFixed(2)}</span>
+              <span className="font-mono">-{dollars(discountUsd)}</span>
             </div>
           )}
           <div className="flex justify-between border-t border-[var(--border)] pt-2 font-semibold">
             <span>Total due</span>
             <span className="font-mono">
-              ₹{finalInr.toFixed(2)}
+              {dollars(finalUsd)}
             </span>
           </div>
         </PixelCard>
@@ -489,7 +499,7 @@ export function CheckoutModal({
                 className="r1-btn-primary w-full"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-                {busy ? 'Processing...' : `Pay ₹${finalInr.toFixed(2)}`}
+                {busy ? 'Processing...' : `Pay ${dollars(finalUsd)} now`}
               </button>
             </div>
           )}
@@ -504,7 +514,7 @@ export function CheckoutModal({
                   className="r1-btn-primary w-full"
                 >
                   <QrCode className="h-4 w-4" />
-                  {busy ? 'Creating UPI Order...' : `Generate 0%-Fee UPI QR (₹${finalInr})`}
+                  {busy ? 'Creating UPI Order...' : `Generate 0%-Fee UPI QR (${finalInr != null ? formatInr(finalInr) : dollars(finalUsd)})`}
                 </button>
               ) : (
                 <PixelCard
@@ -523,7 +533,7 @@ export function CheckoutModal({
                   className="space-y-3 p-4 text-center"
                 >
                   <p className="font-mono text-[12px] font-semibold">
-                    Pay ₹{upiPayload.amountInr.toFixed(2)}
+                    Pay {formatInr(upiPayload.amountInr)}
                   </p>
                   {upiPayload.qrDataUrl && (
                     <img
@@ -577,7 +587,7 @@ export function CheckoutModal({
                   className="r1-btn-primary w-full"
                 >
                   <Banknote className="h-4 w-4" />
-                  {busy ? 'Locking order...' : `Lock Order & Show Bank Details (₹${finalInr})`}
+                  {busy ? 'Locking order...' : `Lock Order & Show Bank Details (${finalInr != null ? formatInr(finalInr) : dollars(finalUsd)})`}
                 </button>
               ) : (
                 <PixelCard
@@ -631,6 +641,6 @@ export function CheckoutModal({
           )}
         </div>
       </div>
-    </div>
+    </ModalDialog>
   );
 }

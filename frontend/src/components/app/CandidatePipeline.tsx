@@ -6,6 +6,8 @@ import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { apiFetch } from '@/lib/api';
 import type { EnrichedInterviewRow, JobRecord } from '@/types/app';
 
+type PipelineRow = EnrichedInterviewRow & { inviteToken?: string };
+
 const GROUPS = [
   { key: 'selected', label: 'Selected', tone: 'green' },
   { key: 'borderline', label: 'Borderline', tone: 'amber' },
@@ -16,7 +18,7 @@ const GROUPS = [
 const finished = (row: EnrichedInterviewRow) =>
   ['completed', 'report_ready', 'disqualified'].includes(row.state);
 const scoreText = (row: EnrichedInterviewRow) => row.score == null ? '—' : `${row.score}/100`;
-const roomUrl = (id: string) => new URL(`/interview/${encodeURIComponent(id)}`, window.location.origin).href;
+const roomUrl = (token: string) => new URL(`/interview/${encodeURIComponent(token)}`, window.location.origin).href;
 
 interface PipelineProps {
   jobs: JobRecord[];
@@ -30,7 +32,7 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
     jobs.find(job => (job.completed_candidates ?? 0) > 0)?.id || jobs[0]?.id || '';
   const targetId = jobs.find(job => job.id === params.get('round2') && job.id !== sourceId)?.id || '';
   const [snapshot, setSnapshot] = useState<{
-    sourceId: string; targetId: string; first: EnrichedInterviewRow[]; second: EnrichedInterviewRow[];
+    sourceId: string; targetId: string; first: PipelineRow[]; second: PipelineRow[];
   } | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -49,7 +51,7 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
       if (inFlight) return;
       inFlight = true;
       try {
-        const getRows = (id: string) => apiFetch<EnrichedInterviewRow[]>(`/jobs/${encodeURIComponent(id)}/interviews?view=pipeline`);
+        const getRows = (id: string) => apiFetch<PipelineRow[]>(`/jobs/${encodeURIComponent(id)}/pipeline`);
         const [first, second] = await Promise.all([getRows(sourceId), targetId ? getRows(targetId) : []]);
         if (active) {
           setSnapshot({ sourceId, targetId, first, second });
@@ -78,16 +80,16 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
     if (nextTarget) next.set('round2', nextTarget);
     else next.delete('round2');
     setParams(next, { replace: true });
-    setSelected([]);
+    if (sourceId !== nextSource || targetId) setSelected([]);
     setLoadError('');
     setError('');
     setNotice('');
   };
 
   const matches = useMemo(() => {
-    const result = new Map<string, EnrichedInterviewRow>();
+    const result = new Map<string, PipelineRow>();
     for (const row of current?.second ?? []) {
-      if (!result.has(row.candidate_id)) result.set(row.candidate_id, row);
+      if (row.inviteToken && !result.has(row.candidate_id)) result.set(row.candidate_id, row);
     }
     return result;
   }, [current]);
@@ -96,7 +98,7 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
     rows: (current?.first ?? []).filter(row => row.category === group.key)
       .sort((a, b) => (b.score ?? -1) - (a.score ?? -1)),
   }));
-  const eligible = (row: EnrichedInterviewRow) => finished(row) && !matches.has(row.candidate_id);
+  const eligible = (row: EnrichedInterviewRow) => row.category === 'selected' && finished(row) && !matches.has(row.candidate_id);
   const selectedRows = groups.flatMap(group => group.rows)
     .filter(row => eligible(row) && selected.includes(row.interview_id));
   const toggleGroup = (ids: string[]) => setSelected(previous =>
@@ -151,7 +153,7 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
 
   const inviteRows = groups.flatMap(group => group.rows).flatMap(row => {
     const next = matches.get(row.candidate_id);
-    return next && !finished(next) ? [{ name: row.candidate_name, id: next.interview_id }] : [];
+    return row.category === 'selected' && next?.inviteToken && !finished(next) ? [{ name: row.candidate_name, id: next.inviteToken }] : [];
   });
 
   if (!jobs.length) {
@@ -199,6 +201,7 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
               <Copy className="h-3.5 w-3.5" /> Copy invite links
             </button>
           )}
+          {!targetId && <span className="text-[12px] text-[var(--muted)]">Choose or create a Round 2 assessment, then select candidates below.</span>}
           <span role="status" className="text-[12px] text-[var(--muted)]">{notice}</span>
         </div>
         {(error || loadError) && <p role="alert" className="mt-2 text-[12px] text-[var(--status-red-text)]">{error || loadError}</p>}
@@ -268,8 +271,8 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
                               ) : (
                                 <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-[var(--accent)]">
                                   <button type="button" className="hover:underline" aria-label={`Copy Round 2 invite for ${row.candidate_name}`}
-                                    onClick={() => void copy(roomUrl(next.interview_id), 'Round 2 invite link copied.')}>Copy link</button>
-                                  <a className="hover:underline" href={roomUrl(next.interview_id)} target="_blank" rel="noreferrer">Open interview</a>
+                                    onClick={() => void copy(roomUrl(next.inviteToken!), 'Round 2 invite link copied.')}>Copy link</button>
+                                  <a className="hover:underline" href={roomUrl(next.inviteToken!)} target="_blank" rel="noreferrer">Open interview</a>
                                 </div>
                               )}
                             </>

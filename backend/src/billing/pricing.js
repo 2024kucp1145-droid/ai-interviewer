@@ -1,3 +1,4 @@
+import { quoteQuantity } from './interviewQuantity.js';
 import interviewOffers from './interviewOffers.json' with { type: 'json' };
 export { interviewOffers };
 import { getPlatformSettingsMap } from '../services/platformConfigService.js';
@@ -46,28 +47,17 @@ export function getPriceForDuration(minutes) {
 }
 
 export function calcBulkPack(quantity, minutes) {
-  const count = Number(quantity);
-  const [single] = interviewOffers;
-  if (!Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(count * single.totalInr * 100)) {
-    throw new Error('Enter a positive whole number of interviews.');
-  }
+  const offer = quoteQuantity(Number(quantity));
   if (minutes != null) getPriceForDuration(minutes);
-  let remaining = count;
-  let totalInr = 0;
-  for (const pack of interviewOffers.toReversed()) {
-    totalInr += Math.floor(remaining / pack.quantity) * pack.totalInr;
-    remaining %= pack.quantity;
-    if (remaining === 0) break;
-  }
-  return { quantity: count, totalInr, currency: 'INR', durationMinutes: minutes ?? null,
-    savingsInr: count * single.totalInr - totalInr };
+  const savingsUsd = +(offer.quantity * interviewOffers[0].totalUsd - offer.totalUsd).toFixed(2);
+  return { ...offer, currency: 'USD', durationMinutes: minutes ?? null, savingsUsd };
 }
 
 // ─── 3. SUBSCRIPTION PLANS ────────────────────────────────────────────────────
 export const SUBSCRIPTION_PLANS = [
   {
     id: 'monthly_1',
-    label: '1 Month',
+    label: 'Plus',
     months: 1,
     priceUsd: 49,
     includedInterviews: 150,
@@ -89,7 +79,7 @@ export const SUBSCRIPTION_PLANS = [
   },
   {
     id: 'quarterly',
-    label: '3 Months',
+    label: 'Pro',
     months: 3,
     priceUsd: 109,
     includedInterviews: 420,
@@ -156,6 +146,10 @@ export function getEffectiveSubscriptionPlans({ includeInactive = false } = {}) 
  * Get a subscription plan by ID.
  * @param {string} planId
  */
+export function workspacePlans() {
+  return getEffectiveSubscriptionPlans().filter(plan => ['monthly_1', 'quarterly'].includes(plan.id));
+}
+
 export function getPlan(planId) {
   const plan = getEffectiveSubscriptionPlans({ includeInactive: true }).find(p => p.id === planId);
   if (!plan) throw new Error(`Unknown plan: ${planId}`);

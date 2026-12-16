@@ -16,22 +16,22 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
   {
     id: 'screening-pace',
     label: 'Screening Pace',
-    title: 'Screen on every schedule',
-    description: 'Candidates join on their own time — zero calendar chasing.',
+    title: 'Interview on your own schedule',
+    description: 'Candidates open their link and answer before the invitation expires.',
     icon: <HugeiconsIcon icon={Analytics01Icon} size={14} strokeWidth={1.9} />,
     visual: 'analytics',
     visualOptions: {
       chartValues: [18, 24, 22, 34, 31, 46, 52, 68, 74, 96, 118, 142],
       chartUnit: '',
-      chartBadge: '+34% faster',
+      chartBadge: 'Sample activity',
       chartNotePrefix: 'Day',
     },
   },
   {
     id: 'clear-rankings',
     label: 'Clear Rankings',
-    title: 'Instant fit scores',
-    description: 'Clear 0–100 scorecards ready moments after every call.',
+    title: 'Scores with supporting answers',
+    description: 'Open a completed interview to review skill scores and transcript excerpts.',
     icon: <HugeiconsIcon icon={CheckmarkBadge02Icon} size={14} strokeWidth={1.9} />,
     visual: 'dashboard',
     visualOptions: {
@@ -48,7 +48,6 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
     icon: <HugeiconsIcon icon={UserGroupIcon} size={14} strokeWidth={1.9} />,
     visual: 'collaboration',
     colSpan: 2,
-    rowSpan: 2,
     visualOptions: {
       docTitle: 'Scorecard · Priya Nair',
       cursors: ['Sarah (HR)', 'Raj (Lead)'],
@@ -56,31 +55,31 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
   },
   {
     id: 'automated-flow',
-    label: '3-Click Workflow',
-    title: 'From invite link to shortlist automatically',
+    textFirst: true,
+    label: 'Interview workflow',
+    title: 'From invitation to team review',
     description:
-      'Pick any department template, send one browser link by email or WhatsApp, and let FlexHire conduct structured follow-ups.',
+      'Start from a role template. Send candidates an interview link, then review their answers with your hiring team.',
     icon: <HugeiconsIcon icon={Mic01Icon} size={14} strokeWidth={1.9} />,
     visual: 'automation',
     colSpan: 2,
-    rowSpan: 2,
     visualOptions: {
       triggerTitle: 'Invite link shared',
-      triggerMeta: '116+ role templates',
+      triggerMeta: 'Role templates',
       triggerIcon: <HugeiconsIcon icon={Share08Icon} size={15} strokeWidth={1.9} />,
       steps: [
-        { label: 'Candidate opens link', time: 'Instant' },
+        { label: 'Candidate opens link', time: 'Start' },
         { label: 'Natural voice screen', time: '15m' },
-        { label: 'Quotes & skills verified', time: '18s' },
-        { label: 'Shortlist & verdict ready', time: 'Done' },
+        { label: 'Answers scored', time: 'Review' },
+        { label: 'Ready for team review', time: 'Done' },
       ],
     },
   },
   {
     id: 'team-sync',
     label: 'No App Downloads',
-    title: 'Works in any browser',
-    description: 'Candidates open one link on phone or laptop, and alerts sync to Slack or ATS.',
+    title: 'Join from a browser',
+    description: 'Candidates use their invitation link to open the interview on a phone or laptop.',
     icon: <HugeiconsIcon icon={Share08Icon} size={14} strokeWidth={1.9} />,
     visual: 'integration',
   },
@@ -88,7 +87,7 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
     id: 'trust-checks',
     label: 'Honest Screening',
     title: 'Built-in trust checks',
-    description: 'Gently flags tab switches and unusual activity without invasive setup.',
+    description: 'Monitors tab switches and activity without invasive software.',
     icon: <HugeiconsIcon icon={ShieldCheckIcon} size={14} strokeWidth={1.9} />,
     visual: 'security',
     visualOptions: {
@@ -98,7 +97,7 @@ const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
           icon: <HugeiconsIcon icon={ShieldCheckIcon} size={14} strokeWidth={1.9} />,
         },
         {
-          label: 'Verified session',
+          label: 'Activity log',
           icon: <HugeiconsIcon icon={FingerPrintIcon} size={14} strokeWidth={1.9} />,
         },
       ],
@@ -118,34 +117,27 @@ export function CapabilitiesSection() {
       <div className="r1-container">
         <RevealBlock className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div className="max-w-[60ch]">
-            <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-              Designed for simplicity
-            </p>
             <h2
               id="capabilities-heading"
               className="mt-2.5 font-display text-[38px] leading-[1.06] tracking-[-0.02em] text-[var(--text)] md:text-[46px]"
             >
-              Everything your team needs to screen{' '}
-              <em className="italic" style={{ color: 'var(--accent)' }}>
-                faster.
-              </em>
+              Tools for your hiring team
             </h2>
           </div>
           <p className="max-w-[42ch] text-[16px] leading-[1.6] text-[var(--muted)]">
-            Built so any founder, HR manager, or recruiter can get reliable hiring answers without
-            technical training.
+            Set interview questions, invite candidates, and compare their responses in one workspace.
           </p>
         </RevealBlock>
 
         <RevealBlock className="mt-10" delayIndex={1}>
           <MagicBento
             items={HIRING_BENTO_ITEMS}
-            columns={4}
-            rowHeight={214}
+            columns={2}
+            minCellWidth={280}
+            style={{ gridAutoRows: 'minmax(214px, 1fr)' }}
             gap={14}
             radius={14}
             theme={isDark ? 'dark' : 'light'}
-            glowColor={isDark ? '#E05A36' : '#B93815'}
             textAutoHide={false}
             enableSpotlight={true}
             enableBorderGlow={true}

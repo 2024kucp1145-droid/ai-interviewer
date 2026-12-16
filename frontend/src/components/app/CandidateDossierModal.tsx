@@ -1,3 +1,5 @@
+import { CandidateReportEditor } from './CandidateReportEditor';
+import { ModalDialog } from '@/components/ModalDialog';
 import { useState, type FormEvent } from 'react';
 import { Check, Download, FileText, Share2, Trash2, X } from 'lucide-react';
 import {
@@ -101,7 +103,7 @@ export function CandidateDossierModal({
 <div class="box"><strong>Executive Summary</strong><p>${escapeHtml(report?.hiring_clarification || report?.overall_summary || report?.summary || '')}</p></div>
 <div class="box"><strong>Proctoring &amp; Anti-Cheat Audit</strong><p>Warnings: ${interview.proctor_warnings || 0} &middot; Camera Evidence: ${snapshots.length} snapshot(s)</p></div>
 <div class="box"><strong>Skills Breakdown</strong><ul>${(report?.skills || []).map((s) => `<li><strong>${escapeHtml(s.skill || s.name || 'Skill')}:</strong> ${s.score ?? 0}/${s.max_score ?? 5}</li>`).join('') || '<li>N/A</li>'}</ul></div>
-<div class="box"><strong>Transcript</strong>${turns.map((t) => `<div class="turn"><strong>${t.role === 'ai' ? 'FlexHire' : escapeHtml(interview.candidate_name || 'Candidate')}:</strong> ${escapeHtml(t.text)}</div>`).join('')}</div>
+<div class="box"><strong>Transcript</strong>${turns.map((t) => `<div class="turn"><strong>${t.role === 'ai' ? 'FlexHire AI' : escapeHtml(interview.candidate_name || 'Candidate')}:</strong> ${escapeHtml(t.text)}</div>`).join('')}</div>
 </body></html>`;
     const safeName = String(interview.candidate_name || 'report').replace(/[^a-z0-9]/gi, '_');
     triggerDownload(doc, 'text/html;charset=utf-8', `candidate_${safeName}.html`);
@@ -139,9 +141,9 @@ export function CandidateDossierModal({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <ModalDialog
+      onCloseRequest={onClose}
+      aria-label="Candidate dossier"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
       <div className="max-h-[92vh] w-full max-w-[1120px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--bg)] p-5">
@@ -286,7 +288,10 @@ export function CandidateDossierModal({
             {savingDecision ? 'Saving...' : 'Save Review'}
           </button>
         </form>
+        {['completed', 'report_ready', 'disqualified'].includes(interview.state || '') &&
+          <CandidateReportEditor key={interview.id} interviewId={interview.id} />}
+
       </div>
-    </div>
+    </ModalDialog>
   );
 }

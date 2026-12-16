@@ -4,20 +4,18 @@ import { useDocumentHead } from '@/lib/seo';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { HeroSection } from '@/components/home/HeroSection';
-import { TrustStrip } from '@/components/home/TrustStrip';
 import { HowItWorksSection } from '@/components/home/HowItWorksSection';
 import { InterviewDemoSection } from '@/components/home/InterviewDemoSection';
 import { CapabilitiesSection } from '@/components/home/CapabilitiesSection';
-import { SampleScorecardSection } from '@/components/home/SampleScorecardSection';
 import { PricingTeaserSection } from '@/components/home/PricingTeaserSection';
 import { FaqSection } from '@/components/home/FaqSection';
 import { FinalCtaSection } from '@/components/home/FinalCtaSection';
 
 export function HomePage() {
   useDocumentHead({
-    title: 'FlexHire — Simple AI Interviews & Clear Hiring Scorecards',
+    title: 'FlexHire — First-round interviews and candidate scorecards',
     description:
-      'Skip repetitive screening calls. Send one FlexHire link and receive clear, quote-backed candidate scorecards in minutes.',
+      'Set up a role, invite candidates to interview by voice or text, and review their answers alongside skill scores.',
   });
 
   const navigate = useNavigate();
@@ -41,11 +39,9 @@ export function HomePage() {
 
       <main>
         <HeroSection onStartTrial={() => handleAction('Start free trial')} />
-        <TrustStrip />
         <HowItWorksSection />
         <InterviewDemoSection />
         <CapabilitiesSection />
-        <SampleScorecardSection />
         <PricingTeaserSection />
         <FaqSection />
         <FinalCtaSection onStartTrial={() => handleAction('Start free trial')} />

@@ -94,16 +94,20 @@ export function InterviewDetailPage() {
   const [showPreviewModal, setShowPreviewModal] = useState(false);
 
   useDocumentHead({
-    title: job ? `${job.title} — Configure Screen` : 'Configure Role Screen — FlexHire',
+    title: job ? `${job.title} — Interview setup` : 'Interview setup — FlexHire',
     description:
-      'Edit rubric weights, proctoring rules, coding judge benchmarks, parse resumes, and dispatch invites.',
+      'Choose the skills, questions and exercises for this role, then invite candidates.',
   });
 
   const refreshData = () => {
     setLoading(true);
+    setError('');
     Promise.all([
       apiFetch<JobRecord>(`/jobs/${encodeURIComponent(id)}`),
-      apiFetch<EnrichedInterviewRow[]>(`/jobs/${encodeURIComponent(id)}/interviews`),
+      apiFetch<EnrichedInterviewRow[]>(`/jobs/${encodeURIComponent(id)}/interviews`).catch(() => {
+        setError('Candidate responses could not be loaded. Refresh to try again.');
+        return [];
+      }),
     ])
       .then(([j, ivs]) => {
         setJob(j);
@@ -152,10 +156,10 @@ export function InterviewDetailPage() {
       { skipAuth: true },
     )
       .then((res) => setProblems(res.problems || res.items || []))
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     apiFetch<{ problems?: OrgCustomProblem[] }>('/org/problems')
       .then((res) => setOrgProblems(res.problems || []))
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -336,8 +340,7 @@ export function InterviewDetailPage() {
 
   return (
     <RecruiterShell
-      title={job?.title || 'Configure Interview'}
-      subtitle="Full rubric configuration, proctoring rules, resume parser, and multi-channel invite dispatch."
+      title={job?.title || 'Interview setup'}
       actions={
         <div className="flex flex-wrap gap-2">
           <Link to="/app/interviews" className="r1-btn-secondary h-[38px] text-[13px] no-underline">
@@ -359,14 +362,14 @@ export function InterviewDetailPage() {
               className="r1-btn-secondary h-[38px] text-[13px]"
             >
               <Share2 className="h-4 w-4 text-[var(--accent)]" />
-              Public Link
+              Share interview link
             </button>
           )}
           <Link
             to={`/app/interviews/${id}/results`}
             className="r1-btn-primary h-[38px] text-[13px] no-underline"
           >
-            Merit Ranking ({interviews.length}) <ArrowRight className="h-4 w-4" />
+            Interview results ({interviews.length}) <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       }
@@ -380,7 +383,7 @@ export function InterviewDetailPage() {
             color: 'var(--status-red-text)',
           }}
         >
-          {error}
+          {error} <button type="button" className="r1-btn-secondary" onClick={refreshData}>Refresh</button>
         </div>
       )}
       {message && (
@@ -398,7 +401,7 @@ export function InterviewDetailPage() {
 
       {loading ? (
         <p className="font-mono text-[13px] text-[var(--muted)]">Loading role configuration...</p>
-      ) : (
+      ) : !job ? null : (
         <div className="space-y-6">
           <MagicBento
             columns={4}
@@ -451,7 +454,7 @@ export function InterviewDetailPage() {
             radius={12}
           >
             <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
-              Role Blueprint, Rules, Compiler &amp; Cutoffs
+              Role settings and scoring rules
             </h2>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -642,7 +645,7 @@ export function InterviewDetailPage() {
                   checked={wordEditorRequired}
                   onChange={(e) => setWordEditorRequired(e.target.checked)}
                 />
-                Word Scratchpad
+                Writing pad
               </label>
               <label className="inline-flex items-center gap-2">
                 <input

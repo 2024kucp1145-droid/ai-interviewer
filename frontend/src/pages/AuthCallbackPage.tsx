@@ -5,6 +5,7 @@ import { PageShell } from '@/components/layout/PageShell';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useAuth } from '@/contexts/AuthContext';
 import { getSupabaseBrowserClient } from '@/lib/supabase';
+import { workspaceDestination } from '@/lib/recruiterSetup';
 import { useDocumentHead } from '@/lib/seo';
 
 export function AuthCallbackPage() {
@@ -17,7 +18,7 @@ export function AuthCallbackPage() {
   const [searchParams] = useSearchParams();
   const { syncSupabaseAccessToken } = useAuth();
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState('Verifying Supabase authentication session...');
+  const [status, setStatus] = useState('Checking your sign-in…');
 
   useEffect(() => {
     let active = true;
@@ -62,7 +63,8 @@ export function AuthCallbackPage() {
         await syncSupabaseAccessToken(accessToken);
 
         if (active) {
-          const next = searchParams.get('next') || '/app';
+          const next = workspaceDestination(searchParams.get('next') || sessionStorage.getItem('r1.oauth.destination'));
+          sessionStorage.removeItem('r1.oauth.destination');
           navigate(next, { replace: true });
         }
       } catch (err) {
@@ -90,10 +92,10 @@ export function AuthCallbackPage() {
                   style={{ color: 'var(--status-red-text)' }}
                 />
                 <h1 className="mt-4 font-display text-[32px] leading-tight text-[var(--text)]">
-                  Authentication could not finish
+                  Sign-in interrupted
                 </h1>
                 <p className="mt-2.5 text-[15px] text-[var(--muted)]">{error}</p>
-                <div className="mt-6 flex justify-center gap-3">
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
                   <Link to="/signin" className="r1-btn-primary no-underline">
                     Return to sign in
                   </Link>
@@ -110,7 +112,7 @@ export function AuthCallbackPage() {
                   style={{ color: 'var(--accent)' }}
                 />
                 <h1 className="mt-4 font-display text-[32px] leading-tight text-[var(--text)]">
-                  Connecting workspace
+                  Finishing sign-in
                 </h1>
                 <p className="mt-2 font-mono text-[13px] text-[var(--muted)]">{status}</p>
               </>

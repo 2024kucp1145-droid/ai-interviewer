@@ -118,7 +118,7 @@ export function SettingsPage() {
       '/org/provider-key',
     )
       .then((res) => setKeyStatus(res))
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     apiFetch<{ currentUserRole?: string; members: TeamMember[]; invites: TeamInvite[] }>(
       '/org/team',
     )
@@ -127,16 +127,16 @@ export function SettingsPage() {
         setMembers(res.members || []);
         setInvites(res.invites || []);
       })
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     apiFetch<{ webhooks: WebhookItem[] }>('/org/webhooks')
       .then((res) => setWebhooks(res.webhooks || []))
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     apiFetch<{ deliveries: WebhookDelivery[] }>('/org/webhooks/deliveries')
       .then((res) => setDeliveries(res.deliveries || []))
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
     apiFetch<{ problems: OrgCustomProblem[] }>('/org/problems')
       .then((res) => setCustomProblems(res.problems || []))
-      .catch(() => {});
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
   };
 
   useEffect(() => {
@@ -354,8 +354,7 @@ export function SettingsPage() {
 
   return (
     <RecruiterShell
-      title="Team, Keys & Settings"
-      subtitle="Organization profile, AES-256-GCM BYOK vault, RBAC team roster, ATS webhooks + delivery logs, and custom coding problems."
+      title="Workspace settings"
     >
       {error && (
         <div
@@ -405,7 +404,7 @@ export function SettingsPage() {
           },
           {
             id: 'set-team',
-            label: 'RBAC Roster',
+            label: 'Team members',
             title: `${members.length} Active Member${members.length === 1 ? '' : 's'}`,
             description: `${invites.length} pending invite${invites.length === 1 ? '' : 's'} · Role: ${currentUserRole}`,
           },
@@ -428,7 +427,7 @@ export function SettingsPage() {
         {/* Org Profile & Careers Portal */}
         <MagicBentoPanel as="form" onSubmit={handleSaveOrg} bodyClassName="space-y-4 p-6" radius={12}>
           <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
-            Organization &amp; Public Careers Portal
+            Company profile and careers page
           </h2>
           <div>
             <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
@@ -526,7 +525,7 @@ export function SettingsPage() {
           <div className="flex items-center justify-between">
             <h2 className="inline-flex items-center gap-2 font-sans text-[17px] font-semibold text-[var(--text)]">
               <KeyRound className="h-4 w-4 text-[var(--accent)]" />
-              BYOK Gemini Vault (AES-256-GCM)
+              Organization’s Gemini API key
             </h2>
             {keyStatus?.configured ? (
               <span className="font-mono text-[12px]" style={{ color: 'var(--status-green-text)' }}>
@@ -539,8 +538,7 @@ export function SettingsPage() {
             )}
           </div>
           <p className="text-[14px] text-[var(--muted)]">
-            Validate and store your own Gemini API key encrypted at rest inside your organization
-            vault.
+            Add your organization’s Gemini key to use it for interviews.
           </p>
           <input
             type="password"
@@ -552,7 +550,7 @@ export function SettingsPage() {
           />
           <div className="flex gap-2">
             <button type="submit" disabled={busy} className="r1-btn-primary text-[14px]">
-              Validate &amp; encrypt key
+              Save API key
             </button>
             {keyStatus?.configured && (
               <button type="button" onClick={handleDeleteKey} className="r1-btn-secondary text-[14px]">
@@ -818,7 +816,7 @@ export function SettingsPage() {
             <div>
               <h2 className="inline-flex items-center gap-2 font-sans text-[17px] font-semibold text-[var(--text)]">
                 <Code2 className="h-4 w-4 text-[var(--accent)]" />
-                Organization Custom Coding &amp; SQL Problem Builder
+                Create a coding or SQL question
               </h2>
               <p className="mt-0.5 text-[13px] text-[var(--muted)]">
                 Author private coding &amp; SQL benchmarks with public/hidden test cases usable in any

@@ -54,7 +54,7 @@ const THEMES = {
     '--mb-secondary-ink': '#111419',
     '--mb-cursor-stroke': 'rgba(17, 20, 25, 0.9)',
     '--mb-ring': 'rgba(17, 20, 25, 0.85)',
-    '--mb-focus': 'rgba(224, 90, 54, 0.55)',
+    '--mb-focus': 'rgba(168, 177, 245, 0.55)',
     '--mb-glow-alpha': 0.85,
     '--mb-spot-alpha': 0.085,
   },
@@ -77,15 +77,15 @@ const THEMES = {
     '--mb-secondary-ink': '#FFFDF9',
     '--mb-cursor-stroke': '#FFFDF9',
     '--mb-ring': '#FFFDF9',
-    '--mb-focus': 'rgba(185, 56, 21, 0.45)',
+    '--mb-focus': 'rgba(82, 77, 147, 0.45)',
     '--mb-glow-alpha': 0.65,
     '--mb-spot-alpha': 0.055,
   },
 } as const;
 
 const INK: Record<'dark' | 'light', [number, number, number]> = {
-  dark: [224, 90, 54],
-  light: [185, 56, 21],
+  dark: [168, 177, 245],
+  light: [82, 77, 147],
 };
 
 const MIN_CELL = 150;
@@ -126,6 +126,7 @@ export interface MagicBentoItem {
   icon?: ReactNode;
   visual?: MagicBentoVisualKey | ReactNode;
   visualOptions?: MagicBentoVisualOptions;
+  textFirst?: boolean;
   colSpan?: number;
   rowSpan?: number;
   image?: string;
@@ -645,7 +646,7 @@ export function MagicBento({
   spotlightRadius = 300,
   enableStars = false,
   particleCount = 24,
-  enableTilt = false,
+  enableTilt = true,
   enableMagnetism = false,
   clickEffect = true,
   intro = true,
@@ -1259,7 +1260,7 @@ export function MagicBento({
                 aria-hidden="true"
               />
             )}
-            <div className="magic-bento__content">
+            <div className="magic-bento__content" data-text-first={entry.textFirst || undefined}>
               {entry.content ?? (
                 <>
                   {(entry.icon || entry.label) && (
@@ -1268,7 +1269,7 @@ export function MagicBento({
                       {entry.label && <span className="magic-bento__label">{entry.label}</span>}
                     </div>
                   )}
-                  {visual && (
+                  {visual && !entry.textFirst && (
                     <div className="magic-bento__visual" aria-hidden="true">
                       {visual}
                     </div>
@@ -1281,6 +1282,7 @@ export function MagicBento({
                       )}
                     </div>
                   )}
+                  {entry.textFirst && visual}
                 </>
               )}
             </div>
@@ -1391,6 +1393,7 @@ function useBentoPanelTracker(
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) return;
 
+    const hover = window.matchMedia('(hover: hover) and (pointer: fine)');
     const pointer = { x: -1e5, y: -1e5, inside: false };
     const light = { x: -1e5, y: -1e5, ready: false };
     const panelStates = new WeakMap<HTMLElement, { hot: number; near: number; written: Record<string, string> }>();
@@ -1482,6 +1485,11 @@ function useBentoPanelTracker(
         if (Math.abs(nearTarget - st.near) < 0.002) st.near = nearTarget;
         else busy = true;
 
+        // Use shallow angles on panels so long forms and tables remain easy to operate.
+        const tilt = inside && hover.matches && !el.contains(document.activeElement);
+        const angle = tilt ? Math.min(TILT, 260 / Math.max(rect.width, rect.height, 1) * TILT) : 0;
+        setVar(el, st, '--mb-rx', ((0.5 - py / Math.max(1, rect.height)) * angle).toFixed(3) + 'deg');
+        setVar(el, st, '--mb-ry', ((px / Math.max(1, rect.width) - 0.5) * angle).toFixed(3) + 'deg');
         setVar(el, st, '--mb-x', `${lx.toFixed(1)}px`);
         setVar(el, st, '--mb-y', `${ly.toFixed(1)}px`);
         setVar(el, st, '--mb-hot', st.hot.toFixed(3));

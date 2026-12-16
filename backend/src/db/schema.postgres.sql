@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS organizations (
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE organizations ADD COLUMN IF NOT EXISTS discovery_source VARCHAR(64);
+
 -- 2. Users (Recruiters & Platform Admins)
 CREATE TABLE IF NOT EXISTS users (
   id VARCHAR(64) PRIMARY KEY,
@@ -154,7 +156,16 @@ CREATE TABLE IF NOT EXISTS reports (
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
-ALTER TABLE reports ADD COLUMN IF NOT EXISTS manual_decision VARCHAR(32);
+ALTER TABLE reports ADD COLUMN IF NOT EXISTS manual_decision TEXT;
+
+CREATE TABLE IF NOT EXISTS candidate_reports (
+  interview_id VARCHAR(64) PRIMARY KEY REFERENCES interviews(id) ON DELETE CASCADE,
+  outcome TEXT NOT NULL CHECK (outcome IN ('selected','borderline','rejected')),
+  feedback TEXT NOT NULL,
+  ai_score INTEGER CHECK (ai_score BETWEEN 0 AND 100),
+  published_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE candidate_reports ENABLE ROW LEVEL SECURITY;
 
 -- 9. Usage Events (Token Consumption & Telemetry)
 CREATE TABLE IF NOT EXISTS usage_events (
@@ -247,7 +258,7 @@ CREATE TABLE IF NOT EXISTS resources (
   summary TEXT DEFAULT '',
   content TEXT DEFAULT '',
   category VARCHAR(64) DEFAULT 'Guides',
-  author_name VARCHAR(128) DEFAULT 'RoundOne Team',
+  author_name VARCHAR(128) DEFAULT 'FlexHire Team',
   author_role VARCHAR(128) DEFAULT 'Technical Recruitment',
   read_time VARCHAR(64) DEFAULT '5 min read',
   cover_image TEXT DEFAULT '',
@@ -292,6 +303,8 @@ CREATE TABLE IF NOT EXISTS admin_invites (
   is_used INTEGER DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE admin_invites ENABLE ROW LEVEL SECURITY;
 
 -- 16. Admin OTPs (Email 2FA Verification Codes)
 CREATE TABLE IF NOT EXISTS admin_otps (

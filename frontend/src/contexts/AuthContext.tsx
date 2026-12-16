@@ -28,6 +28,7 @@ export interface AuthUser {
   email: string;
   fullName?: string;
   full_name?: string;
+  phone?: string | null;
   jobTitle?: string;
   job_title?: string;
   role: string;
@@ -45,6 +46,7 @@ export interface AuthOrg {
   website?: string;
   industry?: string;
   company_size?: string;
+  discovery_source?: string | null;
   country?: string;
 }
 

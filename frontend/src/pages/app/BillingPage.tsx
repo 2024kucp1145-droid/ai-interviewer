@@ -1,3 +1,5 @@
+import { formatInr } from '@/lib/money';
+import { useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import {
   Activity,
@@ -11,10 +13,13 @@ import { CheckoutModal } from '@/components/app/CheckoutModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
-import { InterviewOffers, type InterviewOffer } from '@/components/InterviewOffers';
+import { dollars, InterviewOffers, type InterviewOffer } from '@/components/InterviewOffers';
+import { isValidQuantity, quoteQuantity } from '../../../../backend/src/billing/interviewQuantity.js';
 import offers from '../../../../backend/src/billing/interviewOffers.json';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
+
+interface WorkspacePlan { id: string; label: string; months: number; includedInterviews: number; totalUsd: number }
 
 interface BillingOrder {
   id: string;
@@ -22,8 +27,8 @@ interface BillingOrder {
   plan_id?: string | null;
   quantity?: number | null;
   duration_minutes?: number | null;
+  amount_inr?: number | null;
   amount_usd: number;
-  amount_inr?: number;
   status: string;
   payment_method?: string;
   coupon_code?: string | null;
@@ -37,6 +42,7 @@ interface BillingOrder {
 interface BillingEvent {
   id: string;
   order_id?: string;
+  amount_inr?: number | null;
   event: string;
   amount_usd?: number;
   created_at?: string;
@@ -79,30 +85,41 @@ export function BillingPage() {
   useDocumentHead({
     title: 'Usage & Billing — FlexHire Workspace',
     description:
-      'Live token/cost usage telemetry, one-time interview pricing, UPI/Stripe checkout, and PDF invoices.',
+      'View remaining interview credits, compare plans, and find your workspace orders.',
   });
 
+  const [params] = useSearchParams();
   const [tab, setTab] = useState<'ppu' | 'history'>('ppu');
   const [credits, setCredits] = useState(0);
   const [plan, setPlan] = useState('free_trial');
   const [expiryAt, setExpiryAt] = useState<string | null>(null);
   const [usage, setUsage] = useState<UsageTelemetry | null>(null);
 
-  const requested = Number(new URLSearchParams(window.location.search).get('quantity'));
-  const [offer, setOffer] = useState<InterviewOffer>(offers.find(item => item.quantity === requested) ?? offers[0]);
+  const requested = Number(params.get('quantity'));
+  const validQuantity = isValidQuantity(requested);
+  const [offer, setOffer] = useState<InterviewOffer>(validQuantity ? quoteQuantity(requested) : offers[0]);
 
   const [orders, setOrders] = useState<BillingOrder[]>([]);
   const [events, setEvents] = useState<BillingEvent[]>([]);
   const [methods, setMethods] = useState<BillingMethods | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [checkoutOpen, setCheckoutOpen] = useState(offers.some(item => item.quantity === requested));
+  const [planChoice, setPlanChoice] = useState(params.get('plan') || '');
+  const [plans, setPlans] = useState<WorkspacePlan[]>([]);
+  const selectedPlan = plans.find(p => p.id === planChoice);
+  const [checkoutOpen, setCheckoutOpen] = useState(!!planChoice || validQuantity);
+  const requestedPlan = params.get('plan');
+  useEffect(() => {
+    if (requestedPlan) { setPlanChoice(requestedPlan); setCheckoutOpen(true); }
+  }, [requestedPlan]);
+
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
   const loadBilling = () => {
     setLoading(true);
     Promise.all([
+      apiFetch<{subscriptionPlans: WorkspacePlan[]}>('/billing/pricing').then(r => setPlans(r.subscriptionPlans)).catch(() => setErrorMsg('Could not load subscription plans. Refresh to try again.')),
       apiFetch<{
         creditsRemaining: number;
         plan: string;
@@ -115,7 +132,7 @@ export function BillingPage() {
         () => null,
       ),
     ])
-      .then(([bal, usg, meth, hist]) => {
+      .then(([, bal, usg, meth, hist]) => {
         if (bal) {
           setCredits(bal.creditsRemaining ?? 0);
           setPlan(bal.plan || 'free_trial');
@@ -163,8 +180,7 @@ export function BillingPage() {
 
   return (
     <RecruiterShell
-      title="Usage & Billing"
-      subtitle="Live AI usage telemetry, one-time interview purchases, UPI QR / Stripe checkout & invoices."
+      title="Usage and billing"
       actions={
         methods?.stripeConfigured ? (
           <button type="button" onClick={openPortal} className="r1-btn-secondary h-[38px] text-[13px]">
@@ -252,11 +268,11 @@ export function BillingPage() {
           },
           {
             id: 'bill-calls',
-            title: 'Completed Calls',
+            title: 'Completed interviews',
             content: (
               <div className="flex h-full flex-col justify-between">
                 <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>Completed Calls</span>
+                  <span>Completed interviews</span>
                   <Activity className="h-4 w-4 text-[var(--accent)]" />
                 </div>
                 <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
@@ -270,11 +286,11 @@ export function BillingPage() {
           },
           {
             id: 'bill-usage',
-            title: 'Estimated AI Usage',
+            title: 'Estimated AI usage',
             content: (
               <div className="flex h-full flex-col justify-between">
                 <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>Estimated AI Usage</span>
+                  <span>Estimated AI usage</span>
                   <Receipt className="h-4 w-4 text-[var(--accent)]" />
                 </div>
                 <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
@@ -305,7 +321,7 @@ export function BillingPage() {
           ariaLabel="Billing sections"
           activeValue={tab}
           items={[
-            { value: 'ppu', label: 'Interview packs' },
+            { value: 'ppu', label: 'Packs and plans' },
             { value: 'history', label: `Orders & Invoices (${orders.length})` },
           ]}
           onValueChange={(nextTab) => setTab(nextTab as typeof tab)}
@@ -313,7 +329,17 @@ export function BillingPage() {
       </div>
 
       {tab === 'ppu' && (
-        <InterviewOffers onChoose={selected => { setOffer(selected); setCheckoutOpen(true); }} />
+        <>
+          <h2 className="mt-6 text-xl font-semibold">Interview packs</h2>
+          <InterviewOffers onChoose={selected => { setPlanChoice(''); setOffer(selected); setCheckoutOpen(true); }} />
+          <h2 className="mt-8 text-xl font-semibold">Workspace plans</h2>
+          {planChoice && !loading && !selectedPlan && <p role="status">This plan is unavailable. Choose an available option below.</p>}
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">{plans.map(p => <MagicBentoPanel key={p.id} bodyClassName="space-y-3 p-5">
+            <h3 className="font-semibold">{p.label}</h3>
+            <p>{dollars(p.totalUsd)} · {p.includedInterviews} interviews for {p.months} {p.months === 1 ? 'month' : 'months'}</p>
+            <button className="r1-btn-secondary" onClick={() => { setPlanChoice(p.id); setCheckoutOpen(true); }}>Review {p.label} checkout</button>
+          </MagicBentoPanel>)}</div>
+        </>
       )}
 
       {tab === 'history' && (
@@ -322,7 +348,7 @@ export function BillingPage() {
             <div className="flex items-center gap-2 border-b border-[var(--border)] px-5 py-4">
               <Receipt className="h-4 w-4 text-[var(--accent)]" />
               <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-                Order &amp; Invoice History
+                Orders and invoices
               </h2>
             </div>
 
@@ -362,7 +388,7 @@ export function BillingPage() {
                           )}
                         </td>
                         <td className="px-4 py-3 font-mono font-semibold">
-                          {ord.amount_inr != null ? '₹' + ord.amount_inr.toLocaleString('en-IN') : '$' + Number(ord.amount_usd || 0).toFixed(2)}
+                          {ord.amount_inr != null ? formatInr(ord.amount_inr) : `$${Number(ord.amount_usd || 0).toFixed(2)} USD`}
                         </td>
                         <td className="px-4 py-3 font-mono text-[11px] uppercase">
                           <div>{ord.status}</div>
@@ -405,14 +431,14 @@ export function BillingPage() {
           {events.length > 0 && (
             <MagicBentoPanel bodyClassName="p-5" radius={12}>
               <h3 className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                Recent Billing Ledger Events
+                Recent payments
               </h3>
               <div className="mt-2.5 divide-y divide-[var(--border)] font-mono text-[12px]">
                 {events.slice(0, 12).map((ev) => (
                   <div key={ev.id} className="flex justify-between py-2">
                     <span>{ev.event}</span>
                     <span className="text-[var(--muted)]">
-                      {ev.amount_usd !== undefined ? `$${Number(ev.amount_usd).toFixed(2)} · ` : ''}
+                      {ev.amount_inr != null ? `${formatInr(ev.amount_inr)} · ` : ev.amount_usd != null ? `$${Number(ev.amount_usd).toFixed(2)} · ` : ''}
                       {ev.created_at ? new Date(ev.created_at).toLocaleDateString() : ''}
                     </span>
                   </div>
@@ -424,7 +450,8 @@ export function BillingPage() {
       )}
 
       <CheckoutModal
-        open={checkoutOpen}
+        open={checkoutOpen && (!planChoice || !!selectedPlan) && !loading}
+        plan={selectedPlan}
         offer={offer}
         methods={methods}
         onClose={() => setCheckoutOpen(false)}
