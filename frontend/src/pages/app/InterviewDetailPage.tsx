@@ -1,3 +1,5 @@
+import { compilerLanguages } from '@/data/roleCatalog';
+import { InterviewTools } from '@/components/app/InterviewTools';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -18,7 +20,6 @@ import { ShareJobModal } from '@/components/app/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import {
-  COMPILER_LANGUAGE_OPTIONS,
   EXPERIENCE_OPTIONS,
   PURPOSE_OPTIONS,
   ROLE_CATEGORIES,
@@ -55,7 +56,6 @@ export function InterviewDetailPage() {
   const [autoSubmitTimer, setAutoSubmitTimer] = useState(true);
   const [terminalRequired, setTerminalRequired] = useState(false);
   const [wordEditorRequired, setWordEditorRequired] = useState(false);
-  const [resumeRequired, setResumeRequired] = useState(true);
   const [compilerLangs, setCompilerLangs] = useState<string[]>(['javascript', 'python', 'sql']);
   const [leetcodeProblem, setLeetcodeProblem] = useState('');
   const [dsaQuestionMode, setDsaQuestionMode] = useState<'solve' | 'fix_bug'>('solve');
@@ -127,13 +127,7 @@ export function InterviewDetailPage() {
         setAutoSubmitTimer(j.auto_submit_timer !== 0);
         setTerminalRequired(Boolean(j.terminal_required));
         setWordEditorRequired(Boolean(j.word_editor_required));
-        setResumeRequired(j.resume_required !== 0);
-        setCompilerLangs(
-          (j.compiler_languages || 'javascript,python,sql')
-            .split(',')
-            .map((s) => s.trim().toLowerCase())
-            .filter(Boolean),
-        );
+        setCompilerLangs(compilerLanguages(j.compiler_languages));
         setLeetcodeProblem(j.leetcode_problem || '');
         setDsaQuestionMode(j.dsa_question_mode === 'fix_bug' ? 'fix_bug' : 'solve');
         setDsaTimeLimit(j.dsa_time_limit_ms || 2000);
@@ -188,7 +182,7 @@ export function InterviewDetailPage() {
           auto_submit_timer: autoSubmitTimer ? 1 : 0,
           terminal_required: terminalRequired || Boolean(leetcodeProblem) ? 1 : 0,
           word_editor_required: wordEditorRequired ? 1 : 0,
-          resume_required: resumeRequired ? 1 : 0,
+          resume_required: 1,
           compiler_languages: compilerLangs.join(',') || 'javascript,python,sql',
           leetcode_problem: leetcodeProblem,
           dsa_question_mode: dsaQuestionMode,
@@ -430,10 +424,10 @@ export function InterviewDetailPage() {
               {
                 id: 'det-judge',
                 label: 'Workspace Mode',
-                title: terminalRequired || leetcodeProblem ? 'IDE & Compiler On' : wordEditorRequired ? 'Scratchpad On' : 'Voice Rubric Only',
+                title: [terminalRequired || leetcodeProblem ? 'Compiler' : '', wordEditorRequired ? 'Written docs' : ''].filter(Boolean).join(' + ') || 'Standard interview',
                 description: leetcodeProblem
                   ? `Problem #${leetcodeProblem} · ${dsaQuestionMode}`
-                  : `${compilerLangs.length} compiler lang${compilerLangs.length === 1 ? '' : 's'} enabled`,
+                  : !terminalRequired ? (wordEditorRequired ? 'Long-form responses' : 'Voice and text responses') : `${compilerLangs.length} compiler lang${compilerLangs.length === 1 ? '' : 's'} enabled`,
               },
               {
                 id: 'det-roster',
@@ -629,32 +623,14 @@ export function InterviewDetailPage() {
               />
             </div>
 
-            {/* Candidate Tools & Timer Flags */}
+            <InterviewTools compiler={terminalRequired || Boolean(leetcodeProblem)} written={wordEditorRequired}
+              hasTasks={Boolean(leetcodeProblem)} languages={compilerLangs} onLanguages={setCompilerLangs}
+              onWritten={setWordEditorRequired} onCompiler={enabled => {
+                setTerminalRequired(enabled);
+                if (!enabled) setLeetcodeProblem('');
+              }} />
+
             <div className="grid grid-cols-2 gap-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5 text-[13px] sm:grid-cols-3">
-              <label className="inline-flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={terminalRequired}
-                  onChange={(e) => setTerminalRequired(e.target.checked)}
-                />
-                Code Sandbox
-              </label>
-              <label className="inline-flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={wordEditorRequired}
-                  onChange={(e) => setWordEditorRequired(e.target.checked)}
-                />
-                Writing pad
-              </label>
-              <label className="inline-flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={resumeRequired}
-                  onChange={(e) => setResumeRequired(e.target.checked)}
-                />
-                Resume Check
-              </label>
               <label className="inline-flex items-center gap-2">
                 <input
                   type="checkbox"
@@ -681,31 +657,6 @@ export function InterviewDetailPage() {
               </label>
             </div>
 
-            <div>
-              <span className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Allowed Compiler Languages
-              </span>
-              <div className="mt-1.5 flex flex-wrap gap-3 text-[13px]">
-                {COMPILER_LANGUAGE_OPTIONS.map((lang) => {
-                  const checked = compilerLangs.includes(lang.id);
-                  return (
-                    <label key={lang.id} className="inline-flex items-center gap-1.5">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() =>
-                          setCompilerLangs((prev) =>
-                            checked ? prev.filter((x) => x !== lang.id) : [...prev, lang.id],
-                          )
-                        }
-                      />
-                      {lang.label}
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
-
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
@@ -716,7 +667,7 @@ export function InterviewDetailPage() {
                   onChange={(e) => setLeetcodeProblem(e.target.value)}
                   className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
                 >
-                  <option value="">Voice-only screening</option>
+                  <option value="">No coding task</option>
                   {orgProblems.length > 0 && (
                     <optgroup label="Org Custom Problems">
                       {orgProblems.map((cp) => (
