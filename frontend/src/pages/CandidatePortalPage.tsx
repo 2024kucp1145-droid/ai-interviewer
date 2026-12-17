@@ -1,3 +1,4 @@
+import { interviewChannels } from '@/lib/interviewLinks';
 import { compilerLanguages, COMPILER_LANGUAGE_OPTIONS } from '@/data/roleCatalog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -133,8 +134,10 @@ export function CandidatePortalPage() {
     return raw.trim();
   }, [params.token, searchParams]);
 
+  const publicJobId = searchParams.get('job')?.trim();
+  const source = interviewChannels.find(ch => ch.source === searchParams.get('source'))?.source;
   const [entryInput, setEntryInput] = useState('');
-  const [stage, setStage] = useState<Stage>(resolvedToken ? 'loading' : 'entry');
+  const [stage, setStage] = useState<Stage>(resolvedToken || publicJobId ? 'loading' : 'entry');
   const [errorMsg, setErrorMsg] = useState('');
   const [session, setSession] = useState<InterviewSessionPayload | null>(null);
 
@@ -401,19 +404,37 @@ export function CandidatePortalPage() {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     if (resolvedToken) {
       void loadSession(resolvedToken);
+    } else if (publicJobId) {
+      setStage('loading');
+      setErrorMsg('');
+      void apiFetch<{ id: string; title: string; company_name?: string }>(
+        '/public/jobs/' + encodeURIComponent(publicJobId),
+        { skipAuth: true, signal: controller.signal },
+      ).then(job => {
+        if (controller.signal.aborted) return;
+        if (job.id !== publicJobId) throw new Error('Interview unavailable');
+        setSession({ isJobLink: true, jobId: job.id, jobTitle: job.title, companyName: job.company_name });
+        setStage('job_register');
+      }).catch(() => {
+        if (controller.signal.aborted) return;
+        setErrorMsg('This interview could not be loaded. Check the link or contact the recruiter.');
+        setStage('error');
+      });
     } else {
       setStage('entry');
     }
     return () => {
+      controller.abort();
       stopPreflightMic();
       stopAiAudio();
       if (recStreamRef.current) {
         recStreamRef.current.getTracks().forEach((t) => t.stop());
       }
     };
-  }, [resolvedToken, loadSession, stopAiAudio, stopPreflightMic]);
+  }, [resolvedToken, publicJobId, loadSession, stopAiAudio, stopPreflightMic]);
 
   // Live countdown timer during in_progress
   useEffect(() => {
@@ -476,7 +497,7 @@ export function CandidatePortalPage() {
             email: regEmail.trim(),
             phone: regPhone.trim(),
             resume_text: regResumeText.trim(),
-            source: 'interview_portal',
+            source: source || 'interview_portal',
           }),
         },
       );

@@ -1,3 +1,4 @@
+import { InterviewCreatedModal } from './InterviewCreatedModal';
 import { compilerLanguages } from '@/data/roleCatalog';
 import { InterviewTools } from '@/components/app/InterviewTools';
 import { ModalDialog } from '@/components/ModalDialog';
@@ -39,6 +40,7 @@ import type {
 } from '@/types/app';
 
 interface RoleWizardModalProps {
+  showCreatedSummary?: boolean;
   open: boolean;
   editingJob?: JobRecord | null;
   initialPreset?: { title: string; category: string } | null;
@@ -237,6 +239,7 @@ export function RoleWizardModal({
   initialPreset = null,
   onClose,
   onSaved,
+  showCreatedSummary = true,
 }: RoleWizardModalProps) {
   const [step, setStep] = useState(1);
 
@@ -306,6 +309,7 @@ export function RoleWizardModal({
   const [previewQs, setPreviewQs] = useState<PlannedQuestionItem[]>([]);
   const [loadingPreview, setLoadingPreview] = useState(false);
 
+  const [createdJob, setCreatedJob] = useState<JobRecord | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -455,6 +459,13 @@ export function RoleWizardModal({
   }, [open]);
 
   if (!open) return null;
+  if (createdJob) {
+    return <InterviewCreatedModal job={createdJob} onClose={() => {
+      setCreatedJob(null);
+      onClose();
+      onSaved(createdJob);
+    }} />;
+  }
 
   const applyCatalogRole = (roleTitle: string, roleCat: string) => {
     if (fromTemplate) {
@@ -696,8 +707,12 @@ export function RoleWizardModal({
       const savedJob =
         'job' in res && res.job ? res.job : (res as JobRecord);
       if (!savedJob?.id) throw new Error('The role could not be opened. Check your interviews before trying again.');
-      onClose();
-      onSaved(savedJob);
+      if (!editingJob && showCreatedSummary) {
+        setCreatedJob(savedJob);
+      } else {
+        onClose();
+        onSaved(savedJob);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save the interview role.');
     } finally {
@@ -716,7 +731,7 @@ export function RoleWizardModal({
 
   return (
     <ModalDialog
-      onCloseRequest={onClose}
+      onCloseRequest={() => { if (!submitting) onClose(); }}
       aria-label="Interview setup"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4"
     >
@@ -733,6 +748,7 @@ export function RoleWizardModal({
           </div>
           <button
             type="button"
+            disabled={submitting}
             onClick={onClose}
             aria-label="Close role wizard"
             className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)]"

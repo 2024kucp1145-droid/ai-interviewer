@@ -601,10 +601,7 @@ export function OverviewPage() {
       <RoleWizardModal
         open={wizardOpen}
         onClose={() => setWizardOpen(false)}
-        onSaved={(savedJob) => {
-          loadOverview();
-          navigate(`/app/interviews/${savedJob.id}`);
-        }}
+        onSaved={() => navigate('/app/interviews')}
       />
 
       {shareJob && (

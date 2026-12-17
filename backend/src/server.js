@@ -2928,12 +2928,7 @@ app.get('/public/jobs/:id', async (req, res) => {
       }
     }
 
-    // Secondary Fallback: If still not found, return latest active job rather than throwing an error!
     if (!job) {
-      const latestJob = db.prepare('SELECT j.*, o.name as company_name FROM jobs j LEFT JOIN organizations o ON j.org_id = o.id ORDER BY j.created_at DESC LIMIT 1').get();
-      if (latestJob) {
-        return res.json(latestJob);
-      }
       return res.status(404).json({ error: 'Interview round not found or has expired.' });
     }
 
@@ -2971,10 +2966,6 @@ app.post('/public/jobs/:id/start', async (req, res) => {
       } catch (e) {}
     }
 
-    // Fallback to latest job if still not found
-    if (!job) {
-      job = db.prepare('SELECT * FROM jobs ORDER BY created_at DESC LIMIT 1').get();
-    }
     if (!job) return res.status(404).json({ error: 'Interview round not found or has expired.' });
 
     // Safeguard: ensure organization exists in organizations table

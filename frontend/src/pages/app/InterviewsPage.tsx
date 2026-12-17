@@ -567,10 +567,14 @@ export function InterviewsPage() {
           setEditingJob(null);
           if (searchParams.has('create')) setSearchParams({}, { replace: true });
         }}
-        onSaved={(savedJob) => {
+        onSaved={() => {
           loadJobs();
-          if (!editingJob && savedJob?.id) {
-            navigate(`/app/interviews/${savedJob.id}`);
+          if (!editingJob) {
+            setStage('all');
+            setCategoryFilter('');
+            setSearch('');
+            setSortBy('newest');
+            navigate('/app/interviews', { replace: true });
           }
         }}
       />
