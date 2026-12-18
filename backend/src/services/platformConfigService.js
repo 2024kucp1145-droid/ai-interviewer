@@ -7,15 +7,57 @@ import { db, isPostgresConfigured } from '../db/database.js';
 import { adminStore } from '../db/adminStore.js';
 
 let snapshot;
-export async function refreshSettings(force=true) {
-  if (!isPostgresConfigured() || (!force && snapshot?.expires>Date.now())) return;
-  const [settings,pages] = await Promise.all([
-    adminStore.all('SELECT key,value FROM platform_settings'),
-    adminStore.all(`SELECT id,slug,title,link_url,placement,sort_order,
-      CASE WHEN length(trim(content))>0 THEN 1 ELSE 0 END AS has_content
-      FROM site_pages WHERE is_published=1 ORDER BY sort_order,created_at`)
-  ]);
-  snapshot = {settings:Object.fromEntries(settings.map(r=>[r.key,r.value])),pages,expires:Date.now()+15000};
+let inflightRefresh = null;
+
+function isTransientPoolError(err) {
+  const msg = String(err?.message || '');
+  return err?.code === 'XX000' || msg.includes('EMAXCONNSESSION') || msg.includes('max clients') || msg.includes('timeout exceeded');
+}
+
+export async function refreshSettings(force = true) {
+  if (!isPostgresConfigured() || (!force && snapshot?.expires > Date.now())) return;
+  if (!force && inflightRefresh) return inflightRefresh;
+  if (force && inflightRefresh) {
+    try { await inflightRefresh; } catch (_) {}
+  }
+
+  const run = async () => {
+    let lastErr;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        // Query sequentially so each refresh checks out only 1 pool client at a time.
+        const settings = await adminStore.all('SELECT key,value FROM platform_settings');
+        const pages = await adminStore.all(`SELECT id,slug,title,link_url,placement,sort_order,
+          CASE WHEN length(trim(content))>0 THEN 1 ELSE 0 END AS has_content
+          FROM site_pages WHERE is_published=1 ORDER BY sort_order,created_at`);
+        snapshot = {
+          settings: Object.fromEntries(settings.map(r => [r.key, r.value])),
+          pages,
+          expires: Date.now() + 15000
+        };
+        return;
+      } catch (err) {
+        lastErr = err;
+        if (attempt === 0 && isTransientPoolError(err)) {
+          await new Promise(resolve => setTimeout(resolve, 120));
+          continue;
+        }
+        break;
+      }
+    }
+    if (!force && snapshot) {
+      snapshot.expires = Date.now() + 3000;
+      console.warn('⚠️ Reusing cached platform settings after transient refresh error:', lastErr?.message);
+      return;
+    }
+    throw lastErr;
+  };
+
+  const pending = run().finally(() => {
+    if (inflightRefresh === pending) inflightRefresh = null;
+  });
+  inflightRefresh = pending;
+  return pending;
 }
 
 /**

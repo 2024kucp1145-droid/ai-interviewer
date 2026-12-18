@@ -132,7 +132,7 @@ app.use(express.json({
 }));
 
 app.use(['/api','/auth','/billing','/p'],async (req,res,next)=>{
-  try { await refreshSettings(req.originalUrl.startsWith('/api/admin/settings') || req.originalUrl.startsWith('/api/site/config')); next(); }
+  try { await refreshSettings(req.originalUrl.startsWith('/api/admin/settings')); next(); }
   catch { res.status(503).json({error:'Platform settings temporarily unavailable.'}); }
 });
 

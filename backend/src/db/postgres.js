@@ -15,18 +15,40 @@ const __dirname = path.dirname(__filename);
  */
 export function getPostgresConfig() {
   const databaseUrl = process.env.DATABASE_URL || '';
-  
+  const isServerless = Boolean(process.env.VERCEL);
+  const maxPool = parseInt(process.env.PG_POOL_MAX || (isServerless ? '2' : '10'), 10);
+  const idleTimeoutMillis = parseInt(process.env.PG_IDLE_TIMEOUT_MS || (isServerless ? '1500' : '15000'), 10);
+
   if (databaseUrl) {
-    const isLocalhost = databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1');
+    let connectionString = databaseUrl;
+    let isLocalhost = databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1');
+    try {
+      const parsed = new URL(databaseUrl);
+      isLocalhost = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '[::1]';
+      // Supavisor port 5432 runs Session Mode (strict pool_size=15), which frozen/warm
+      // serverless lambdas rapidly exhaust; port 6543 uses Transaction Mode cleanly.
+      if (
+        isServerless &&
+        !process.env.PG_KEEP_SESSION_POOL &&
+        parsed.hostname.endsWith('.pooler.supabase.com') &&
+        (parsed.port || '5432') === '5432'
+      ) {
+        parsed.port = '6543';
+        connectionString = parsed.toString();
+      }
+    } catch (_) {
+      // Preserve raw URL string if custom parameters cannot be parsed by WHATWG URL.
+    }
     return {
-      connectionString: databaseUrl,
+      connectionString,
       ssl: isLocalhost ? false : { rejectUnauthorized: false },
-      max: parseInt(process.env.PG_POOL_MAX || '20', 10),
-      idleTimeoutMillis: 20000,
+      max: maxPool,
+      idleTimeoutMillis,
       connectionTimeoutMillis: parseInt(process.env.PG_CONNECT_TIMEOUT_MS || '10000', 10),
       query_timeout: 12000,
       statement_timeout: 12000,
-      keepAlive: true
+      allowExitOnIdle: true,
+      keepAlive: !isServerless
     };
   }
 
@@ -44,9 +66,11 @@ export function getPostgresConfig() {
     password,
     database,
     ssl: isLocal ? false : { rejectUnauthorized: false },
-    max: parseInt(process.env.PG_POOL_MAX || '20', 10),
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 5000
+    max: maxPool,
+    idleTimeoutMillis,
+    connectionTimeoutMillis: parseInt(process.env.PG_CONNECT_TIMEOUT_MS || '5000', 10),
+    allowExitOnIdle: true,
+    keepAlive: !isServerless
   };
 }
 

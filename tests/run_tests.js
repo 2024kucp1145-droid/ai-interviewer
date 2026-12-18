@@ -4,6 +4,7 @@ import { validateEvidenceQuotes } from '../backend/src/reports/generator.js';
 import { GeminiProvider } from '../backend/src/ai/gemini.js';
 import { eraseLocalCandidate, initDatabase, db } from '../backend/src/db/database.js';
 import { sanitizeRichHtml, renderCmsContentToHtml } from '../backend/src/services/htmlSanitizer.js';
+import { getPostgresConfig } from '../backend/src/db/postgres.js';
 
 console.log('--- Running AI Interviewer Automated Test Suite ---\n');
 
@@ -114,6 +115,40 @@ assert(cleanHtml.includes('href="https://flexhire.ai/pricing"') && cleanHtml.inc
 const plainRendered = renderCmsContentToHtml('Line <one>\n\nLine two');
 assert(plainRendered.includes('&lt;one&gt;') && plainRendered.startsWith('<p'), 'Expected plain text fallback to escape angle brackets cleanly');
 console.log('   ✓ Rich HTML customization preserved & dangerous vectors stripped\n');
+
+console.log('7. Testing Serverless Postgres Pooler Config...');
+const savedEnv = {
+  VERCEL: process.env.VERCEL,
+  DATABASE_URL: process.env.DATABASE_URL,
+  PG_KEEP_SESSION_POOL: process.env.PG_KEEP_SESSION_POOL,
+  PG_POOL_MAX: process.env.PG_POOL_MAX,
+};
+try {
+  process.env.DATABASE_URL = 'postgresql://user:pass@aws-1-ap-southeast-2.pooler.supabase.com:5432/postgres';
+  delete process.env.PG_KEEP_SESSION_POOL;
+  delete process.env.PG_POOL_MAX;
+
+  process.env.VERCEL = '1';
+  const serverlessCfg = getPostgresConfig();
+  assert.strictEqual(new URL(serverlessCfg.connectionString).port, '6543', 'Expected Vercel Supavisor URL to switch from 5432 session mode to 6543 transaction mode');
+  assert.strictEqual(serverlessCfg.max, 2, 'Expected tight serverless pool cap');
+  assert.strictEqual(serverlessCfg.keepAlive, false, 'Expected serverless keepAlive disabled');
+
+  process.env.PG_KEEP_SESSION_POOL = '1';
+  const keptCfg = getPostgresConfig();
+  assert.strictEqual(new URL(keptCfg.connectionString).port, '5432', 'Expected explicit PG_KEEP_SESSION_POOL opt-out to preserve 5432');
+
+  delete process.env.VERCEL;
+  delete process.env.PG_KEEP_SESSION_POOL;
+  const localCfg = getPostgresConfig();
+  assert.strictEqual(new URL(localCfg.connectionString).port, '5432', 'Expected non-Vercel config to preserve 5432');
+} finally {
+  for (const [k, v] of Object.entries(savedEnv)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+}
+console.log('   ✓ Serverless Supavisor pooling configuration PASSED\n');
 
 console.log('====================================================');
 console.log('✅ ALL TEST SUITES PASSED SUCCESSFULLY!');
