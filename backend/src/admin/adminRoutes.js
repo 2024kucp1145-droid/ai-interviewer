@@ -149,6 +149,19 @@ function rehydrateAdminFromClaims(claims) {
   `).get(cleanEmail);
 }
 
+async function workspaceOwner(email) {
+  if (!email || email !== process.env.ADMIN_EMAIL?.trim().toLowerCase()) return null;
+  const columns = 'id, role, is_verified, approval_status, full_name';
+  const member = isPostgresConfigured()
+    ? await pgQueryOne(`SELECT ${columns} FROM users WHERE email=$1`, [email])
+    : db.prepare(`SELECT ${columns} FROM users WHERE email=?`).get(email);
+  if (member?.role !== 'recruiter') return null;
+  if (!member.is_verified || member.approval_status !== 'approved') return {denied:true};
+  // Keep the owner session separate from the recruiter's workspace identity.
+  return {id:'owner:' + member.id, email, full_name:member.full_name,
+    org_id:'org_platform_admins', admin_uid:'OWNER', role:'superadmin'};
+}
+
 /**
  * Strict Admin Authentication Middleware
  * Only allows verified users with role = 'superadmin' and non-suspended status
@@ -172,6 +185,15 @@ export async function requireAdmin(req, res, next) {
     const permission = await permissionFor(decoded);
     if (!allowed(permission, req.route.path, req.method)) {
       return res.status(403).json({error:'Access denied for this session.'});
+    }
+    if (permission === 'owner' && decoded.id?.startsWith('owner:')) {
+      const principal = await workspaceOwner(decoded.email);
+      if (!principal || principal.denied || principal.id !== decoded.id) {
+        return res.status(403).json({error:'Active verified owner required.'});
+      }
+      req.adminSession = decoded.session;
+      req.admin = {...principal, permission};
+      return next();
     }
     if (isPostgresConfigured()) {
       const durable = await pgQueryOne('SELECT id, role, is_verified, approval_status FROM users WHERE email=$1', [decoded.email]);
@@ -728,6 +750,14 @@ adminRouter.post('/auth/supabase-exchange', async (req, res) => {
 
     const cleanEmail = sbUser.email.toLowerCase().trim();
     const displayName = (sbUser.user_metadata?.full_name || sbUser.user_metadata?.name || cleanEmail.split('@')[0] || 'Platform Admin').trim();
+
+    const principal = await workspaceOwner(cleanEmail);
+    if (principal?.denied) return res.status(403).json({error:'Active verified owner required.'});
+    if (principal) {
+      logActivity({action:'ADMIN_LOGIN_SUPABASE', actorType:'admin', actorId:principal.id,
+        actorEmail:cleanEmail, actorName:principal.full_name, ipAddress:req.ip});
+      return res.set('Cache-Control','no-store').json({success:true, token:pendingAdmin(principal), user:principal});
+    }
 
     let adminUser = db.prepare(`SELECT * FROM users WHERE email = ?`).get(cleanEmail);
 

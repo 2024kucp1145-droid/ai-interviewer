@@ -1,3 +1,4 @@
+import { pendingAdmin } from '../backend/src/admin/adminAccess.js';
 import assert from 'assert';
 import { createInvitation, validInvitation } from '../backend/src/admin/adminInvitations.js';
 import { db, initDatabase } from '../backend/src/db/database.js';
@@ -235,6 +236,23 @@ try {
 
   assert.equal((await call(ownerToken,'auth/logout',{})).status,200);
   assert.equal((await call(ownerToken,'stats')).status,403);
+
+  // An owner with a recruiter profile still needs the challenge and active membership.
+  const email = process.env.ADMIN_EMAIL;
+  const {id} = db.prepare('SELECT id FROM users WHERE email=?').get(email);
+  db.prepare("UPDATE users SET role='recruiter' WHERE id=?").run(id);
+  try {
+    const pending = pendingAdmin({id:'owner:'+id, email, role:'superadmin'});
+    assert.equal((await call(pending,'stats')).status,403);
+    assert.equal((await call(pending,'auth/request-code',{})).status,200);
+    const {token} = await (await verify(pending,ownerCode)).json();
+    assert.equal((await call(token,'access')).status,200);
+    assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(id).role,'recruiter');
+    db.prepare("UPDATE users SET approval_status='suspended' WHERE id=?").run(id);
+    assert.equal((await call(token,'access')).status,403);
+  } finally {
+    db.prepare("UPDATE users SET role='superadmin', approval_status='approved' WHERE id=?").run(id);
+  }
 
   // 4. Test Self-Healing requireAdmin on Ephemeral Vercel Restarts & Activity Logging
   console.log('4. Testing Ephemeral Session Persistence & Activity Logging...');

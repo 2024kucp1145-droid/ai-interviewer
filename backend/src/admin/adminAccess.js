@@ -18,6 +18,7 @@ async function rows(sql, args = []) {
       ready = undefined;
       throw error;
     });
+    await ready;
     let i = 0;
     return pgQuery(sql.replace(/\?/g, () => '$' + ++i), args);
   }
