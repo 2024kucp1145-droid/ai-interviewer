@@ -3,6 +3,7 @@ import { encryptApiKey, decryptApiKey } from '../backend/src/keys/vault.js';
 import { validateEvidenceQuotes } from '../backend/src/reports/generator.js';
 import { GeminiProvider } from '../backend/src/ai/gemini.js';
 import { eraseLocalCandidate, initDatabase, db } from '../backend/src/db/database.js';
+import { sanitizeRichHtml, renderCmsContentToHtml } from '../backend/src/services/htmlSanitizer.js';
 
 console.log('--- Running AI Interviewer Automated Test Suite ---\n');
 
@@ -92,6 +93,27 @@ const verifyErasure = db.transaction(() => {
 });
 verifyErasure();
 console.log('   Candidate erasure checks passed');
+
+console.log('6. Testing CMS Rich HTML Sanitizer...');
+const dirtyHtml = `
+  <h1 style="font-size: 42px; color: #818cf8;" onclick="alert(1)">Headline</h1>
+  <h2>Subheading</h2>
+  <p><span style="font-size: 24px; background: url(javascript:alert(1));">Big Text</span></p>
+  <script>alert('xss')</script>
+  <a href="javascript:alert(2)" target="_blank">Bad Link</a>
+  <a href="https://flexhire.ai/pricing" target="_blank">Safe Link</a>
+  <img src="https://example.com/pic.png" onerror="alert(3)" alt="Photo" style="width: 100%;" />
+`;
+const cleanHtml = sanitizeRichHtml(dirtyHtml);
+assert(cleanHtml.includes('<h1 style="font-size: 42px; color: #818cf8">Headline</h1>'), 'Expected h1 with safe font-size and color');
+assert(cleanHtml.includes('<h2>Subheading</h2>'), 'Expected h2 to be preserved');
+assert(cleanHtml.includes('<span style="font-size: 24px">Big Text</span>'), 'Expected safe font-size and stripped url(javascript:)');
+assert(!cleanHtml.includes('<script') && !cleanHtml.includes('onclick') && !cleanHtml.includes('onerror'), 'Expected scripts and event handlers stripped');
+assert(!cleanHtml.includes('javascript:'), 'Expected javascript: URL stripped');
+assert(cleanHtml.includes('href="https://flexhire.ai/pricing"') && cleanHtml.includes('rel="noopener noreferrer"'), 'Expected safe external link with noopener');
+const plainRendered = renderCmsContentToHtml('Line <one>\n\nLine two');
+assert(plainRendered.includes('&lt;one&gt;') && plainRendered.startsWith('<p'), 'Expected plain text fallback to escape angle brackets cleanly');
+console.log('   ✓ Rich HTML customization preserved & dangerous vectors stripped\n');
 
 console.log('====================================================');
 console.log('✅ ALL TEST SUITES PASSED SUCCESSFULLY!');

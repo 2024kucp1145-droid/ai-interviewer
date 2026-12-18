@@ -48,6 +48,7 @@ import { generateNeuralAudio, generateSarvamAudio, NEURAL_VOICES } from './servi
 import { adminRouter } from './admin/adminRoutes.js';
 import { logActivity } from './services/activityService.js';
 import { getEffectiveAuthConfig, getEffectiveSiteConfig } from './services/platformConfigService.js';
+import { escapeHtml, isSafeHttpOrRelativeUrl, renderCmsContentToHtml } from './services/htmlSanitizer.js';
 import { recordServerEvent } from './services/serverMonitorService.js';
 import {
   getEmailConfig,
@@ -279,23 +280,45 @@ app.get('/p/:slug', async (req, res) => {
     if (!page) {
       return res.status(404).type('html').send('<h2>Page not found</h2><p><a href="/">Return Home</a></p>');
     }
-    if (page.link_url && !String(page.content || '').trim()) {
+    if (page.link_url && !String(page.content || '').trim() && isSafeHttpOrRelativeUrl(page.link_url, { allowMailto: true, allowHash: false })) {
       return res.redirect(page.link_url);
     }
     const siteCfg = getEffectiveSiteConfig();
-    const esc = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const paragraphs = String(page.content || '')
-      .split(/\n{2,}/)
-      .map(block => `<p style="margin:0 0 1rem; line-height:1.7; color:#334155;">${esc(block).replace(/\n/g, '<br>')}</p>`)
-      .join('');
+    const safeLinkUrl = page.link_url && isSafeHttpOrRelativeUrl(page.link_url, { allowMailto: true, allowHash: false })
+      ? page.link_url
+      : '';
+    const bodyHtml = renderCmsContentToHtml(page.content);
     res.status(200).type('html').send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(page.title)} — ${esc(siteCfg.brandName)}</title>
-<style>body{font-family:Inter,system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;margin:0;padding:2rem 1rem;}.wrap{max-width:780px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:2rem 2.25rem;box-shadow:0 12px 30px rgba(15,23,42,.05);}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:1rem;margin-bottom:1.5rem;gap:1rem;}.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem .9rem;border-radius:8px;background:#0f172a;color:#fff;text-decoration:none;font-size:.82rem;font-weight:600;}</style>
+<title>${escapeHtml(page.title)} — ${escapeHtml(siteCfg.brandName)}</title>
+<style>
+  :root{--bg:#141720;--surface:#1b1f2b;--subtle:#252a38;--border:rgba(255,255,255,.12);--text:#f4f4f6;--muted:#a1a8bc;--accent:#9ea8ff;--btn-ink:#131626;}
+  @media(prefers-color-scheme:light){:root{--bg:#f6f5f2;--surface:#ffffff;--subtle:#eeebe5;--border:rgba(20,24,31,.14);--text:#14181f;--muted:#525b69;--accent:#4f46e5;--btn-ink:#ffffff;}}
+  *{box-sizing:border-box;}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:2rem 1rem;line-height:1.65;}
+  .wrap{max-width:860px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:2rem 2.25rem;}
+  .top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:1rem;margin-bottom:1.5rem;gap:1rem;flex-wrap:wrap;}
+  .btn{display:inline-flex;align-items:center;gap:.4rem;padding:.55rem 1rem;border-radius:999px;background:var(--accent);color:var(--btn-ink);text-decoration:none;font-size:.85rem;font-weight:600;}
+  .r1-rich-content h1{font-size:clamp(1.9rem,4vw,2.6rem);line-height:1.1;margin:1.25rem 0 .75rem;}
+  .r1-rich-content h2{font-size:clamp(1.45rem,3vw,1.95rem);line-height:1.18;margin:1.25rem 0 .6rem;}
+  .r1-rich-content h3{font-size:1.22rem;margin:1.1rem 0 .45rem;}
+  .r1-rich-content p{margin:.75rem 0;}
+  .r1-rich-content a{color:var(--accent);}
+  .r1-rich-content ul,.r1-rich-content ol{margin:.85rem 0;padding-inline-start:1.5rem;}
+  .r1-rich-content blockquote{margin:1rem 0;padding:.75rem 1rem;border-left:3px solid var(--accent);background:var(--subtle);border-radius:0 10px 10px 0;}
+  .r1-rich-content pre{margin:1rem 0;padding:1rem;overflow-x:auto;border-radius:10px;border:1px solid var(--border);background:var(--subtle);font-family:ui-monospace,monospace;font-size:.86rem;}
+  .r1-rich-content code{font-family:ui-monospace,monospace;font-size:.88em;padding:.12rem .35rem;border-radius:4px;background:var(--subtle);}
+  .r1-rich-content img{max-width:100%;height:auto;border-radius:12px;}
+  .r1-rich-content table{width:100%;border-collapse:collapse;margin:1.25rem 0;}
+  .r1-rich-content th,.r1-rich-content td{border:1px solid var(--border);padding:.6rem .8rem;text-align:left;}
+  .r1-rich-content th{background:var(--subtle);}
+  .r1-rich-content details{margin:.85rem 0;padding:.8rem 1rem;border:1px solid var(--border);border-radius:10px;}
+  .r1-rich-content summary{cursor:pointer;font-weight:600;}
+</style>
 </head><body><div class="wrap">
-<div class="top"><div><div style="font-size:.75rem;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">${esc(siteCfg.brandName)}</div><h1 style="margin:.2rem 0 0;font-size:1.5rem;">${esc(page.title)}</h1></div><a class="btn" href="/">Back to App</a></div>
-<div>${paragraphs || '<p style="color:#64748b;">No content added yet.</p>'}</div>
-${page.link_url ? `<p style="margin-top:1.5rem;"><a class="btn" href="${esc(page.link_url)}" target="_blank" rel="noopener">Open External Link</a></p>` : ''}
+<div class="top"><div><div style="font-size:.75rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em;">${escapeHtml(siteCfg.brandName)}</div><h1 style="margin:.2rem 0 0;font-size:1.7rem;">${escapeHtml(page.title)}</h1></div><a class="btn" href="/">Back to Home</a></div>
+<div class="r1-rich-content">${bodyHtml || '<p style="color:var(--muted);">No content added yet.</p>'}</div>
+${safeLinkUrl ? `<p style="margin-top:1.75rem;"><a class="btn" href="${escapeHtml(safeLinkUrl)}" target="_blank" rel="noopener noreferrer">Open Action Link</a></p>` : ''}
 </div></body></html>`);
   } catch (err) {
     res.status(500).send(err.message);

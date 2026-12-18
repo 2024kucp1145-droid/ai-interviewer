@@ -6,6 +6,8 @@ import PillNav from '@/components/reactbits/PillNav';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { FlexHireIcon } from '@/components/BrandMark';
+import { useSitePages } from '@/lib/siteConfig';
+import { isSafeUrl } from '@/lib/sanitizeHtml';
 
 interface SiteHeaderProps {
   onActionPreview?: (actionLabel: string) => void;
@@ -22,8 +24,24 @@ const NAV_LINKS = [
 export function SiteHeader(_props: SiteHeaderProps) {
   const { isDark, toggleTheme } = useTheme();
   const { isAuthenticated, user } = useAuth();
+  const sitePages = useSitePages();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const customHeaderLinks = sitePages
+    .filter((p) => p.placement === 'header' || p.placement === 'both')
+    .slice(0, 3)
+    .map((p) => {
+      const externalOnly = Boolean(p.link_url && !p.has_content && isSafeUrl(p.link_url, true, false) && /^https?:\/\//i.test(p.link_url));
+      return externalOnly
+        ? { label: p.title, to: '', href: p.link_url }
+        : { label: p.title, to: `/p/${encodeURIComponent(p.slug)}`, href: undefined };
+    });
+
+  const allNavItems = [
+    ...NAV_LINKS.map((item) => ({ label: item.label, to: item.to, href: undefined as string | undefined })),
+    ...customHeaderLinks,
+  ];
 
   const handleLinkClick = (to: string) => {
     setMobileOpen(false);
@@ -74,18 +92,20 @@ export function SiteHeader(_props: SiteHeaderProps) {
               } as CSSProperties
             }
             activeValue={
-              NAV_LINKS.find((item) =>
-                item.to.startsWith('/#')
+              allNavItems.find((item) =>
+                item.to && item.to.startsWith('/#')
                   ? location.pathname === '/' && location.hash === item.to.slice(1)
-                  : location.pathname.startsWith(item.to),
+                  : item.to
+                    ? location.pathname.startsWith(item.to)
+                    : false,
               )?.to ?? ''
             }
-            items={NAV_LINKS.map((item) => ({
-              value: item.to,
+            items={allNavItems.map((item) => ({
+              value: item.to || item.href || item.label,
               label: item.label,
-              to: item.to,
+              ...(item.to ? { to: item.to } : { href: item.href }),
             }))}
-            onItemClick={(item) => handleLinkClick(item.to || '/')}
+            onItemClick={(item) => handleLinkClick(item.to || item.href || '/')}
           />
         </div>
 
@@ -149,16 +169,29 @@ export function SiteHeader(_props: SiteHeaderProps) {
           className="border-t border-[var(--border)] bg-[var(--surface)] md:hidden"
         >
           <div className="r1-container flex flex-col gap-1 py-4">
-            {NAV_LINKS.map((item) => (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => handleLinkClick(item.to)}
-                className="flex h-[44px] items-center rounded-[8px] px-3 text-[15px] text-[var(--text)] no-underline hover:bg-[var(--surface-subtle)]"
-              >
-                {item.label}
-              </Link>
-            ))}
+            {allNavItems.map((item) =>
+              item.href ? (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex h-[44px] items-center rounded-[8px] px-3 text-[15px] text-[var(--text)] no-underline hover:bg-[var(--surface-subtle)]"
+                >
+                  {item.label}
+                </a>
+              ) : (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => handleLinkClick(item.to)}
+                  className="flex h-[44px] items-center rounded-[8px] px-3 text-[15px] text-[var(--text)] no-underline hover:bg-[var(--surface-subtle)]"
+                >
+                  {item.label}
+                </Link>
+              ),
+            )}
             <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border)] pt-3">
               {isAuthenticated ? (
                 <Link

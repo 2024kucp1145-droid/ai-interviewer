@@ -1,7 +1,11 @@
 import { Link } from 'react-router-dom';
 import { FlexHireIcon } from '@/components/BrandMark';
+import { useSitePages } from '@/lib/siteConfig';
+import { isSafeUrl } from '@/lib/sanitizeHtml';
 
 export function SiteFooter() {
+  const sitePages = useSitePages();
+  const footerPages = sitePages.filter((p) => p.placement === 'footer' || p.placement === 'both');
   return (
     <footer className="border-t border-[var(--border)] bg-[var(--bg)] py-16">
       <div className="r1-container">
@@ -148,6 +152,30 @@ export function SiteFooter() {
                   Contact support
                 </a>
               </li>
+              {footerPages.map((p) => {
+                const isExternal = Boolean(p.link_url && !p.has_content && isSafeUrl(p.link_url, true, false) && /^https?:\/\//i.test(p.link_url));
+                return (
+                  <li key={p.id}>
+                    {isExternal ? (
+                      <a
+                        href={p.link_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
+                      >
+                        {p.title}
+                      </a>
+                    ) : (
+                      <Link
+                        to={`/p/${encodeURIComponent(p.slug)}`}
+                        className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
+                      >
+                        {p.title}
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>

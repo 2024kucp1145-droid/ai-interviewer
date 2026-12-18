@@ -24,6 +24,8 @@ import {
   Users,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
+import { CmsContentStudio } from '@/components/admin/CmsContentStudio';
+import type { CmsPageRow, CmsResourceRow } from '@/components/admin/cmsPresets';
 import {
   fetchSupabaseConfig,
   getCanonicalRedirectUrl,
@@ -119,26 +121,6 @@ interface CouponRow {
   max_uses: number;
   used_count: number;
   active: number;
-}
-
-interface ResourceRow {
-  id: string;
-  slug: string;
-  title: string;
-  category: string;
-  summary: string;
-  content: string;
-  is_published: number;
-  views_count?: number;
-}
-
-interface CustomPageRow {
-  id: string;
-  slug: string;
-  title: string;
-  placement: string;
-  is_published: number;
-  link_url: string;
 }
 
 interface ActivityItem {
@@ -291,12 +273,8 @@ export function AdminPage() {
   const [newCouponCode, setNewCouponCode] = useState('');
   const [newCouponPct, setNewCouponPct] = useState('25');
 
-  const [resources, setResources] = useState<ResourceRow[]>([]);
-  const [pages, setPages] = useState<CustomPageRow[]>([]);
-  const [articleTitle, setArticleTitle] = useState('');
-  const [articleSummary, setArticleSummary] = useState('');
-  const [articleContent, setArticleContent] = useState('');
-  const [articleCategory, setArticleCategory] = useState('Guides');
+  const [resources, setResources] = useState<CmsResourceRow[]>([]);
+  const [pages, setPages] = useState<CmsPageRow[]>([]);
 
   const [diagnostics, setDiagnostics] = useState<DiagnosticsPayload | null>(null);
   const [settingsMap, setSettingsMap] = useState<Record<string, string>>({});
@@ -573,10 +551,10 @@ export function AdminPage() {
           setCoupons(cRes.coupons || []);
         } else if (activeTab === 'cms') {
           const [rRes, pRes] = await Promise.all([
-            apiFetch<{ resources?: ResourceRow[] }>('/api/admin/resources', {
+            apiFetch<{ resources?: CmsResourceRow[] }>('/api/admin/resources', {
               tokenOverride: tok,
             }),
-            apiFetch<{ pages?: CustomPageRow[] }>('/api/admin/pages', { tokenOverride: tok }),
+            apiFetch<{ pages?: CmsPageRow[] }>('/api/admin/pages', { tokenOverride: tok }),
           ]);
           setResources(rRes.resources || []);
           setPages(pRes.pages || []);
@@ -897,51 +875,6 @@ export function AdminPage() {
         tokenOverride: adminToken,
       });
       void loadConsoleTab('billing', adminToken);
-    } catch (err) {
-      setNotice({ kind: 'err', text: err instanceof ApiError ? err.message : 'Delete failed.' });
-    }
-  };
-
-  const handleCreateArticle = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!adminToken || !articleTitle.trim()) return;
-    try {
-      await apiFetch('/api/admin/resources', {
-        method: 'POST',
-        tokenOverride: adminToken,
-        body: JSON.stringify({
-          title: articleTitle.trim(),
-          summary: articleSummary.trim(),
-          content: articleContent.trim(),
-          category: articleCategory.trim() || 'Guides',
-          isPublished: true,
-        }),
-      });
-      setArticleTitle('');
-      setArticleSummary('');
-      setArticleContent('');
-      setNotice({ kind: 'ok', text: 'Article published to /blog.' });
-      void loadConsoleTab('cms', adminToken);
-    } catch (err) {
-      setNotice({ kind: 'err', text: err instanceof ApiError ? err.message : 'Publish failed.' });
-    }
-  };
-
-  const handleDeleteResource = async (id: string) => {
-    if (!adminToken) return;
-    try {
-      await apiFetch(`/api/admin/resources/${id}`, { method: 'DELETE', tokenOverride: adminToken });
-      void loadConsoleTab('cms', adminToken);
-    } catch (err) {
-      setNotice({ kind: 'err', text: err instanceof ApiError ? err.message : 'Delete failed.' });
-    }
-  };
-
-  const handleDeletePage = async (id: string) => {
-    if (!adminToken) return;
-    try {
-      await apiFetch(`/api/admin/pages/${id}`, { method: 'DELETE', tokenOverride: adminToken });
-      void loadConsoleTab('cms', adminToken);
     } catch (err) {
       setNotice({ kind: 'err', text: err instanceof ApiError ? err.message : 'Delete failed.' });
     }
@@ -1389,7 +1322,7 @@ export function AdminPage() {
     { id: 'team', label: 'Team', icon: UserPlus },
     { id: 'users', label: 'Users & Orgs', icon: Users },
     { id: 'billing', label: 'Billing & Coupons', icon: Coins },
-    { id: 'cms', label: 'CMS', icon: FileText },
+    { id: 'cms', label: 'Content & CMS', icon: FileText },
     { id: 'system', label: 'System & DB', icon: Server },
   ];
   const TABS = allTabs.filter(item => isOwner || item.id === 'cms' ||
@@ -1931,101 +1864,13 @@ export function AdminPage() {
         )}
 
         {tab === 'cms' && (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <MagicBentoPanel bodyClassName="p-6" radius={12}>
-              <h2 className="font-sans text-[16px] font-semibold">Publish Blog Article</h2>
-              <form onSubmit={handleCreateArticle} className="mt-4 space-y-3">
-                <input
-                  type="text"
-                  required
-                  value={articleTitle}
-                  onChange={(e) => setArticleTitle(e.target.value)}
-                  placeholder="Article title"
-                  className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
-                <input
-                  type="text"
-                  value={articleCategory}
-                  onChange={(e) => setArticleCategory(e.target.value)}
-                  placeholder="Category (e.g. Engineering)"
-                  className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
-                <input
-                  type="text"
-                  value={articleSummary}
-                  onChange={(e) => setArticleSummary(e.target.value)}
-                  placeholder="Short summary"
-                  className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
-                <textarea
-                  rows={5}
-                  value={articleContent}
-                  onChange={(e) => setArticleContent(e.target.value)}
-                  placeholder="Full article body…"
-                  className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[14px]"
-                />
-                <button type="submit" className="r1-btn-primary h-10 text-[13px]">
-                  Publish to /blog
-                </button>
-              </form>
-            </MagicBentoPanel>
-
-            <div className="space-y-6">
-              <MagicBentoPanel bodyClassName="p-6" radius={12}>
-                <h2 className="font-sans text-[16px] font-semibold">
-                  Published Resources ({resources.length})
-                </h2>
-                <div className="mt-4 divide-y divide-[var(--border)]">
-                  {resources.map((r) => (
-                    <div key={r.id} className="flex items-center justify-between gap-3 py-2.5">
-                      <div className="min-w-0">
-                        <p className="truncate text-[14px] font-medium">{r.title}</p>
-                        <p className="font-mono text-[11px] text-[var(--muted)]">
-                          /{r.slug} · {r.category}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteResource(r.id)}
-                        className="text-[var(--status-red-text)]"
-                        aria-label={`Delete article ${r.title}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </MagicBentoPanel>
-
-              <MagicBentoPanel bodyClassName="p-6" radius={12}>
-                <h2 className="font-sans text-[16px] font-semibold">
-                  Custom Site Pages ({pages.length})
-                </h2>
-                <div className="mt-4 divide-y divide-[var(--border)]">
-                  {pages.map((p) => (
-                    <div key={p.id} className="flex items-center justify-between gap-3 py-2.5">
-                      <div>
-                        <p className="text-[14px] font-medium">{p.title}</p>
-                        <p className="font-mono text-[11px] text-[var(--muted)]">
-                          /p/{p.slug} · {p.placement}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeletePage(p.id)}
-                        className="text-[var(--status-red-text)]"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
-                  {pages.length === 0 && (
-                    <p className="py-2 text-[13px] text-[var(--muted)]">No custom pages defined.</p>
-                  )}
-                </div>
-              </MagicBentoPanel>
-            </div>
-          </div>
+          <CmsContentStudio
+            adminToken={adminToken}
+            resources={resources}
+            pages={pages}
+            onRefresh={() => void loadConsoleTab('cms', adminToken)}
+            onNotice={setNotice}
+          />
         )}
 
         {tab === 'system' && (

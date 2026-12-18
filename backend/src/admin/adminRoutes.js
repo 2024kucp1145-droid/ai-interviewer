@@ -34,6 +34,7 @@ import { getServerEvents, clearServerEvents, recordServerEvent } from '../servic
 import { resetRateLimits, getRateLimitStats } from '../middleware/rateLimit.js';
 import { checkPostgresConnection, getPostgresConfig } from '../db/postgres.js';
 import { getSupabasePublicConfig, isSupabaseConfigured, verifySupabaseToken } from '../services/supabaseService.js';
+import { isSafeHttpOrRelativeUrl } from '../services/htmlSanitizer.js';
 import { getEffectiveCaptchaConfig } from '../services/captchaService.js';
 import { runMigration as runPostgresMigration } from '../db/migrateToPostgres.js';
 
@@ -2688,6 +2689,7 @@ adminRouter.post('/pages', requireAdmin, async (req, res) => {
     `, id, slug, title, content, linkUrl, placement, isPublished, sortOrder));
 
     const saved = (await adminStore.get('SELECT * FROM site_pages WHERE slug = ?', slug));
+    await refreshSettings();
     await logActivity({
       action: 'SITE_PAGE_SAVED',
       actorType: 'admin',
@@ -2726,6 +2728,10 @@ adminRouter.put('/pages/:id', requireAdmin, async (req, res) => {
     if (linkUrl && !/^(\/|https?:\/\/|mailto:)/i.test(linkUrl)) {
       return res.status(400).json({ error: 'Link URL must start with /, http://, https://, or mailto:.' });
     }
+    const slugConflict = await adminStore.get('SELECT id FROM site_pages WHERE slug = ? AND id != ?', slug, existing.id);
+    if (slugConflict) {
+      return res.status(409).json({ error: `Slug "${slug}" is already used by another page.` });
+    }
 
     (await adminStore.run(`
       UPDATE site_pages
@@ -2733,6 +2739,7 @@ adminRouter.put('/pages/:id', requireAdmin, async (req, res) => {
       WHERE id = ?
     `, slug, title, content, linkUrl, placement, isPublished, sortOrder, existing.id));
 
+    await refreshSettings();
     const updated = (await adminStore.get('SELECT * FROM site_pages WHERE id = ?', existing.id));
     res.json({ success: true, page: updated });
   } catch (err) {
@@ -2745,6 +2752,7 @@ adminRouter.delete('/pages/:id', requireAdmin, async (req, res) => {
   try {
     const info = (await adminStore.run('DELETE FROM site_pages WHERE id = ?', req.params.id));
     if (!info.changes) return res.status(404).json({ error: 'Page not found' });
+    await refreshSettings();
     res.json({ success: true });
   } catch (err) {
     recordServerEvent({level:'error',source:'admin',message:err.message});
@@ -2802,6 +2810,9 @@ adminRouter.post('/resources', requireAdmin, async (req, res) => {
 
     if (!title || !slug) {
       return res.status(400).json({ error: 'Article title and valid slug are required.' });
+    }
+    if (coverImage && !isSafeHttpOrRelativeUrl(coverImage, { allowMailto: false, allowHash: false })) {
+      return res.status(400).json({ error: 'Cover image URL must start with https://, http://, or /.' });
     }
 
     const id = 'res_' + crypto.randomUUID().slice(0, 12);
@@ -2883,6 +2894,13 @@ adminRouter.put('/resources/:id', requireAdmin, async (req, res) => {
       : existing.sort_order;
 
     if (!title || !slug) return res.status(400).json({ error: 'Title and slug cannot be empty.' });
+    if (coverImage && !isSafeHttpOrRelativeUrl(coverImage, { allowMailto: false, allowHash: false })) {
+      return res.status(400).json({ error: 'Cover image URL must start with https://, http://, or /.' });
+    }
+    const slugConflict = await adminStore.get('SELECT id FROM resources WHERE slug = ? AND id != ?', slug, existing.id);
+    if (slugConflict) {
+      return res.status(409).json({ error: `Slug "${slug}" is already used by another article.` });
+    }
 
     (await adminStore.run(`
       UPDATE resources

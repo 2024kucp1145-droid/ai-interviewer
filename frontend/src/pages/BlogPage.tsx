@@ -1,138 +1,13 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Clock, Search } from 'lucide-react';
+import { RichContent } from '@/components/RichContent';
 import { PageShell } from '@/components/layout/PageShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
 import { apiFetch } from '@/lib/api';
+import { isSafeUrl } from '@/lib/sanitizeHtml';
 import { useDocumentHead } from '@/lib/seo';
-
-function renderInlineMarkdown(text: string): ReactNode[] {
-  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
-  return tokens.map((tok, i) => {
-    if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
-      return (
-        <strong key={i} className="font-semibold text-[var(--text)]">
-          {tok.slice(2, -2)}
-        </strong>
-      );
-    }
-    if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 2) {
-      return (
-        <code
-          key={i}
-          className="rounded-[5px] border border-[var(--border)] bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono text-[14px] text-[var(--text)]"
-        >
-          {tok.slice(1, -1)}
-        </code>
-      );
-    }
-    return <Fragment key={i}>{tok}</Fragment>;
-  });
-}
-
-function ArticleMarkdown({ source }: { source: string }) {
-  const blocks: ReactNode[] = [];
-  const normalized = source.replace(/\r\n/g, '\n');
-  const fencedParts = normalized.split(/(```[\s\S]*?```)/g);
-
-  fencedParts.forEach((segment, segIdx) => {
-    const trimmed = segment.trim();
-    if (!trimmed) return;
-
-    if (trimmed.startsWith('```') && trimmed.endsWith('```')) {
-      const inner = trimmed.replace(/^```[^\n]*\n?/, '').replace(/```$/, '').trim();
-      blocks.push(
-        <pre
-          key={`code-${segIdx}`}
-          className="overflow-x-auto rounded-[10px] border border-[var(--border-strong)] p-4 font-mono text-[13px] leading-[1.6]"
-          style={{ backgroundColor: 'var(--code-surface)', color: 'var(--code-text)' }}
-        >
-          <code>{inner}</code>
-        </pre>,
-      );
-      return;
-    }
-
-    const lines = trimmed.split('\n');
-    let listItems: string[] = [];
-    let orderedList = false;
-
-    const flushList = (keySuffix: number) => {
-      if (listItems.length === 0) return;
-      const Tag = orderedList ? 'ol' : 'ul';
-      blocks.push(
-        <Tag
-          key={`list-${segIdx}-${keySuffix}`}
-          className={`space-y-2 pl-5 ${orderedList ? 'list-decimal' : 'list-disc'} text-[var(--text)]`}
-        >
-          {listItems.map((item, idx) => (
-            <li key={idx}>{renderInlineMarkdown(item)}</li>
-          ))}
-        </Tag>,
-      );
-      listItems = [];
-    };
-
-    lines.forEach((rawLine, lineIdx) => {
-      const line = rawLine.trim();
-      if (!line) {
-        flushList(lineIdx);
-        return;
-      }
-      if (line === '---' || line === '***') {
-        flushList(lineIdx);
-        blocks.push(<hr key={`hr-${segIdx}-${lineIdx}`} className="my-4 border-[var(--border)]" />);
-        return;
-      }
-      if (line.startsWith('### ')) {
-        flushList(lineIdx);
-        blocks.push(
-          <h3
-            key={`h3-${segIdx}-${lineIdx}`}
-            className="pt-3 font-sans text-[20px] leading-[1.35] font-semibold text-[var(--text)]"
-          >
-            {renderInlineMarkdown(line.slice(4))}
-          </h3>,
-        );
-        return;
-      }
-      if (line.startsWith('## ')) {
-        flushList(lineIdx);
-        blocks.push(
-          <h2
-            key={`h2-${segIdx}-${lineIdx}`}
-            className="pt-4 font-display text-[32px] leading-[1.15] tracking-[-0.015em] text-[var(--text)]"
-          >
-            {renderInlineMarkdown(line.slice(3))}
-          </h2>,
-        );
-        return;
-      }
-      if (/^[-*]\s+/.test(line)) {
-        if (orderedList && listItems.length > 0) flushList(lineIdx);
-        orderedList = false;
-        listItems.push(line.replace(/^[-*]\s+/, ''));
-        return;
-      }
-      if (/^\d+\.\s+/.test(line)) {
-        if (!orderedList && listItems.length > 0) flushList(lineIdx);
-        orderedList = true;
-        listItems.push(line.replace(/^\d+\.\s+/, ''));
-        return;
-      }
-      flushList(lineIdx);
-      blocks.push(
-        <p key={`p-${segIdx}-${lineIdx}`} className="text-[17px] leading-[1.7] text-[var(--text)]">
-          {renderInlineMarkdown(line)}
-        </p>,
-      );
-    });
-    flushList(9999);
-  });
-
-  return <div className="mt-8 space-y-4">{blocks}</div>;
-}
 
 interface ArticleSummary {
   id: string;
@@ -143,6 +18,7 @@ interface ArticleSummary {
   author_name?: string;
   author_role?: string;
   read_time?: string;
+  cover_image?: string;
   tags?: string;
   views_count?: number;
   created_at?: string;
@@ -166,6 +42,8 @@ export function BlogPage() {
   const [related, setRelated] = useState<ArticleSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [listError, setListError] = useState('');
+  const [reloadNonce, setReloadNonce] = useState(0);
 
   useDocumentHead({
     title: articleDetail
@@ -203,6 +81,7 @@ export function BlogPage() {
     }
 
     setArticleDetail(null);
+    setListError('');
     const params = new URLSearchParams();
     if (query.trim()) params.set('q', query.trim());
     if (selectedCategory !== 'All') params.set('category', selectedCategory);
@@ -216,7 +95,9 @@ export function BlogPage() {
         setArticles(res.articles || []);
         if (res.categories) setCategories(res.categories);
       })
-      .catch(() => {})
+      .catch((err) => {
+        if (mounted) setListError(err instanceof Error ? err.message : 'Unable to load articles.');
+      })
       .finally(() => {
         if (mounted) setLoading(false);
       });
@@ -224,7 +105,7 @@ export function BlogPage() {
     return () => {
       mounted = false;
     };
-  }, [activeSlug, query, selectedCategory]);
+  }, [activeSlug, query, selectedCategory, reloadNonce]);
 
   if (activeSlug) {
     return (
@@ -264,6 +145,14 @@ export function BlogPage() {
                   {articleDetail.title}
                 </h1>
 
+                {articleDetail.cover_image && isSafeUrl(articleDetail.cover_image, false, false) && (
+                  <img
+                    src={articleDetail.cover_image}
+                    alt={articleDetail.title}
+                    className="mt-5 max-h-[380px] w-full rounded-[14px] border border-[var(--border)] object-cover"
+                  />
+                )}
+
                 {articleDetail.author_name && (
                   <p className="mt-4 border-b border-[var(--border)] pb-6 font-mono text-[13px] text-[var(--muted)]">
                     By {articleDetail.author_name}
@@ -271,9 +160,26 @@ export function BlogPage() {
                   </p>
                 )}
 
-                <ArticleMarkdown
+                <RichContent
                   source={String(articleDetail.content || articleDetail.summary || '')}
                 />
+
+                {articleDetail.tags && (
+                  <div className="mt-8 flex flex-wrap gap-2 border-t border-[var(--border)] pt-5">
+                    {articleDetail.tags
+                      .split(',')
+                      .map((t) => t.trim())
+                      .filter(Boolean)
+                      .map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 font-mono text-[11px] text-[var(--muted)]"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                  </div>
+                )}
 
                 {related.length > 0 && (
                   <div className="mt-14 border-t border-[var(--border)] pt-10">
@@ -367,6 +273,13 @@ export function BlogPage() {
 
           {loading ? (
             <p className="mt-10 font-mono text-[14px] text-[var(--muted)]">Loading articles...</p>
+          ) : listError ? (
+            <div role="alert" className="mt-8 flex flex-wrap items-center gap-3 rounded-[10px] border border-[var(--status-red-text)] bg-[var(--status-red-bg)] p-4 text-[14px]" style={{ color: 'var(--status-red-text)' }}>
+              <span>{listError}</span>
+              <button type="button" className="r1-btn-secondary h-8 px-3 text-[12px]" onClick={() => setReloadNonce((n) => n + 1)}>
+                Retry
+              </button>
+            </div>
           ) : articles.length === 0 ? (
             <p className="mt-10 text-[16px] text-[var(--muted)]">
               No guides match this search. Try another category or search term.
