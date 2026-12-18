@@ -190,12 +190,27 @@ try {
     const responses=await Promise.all([verify(pending,code),verify(pending,code)]);
     assert.deepEqual(responses.map(r=>r.status).sort(),[200,400]);
     const {token}=await responses.find(r=>r.ok).json();
-    assert.equal((await call(token,'pages')).status,200);
-    assert.equal((await call(token,'users')).status,permission==='developer'?403:200);
-    for(const endpoint of ['settings','access','team','auth/otps']) assert.equal((await call(token,endpoint)).status,403);
-    assert.equal((await call(token,'invites',{})).status,403);
+    const check = async (method, endpoint, status, body) => {
+      const response = await call(token, endpoint, body, method);
+      assert.equal(response.status, status, `${permission} ${method} ${endpoint}`);
+      await response.arrayBuffer();
+    };
+    for (const endpoint of ['pages', 'resources']) await check('GET', endpoint, 200);
+    for (const endpoint of ['users', 'orders', 'coupons']) {
+      await check('GET', endpoint, permission === 'developer' ? 403 : 200);
+    }
+    for (const endpoint of ['settings', 'access', 'team', 'auth/otps', 'invites', 'stats',
+      'activity-tree', 'activities', 'audit-logs', 'interviews', 'feedbacks', 'plans', 'server/diagnostics']) {
+      await check('GET', endpoint, 403);
+    }
+    await check('POST', 'invites', 403, {});
+    await check('POST', path, 403, {permission:'administrator'});
+    await check('DELETE', path, 403);
+    await check('PUT', 'users/test-user/credits', 403, {});
+    await check('POST', 'orders/test-order/mark-paid', 403, {});
+    await check('POST', 'coupons', 403, {});
     assert.equal((await call(ownerToken,path,undefined,'DELETE')).status,200);
-    assert.equal((await call(token,'pages')).status,403);
+    for (const endpoint of ['auth/me', 'pages', 'users', 'access']) await check('GET', endpoint, 403);
   }
   const last=requests[2];
   const pending=registeredAdmins.find(a=>a.email===last.email).token;
