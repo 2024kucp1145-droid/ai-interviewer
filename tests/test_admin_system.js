@@ -4,7 +4,8 @@ import { db, initDatabase } from '../backend/src/db/database.js';
 import { generateAndSendAdminOtp, verifyAdminOtp } from '../backend/src/services/adminOtpService.js';
 import { logActivity, getActivities } from '../backend/src/services/activityService.js';
 import { signToken } from '../backend/src/auth/auth.js';
-import { requireAdmin } from '../backend/src/admin/adminRoutes.js';
+import express from 'express';
+import { adminRouter, requireAdmin } from '../backend/src/admin/adminRoutes.js';
 
 console.log('--- Testing Unlimited Multi-Admin Auth & Unique ID System ---\n');
 
@@ -13,7 +14,28 @@ initDatabase();
 const createdEmails = [];
 const createdUserIds = [];
 const createdActivityIds = [];
-const port = 3001;
+const app = express();
+app.use(express.json());
+app.use('/api/admin',adminRouter);
+const server = await new Promise(resolve => {
+  const listener = app.listen(0,'127.0.0.1',()=>resolve(listener));
+});
+const {port} = server.address();
+process.env.EMAIL_PROVIDER='resend';
+process.env.RESEND_API_KEY='test-delivery';
+const http = globalThis.fetch;
+let ownerCode;
+globalThis.fetch = async (url,options) => {
+  if (url === 'https://api.resend.com/emails') {
+    const mail = JSON.parse(options.body);
+    if (mail.subject === 'FlexHire owner sign-in code') {
+      assert.deepEqual(mail.to,[process.env.ADMIN_EMAIL]);
+      ownerCode = mail.html.match(/<strong>([A-F0-9]+)<\/strong>/)[1];
+    }
+    return Response.json({id:'test'});
+  }
+  return http(url,options);
+};
 const baseUrl = `http://127.0.0.1:${port}`;
 
 try {
@@ -88,6 +110,15 @@ try {
     assert.strictEqual(verData.user.role, 'superadmin');
 
     createdUserIds.push(verData.user.id);
+    if (i === 1) {
+      process.env.ADMIN_EMAIL = email;
+      assert.equal((await call(verData.token,'stats')).status,403);
+      assert.equal((await call(verData.token,'auth/request-code',{})).status,200);
+      const first = await call(verData.token,'auth/verify-code',{code:ownerCode});
+      assert.equal(first.status,200);
+      assert.equal((await call(verData.token,'auth/verify-code',{code:ownerCode})).status,400);
+      verData.token=(await first.json()).token;
+    }
     registeredAdmins.push({ ...verData.user, fullName, email, adminUid: verData.adminUid, token: verData.token });
   }
   console.log(`   ✓ Registered 4 admins cleanly (Sample ID: ${registeredAdmins[0].adminUid})\n`);
@@ -125,20 +156,51 @@ try {
   assert(loginVerData.token, 'Login verify must return token');
   assert.strictEqual(loginVerData.user.admin_uid, targetAdmin.adminUid);
 
-  // Verify all signed-up admins can access admin portal endpoints
-  for (const adm of registeredAdmins) {
-    const meRes = await fetch(`${baseUrl}/api/admin/auth/me`, {
-      headers: { 'Authorization': `Bearer ${adm.token}` }
-    });
-    assert.strictEqual(meRes.status, 200, `Admin ${adm.adminUid} must access /auth/me`);
-    const teamRes = await fetch(`${baseUrl}/api/admin/team`, {
-      headers: { 'Authorization': `Bearer ${adm.token}` }
-    });
-    assert.strictEqual(teamRes.status, 200, `Admin ${adm.adminUid} must access /team`);
-    const teamData = await teamRes.json();
-    assert(teamData.admins.length >= 4, 'All registered admins must appear in team list');
-  }
 
+  async function call(token, path, body, method = body ? 'POST' : 'GET') {
+    return fetch(baseUrl+'/api/admin/'+path, {method,
+      headers:{authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify(body)});
+  }
+  for (const admin of registeredAdmins.slice(1)) {
+    assert.equal((await call(admin.token,'team')).status,403);
+    assert.equal((await call(admin.token,'auth/me')).status,200);
+    assert.equal((await call(admin.token,'auth/request-code',{})).status,200);
+  }
+  assert.equal((await call(loginVerData.token,'stats')).status,403);
+  assert.ok(ownerCode);
+  const verify = (token,code) => call(token,'auth/verify-code',{code});
+  const ownerToken = targetAdmin.token;
+  assert.ok(ownerToken);
+
+  registeredAdmins[0].token=ownerToken;
+  const team = await (await call(ownerToken,'team')).json();
+  assert.ok(team.admins.length>=4);
+  const {requests}=await (await call(ownerToken,'access')).json();
+  assert.equal(requests.length,3);
+  for (const [index,permission] of ['developer','administrator'].entries()) {
+    const request=requests[index];
+    const pending=registeredAdmins.find(a=>a.email===request.email).token;
+    const path='access/'+request.id;
+    assert.equal((await call(ownerToken,path,{permission:'owner'})).status,400);
+    const {code}=await (await call(ownerToken,path,{permission})).json();
+    assert.ok(code);
+    assert.equal((await verify(pending,'wrong')).status,400);
+    const responses=await Promise.all([verify(pending,code),verify(pending,code)]);
+    assert.deepEqual(responses.map(r=>r.status).sort(),[200,400]);
+    const {token}=await responses.find(r=>r.ok).json();
+    assert.equal((await call(token,'pages')).status,200);
+    assert.equal((await call(token,'users')).status,permission==='developer'?403:200);
+    for(const endpoint of ['settings','access','team','auth/otps']) assert.equal((await call(token,endpoint)).status,403);
+    assert.equal((await call(token,'invites',{})).status,403);
+    assert.equal((await call(ownerToken,path,undefined,'DELETE')).status,200);
+    assert.equal((await call(token,'pages')).status,403);
+  }
+  const last=requests[2];
+  const pending=registeredAdmins.find(a=>a.email===last.email).token;
+  const {code}=await (await call(ownerToken,'access/'+last.id,{permission:'developer'})).json();
+  for(let i=0;i<5;i++) assert.equal((await verify(pending,'wrong')).status,400);
+  assert.equal((await verify(pending,code)).status,400);
   const treeRes = await fetch(`${baseUrl}/api/admin/activity-tree`, {
     headers: { 'Authorization': `Bearer ${registeredAdmins[0].token}` }
   });
@@ -171,6 +233,9 @@ try {
 
   console.log('   ✓ Name + Unique ID -> linked Email OTP, /stats, /activity-tree & multi-admin portal access PASSED\n');
 
+  assert.equal((await call(ownerToken,'auth/logout',{})).status,200);
+  assert.equal((await call(ownerToken,'stats')).status,403);
+
   // 4. Test Self-Healing requireAdmin on Ephemeral Vercel Restarts & Activity Logging
   console.log('4. Testing Ephemeral Session Persistence & Activity Logging...');
   const prevVercel = process.env.VERCEL;
@@ -193,10 +258,11 @@ try {
 
     let nextCalled = false;
     const mockReq = { headers: { authorization: `Bearer ${ephemToken}` } };
-    const mockRes = { status: (c) => ({ json: (b) => { throw new Error(`Unexpected ${c}: ${JSON.stringify(b)}`); } }) };
-    requireAdmin(mockReq, mockRes, () => { nextCalled = true; });
-    assert.strictEqual(nextCalled, true, 'requireAdmin must rehydrate valid JWT on Vercel cold start instead of logging out');
-    assert.strictEqual(mockReq.admin.admin_uid, ephemeralUid);
+    let denied;
+    const mockRes={status(status){denied=status;return {json(){}};}};
+    await requireAdmin(mockReq,mockRes,()=>{nextCalled=true;});
+    assert.equal(nextCalled,false);
+    assert.equal(denied,403);
   } finally {
     if (prevVercel === undefined) delete process.env.VERCEL;
     else process.env.VERCEL = prevVercel;
@@ -227,12 +293,15 @@ try {
   console.log('✅ ALL ADMIN SYSTEM UNIT & HTTP TESTS PASSED!');
   console.log('====================================================\n');
 } finally {
+  server.close();
+  globalThis.fetch=http;
   // Clean up synthetic test records so DB stays clean
   for (const id of createdUserIds) {
     db.prepare('DELETE FROM users WHERE id = ?').run(id);
     db.prepare('DELETE FROM platform_activities WHERE actor_id = ? OR entity_id = ?').run(id, id);
   }
   for (const email of createdEmails) {
+    db.prepare('DELETE FROM admin_access WHERE email = ?').run(email);
     db.prepare('DELETE FROM admin_invites WHERE label = ?').run(email);
     db.prepare('DELETE FROM admin_otps WHERE email = ?').run(email);
     db.prepare('DELETE FROM platform_activities WHERE actor_email = ?').run(email);

@@ -294,6 +294,13 @@ CREATE TABLE IF NOT EXISTS org_question_bank (
 );
 
 -- 15. Admin Invites (Unique Hash Codes for Authorized Admins)
+CREATE TABLE IF NOT EXISTS admin_access (
+  id TEXT PRIMARY KEY, email TEXT NOT NULL, admin_id TEXT NOT NULL,
+  permission TEXT, code_hash TEXT, attempts INTEGER NOT NULL DEFAULT 0,
+  expires BIGINT NOT NULL, session_id TEXT
+);
+ALTER TABLE admin_access ENABLE ROW LEVEL SECURITY;
+
 CREATE TABLE IF NOT EXISTS admin_invites (
   id VARCHAR(64) PRIMARY KEY,
   code_hash VARCHAR(255) UNIQUE NOT NULL,

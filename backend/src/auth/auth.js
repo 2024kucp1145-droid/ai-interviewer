@@ -24,8 +24,8 @@ export function comparePassword(password, hash) {
   return bcrypt.compareSync(password, hash);
 }
 
-export function signToken(payload) {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: '30d' });
+export function signToken(payload, expiresIn = '30d') {
+  return jwt.sign(payload, JWT_SECRET, { expiresIn });
 }
 
 export function roundTwoToken(interviewId) {
@@ -127,6 +127,7 @@ export async function requireAuth(req, res, next) {
 
   // Workspace JWTs are issued by this application, including after OAuth sign-in.
   const decoded = verifyToken(token);
+  if (decoded?.type?.startsWith?.('admin_')) return res.status(403).json({error:'Workspace sign-in required.'});
   const isWorkspaceToken = decoded?.id && decoded?.org_id && !decoded.iss && !decoded.type;
   if (!isWorkspaceToken && isSupabaseConfigured()) {
     try {

@@ -1,3 +1,4 @@
+import { pendingAdmin, allowed, permissionFor, mountAccess } from './adminAccess.js';
 import { createInvitation, validInvitation, registerInvitedAdmin } from './adminInvitations.js';
 import express from 'express';
 import crypto from 'crypto';
@@ -6,7 +7,7 @@ import { db, isPostgresConfigured, pgQueryOne } from '../db/database.js';
 import {
   hashPassword,
   comparePassword,
-  signToken,
+
   verifyToken,
   verifyStatelessOtpChallenge,
   createSignedAdminProfileReceipt,
@@ -152,7 +153,7 @@ function rehydrateAdminFromClaims(claims) {
  * Strict Admin Authentication Middleware
  * Only allows verified users with role = 'superadmin' and non-suspended status
  */
-export function requireAdmin(req, res, next) {
+export async function requireAdmin(req, res, next) {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -164,10 +165,21 @@ export function requireAdmin(req, res, next) {
     if (!decoded) {
       return res.status(401).json({ error: 'Admin session expired or invalid. Please log in again.' });
     }
-    if (decoded.type || decoded.role !== 'superadmin') {
+    if (decoded.type !== 'admin_session' || decoded.role !== 'superadmin') {
       return res.status(403).json({ error: 'Access denied: Super Administrator privileges required' });
     }
 
+    const permission = await permissionFor(decoded);
+    if (!allowed(permission, req.route.path, req.method)) {
+      return res.status(403).json({error:'Access denied for this session.'});
+    }
+    if (isPostgresConfigured()) {
+      const durable = await pgQueryOne('SELECT id, role, is_verified, approval_status FROM users WHERE email=$1', [decoded.email]);
+      if (durable ? durable.id !== decoded.id || durable.role !== 'superadmin' || !durable.is_verified ||
+          durable.approval_status !== 'approved' : permission !== 'owner') {
+        return res.status(403).json({error:'Admin membership unavailable.'});
+      }
+    }
     let adminUser = db.prepare(`
       SELECT id, org_id, full_name, email, admin_uid, role, is_verified, approval_status 
       FROM users 
@@ -204,10 +216,15 @@ export function requireAdmin(req, res, next) {
       return res.status(403).json({ error: 'This admin account has been suspended' });
     }
 
-    req.admin = adminUser;
+    if (!adminUser.is_verified || adminUser.approval_status !== 'approved' || adminUser.email !== decoded.email) {
+      return res.status(403).json({error:'Active verified administrator required.'});
+    }
+    req.adminSession = decoded.session;
+    req.admin = {...adminUser, permission};
     next();
   } catch (err) {
-    res.status(500).json({ error: 'Admin auth error: ' + err.message });
+    recordServerEvent({level:'error',source:'admin.auth',message:err.message});
+    res.status(503).json({error:'Admin verification unavailable.'});
   }
 }
 
@@ -393,7 +410,7 @@ adminRouter.post('/auth/register-verify', async (req, res) => {
       admin_uid: adminUid,
       role: 'superadmin'
     };
-    const token = signToken(adminProfilePayload);
+    const token = pendingAdmin(adminProfilePayload);
     const profileToken = createSignedAdminProfileReceipt(adminProfilePayload);
 
     res.json({
@@ -567,7 +584,7 @@ adminRouter.post('/auth/login-verify', async (req, res) => {
       details: { adminUid: user.admin_uid, timestamp: new Date().toISOString() }
     });
 
-    const token = signToken({
+    const token = pendingAdmin({
       id: user.id,
       org_id: user.org_id,
       email: user.email,
@@ -705,7 +722,7 @@ adminRouter.post('/auth/supabase-exchange', async (req, res) => {
     }
 
     const sbUser = await verifySupabaseToken(accessToken);
-    if (!sbUser || !sbUser.email) {
+    if (!sbUser?.email_confirmed_at || !sbUser.email) {
       return res.status(401).json({ error: 'Invalid or expired Supabase session.' });
     }
 
@@ -756,7 +773,7 @@ adminRouter.post('/auth/supabase-exchange', async (req, res) => {
       db.prepare(`UPDATE users SET is_verified = 1, last_login_at = CURRENT_TIMESTAMP WHERE id = ?`).run(adminUser.id);
     }
 
-    const token = signToken({
+    const token = pendingAdmin({
       id: adminUser.id,
       org_id: adminUser.org_id,
       email: adminUser.email,
@@ -797,7 +814,14 @@ adminRouter.post('/auth/supabase-exchange', async (req, res) => {
 /**
  * Verify Current Admin Session
  */
-adminRouter.get('/auth/me', requireAdmin, (req, res) => {
+mountAccess(adminRouter, requireAdmin);
+adminRouter.get('/auth/me', (req, res, next) => {
+  const claims = verifyToken(req.headers.authorization?.split(' ')[1]);
+  if (claims?.type === 'admin_pending') {
+    return res.json({pending:true, owner:claims.email === process.env.ADMIN_EMAIL?.trim().toLowerCase()});
+  }
+  return requireAdmin(req,res,next);
+}, (req, res) => {
   res.json({
     success: true,
     user: req.admin
@@ -2046,7 +2070,7 @@ adminRouter.post('/invites', requireAdmin, async (req, res) => {
         to: email,
         recipientOnly: true,
         subject: 'Your FlexHire platform admin invitation',
-        html: `<p>You have been invited to administer FlexHire across all company workspaces.</p>
+        html: `<p>You have been invited to register for FlexHire admin access. The owner approves a role for each session.</p>
           <p>Open the FlexHire admin sign-in page at <strong>${adminUrl}</strong> and choose <strong>Join with a code</strong>.</p>
           <p>Your invitation code is <strong>${inviteToken}</strong>.</p>
           <p>Register using this email address within 48 hours. You will receive a separate verification code to finish signup.</p>`

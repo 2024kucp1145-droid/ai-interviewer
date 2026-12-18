@@ -1,3 +1,4 @@
+import { AdminCode, OwnerApprovals } from '@/components/AdminAccess';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -37,6 +38,7 @@ const ADMIN_PROFILE_KEY = 'roundone_admin_profile_token';
 const ADMIN_USER_KEY = 'roundone_admin_user';
 
 interface AdminUser {
+  permission?: 'owner' | 'administrator' | 'developer';
   id: string;
   fullName?: string;
   full_name?: string;
@@ -318,10 +320,12 @@ export function AdminPage() {
   const [supabaseConfigured, setSupabaseConfigured] = useState(false);
   const [testEmailTarget, setTestEmailTarget] = useState('');
 
+  const [challenge, setChallenge] = useState<{token:string;owner:boolean} | null>(null);
   const [verifiedToken, setVerifiedToken] = useState<string | null>(null);
   const suppressExchange = useRef(false);
   const clearAdminSession = useCallback(() => {
     suppressExchange.current = true;
+    setChallenge(null);
     setVerifiedToken(null);
     setAdminToken(null);
     setAdminUser(null);
@@ -348,9 +352,14 @@ export function AdminPage() {
       setAuthError('Admin access was denied. Sign in with an authorized administrator account.');
     };
     window.addEventListener('roundone:admin-denied', denied);
-    apiFetch<{user: AdminUser}>('/api/admin/auth/me', {tokenOverride: adminToken, signal: AbortSignal.timeout(12000)})
-      .then(({user}) => {
+    apiFetch<{user: AdminUser;pending?:boolean;owner?:boolean}>('/api/admin/auth/me', {tokenOverride: adminToken, signal: AbortSignal.timeout(12000)})
+      .then(({user,pending,owner}) => {
         if (!active) return;
+        if (pending) {
+          setChallenge({token:adminToken,owner:!!owner});
+          return;
+        }
+        setTab(user.permission === 'owner' ? 'overview' : 'cms');
         if (user?.role !== 'superadmin') throw new Error('Invalid administrator session.');
         setAdminUser(user);
         setVerifiedToken(adminToken);
@@ -1059,6 +1068,12 @@ export function AdminPage() {
     supabaseRuntime?.enabledProviders?.github && supabaseRuntime?.verifiedOAuthProviders?.github,
   );
 
+  if (adminToken && challenge?.token === adminToken) return <AdminCode token={adminToken} owner={challenge.owner}
+    onCancel={clearAdminSession} onVerified={token=>{
+      localStorage.setItem(ADMIN_TOKEN_KEY,token);
+      setChallenge(null);
+      setAdminToken(token);
+    }} />;
   if (adminToken && verifiedToken !== adminToken) return <main className="r1-container py-12" role="status">Verifying admin access…</main>;
 
   if (!adminToken) {
@@ -1102,11 +1117,11 @@ export function AdminPage() {
                 ? 'Register platform admin'
                 : authMode === 'reset'
                   ? 'Reset admin password'
-                  : 'Superadmin sign in'}
+                  : 'Platform admin sign in'}
             </h1>
             <p className="mt-2 text-[14px] text-[var(--muted)]">
               {authMode === 'provider'
-                ? 'Continue with Google, GitHub, or your admin email. Admin ID and password fallbacks are available below.'
+                ? 'Sign in with your registered account, then verify a one-time access code.'
                 : authMode === 'login'
                   ? 'Two-step verification using your registered Name, Unique Admin ID, and 6-digit email OTP.'
                   : authMode === 'register'
@@ -1508,13 +1523,16 @@ export function AdminPage() {
   }
 
   // Authenticated SuperAdmin workspace
-  const TABS: Array<{ id: AdminTab; label: string; icon: typeof Activity }> = [
+  const isOwner = adminUser?.permission === 'owner';
+  const allTabs: Array<{ id: AdminTab; label: string; icon: typeof Activity }> = [
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'users', label: 'Users & Orgs', icon: Users },
     { id: 'billing', label: 'Billing & Coupons', icon: Coins },
     { id: 'cms', label: 'CMS', icon: FileText },
     { id: 'system', label: 'System & DB', icon: Server },
   ];
+  const TABS = allTabs.filter(item => isOwner || item.id === 'cms' ||
+    (adminUser?.permission === 'administrator' && ['users','billing'].includes(item.id)));
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
@@ -1544,7 +1562,7 @@ export function AdminPage() {
             </Link>
             {adminUser?.admin_uid && (
               <span className="hidden rounded-[6px] border border-[var(--border)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted)] sm:inline">
-                {adminUser.admin_uid}
+                {adminUser.permission} · {adminUser.admin_uid}
               </span>
             )}
           </div>
@@ -1568,7 +1586,10 @@ export function AdminPage() {
             </button>
             <button
               type="button"
-              onClick={clearAdminSession}
+              onClick={async () => {
+                try { await apiFetch('/api/admin/auth/logout',{method:'POST',tokenOverride:adminToken,signal:AbortSignal.timeout(8000)}); }
+                finally { clearAdminSession(); }
+              }}
               aria-label="Sign out"
               className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium"
             >
@@ -1606,6 +1627,8 @@ export function AdminPage() {
       </header>
 
       <main className="r1-container flex-1 py-8">
+        {isOwner && <>
+        <OwnerApprovals token={adminToken} />
         <MagicBentoPanel className="mb-5" bodyClassName="p-4"><details>
           <summary className="cursor-pointer font-semibold">Invite a platform admin</summary>
           <form className="mt-4 grid gap-3" onSubmit={async event => {
@@ -1616,13 +1639,13 @@ export function AdminPage() {
             } catch (err) { setInviteMessage(err instanceof Error ? err.message : 'Could not create invitation.'); }
             finally { setCreatingInvite(false); }
           }}>
-            <p>This person will be able to manage all company workspaces, users, and billing.</p>
+            <p>Registration lets a teammate request access. Approve their role separately after sign-in.</p>
             <label>Teammate email<input type="email" required disabled={creatingInvite} className="r1-input block" value={inviteEmail} onChange={e=>{setInviteEmail(e.target.value);setSentTo('');}} /></label>
             <button className="r1-btn-secondary justify-self-start" disabled={creatingInvite}>{creatingInvite ? 'Sending…' : 'Send invitation code'}</button>
             {sentTo && <p role="status">Invitation sent to {sentTo}. The code expires in 48 hours.</p>}
             {inviteMessage && <p role="alert">{inviteMessage}</p>}
           </form>
-        </details></MagicBentoPanel>
+        </details></MagicBentoPanel></>}
         <h1 className="r1-operations-title">{TABS.find((item) => item.id === tab)?.label}</h1>
         <MagicBentoGroup>
         {notice && (
@@ -1847,7 +1870,7 @@ export function AdminPage() {
                       <td className="p-3.5">
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono font-semibold">{u.org_credits ?? 0}</span>
-                          <input
+                          {isOwner && <><input
                             type="number"
                             value={creditAdjustMap[u.id] ?? '10'}
                             onChange={(e) =>
@@ -1862,11 +1885,11 @@ export function AdminPage() {
                             className="rounded-[6px] border border-[var(--border)] px-2 py-1 font-mono text-[11px]"
                           >
                             +Add
-                          </button>
+                          </button></>}
                         </div>
                       </td>
                       <td className="p-3.5 text-right">
-                        <div className="inline-flex flex-wrap justify-end gap-1.5">
+                        {isOwner && <><div className="inline-flex flex-wrap justify-end gap-1.5">
                           {!u.is_verified && (
                             <button
                               type="button"
@@ -1897,7 +1920,7 @@ export function AdminPage() {
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
-                        </div>
+                        </div></>}
                       </td>
                     </tr>
                   ))}
@@ -1968,7 +1991,7 @@ export function AdminPage() {
 
             <MagicBentoPanel bodyClassName="p-6" radius={12}>
               <h2 className="font-sans text-[16px] font-semibold">Promo Coupons</h2>
-              <form onSubmit={handleCreateCoupon} className="mt-4 flex flex-wrap gap-3">
+              {isOwner && <><form onSubmit={handleCreateCoupon} className="mt-4 flex flex-wrap gap-3">
                 <input
                   type="text"
                   required
@@ -1989,7 +2012,7 @@ export function AdminPage() {
                   <Plus className="h-4 w-4" />
                   Create coupon
                 </button>
-              </form>
+              </form></>}
               <div className="mt-4 flex flex-wrap gap-2">
                 {coupons.map((c) => (
                   <div
@@ -1998,14 +2021,14 @@ export function AdminPage() {
                   >
                     <span className="font-semibold">{c.code}</span>
                     <span className="text-[var(--muted)]">{c.discount_percent}% off</span>
-                    <button
+                    {isOwner && <><button
                       type="button"
                       onClick={() => void handleDeleteCoupon(c.code)}
                       aria-label={`Delete coupon ${c.code}`}
                       className="text-[var(--status-red-text)]"
                     >
                       ×
-                    </button>
+                    </button></>}
                   </div>
                 ))}
               </div>
@@ -2041,7 +2064,7 @@ export function AdminPage() {
                       </td>
                       <td className="p-3.5 font-mono text-[12px]">{o.status}</td>
                       <td className="p-3.5 text-right">
-                        {o.status !== 'paid' && (
+                        {isOwner && o.status !== 'paid' && (
                           <button
                             type="button"
                             onClick={() => void handleMarkOrderPaid(o.id)}
