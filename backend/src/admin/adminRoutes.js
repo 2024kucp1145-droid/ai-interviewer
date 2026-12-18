@@ -1,5 +1,6 @@
+import { isOwnerEmail, teamRole, teamRoster, teamRows } from './adminTeam.js';
 import { pendingAdmin, allowed, permissionFor, mountAccess } from './adminAccess.js';
-import { createInvitation, validInvitation, registerInvitedAdmin } from './adminInvitations.js';
+import { cancelUndelivered, createInvitation, validInvitation, registerInvitedAdmin } from './adminInvitations.js';
 import express from 'express';
 import crypto from 'crypto';
 import os from 'os';
@@ -411,7 +412,7 @@ adminRouter.post('/auth/register-verify', async (req, res) => {
         html: `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; background: #0f172a; color: #f8fafc; border-radius: 12px;">
             <h2 style="margin: 0 0 8px; color: #ffffff;">Welcome, ${cleanName}!</h2>
-            <p style="color: #94a3b8; font-size: 14px; margin: 0 0 18px;">Your FlexHire Superadmin portal account is active.</p>
+            <p style="color: #94a3b8; font-size: 14px; margin: 0 0 18px;">Your FlexHire admin account is ready. Request a one-time access code from your owner after signing in.</p>
             <div style="background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 16px; margin-bottom: 18px;">
               <div style="font-size: 12px; color: #94a3b8; margin-bottom: 4px;">Your Unique Admin ID (Required for Login):</div>
               <div style="font-family: 'Courier New', monospace; font-size: 22px; font-weight: 800; color: #818cf8; letter-spacing: 1px;">${adminUid}</div>
@@ -2056,32 +2057,13 @@ adminRouter.post('/interviews/:id/state', requireAdmin, (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 6. ADMIN INVITES & SEAT MANAGEMENT (Strictly 2-3 Admins)
-// ─────────────────────────────────────────────────────────────────────────────
-
-function getAdminTeamPayload() {
-  const admins = db.prepare(`
-    SELECT id, full_name, email, phone, admin_uid, approval_status, created_at, last_login_at 
-    FROM users 
-    WHERE role = 'superadmin'
-    ORDER BY created_at ASC
-  `).all();
-
-  return {
-    success: true,
-    unlimited: true,
-    maxSeats: null,
-    occupiedSeats: admins.length,
-    admins,
-    invites: []
-  };
-}
-
-adminRouter.get('/team', requireAdmin, (req, res) => {
+// 6. Owner-managed platform team
+adminRouter.get(['/team','/invites'], requireAdmin, async (_req,res) => {
   try {
-    res.json(getAdminTeamPayload());
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.set('Cache-Control','no-store').json(await teamRoster());
+  } catch (error) {
+    recordServerEvent({level:'error',source:'admin.team',message:error.message});
+    res.status(503).json({error:'Could not load team members.'});
   }
 });
 
@@ -2090,33 +2072,36 @@ adminRouter.post('/invites', requireAdmin, async (req, res) => {
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({error: 'Enter a valid teammate email.'});
   try {
     const emailCode = req.body.delivery === 'email';
+    const permission = req.body.permission;
+    if (!teamRole(permission)) return res.status(400).json({error:'Choose Developer or Administrator.'});
+    if (isOwnerEmail(email) || (await teamRows('SELECT id FROM users WHERE email=?',[email])).length) {
+      return res.status(409).json({error:'This email already has an account. Manage existing admins in Team.'});
+    }
     if (emailCode && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)) {
       return res.status(400).json({error: 'Enter one teammate email address.'});
     }
-    const inviteToken = await createInvitation(email, req.admin.id, { emailCode });
+    const inviteToken = await createInvitation(email, req.admin.id, { emailCode, permission });
     if (emailCode) {
       const adminUrl = new URL('/admin', getSupabasePublicConfig().publicAppUrl).href;
       const delivery = await sendPlatformEmail({
         to: email,
         recipientOnly: true,
         subject: 'Your FlexHire platform admin invitation',
-        html: `<p>You have been invited to register for FlexHire admin access. The owner approves a role for each session.</p>
+        html: `<p>You have been invited to register for FlexHire admin access. Your assigned role is <strong>${permission}</strong>. The owner approves each sign-in.</p>
           <p>Open the FlexHire admin sign-in page at <strong>${adminUrl}</strong> and choose <strong>Join with a code</strong>.</p>
           <p>Your invitation code is <strong>${inviteToken}</strong>.</p>
           <p>Register using this email address within 48 hours. You will receive a separate verification code to finish signup.</p>`
-      });
-      if (!delivery.sent) return res.status(503).json({error: 'The invitation email could not be sent. Check email delivery and try again.'});
+      }).catch(() => ({sent:false}));
+      if (!delivery.sent) {
+        await cancelUndelivered(inviteToken);
+        return res.status(503).json({error:'Email delivery failed. Please try again.'});
+      }
       return res.set('Cache-Control','no-store').status(201).json({sent: true});
     }
     res.set('Cache-Control','no-store').status(201).json({inviteToken});
-  } catch { res.status(503).json({error: 'Invitation could not be created.'}); }
-});
-
-adminRouter.get('/invites', requireAdmin, (req, res) => {
-  try {
-    res.json(getAdminTeamPayload());
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  } catch (error) {
+    recordServerEvent({level:'error',source:'admin.invites',message:error.message});
+    res.status(503).json({error:'Invitation could not be created.'});
   }
 });
 

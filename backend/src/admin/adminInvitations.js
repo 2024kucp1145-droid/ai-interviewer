@@ -1,3 +1,4 @@
+import { teamWrite, teamRole } from './adminTeam.js';
 import crypto from 'node:crypto';
 import { db, isPostgresConfigured } from '../db/database.js';
 import { getPostgresPool, withTransaction } from '../db/postgres.js';
@@ -11,14 +12,23 @@ async function prepareInvites() {
   if (pg()) await (ready ??= getPostgresPool().query('ALTER TABLE admin_invites ENABLE ROW LEVEL SECURITY').catch(err => { ready = undefined; throw err; }));
 }
 
-export async function createInvitation(email, issuer, { emailCode = false } = {}) {
+export async function createInvitation(email, issuer, { emailCode = false, permission = null } = {}) {
   await prepareInvites();
   const token = emailCode ? crypto.randomBytes(8).toString('hex').toUpperCase().match(/.{4}/g).join('-') : crypto.randomBytes(32).toString('hex');
   const values = [crypto.randomUUID(), digest(token), email, issuer];
-  const insert = 'INSERT INTO admin_invites(id,code_hash,label,created_by) VALUES ';
-  if (pg()) await getPostgresPool().query(insert + '($1,$2,$3,$4)', values);
-  else db.prepare(insert + '(?,?,?,?)').run(...values);
+  if (permission !== null && !teamRole(permission)) throw new Error('Invalid role');
+  await teamWrite([
+    ["UPDATE admin_invites SET is_used=1 WHERE label=? AND is_used=0",[email]],
+    [`INSERT INTO admin_invites(id,code_hash,label,created_by)
+       SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM users WHERE email=?)`,[...values,email],true],
+    ...(permission ? [[`INSERT INTO admin_team(email,permission) VALUES(?,?)
+       ON CONFLICT(email) DO UPDATE SET permission=excluded.permission`,[email,permission]]] : [])
+  ]);
   return token;
+}
+
+export async function cancelUndelivered(token) {
+  await teamWrite([['UPDATE admin_invites SET is_used=1 WHERE code_hash=? AND is_used=0',[digest(token)]]]);
 }
 
 export async function validInvitation(token, email) {

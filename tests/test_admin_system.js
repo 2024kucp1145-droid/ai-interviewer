@@ -86,7 +86,7 @@ try {
     assert.equal((await post('auth/register-request', {fullName,email,password})).status, 403);
     assert.equal((await post('auth/register-verify', {fullName,email,password,otp:'123456'})).status, 403);
     const inviteToken = i === 1 ? await createInvitation(email, 'fixture-owner') :
-      (await (await fetch(baseUrl + '/api/admin/invites', {method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+registeredAdmins[0].token},body:JSON.stringify({email})})).json()).inviteToken;
+      (await (await fetch(baseUrl + '/api/admin/invites', {method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+registeredAdmins[0].token},body:JSON.stringify({email,permission:i===3?"administrator":"developer"})})).json()).inviteToken;
     assert.equal(await validInvitation(inviteToken, 'other@example.test'),false);
     const reqRes = await fetch(`${baseUrl}/api/admin/auth/register-request`, {
       method: 'POST',
@@ -180,10 +180,12 @@ try {
   const {requests}=await (await call(ownerToken,'access')).json();
   assert.equal(requests.length,3);
   for (const [index,permission] of ['developer','administrator'].entries()) {
-    const request=requests[index];
+    const request=requests.find(r=>r.email===registeredAdmins[index+1].email);
+    assert.equal(request.assigned,permission);
     const pending=registeredAdmins.find(a=>a.email===request.email).token;
     const path='access/'+request.id;
     assert.equal((await call(ownerToken,path,{permission:'owner'})).status,400);
+    assert.equal((await call(ownerToken,path,{permission:permission==='developer'?'administrator':'developer'})).status,409);
     const {code}=await (await call(ownerToken,path,{permission})).json();
     assert.ok(code);
     assert.equal((await verify(pending,'wrong')).status,400);
@@ -203,6 +205,8 @@ try {
       'activity-tree', 'activities', 'audit-logs', 'interviews', 'feedbacks', 'plans', 'server/diagnostics']) {
       await check('GET', endpoint, 403);
     }
+    await check('PATCH', 'team/'+registeredAdmins[index+1].id, 403, {permission:'administrator'});
+    await check('DELETE', 'invites/test', 403);
     await check('POST', 'invites', 403, {});
     await check('POST', path, 403, {permission:'administrator'});
     await check('DELETE', path, 403);
@@ -212,7 +216,48 @@ try {
     assert.equal((await call(ownerToken,path,undefined,'DELETE')).status,200);
     for (const endpoint of ['auth/me', 'pages', 'users', 'access']) await check('GET', endpoint, 403);
   }
-  const last=requests[2];
+  const pendingEmail='pending-'+Date.now()+'@example.com';
+  createdEmails.push(pendingEmail);
+  assert.equal((await call(ownerToken,'invites',{email:pendingEmail,permission:'owner'})).status,400);
+  const invitation=await (await call(ownerToken,'invites',{email:pendingEmail,permission:'administrator'})).json();
+  assert.ok(await validInvitation(invitation.inviteToken,pendingEmail));
+  const roster=async()=> (await call(ownerToken,'team')).json();
+  const invite=(await roster()).invites.find(i=>i.email===pendingEmail);
+  assert.equal(invite.permission,'administrator');
+  assert.equal((await call(ownerToken,'invites/'+invite.id,undefined,'DELETE')).status,200);
+  assert.equal(await validInvitation(invitation.inviteToken,pendingEmail),false);
+  const member=registeredAdmins[1];
+  const assign=async(permission,id=member.id)=>call(ownerToken,'team/'+id,{permission},'PATCH');
+  assert.equal((await assign('owner')).status,400);
+  assert.equal((await assign('revoked',registeredAdmins[0].id)).status,404);
+  const memberLogin=()=>pendingAdmin({id:member.id,email:member.email,role:'superadmin',admin_uid:member.adminUid});
+  const start=async()=>{
+    const fresh=memberLogin();
+    const response=await call(fresh,'auth/request-code',{});
+    assert.equal(response.status,200);
+    const {reference}=await response.json();
+    const request=(await (await call(ownerToken,'access')).json()).requests.find(r=>r.id.startsWith(reference));
+    const issued=await (await call(ownerToken,'access/'+request.id,{permission:request.assigned})).json();
+    assert.ok(issued.code);
+    return {fresh,code:issued.code};
+  };
+  const before=await start();
+  const active=(await (await verify(before.fresh,before.code)).json()).token;
+  assert.equal((await call(active,'pages')).status,200);
+  assert.equal((await assign('administrator')).status,200);
+  assert.equal((await call(active,'pages')).status,403);
+  assert.equal((await roster()).admins.find(a=>a.id===member.id).permission,'administrator');
+  const next=await start();
+  const elevated=(await (await verify(next.fresh,next.code)).json()).token;
+  assert.equal((await call(elevated,'users')).status,200);
+  const outstanding=await start();
+  assert.equal((await assign('revoked')).status,200);
+  assert.equal((await verify(outstanding.fresh,outstanding.code)).status,400);
+  assert.equal((await call(elevated,'users')).status,403);
+  assert.equal((await call(memberLogin(),'auth/request-code',{})).status,403);
+  assert.equal((await assign('developer')).status,200);
+  assert.equal((await call(elevated,'pages')).status,403);
+  const last=requests.find(r=>r.email===registeredAdmins[3].email);
   const pending=registeredAdmins.find(a=>a.email===last.email).token;
   const {code}=await (await call(ownerToken,'access/'+last.id,{permission:'developer'})).json();
   for(let i=0;i<5;i++) assert.equal((await verify(pending,'wrong')).status,400);
@@ -334,6 +379,7 @@ try {
     db.prepare('DELETE FROM platform_activities WHERE actor_id = ? OR entity_id = ?').run(id, id);
   }
   for (const email of createdEmails) {
+    db.prepare('DELETE FROM admin_team WHERE email = ?').run(email);
     db.prepare('DELETE FROM admin_access WHERE email = ?').run(email);
     db.prepare('DELETE FROM admin_invites WHERE label = ?').run(email);
     db.prepare('DELETE FROM admin_otps WHERE email = ?').run(email);

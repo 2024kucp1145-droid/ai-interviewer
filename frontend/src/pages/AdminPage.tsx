@@ -1,4 +1,4 @@
-import { AdminCode, OwnerApprovals } from '@/components/AdminAccess';
+import { AdminCode, AdminTeam } from '@/components/AdminAccess';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -17,6 +17,7 @@ import {
   Plus,
   RefreshCw,
   Server,
+  UserPlus,
   ShieldCheck,
   Sun,
   Trash2,
@@ -179,7 +180,7 @@ interface AdminSettingsPayload {
   supabaseStatus?: { isConfigured: boolean; url?: string };
 }
 
-type AdminTab = 'overview' | 'users' | 'billing' | 'cms' | 'system';
+type AdminTab = 'team' | 'overview' | 'users' | 'billing' | 'cms' | 'system';
 type AuthMode = 'provider' | 'login' | 'register' | 'reset';
 
 const AUTH_MODE_LABELS: Record<AuthMode, string> = {
@@ -246,10 +247,7 @@ export function AdminPage() {
   // Auth form state
   const [inviteToken, setInviteToken] = useState(() => new URLSearchParams(location.hash.slice(1)).get('invite') || '');
   const [authMode, setAuthMode] = useState<AuthMode>(inviteToken ? 'register' : 'provider');
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [sentTo, setSentTo] = useState('');
-  const [inviteMessage, setInviteMessage] = useState('');
-  const [creatingInvite, setCreatingInvite] = useState(false);
+  const [teamRevision, refreshTeam] = useState(0);
   useEffect(() => {
     if (new URLSearchParams(location.hash.slice(1)).has('invite')) history.replaceState(history.state,'',location.pathname + location.search);
   }, []);
@@ -619,7 +617,8 @@ export function AdminPage() {
       setLoadingData(true);
       setNotice(null);
       try {
-        if (activeTab === 'overview') {
+        if (activeTab === 'team') refreshTeam(n => n + 1);
+        else if (activeTab === 'overview') {
           const [sRes, aRes] = await Promise.all([
             apiFetch<AdminStatsPayload>('/api/admin/stats', { tokenOverride: tok }),
             apiFetch<{ activities?: ActivityItem[] }>('/api/admin/activities?limit=25', {
@@ -1526,6 +1525,7 @@ export function AdminPage() {
   const isOwner = adminUser?.permission === 'owner';
   const allTabs: Array<{ id: AdminTab; label: string; icon: typeof Activity }> = [
     { id: 'overview', label: 'Overview', icon: Activity },
+    { id: 'team', label: 'Team', icon: UserPlus },
     { id: 'users', label: 'Users & Orgs', icon: Users },
     { id: 'billing', label: 'Billing & Coupons', icon: Coins },
     { id: 'cms', label: 'CMS', icon: FileText },
@@ -1556,9 +1556,9 @@ export function AdminPage() {
                 }}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-                R1
+                FH
               </span>
-              <span className="font-display text-[21px]">Admin workspace</span>
+              <span className="font-display text-[18px] sm:text-[21px]">Admin<span className="hidden sm:inline"> workspace</span></span>
             </Link>
             {adminUser?.admin_uid && (
               <span className="hidden rounded-[6px] border border-[var(--border)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted)] sm:inline">
@@ -1627,25 +1627,6 @@ export function AdminPage() {
       </header>
 
       <main className="r1-container flex-1 py-8">
-        {isOwner && <>
-        <OwnerApprovals token={adminToken} />
-        <MagicBentoPanel className="mb-5" bodyClassName="p-4"><details>
-          <summary className="cursor-pointer font-semibold">Invite a platform admin</summary>
-          <form className="mt-4 grid gap-3" onSubmit={async event => {
-            event.preventDefault(); setCreatingInvite(true); setSentTo(''); setInviteMessage('');
-            try {
-              await apiFetch<{sent:boolean}>('/api/admin/invites', {method:'POST',tokenOverride:adminToken,body:JSON.stringify({email:inviteEmail, delivery:'email'})});
-              setSentTo(inviteEmail.trim());
-            } catch (err) { setInviteMessage(err instanceof Error ? err.message : 'Could not create invitation.'); }
-            finally { setCreatingInvite(false); }
-          }}>
-            <p>Registration lets a teammate request access. Approve their role separately after sign-in.</p>
-            <label>Teammate email<input type="email" required disabled={creatingInvite} className="r1-input block" value={inviteEmail} onChange={e=>{setInviteEmail(e.target.value);setSentTo('');}} /></label>
-            <button className="r1-btn-secondary justify-self-start" disabled={creatingInvite}>{creatingInvite ? 'Sending…' : 'Send invitation code'}</button>
-            {sentTo && <p role="status">Invitation sent to {sentTo}. The code expires in 48 hours.</p>}
-            {inviteMessage && <p role="alert">{inviteMessage}</p>}
-          </form>
-        </details></MagicBentoPanel></>}
         <h1 className="r1-operations-title">{TABS.find((item) => item.id === tab)?.label}</h1>
         <MagicBentoGroup>
         {notice && (
@@ -1667,6 +1648,12 @@ export function AdminPage() {
           </div>
         )}
 
+        {isOwner && tab === 'team' && <AdminTeam token={adminToken} revision={teamRevision} />}
+        {isOwner && tab === 'overview' && (
+          <button className="r1-btn-secondary mb-5" onClick={() => setTab('team')}>
+            <UserPlus size={16} /> Invite and manage team
+          </button>
+        )}
         {tab === 'overview' && statsData && (
           <div className="space-y-8">
             <MagicBento

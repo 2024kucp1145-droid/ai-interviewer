@@ -272,6 +272,12 @@ export async function runMigration(explicitUrl) {
       mapRow: (r) => [r.id, r.org_id, r.question, r.skill, r.category, r.difficulty, r.expected_answer, r.company_tag, r.created_at]
     },
     {
+      name: 'admin_team',
+      sqliteSql: 'SELECT email,permission FROM admin_team',
+      insertSql: 'INSERT INTO admin_team(email,permission) VALUES ($1,$2) ON CONFLICT(email) DO NOTHING',
+      mapRow: r => [r.email,r.permission]
+    },
+    {
       // admin_access contains ephemeral login challenges and sessions. Never import them.
       name: 'admin_invites',
       sqliteSql: 'SELECT * FROM admin_invites',

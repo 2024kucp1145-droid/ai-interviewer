@@ -1,3 +1,4 @@
+import { changeMember, isOwnerEmail as owner, teamRole, teamRows } from './adminTeam.js';
 import crypto from 'node:crypto';
 import { db, isPostgresConfigured, pgQuery } from '../db/database.js';
 import { signToken, verifyToken, validateJwtSecret } from '../auth/auth.js';
@@ -19,14 +20,12 @@ async function rows(sql, args = []) {
       throw error;
     });
     await ready;
-    let i = 0;
-    return pgQuery(sql.replace(/\?/g, () => '$' + ++i), args);
+    return teamRows(sql,args);
   }
   if (process.env.VERCEL) throw new Error('Durable admin storage required');
   return db.prepare(sql).all(...args);
 }
 
-const owner = email => Boolean(email && email === process.env.ADMIN_EMAIL?.trim().toLowerCase());
 const digest = (id, code) => crypto.createHash('sha256').update(id + ':' + code).digest('hex');
 const newCode = () => crypto.randomBytes(10).toString('hex').toUpperCase();
 
@@ -45,7 +44,10 @@ function pending(req, res, next) {
 
 export async function permissionFor(claims) {
   if (claims.type !== 'admin_session' || !claims.session) return null;
-  const [grant] = await rows('SELECT permission FROM admin_access WHERE id=? AND session_id=? AND admin_id=? AND email=? AND expires>?',
+  const [grant] = await rows(`SELECT a.permission FROM admin_access a
+    LEFT JOIN admin_team t ON t.email=a.email
+    WHERE a.id=? AND a.session_id=? AND a.admin_id=? AND a.email=? AND a.expires>?
+      AND (a.permission='owner' OR t.permission IS NULL OR t.permission=a.permission)`,
     [claims.challenge, claims.session, claims.id, claims.email, Date.now()]);
   if (!grant || (grant.permission === 'owner' && !owner(claims.email))) return null;
   return grant.permission;
@@ -53,7 +55,7 @@ export async function permissionFor(claims) {
 
 export function allowed(permission, route, method) {
   if (permission === 'owner') return true;
-  if (!['administrator','developer'].includes(permission)) return false;
+  if (!teamRole(permission)) return false;
   if (['/auth/me','/auth/logout'].includes(route)) return true;
   if (['/pages','/pages/:id','/resources','/resources/:id'].includes(route)) return true;
   return permission === 'administrator' && method === 'GET' && ['/users','/orders','/coupons'].includes(route);
@@ -71,11 +73,25 @@ function handle(action) {
 }
 
 export function mountAccess(router, requireAdmin) {
+  router.patch('/team/:id', requireAdmin, handle(async (req,res) => {
+    const permission = req.body?.permission;
+    if (permission !== 'revoked' && !teamRole(permission)) return res.status(400).json({error:'Invalid team role.'});
+    if (!await changeMember(req.params.id,permission)) return res.status(404).json({error:'Team member unavailable.'});
+    res.json({success:true});
+  }));
+  router.delete('/invites/:id', requireAdmin, handle(async (req,res) => {
+    const canceled = await teamRows('UPDATE admin_invites SET is_used=1 WHERE id=? AND is_used=0 RETURNING id',[req.params.id]);
+    if (!canceled.length) return res.status(409).json({error:'Invitation no longer pending.'});
+    res.json({success:true});
+  }));
   const limit = createRateLimiter({windowMs:600000, max:6, keyPrefix:'admin-challenge', keyGenerator:req=>req.pending.email});
   router.post('/auth/request-code', pending, limit, handle(async (req,res) => {
     const {challenge, email, id, exp} = req.pending;
     await rows('DELETE FROM admin_access WHERE expires<=? RETURNING id',[Date.now()]);
     const isOwner = owner(email);
+    if (!isOwner && (await teamRows("SELECT email FROM admin_team WHERE email=? AND permission='revoked'",[email])).length) {
+      return res.status(403).json({error:'Access revoked. Contact the owner.'});
+    }
     const code = isOwner ? newCode() : null;
     const inserted = await rows(`INSERT INTO admin_access(id,email,admin_id,permission,code_hash,expires)
       VALUES(?,?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING id`,
@@ -89,16 +105,19 @@ export function mountAccess(router, requireAdmin) {
     res.json({owner:isOwner, reference:challenge.slice(0,8)});
   }));
   router.get('/access', requireAdmin, handle(async (_req,res) => {
-    const requests = await rows(`SELECT id,email,permission,expires,session_id IS NOT NULL AS active
+    const requests = await rows(`SELECT id,email,permission,expires,session_id IS NOT NULL AS active,
+      (SELECT permission FROM admin_team WHERE email=admin_access.email) AS assigned
       FROM admin_access WHERE attempts<5 AND expires>? AND (permission IS NULL OR permission <> 'owner') ORDER BY expires DESC`, [Date.now()]);
     res.json({requests});
   }));
   router.post('/access/:id', requireAdmin, handle(async (req,res) => {
     const permission = req.body?.permission;
-    if (!['developer','administrator'].includes(permission)) return res.status(400).json({error:'Choose a team role.'});
+    if (!teamRole(permission)) return res.status(400).json({error:'Choose a team role.'});
     const code = newCode();
     const updated = await rows(`UPDATE admin_access SET permission=?,code_hash=? WHERE id=? AND expires>?
-      AND attempts<5 AND permission IS NULL AND session_id IS NULL RETURNING id`, [permission,digest(req.params.id,code),req.params.id,Date.now()]);
+      AND attempts<5 AND permission IS NULL AND session_id IS NULL
+      AND NOT EXISTS (SELECT 1 FROM admin_team WHERE email=admin_access.email AND permission<>?)
+      RETURNING id`, [permission,digest(req.params.id,code),req.params.id,Date.now(),permission]);
     if (!updated.length) return res.status(409).json({error:'Request expired or already handled.'});
     res.json({code});
   }));

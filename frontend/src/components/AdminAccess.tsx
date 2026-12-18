@@ -1,3 +1,4 @@
+import { MailPlus, ShieldCheck, RefreshCw } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { apiFetch } from '@/lib/api';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
@@ -14,7 +15,7 @@ export function AdminCode({ token, owner, onCancel, onVerified }: {
       <h1 className="font-display text-3xl">Verify admin access</h1>
       <p className="my-4 text-sm text-[var(--muted)]">{owner
         ? 'Request a one-time code at your configured owner email.'
-        : 'Request a code from the owner. They choose your role for this session.'} Sign-in expires after 10 minutes.</p>
+        : 'Request a one-time sign-in code from your team owner.'} Sign-in expires after 10 minutes.</p>
       <form className="grid gap-4" onSubmit={async e => {
         e.preventDefault();
         setBusy(true);
@@ -33,7 +34,7 @@ export function AdminCode({ token, owner, onCancel, onVerified }: {
       }}>
         {reference && <>
           <p role="status">{owner ? 'Check your email.' : 'Share this request ID with the owner: ' + reference}</p>
-          <label>One-time code<input className="r1-input block w-full" autoComplete="one-time-code" required
+          <label>One-time code<input className="r1-input min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3 block w-full" autoComplete="one-time-code" required
             value={code} onChange={e=>setCode(e.target.value)} /></label>
         </>}
         {error && <p role="alert">{error}</p>}
@@ -44,52 +45,159 @@ export function AdminCode({ token, owner, onCancel, onVerified }: {
   </main>;
 }
 
-interface AccessRequest {
-  id:string; email:string; permission:string | null; active:boolean; expires:number;
+type Role = 'developer' | 'administrator';
+interface Member {
+  id:string; email:string; full_name:string; permission:Role | 'owner' | 'revoked' | null;
+  approval_status:string; is_verified:number;
 }
-export function OwnerApprovals({token}:{token:string}) {
-  const [requests,setRequests] = useState<AccessRequest[]>([]);
-  const [issued,setIssued] = useState('');
-  const [error,setError] = useState('');
-  const [revision,refresh] = useState(0);
-  useEffect(()=>{
-    let active = true;
-    apiFetch<{requests:AccessRequest[]}>('/api/admin/access',{tokenOverride:token,signal:AbortSignal.timeout(12000)})
-      .then(data=>{if(active) setRequests(data.requests);})
-      .catch(()=>{if(active) setError('Unable to load access requests.');});
-    return ()=>{active=false;};
-  },[token,revision]);
+interface RequestRow {
+  id:string; email:string; permission:Role | null; assigned:Role | null; active:boolean; expires:number;
+}
+interface Team {
+  admins:Member[];
+  invites:Pick<Member,'id'|'email'|'permission'>[];
+  requests:RequestRow[];
+}
 
-  async function decide(request:AccessRequest, permission?:string) {
+const labels = {developer:'Developer', administrator:'Administrator', owner:'Owner', revoked:'Revoked'};
+const row = 'flex flex-wrap items-center gap-3 border-t border-[var(--border)] py-4';
+const muted = 'text-sm text-[var(--muted)]';
+function RoleSelect({label, value, change}:{label:string; value:Role; change:(role:Role)=>void}) {
+  return <select aria-label={label} className="r1-input min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3 min-w-0 max-w-full" value={value}
+    onChange={e=>change(e.target.value === 'administrator' ? 'administrator' : 'developer')}>
+    <option value="developer">Developer</option>
+    <option value="administrator">Administrator</option>
+  </select>;
+}
+
+export function AdminTeam({token,revision}:{token:string;revision:number}) {
+  const [team,setTeam] = useState<Team>();
+  const [email,setEmail] = useState('');
+  const [role,setRole] = useState<Role>('developer');
+  const [editing,setEditing] = useState<{id:string; role:Role}>();
+  const [issued,setIssued] = useState('');
+  const [notice,setNotice] = useState('');
+  const [error,setError] = useState('');
+  const [busy,setBusy] = useState(false);
+  const [version,refresh] = useState(0);
+  useEffect(()=>{
+    const controller = new AbortController();
+    const options = {tokenOverride:token,signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])};
     setError('');
-    setIssued('');
+    Promise.all([
+      apiFetch<Pick<Team,'admins'|'invites'>>('/api/admin/team',options),
+      apiFetch<Pick<Team,'requests'>>('/api/admin/access',options)
+    ]).then(([roster,access])=>{
+      if (!controller.signal.aborted) setTeam({...roster,...access});
+    }).catch(()=>{
+      if (!controller.signal.aborted) setError('Could not refresh the team. Try again.');
+    });
+    return ()=>controller.abort();
+  },[token,revision,version]);
+
+  async function update(path:string, method:string, body:object, message:string) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
     try {
-      const result = await apiFetch<{code?:string}>('/api/admin/access/'+request.id,{
-        tokenOverride:token,method:permission ? 'POST':'DELETE',body:JSON.stringify({permission}),signal:AbortSignal.timeout(12000)
+      const result = await apiFetch<{code?:string}>('/api/admin/'+path,{
+        tokenOverride:token,method,body:JSON.stringify(body),signal:AbortSignal.timeout(25000)
       });
-      if (result.code) setIssued(request.email+' · '+permission+' · '+result.code);
-      refresh(v=>v+1);
+      setIssued(result.code || '');
+      setNotice(message);
+      setEditing(undefined);
+      if (path === 'invites') setEmail('');
+      refresh(n=>n+1);
     } catch(err) { setError(err instanceof Error ? err.message : 'Could not update access.'); }
+    finally { setBusy(false); }
   }
 
-  return <MagicBentoPanel className="mb-5" bodyClassName="grid gap-3 p-5">
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 className="text-xl font-semibold">Admin access requests</h2>
-      <button className="r1-btn-secondary" onClick={()=>{setError('');refresh(v=>v+1);}}>Refresh requests</button>
-    </div>
-    <p className="text-sm text-[var(--muted)]">Developers manage site content. Administrators can also view users and billing. Sessions last one hour.</p>
-    {error && <p role="alert">{error}</p>}
-    {issued && <div role="status" className="break-all">Share this one-time code privately with the requester. <strong>{issued}</strong>
-      <button className="ml-3 underline" onClick={()=>setIssued('')}>Hide</button></div>}
-    {!requests.length && <p>No pending requests or active team sessions.</p>}
-    {requests.map(r=><div key={r.id} className="flex flex-wrap items-center gap-3 border-t border-[var(--border)] pt-3">
-      <div className="mr-auto break-all">{r.email} · {r.id.slice(0,8)}
-        <p className="text-sm">{r.permission || 'Awaiting approval'} · {r.active ? 'Active until' : 'Expires'} {new Date(Number(r.expires)).toLocaleTimeString()}</p></div>
-      {!r.permission && <>
-        <button className="r1-btn-secondary" onClick={()=>decide(r,'developer')}>Issue developer code</button>
-        <button className="r1-btn-secondary" onClick={()=>decide(r,'administrator')}>Issue administrator code</button>
-      </>}
-      <button className="r1-btn-secondary" onClick={()=>decide(r)}>{r.permission ? 'Revoke' : 'Deny'}</button>
-    </div>)}
-  </MagicBentoPanel>;
+  function change(member:Member, permission:Role|'revoked') {
+    const action = permission === 'revoked' ? 'Revoke access for '+member.email : 'Set '+member.email+' to '+labels[permission];
+    if (!window.confirm(action+'? This ends all current sessions and invalidates pending codes.')) return;
+    void update('team/'+encodeURIComponent(member.id),'PATCH',{permission},member.email+' · '+labels[permission]);
+  }
+
+  return <div className="grid min-w-0 gap-5">
+    <MagicBentoPanel bodyClassName="grid gap-4 p-5">
+      <h2 className="flex items-center gap-2 text-xl font-semibold"><MailPlus size={20}/>Invite a teammate</h2>
+      <form className="flex flex-wrap items-end gap-3" onSubmit={e=>{
+        e.preventDefault();
+        void update('invites','POST',{email:email.trim(),permission:role,delivery:'email'},'Invitation sent to '+email.trim()+'. The code expires in 48 hours.');
+      }}>
+        <label className="grid min-w-0 flex-[2_1_16rem] gap-2 text-sm">Teammate email
+          <input type="email" required className="r1-input min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3 w-full min-w-0" placeholder="name@company.com" disabled={busy}
+            value={email} onChange={e=>setEmail(e.target.value)}/>
+        </label>
+        <label className="grid min-w-0 flex-[1_1_12rem] gap-2 text-sm">Role
+          <RoleSelect label="Invitation role" value={role} change={setRole}/>
+        </label>
+        <button disabled={busy} className="r1-btn-primary">Send invitation</button>
+      </form>
+      <p className={muted}>Developers manage site content. Administrators can also view users, orders and coupons. Only the owner manages access.</p>
+    </MagicBentoPanel>
+    {error && <div role="alert" className="break-words text-[var(--status-red-text)]">{error} <button className="underline" onClick={()=>refresh(n=>n+1)}>Refresh team</button></div>}
+    {notice && <div role="status" className="[overflow-wrap:anywhere] rounded-xl border border-[var(--border)] p-4">
+      {notice} {issued && <strong className="select-all font-mono">{issued}</strong>}
+      <button className="ml-3 underline" onClick={()=>{setNotice('');setIssued('');}}>Dismiss</button>
+    </div>}
+    {!team && !error && <p role="status">Loading team…</p>}
+    {team && <>
+      <MagicBentoPanel bodyClassName="p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck size={19}/>Sign-in requests</h2>
+          <button className="r1-btn-secondary" disabled={busy} onClick={()=>refresh(n=>n+1)}><RefreshCw size={15}/>Refresh requests</button>
+        </div>
+        {!team.requests.length && <p className={muted}>No pending requests or active team sessions.</p>}
+        {team.requests.map(r=><div key={r.id} className={row}>
+          <div className="mr-auto min-w-0 [overflow-wrap:anywhere]">{r.email} · <span className="font-mono whitespace-nowrap">{r.id.slice(0,8)}</span>
+            <p className={muted}>{r.permission ? labels[r.permission] : 'Awaiting approval'} · {r.active ? 'Active until' : 'Expires'} {new Date(Number(r.expires)).toLocaleTimeString()}</p>
+          </div>
+          {!r.permission && (r.assigned ? [r.assigned] : (['developer','administrator'] as const)).map(permission=>
+            <button key={permission} className="r1-btn-primary" disabled={busy}
+              onClick={()=>update('access/'+r.id,'POST',{permission},'Share this one-time '+labels[permission]+' code privately with '+r.email+' · ')}>
+              Issue {permission} code
+            </button>)}
+          <button className="r1-btn-secondary" disabled={busy} onClick={()=>update('access/'+r.id,'DELETE',{},'Session or request ended.')}>
+            {r.active ? 'End session' : r.permission ? 'Cancel code' : 'Deny'}
+          </button>
+        </div>)}
+      </MagicBentoPanel>
+      <MagicBentoPanel bodyClassName="p-5">
+        <h2 className="mb-3 text-xl font-semibold">Team members ({team.admins.length})</h2>
+        {team.admins.map(m=>{
+          const owner=m.permission==='owner';
+          const revoked=m.permission==='revoked';
+          const blocked=!owner && (!m.is_verified || m.approval_status!=='approved');
+          return <div key={m.id} className={row}>
+            <div className="mr-auto min-w-0 break-all">
+              <strong>{m.full_name || m.email}</strong>
+              {m.full_name && <p className={muted}>{m.email}</p>}
+            </div>
+            {editing?.id===m.id ? <>
+              <RoleSelect label={'Role for '+m.email} value={editing.role} change={value=>setEditing({id:m.id,role:value})}/>
+              <button className="r1-btn-primary" disabled={busy || editing.role===m.permission} onClick={()=>change(m,editing.role)}>Save role</button>
+              <button className="r1-btn-secondary" onClick={()=>setEditing(undefined)}>Cancel</button>
+            </> : <>
+              <span className="text-sm font-medium">{m.permission ? labels[m.permission] : 'Per-session approval'}{blocked && ' · Inactive'}</span>
+              {!owner && !blocked && <button className="r1-btn-secondary" disabled={busy}
+                onClick={()=>setEditing({id:m.id,role:m.permission==='administrator'?'administrator':'developer'})}>
+                {revoked?'Restore access':m.permission?'Change role':'Assign role'}
+              </button>}
+              {!owner && !revoked && <button className="r1-btn-secondary text-[var(--status-red-text)]" disabled={busy} onClick={()=>change(m,'revoked')}>Revoke access</button>}
+            </>}
+          </div>;
+        })}
+      </MagicBentoPanel>
+      {team.invites.length>0 && <MagicBentoPanel bodyClassName="p-5">
+        <h2 className="mb-3 text-lg font-semibold">Pending invitations ({team.invites.length})</h2>
+        {team.invites.map(i=><div key={i.id} className={row}>
+          <span className="mr-auto break-all">{i.email}</span>
+          <span className={muted}>{i.permission ? labels[i.permission] : 'Per-session approval'}</span>
+          <button className="r1-btn-secondary" disabled={busy} onClick={()=>update('invites/'+i.id,'DELETE',{},'Invitation canceled.')}>Cancel invitation</button>
+        </div>)}
+      </MagicBentoPanel>}
+    </>}
+  </div>;
 }

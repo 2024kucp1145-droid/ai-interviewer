@@ -240,7 +240,12 @@ export function initDatabase() {
       FOREIGN KEY (org_id) REFERENCES organizations(id) ON DELETE CASCADE
     );
 
-    CREATE TABLE IF NOT EXISTS admin_access (
+    CREATE TABLE IF NOT EXISTS admin_team (
+  email TEXT PRIMARY KEY,
+  permission TEXT NOT NULL CHECK (permission IN ('developer','administrator','revoked'))
+);
+
+CREATE TABLE IF NOT EXISTS admin_access (
   id TEXT PRIMARY KEY, email TEXT NOT NULL, admin_id TEXT NOT NULL,
   permission TEXT, code_hash TEXT, attempts INTEGER NOT NULL DEFAULT 0,
   expires BIGINT NOT NULL, session_id TEXT
