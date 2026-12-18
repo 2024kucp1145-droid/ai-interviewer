@@ -269,21 +269,6 @@ export function AdminPage() {
   const [providerBusy, setProviderBusy] = useState(false);
   const [providerNotice, setProviderNotice] = useState('');
   const [providerError, setProviderError] = useState('');
-  const [showFallback, setShowFallback] = useState(false);
-
-  // Local fallback (admin email + password) state
-  const [localPassword, setLocalPassword] = useState('');
-  const [localPasswordBusy, setLocalPasswordBusy] = useState(false);
-  const [localPasswordError, setLocalPasswordError] = useState('');
-
-  // Fallback password rotation (console side)
-  const [currentAdminPassword, setCurrentAdminPassword] = useState('');
-  const [newAdminPassword, setNewAdminPassword] = useState('');
-  const [passwordBusy, setPasswordBusy] = useState(false);
-  const [passwordNotice, setPasswordNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
-    null,
-  );
-
   // Console state
   const [tab, setTab] = useState<AdminTab>('overview');
   const [loadingData, setLoadingData] = useState(false);
@@ -491,63 +476,6 @@ export function AdminPage() {
     }
   };
 
-  const handleLocalPasswordLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLocalPasswordError('');
-    setLocalPasswordBusy(true);
-    try {
-      const res = await apiFetch<{
-        token: string;
-        profileToken?: string;
-        user: AdminUser;
-      }>('/api/admin/auth/password-login', {
-        method: 'POST',
-        skipAuth: true,
-        body: JSON.stringify({
-          email: providerEmail.trim().toLowerCase(),
-          password: localPassword,
-        }),
-      });
-      persistAdminSession(res.token, res.user, res.profileToken);
-      setLocalPassword('');
-    } catch (err) {
-      setLocalPasswordError(
-        err instanceof ApiError ? err.message : 'Admin password sign-in failed.',
-      );
-    } finally {
-      setLocalPasswordBusy(false);
-    }
-  };
-
-  const handleSetAdminPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPasswordNotice(null);
-    setPasswordBusy(true);
-    try {
-      const res = await apiFetch<{ message?: string }>('/api/admin/auth/set-password', {
-        method: 'POST',
-        tokenOverride: adminToken,
-        body: JSON.stringify({
-          currentPassword: currentAdminPassword,
-          newPassword: newAdminPassword,
-        }),
-      });
-      setPasswordNotice({
-        kind: 'ok',
-        text: res.message || 'Fallback password saved.',
-      });
-      setCurrentAdminPassword('');
-      setNewAdminPassword('');
-    } catch (err) {
-      setPasswordNotice({
-        kind: 'err',
-        text: err instanceof ApiError ? err.message : 'Could not save the fallback password.',
-      });
-    } finally {
-      setPasswordBusy(false);
-    }
-  };
-
   useEffect(() => {
     void apiFetch<{ registeredAdmins?: number }>('/api/admin/auth/status', { skipAuth: true })
       .then((res) => setRegisteredAdmins(res.registeredAdmins ?? 0))
@@ -696,7 +624,6 @@ export function AdminPage() {
         otpToken?: string;
         profileToken?: string;
         message?: string;
-        fallbackOtp?: string;
       }>('/api/admin/auth/login-request', {
         method: 'POST',
         skipAuth: true,
@@ -709,7 +636,6 @@ export function AdminPage() {
       setAuthOtpToken(res.otpToken || '');
       if (res.profileToken) localStorage.setItem(ADMIN_PROFILE_KEY, res.profileToken);
       setAuthHint(res.message || 'Enter the 6-digit verification code.');
-      if (res.fallbackOtp) setAuthOtp(res.fallbackOtp);
       setAuthStep('verify');
     } catch (err) {
       setAuthError(err instanceof ApiError ? err.message : 'Login request failed.');
@@ -753,7 +679,6 @@ export function AdminPage() {
       const res = await apiFetch<{
         otpToken?: string;
         message?: string;
-        fallbackOtp?: string;
       }>('/api/admin/auth/register-request', {
         method: 'POST',
         skipAuth: true,
@@ -766,7 +691,6 @@ export function AdminPage() {
       });
       setAuthOtpToken(res.otpToken || '');
       setAuthHint(res.message || 'Verification code dispatched.');
-      if (res.fallbackOtp) setAuthOtp(res.fallbackOtp);
       setAuthStep('verify');
     } catch (err) {
       setAuthError(err instanceof ApiError ? err.message : 'Registration failed.');
@@ -1122,7 +1046,7 @@ export function AdminPage() {
               {authMode === 'provider'
                 ? 'Sign in with your registered account, then verify a one-time access code.'
                 : authMode === 'login'
-                  ? 'Two-step verification using your registered Name, Unique Admin ID, and 6-digit email OTP.'
+                  ? 'Verify your email, then enter your access code and authenticator code.'
                   : authMode === 'register'
                     ? 'Use your invitation and verify the email address it was issued to.'
                     : 'Reset an administrator password with an email OTP.'}
@@ -1209,8 +1133,7 @@ export function AdminPage() {
 
                 {supabaseRuntime && !supabaseRuntime.isConfigured && (
                   <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-[13px] text-[var(--muted)]">
-                    Provider sign-in is not configured on this server. Use Admin ID sign-in or the
-                    fallback password below.
+                    Provider sign-in is not configured on this server. Choose Admin ID to sign in by email.
                   </div>
                 )}
 
@@ -1284,68 +1207,6 @@ export function AdminPage() {
                   </div>
                 </form>
 
-                <div className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowFallback((v) => !v)}
-                    className="flex w-full items-center justify-between gap-3 text-left text-[13px] font-medium"
-                  >
-                    <span>Provider unavailable? Use another sign-in method</span>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
-                      {showFallback ? 'Hide' : 'Show'}
-                    </span>
-                  </button>
-
-                  {showFallback && (
-                    <div className="mt-3 space-y-3 border-t border-[var(--border)] pt-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuthMode('login');
-                          setAuthStep('request');
-                          setAuthError('');
-                        }}
-                        className="r1-btn-secondary h-10 w-full text-[13px]"
-                      >
-                        Admin ID + email OTP
-                      </button>
-
-                      <form onSubmit={handleLocalPasswordLogin} className="space-y-2.5">
-                        <p className="text-[12px] text-[var(--muted)]">
-                          Admin password — works without Supabase or email delivery.
-                        </p>
-                        <input
-                          type="password"
-                          required
-                          value={localPassword}
-                          onChange={(e) => setLocalPassword(e.target.value)}
-                          placeholder="Admin password"
-                          className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[14px]"
-                        />
-                        {localPasswordError && (
-                          <p
-                            className="text-[12px]"
-                            style={{ color: 'var(--status-red-text)' }}
-                          >
-                            {localPasswordError}
-                          </p>
-                        )}
-                        <button
-                          type="submit"
-                          disabled={localPasswordBusy}
-                          className="r1-btn-secondary h-10 w-full text-[13px]"
-                        >
-                          {localPasswordBusy ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <KeyRound className="h-4 w-4" />
-                          )}
-                          Sign in with password
-                        </button>
-                      </form>
-                    </div>
-                  )}
-                </div>
               </div>
             )}
 
@@ -1402,7 +1263,7 @@ export function AdminPage() {
                     Back
                   </button>
                   <button type="submit" disabled={authBusy} className="r1-btn-primary flex-1">
-                    {authBusy ? 'Verifying…' : 'Open console'}
+                    {authBusy ? 'Verifying…' : 'Continue to verification'}
                   </button>
                 </div>
               </form>
@@ -2182,7 +2043,7 @@ export function AdminPage() {
                   <p className="mt-1 font-semibold">
                     {diagnostics?.database?.postgresConnected
                       ? `Connected (${diagnostics.database.postgresLatencyMs ?? 0}ms)`
-                      : 'SQLite primary / PG offline'}
+                      : 'Database connection unavailable'}
                   </p>
                 </div>
                 <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3">
@@ -2303,56 +2164,7 @@ export function AdminPage() {
                 Save settings
               </button>
             </MagicBentoPanel>
-            <MagicBentoPanel as="form" onSubmit={handleSetAdminPassword} bodyClassName="space-y-4 p-6" radius={12}>
-              <div className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-[var(--accent)]" />
-                <h2 className="font-sans text-[16px] font-semibold">Fallback Admin Access</h2>
-              </div>
-              <p className="text-[13px] text-[var(--muted)]">
-                Set a password for <strong>{adminUser?.email}</strong> so you can still reach this console
-                when Supabase or email delivery is unavailable. Sign in with that email and password from
-                the /admin fallback panel.
-              </p>
-              {passwordNotice && (
-                <p
-                  className="text-[13px]"
-                  style={{
-                    color:
-                      passwordNotice.kind === 'ok'
-                        ? 'var(--status-green-text)'
-                        : 'var(--status-red-text)',
-                  }}
-                >
-                  {passwordNotice.text}
-                </p>
-              )}
-              <div>
-                <label className="mb-1 block text-[13px] font-medium">Current password (optional)</label>
-                <input
-                  type="password"
-                  value={currentAdminPassword}
-                  onChange={(e) => setCurrentAdminPassword(e.target.value)}
-                  placeholder="Only needed if a password already exists"
-                  className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[13px] font-medium">New password (min 8 chars)</label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={newAdminPassword}
-                  onChange={(e) => setNewAdminPassword(e.target.value)}
-                  placeholder="Choose a strong password"
-                  className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
-              </div>
-              <button type="submit" disabled={passwordBusy} className="r1-btn-primary h-10 text-[13px]">
-                {passwordBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-                Save fallback password
-              </button>
-            </MagicBentoPanel>
+
           </div>
         )}
         </MagicBentoGroup>

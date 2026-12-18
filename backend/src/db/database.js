@@ -245,6 +245,9 @@ export function initDatabase() {
   permission TEXT NOT NULL CHECK (permission IN ('developer','administrator','revoked'))
 );
 
+CREATE TABLE IF NOT EXISTS admin_mfa (
+  email TEXT PRIMARY KEY, secret TEXT NOT NULL, last_step BIGINT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS admin_access (
   id TEXT PRIMARY KEY, email TEXT NOT NULL, admin_id TEXT NOT NULL,
   permission TEXT, code_hash TEXT, attempts INTEGER NOT NULL DEFAULT 0,
@@ -473,6 +476,7 @@ CREATE TABLE IF NOT EXISTS admin_invites (
       // Column already exists
     }
   };
+  addColumn('admin_otps','attempts','INTEGER NOT NULL DEFAULT 0');
   addColumn('users', 'full_name', 'TEXT');
   addColumn('users', 'phone', 'TEXT');
   addColumn('users', 'job_title', 'TEXT');

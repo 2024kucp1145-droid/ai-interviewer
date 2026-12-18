@@ -291,14 +291,11 @@ export async function runMigration(explicitUrl) {
       mapRow: (r) => [r.id, r.code_hash, r.label, r.created_by, r.used_by, r.is_used, r.created_at]
     },
     {
-      name: 'admin_otps',
-      sqliteSql: 'SELECT * FROM admin_otps',
-      insertSql: `
-        INSERT INTO admin_otps (id, email, otp_code, purpose, expires_at, is_used, created_at)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
-        ON CONFLICT (id) DO NOTHING
-      `,
-      mapRow: (r) => [r.id, r.email, r.otp_code, r.purpose, r.expires_at, r.is_used, r.created_at]
+      // Never import email challenges. Encrypted MFA requires the same vault key.
+      name: 'admin_mfa',
+      sqliteSql: 'SELECT email,secret,last_step FROM admin_mfa',
+      insertSql: 'INSERT INTO admin_mfa(email,secret,last_step) VALUES ($1,$2,$3) ON CONFLICT(email) DO NOTHING',
+      mapRow: r => [r.email,r.secret,r.last_step]
     },
     {
       name: 'platform_activities',

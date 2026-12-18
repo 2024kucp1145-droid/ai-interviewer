@@ -1,12 +1,12 @@
 import crypto from 'crypto';
-import { db } from '../db/database.js';
+import { adminStore } from '../db/adminStore.js';
 
 /**
  * Platform Activity Logger
  * Logs all recruiter, candidate, and administrator actions in real-time
  * so platform administrators can audit, monitor, and operate seamlessly.
  */
-export function logActivity({
+export async function logActivity({
   action,
   actorType = 'user',
   actorId = null,
@@ -22,12 +22,12 @@ export function logActivity({
     const id = 'act_' + crypto.randomUUID();
     const detailsJson = details ? (typeof details === 'string' ? details : JSON.stringify(details)) : null;
 
-    db.prepare(`
+    await adminStore.run(`
       INSERT INTO platform_activities (
         id, action, actor_type, actor_id, actor_email, actor_name, 
         org_id, entity_type, entity_id, details, ip_address, created_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-    `).run(
+    `,
       id,
       action,
       actorType,
@@ -50,7 +50,7 @@ export function logActivity({
 /**
  * Fetch filtered activities with human-readable pagination
  */
-export function getActivities({ limit = 50, offset = 0, action = null, actorType = null, entityType = null }) {
+export async function getActivities({ limit = 50, offset = 0, action = null, actorType = null, entityType = null }) {
   try {
     let sql = `
       SELECT 
@@ -78,9 +78,9 @@ export function getActivities({ limit = 50, offset = 0, action = null, actorType
     sql += ' ORDER BY a.created_at DESC LIMIT ? OFFSET ?';
     params.push(Number(limit) || 50, Number(offset) || 0);
 
-    const activities = db.prepare(sql).all(...params);
+    const activities = (await adminStore.all(sql, ...params));
 
-    const total = db.prepare('SELECT COUNT(*) as c FROM platform_activities').get().c;
+    const total = (await adminStore.get('SELECT COUNT(*) as c FROM platform_activities')).c;
 
     return {
       total,
@@ -101,6 +101,6 @@ export function getActivities({ limit = 50, offset = 0, action = null, actorType
     };
   } catch (err) {
     console.error('[ActivityLogger] Error fetching activities:', err);
-    return { total: 0, activities: [] };
+    throw err;
   }
 }

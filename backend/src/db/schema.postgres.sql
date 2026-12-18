@@ -300,6 +300,10 @@ CREATE TABLE IF NOT EXISTS admin_team (
 );
 ALTER TABLE admin_team ENABLE ROW LEVEL SECURITY;
 
+CREATE TABLE IF NOT EXISTS admin_mfa (
+  email TEXT PRIMARY KEY, secret TEXT NOT NULL, last_step BIGINT NOT NULL
+);
+ALTER TABLE admin_mfa ENABLE ROW LEVEL SECURITY;
 CREATE TABLE IF NOT EXISTS admin_access (
   id TEXT PRIMARY KEY, email TEXT NOT NULL, admin_id TEXT NOT NULL,
   permission TEXT, code_hash TEXT, attempts INTEGER NOT NULL DEFAULT 0,
@@ -489,3 +493,7 @@ CREATE INDEX IF NOT EXISTS idx_pg_report_shares_token ON report_shares(token_has
 CREATE INDEX IF NOT EXISTS idx_pg_org_custom_problems_org ON org_custom_problems(org_id);
 CREATE INDEX IF NOT EXISTS idx_pg_leetcode_frontend_id ON leetcode_problems(frontend_id);
 CREATE INDEX IF NOT EXISTS idx_pg_leetcode_difficulty ON leetcode_problems(difficulty);
+
+ALTER TABLE admin_otps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE platform_activities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE admin_otps ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0;

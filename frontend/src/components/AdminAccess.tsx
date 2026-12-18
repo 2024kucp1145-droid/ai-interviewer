@@ -6,25 +6,39 @@ import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 export function AdminCode({ token, owner, onCancel, onVerified }: {
   token: string; owner: boolean; onCancel: () => void; onVerified: (token: string) => void;
 }) {
+  const [mfa,setMfa] = useState<{ticket:string;secret?:string;qr?:string}>();
   const [reference, setReference] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return <main className="mx-auto max-w-lg px-5 py-16">
     <MagicBentoPanel bodyClassName="p-6">
-      <h1 className="font-display text-3xl">Verify admin access</h1>
+      <h1 className="font-display text-3xl">{mfa ? mfa.secret ? 'Set up your authenticator' : 'Enter authenticator code' : 'Verify admin access'}</h1>
+      {mfa ? <div className="my-4 grid gap-3 text-sm">
+        {mfa.secret && <>
+          <p>Scan this QR code with Google Authenticator, Microsoft Authenticator or another TOTP app.</p>
+          <img className="mx-auto w-48 max-w-full" src={mfa.qr} alt="Authenticator setup QR code" />
+          <details><summary>Manual setup key</summary><code className="block break-all py-2">{mfa.secret}</code></details>
+          <p>Keep a private backup of the key in a password manager. You’ll need your authenticator each time you sign in.</p>
+        </>}
+        <p>Enter the six digits from your app within five minutes.</p>
+      </div> : <>
       <p className="my-4 text-sm text-[var(--muted)]">{owner
         ? 'Request a one-time code at your configured owner email.'
-        : 'Request a one-time sign-in code from your team owner.'} Sign-in expires after 10 minutes.</p>
+        : 'Request a one-time sign-in code from your team owner.'} Sign-in expires after 10 minutes.</p></>}
       <form className="grid gap-4" onSubmit={async e => {
         e.preventDefault();
         setBusy(true);
         setError('');
         try {
           const options = {method:'POST',tokenOverride:token,signal:AbortSignal.timeout(20000)};
-          if (reference) {
-            const result = await apiFetch<{token:string}>('/api/admin/auth/verify-code', {...options,body:JSON.stringify({code})});
+          if (mfa) {
+            const result = await apiFetch<{token:string}>('/api/admin/auth/mfa',{...options,tokenOverride:mfa.ticket,body:JSON.stringify({code})});
             onVerified(result.token);
+          } else if (reference) {
+            const result = await apiFetch<{ticket:string;secret?:string;qr?:string}>('/api/admin/auth/verify-code', {...options,body:JSON.stringify({code})});
+            setCode('');
+            setMfa(result);
           } else {
             const result = await apiFetch<{reference:string}>('/api/admin/auth/request-code', options);
             setReference(result.reference);
@@ -32,7 +46,7 @@ export function AdminCode({ token, owner, onCancel, onVerified }: {
         } catch (err) { setError(err instanceof Error ? err.message : 'Verification failed.'); }
         finally { setBusy(false); }
       }}>
-        {reference && <>
+        {mfa ? <label>Authenticator code<input className="r1-input min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required value={code} onChange={e=>setCode(e.target.value)} /></label> : reference && <>
           <p role="status">{owner ? 'Check your email.' : 'Share this request ID with the owner: ' + reference}</p>
           <label>One-time code<input className="r1-input min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3 block w-full" autoComplete="one-time-code" required
             value={code} onChange={e=>setCode(e.target.value)} /></label>
@@ -54,6 +68,7 @@ interface RequestRow {
   id:string; email:string; permission:Role | null; assigned:Role | null; active:boolean; expires:number;
 }
 interface Team {
+  events:{id:string;action:string;actor_email:string;target:string;created_at:string;details:{permission?:string;previous?:string}}[];
   admins:Member[];
   invites:Pick<Member,'id'|'email'|'permission'>[];
   requests:RequestRow[];
@@ -86,9 +101,10 @@ export function AdminTeam({token,revision}:{token:string;revision:number}) {
     setError('');
     Promise.all([
       apiFetch<Pick<Team,'admins'|'invites'>>('/api/admin/team',options),
+      apiFetch<Pick<Team,'events'>>('/api/admin/security-events',options),
       apiFetch<Pick<Team,'requests'>>('/api/admin/access',options)
-    ]).then(([roster,access])=>{
-      if (!controller.signal.aborted) setTeam({...roster,...access});
+    ]).then(([roster,history,access])=>{
+      if (!controller.signal.aborted) setTeam({...roster,...history,...access});
     }).catch(()=>{
       if (!controller.signal.aborted) setError('Could not refresh the team. Try again.');
     });
@@ -198,6 +214,19 @@ export function AdminTeam({token,revision}:{token:string;revision:number}) {
           <button className="r1-btn-secondary" disabled={busy} onClick={()=>update('invites/'+i.id,'DELETE',{},'Invitation canceled.')}>Cancel invitation</button>
         </div>)}
       </MagicBentoPanel>}
+      <MagicBentoPanel bodyClassName="p-5">
+        <h2 className="text-lg font-semibold">Security history</h2>
+        <p className={muted}>Latest 100 events · Times shown in your time zone</p>
+        {!team.events.length && <p>No security events yet.</p>}
+        {team.events.map(event=><div key={event.id} className={row}>
+          <div className="mr-auto min-w-0 break-all">
+            <strong className="capitalize">{event.action.toLowerCase().replaceAll('_',' ')}</strong>
+            {event.details.permission && <span> · {event.details.previous && event.details.previous+' → '}{event.details.permission}</span>}
+            <p className={muted}>{event.actor_email} → {event.target}</p>
+          </div>
+          <time className={muted}>{new Date(event.created_at).toLocaleString()}</time>
+        </div>)}
+      </MagicBentoPanel>
     </>}
   </div>;
 }

@@ -1,5 +1,14 @@
+import crypto from 'node:crypto';
+
+// Return a transaction step so an access change cannot commit without its audit event.
+export function audit(action, actor, target, permission = null, previous = null) {
+  return [`INSERT INTO platform_activities(id,action,actor_type,actor_email,entity_type,details)
+    VALUES(?,?,'admin',?,'admin_security',?)`,
+    [crypto.randomUUID(), action, actor, JSON.stringify({target,permission,previous})]];
+}
+
 import { db, isPostgresConfigured, pgQuery } from '../db/database.js';
-import { withTransaction } from '../db/postgres.js';
+import { writeBatch } from '../db/adminStore.js';
 
 export const teamRole = value => ['developer','administrator'].includes(value);
 export const isOwnerEmail = email => Boolean(email && email === process.env.ADMIN_EMAIL?.trim().toLowerCase());
@@ -31,18 +40,7 @@ export async function teamRows(sql, args = []) {
 // Keep invitation changes, membership updates and session invalidation atomic.
 export async function teamWrite(steps) {
   await prepareTeam();
-  const check = (required, count) => {
-    if (required && !count) throw new Error('TEAM_CONFLICT');
-  };
-  if (isPostgresConfigured()) return withTransaction(async client => {
-    for (const [sql,args,required] of steps) {
-      const result = await client.query(postgres(sql),args);
-      check(required,result.rowCount);
-    }
-  });
-  db.transaction(() => {
-    for (const [sql,args,required] of steps) check(required,db.prepare(sql).run(...args).changes);
-  })();
+  return writeBatch(steps);
 }
 
 export async function teamRoster() {
@@ -61,13 +59,14 @@ export async function teamRoster() {
   return {success:true, admins:members, invites:invites.filter(i=>i.email && i.email!==owner), occupiedSeats:members.length, unlimited:true,maxSeats:null};
 }
 
-export async function changeMember(id, permission) {
-  const [member] = await teamRows("SELECT email FROM users WHERE id=? AND role='superadmin'",[id]);
+export async function changeMember(id, permission, actor = 'system') {
+  const [member] = await teamRows("SELECT email,(SELECT permission FROM admin_team WHERE email=users.email) AS previous FROM users WHERE id=? AND role='superadmin'",[id]);
   if (!member || isOwnerEmail(member.email)) return false;
   const {email} = member;
   await teamWrite([
     [`INSERT INTO admin_team(email,permission) VALUES(?,?)
       ON CONFLICT(email) DO UPDATE SET permission=excluded.permission`,[email,permission]],
+    audit(permission==='revoked'?'ACCESS_REVOKED':member.previous==='revoked'?'ACCESS_RESTORED':'ROLE_CHANGED',actor,email,permission,member.previous),
     ["UPDATE admin_access SET attempts=5,session_id=NULL,code_hash=NULL WHERE email=?",[email]],
     ["UPDATE admin_invites SET is_used=1 WHERE label=? AND is_used=0",[email]]
   ]);

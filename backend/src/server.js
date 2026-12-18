@@ -1,3 +1,5 @@
+import { adminStore } from './db/adminStore.js';
+import { refreshSettings } from './services/platformConfigService.js';
 import { readInterviewSession, changeInterviewSession, candidateScorecard, savedReport } from './interview/sessionStore.js';
 import express from 'express';
 import cors from 'cors';
@@ -128,6 +130,11 @@ app.use(express.json({
   }
 }));
 
+app.use(['/api','/auth','/billing','/p'],async (req,res,next)=>{
+  try { await refreshSettings(req.originalUrl.startsWith('/api/admin/settings') || req.originalUrl.startsWith('/api/site/config')); next(); }
+  catch { res.status(503).json({error:'Platform settings temporarily unavailable.'}); }
+});
+
 app.use('/api/candidate', candidateRouter);
 
 // Sliding-window rate limiters on sensitive auth, public, compiler & TTS routes
@@ -168,7 +175,7 @@ app.use((req, res, next) => {
 });
 
 // Public Website Control Config (Brand, Banner, Maintenance Mode, Auth Flags, Published Links)
-app.get('/api/site/config', (req, res) => {
+app.get('/api/site/config', async (req, res) => {
   try {
     res.json({ success: true, ...getEffectiveSiteConfig() });
   } catch (err) {
@@ -177,10 +184,10 @@ app.get('/api/site/config', (req, res) => {
 });
 
 // Public Custom Page API + Branded HTML Viewer (/p/:slug)
-app.get('/api/pages/:slug', (req, res) => {
+app.get('/api/pages/:slug', async (req, res) => {
   try {
     const slug = String(req.params.slug || '').trim().toLowerCase();
-    const page = db.prepare('SELECT id, slug, title, content, link_url, placement, updated_at FROM site_pages WHERE slug = ? AND is_published = 1').get(slug);
+    const page = (await adminStore.get('SELECT id, slug, title, content, link_url, placement, updated_at FROM site_pages WHERE slug = ? AND is_published = 1', slug));
     if (!page) return res.status(404).json({ error: 'Page not found' });
     res.json({ success: true, page });
   } catch (err) {
@@ -189,7 +196,7 @@ app.get('/api/pages/:slug', (req, res) => {
 });
 
 // ─── Public Blog & Editorial Resources API ────────────────────────────────────
-app.get('/api/resources', (req, res) => {
+app.get('/api/resources', async (req, res) => {
   try {
     const q = String(req.query?.q || '').trim().toLowerCase();
     const cat = String(req.query?.category || '').trim();
@@ -212,16 +219,16 @@ app.get('/api/resources', (req, res) => {
     }
 
     sql += ' ORDER BY sort_order ASC, created_at DESC';
-    const articles = db.prepare(sql).all(...params);
+    const articles = (await adminStore.all(sql, ...params));
 
     // Also get categories with counts
-    const categories = db.prepare(`
+    const categories = (await adminStore.all(`
       SELECT category, COUNT(*) as count
       FROM resources
       WHERE is_published = 1
       GROUP BY category
       ORDER BY count DESC
-    `).all();
+    `));
 
     res.json({ success: true, articles, categories });
   } catch (err) {
@@ -229,29 +236,29 @@ app.get('/api/resources', (req, res) => {
   }
 });
 
-app.get('/api/resources/:slug', (req, res) => {
+app.get('/api/resources/:slug', async (req, res) => {
   try {
     const slug = String(req.params.slug || '').trim().toLowerCase();
-    const article = db.prepare(`
+    const article = (await adminStore.get(`
       SELECT * FROM resources WHERE LOWER(slug) = ? AND is_published = 1
-    `).get(slug);
+    `, slug));
 
     if (!article) return res.status(404).json({ error: 'Article not found' });
 
     // Increment view count asynchronously
     try {
-      db.prepare('UPDATE resources SET views_count = views_count + 1 WHERE id = ?').run(article.id);
+      (await adminStore.run('UPDATE resources SET views_count = views_count + 1 WHERE id = ?', article.id));
       article.views_count = (article.views_count || 0) + 1;
     } catch (_) {}
 
     // Fetch related articles in same or other categories
-    const related = db.prepare(`
+    const related = (await adminStore.all(`
       SELECT id, slug, title, summary, category, author_name, read_time, cover_image, created_at
       FROM resources
       WHERE is_published = 1 AND id != ?
       ORDER BY CASE WHEN category = ? THEN 0 ELSE 1 END, created_at DESC
       LIMIT 3
-    `).all(article.id, article.category);
+    `, article.id, article.category));
 
     res.json({ success: true, article, related });
   } catch (err) {
@@ -260,15 +267,15 @@ app.get('/api/resources/:slug', (req, res) => {
 });
 
 // Clean friendly URL redirect: /blog/:slug -> /blog.html?slug=:slug
-app.get('/blog/:slug', (req, res) => {
+app.get('/blog/:slug', async (req, res) => {
   const slug = encodeURIComponent(String(req.params.slug || '').trim());
   res.redirect(`/blog.html?slug=${slug}`);
 });
 
-app.get('/p/:slug', (req, res) => {
+app.get('/p/:slug', async (req, res) => {
   try {
     const slug = String(req.params.slug || '').trim().toLowerCase();
-    const page = db.prepare('SELECT id, slug, title, content, link_url, updated_at FROM site_pages WHERE slug = ? AND is_published = 1').get(slug);
+    const page = (await adminStore.get('SELECT id, slug, title, content, link_url, updated_at FROM site_pages WHERE slug = ? AND is_published = 1', slug));
     if (!page) {
       return res.status(404).type('html').send('<h2>Page not found</h2><p><a href="/">Return Home</a></p>');
     }
@@ -374,11 +381,6 @@ function generate6DigitOtp() {
   return String(crypto.randomInt(100000, 1000000));
 }
 
-function canUseRecruiterOtpFallback() {
-  const authCfg = getEffectiveAuthConfig();
-  return !getEmailConfig().isConfigured || authCfg.allowDevOtpFallback;
-}
-
 function markRecruiterOtpUsed(otpToken) {
   if (!otpToken) return;
   if (usedRecruiterOtpTokens.size > 5000) usedRecruiterOtpTokens.clear();
@@ -389,10 +391,6 @@ function verifyRecruiterOtpCode({ dbUser, cleanEmail, code, purposes = ['recruit
   const cleanCode = String(code || '').trim();
   if (!cleanCode) {
     return { valid: false, error: 'Please enter the 6-digit verification code.' };
-  }
-
-  if (canUseRecruiterOtpFallback() && cleanCode === '000000') {
-    return { valid: true, via: 'dev_fallback', decoded: null };
   }
 
   if (dbUser && dbUser.verification_code && String(dbUser.verification_code).trim() === cleanCode) {
@@ -3945,10 +3943,10 @@ app.post('/api/feedback', async (req, res) => {
     const numericRating = Number.isFinite(parsedRating) ? Math.min(5, Math.max(1, parsedRating)) : 5;
     const feedbackId = 'fb_' + crypto.randomUUID();
 
-    db.prepare(`
+    await adminStore.run(`
       INSERT INTO feedbacks (id, user_name, user_email, rating, category, message, source_page, email_sent)
       VALUES (?, ?, ?, ?, ?, ?, ?, 0)
-    `).run(feedbackId, cleanName, cleanEmail, numericRating, cleanCategory, cleanMessage, cleanSource);
+    `,feedbackId, cleanName, cleanEmail, numericRating, cleanCategory, cleanMessage, cleanSource);
 
     let emailSent = false;
     try {
@@ -3961,7 +3959,7 @@ app.post('/api/feedback', async (req, res) => {
       });
       emailSent = !!mailRes?.sent;
       if (emailSent) {
-        db.prepare('UPDATE feedbacks SET email_sent = 1 WHERE id = ?').run(feedbackId);
+        await adminStore.run('UPDATE feedbacks SET email_sent = 1 WHERE id = ?',feedbackId);
       }
     } catch (mailErr) {
       console.warn('[Feedback] Thank-you email error:', mailErr.message);

@@ -3,13 +3,27 @@
  * Single source of truth reading live Admin Control Panel overrides from `platform_settings`
  * with seamless fallback to `.env` defaults.
  */
-import { db } from '../db/database.js';
+import { db, isPostgresConfigured } from '../db/database.js';
+import { adminStore } from '../db/adminStore.js';
+
+let snapshot;
+export async function refreshSettings(force=true) {
+  if (!isPostgresConfigured() || (!force && snapshot?.expires>Date.now())) return;
+  const [settings,pages] = await Promise.all([
+    adminStore.all('SELECT key,value FROM platform_settings'),
+    adminStore.all(`SELECT id,slug,title,link_url,placement,sort_order,
+      CASE WHEN length(trim(content))>0 THEN 1 ELSE 0 END AS has_content
+      FROM site_pages WHERE is_published=1 ORDER BY sort_order,created_at`)
+  ]);
+  snapshot = {settings:Object.fromEntries(settings.map(r=>[r.key,r.value])),pages,expires:Date.now()+15000};
+}
 
 /**
  * Load all platform_settings rows as a flat key -> string map.
  * @returns {Record<string, string>}
  */
 export function getPlatformSettingsMap() {
+  if (isPostgresConfigured()) return snapshot?.settings || {};
   try {
     const rows = db.prepare('SELECT key, value FROM platform_settings').all();
     const map = {};
@@ -98,9 +112,6 @@ export function getEffectiveAuthConfig() {
     allowPublicSignup: s.allow_public_signup !== '0',
     requireAdminApproval: s.require_admin_approval === '1',
     requireEmailOtp: s.require_email_otp === '1' || process.env.REQUIRE_EMAIL_OTP === 'true',
-    allowDevOtpFallback: s.allow_dev_otp_fallback !== undefined
-      ? s.allow_dev_otp_fallback === '1'
-      : (process.env.ALLOW_DEV_OTP === 'true'),
     captchaEnabled: s.captcha_enabled !== undefined
       ? (s.captcha_enabled !== '0' && s.captcha_enabled !== 'false')
       : (process.env.CAPTCHA_ENABLED !== 'false' && process.env.CAPTCHA_ENABLED !== '0'),
@@ -116,7 +127,7 @@ export function getEffectiveSiteConfig() {
   const auth = getEffectiveAuthConfig();
   let pages = [];
   try {
-    pages = db.prepare(`
+    pages = isPostgresConfigured() ? snapshot?.pages || [] : db.prepare(`
       SELECT id, slug, title, link_url, placement, sort_order,
              CASE WHEN length(trim(content)) > 0 THEN 1 ELSE 0 END AS has_content
       FROM site_pages

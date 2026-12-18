@@ -1,4 +1,5 @@
-import { changeMember, isOwnerEmail as owner, teamRole, teamRows } from './adminTeam.js';
+import { startMfa, finishMfa } from './adminMfa.js';
+import { audit, teamWrite, changeMember, isOwnerEmail as owner, teamRole, teamRows } from './adminTeam.js';
 import crypto from 'node:crypto';
 import { db, isPostgresConfigured, pgQuery } from '../db/database.js';
 import { signToken, verifyToken, validateJwtSecret } from '../auth/auth.js';
@@ -43,7 +44,7 @@ function pending(req, res, next) {
 }
 
 export async function permissionFor(claims) {
-  if (claims.type !== 'admin_session' || !claims.session) return null;
+  if (claims.mfa !== true || claims.type !== 'admin_session' || !claims.session) return null;
   const [grant] = await rows(`SELECT a.permission FROM admin_access a
     LEFT JOIN admin_team t ON t.email=a.email
     WHERE a.id=? AND a.session_id=? AND a.admin_id=? AND a.email=? AND a.expires>?
@@ -73,15 +74,26 @@ function handle(action) {
 }
 
 export function mountAccess(router, requireAdmin) {
+  router.post('/auth/mfa',handle(finishMfa));
+  router.get('/security-events',requireAdmin,handle(async (req,res)=>{
+    const events = await teamRows(`SELECT id,action,actor_email,details,created_at FROM platform_activities
+      WHERE entity_type='admin_security' ORDER BY created_at DESC LIMIT 100`);
+    res.json({events:events.map(e=>{
+      const details=typeof e.details==='string'?JSON.parse(e.details):e.details;
+      return {...e,target:details.target,details};
+    })});
+  }));
   router.patch('/team/:id', requireAdmin, handle(async (req,res) => {
     const permission = req.body?.permission;
     if (permission !== 'revoked' && !teamRole(permission)) return res.status(400).json({error:'Invalid team role.'});
-    if (!await changeMember(req.params.id,permission)) return res.status(404).json({error:'Team member unavailable.'});
+    if (!await changeMember(req.params.id,permission,req.admin.email)) return res.status(404).json({error:'Team member unavailable.'});
     res.json({success:true});
   }));
   router.delete('/invites/:id', requireAdmin, handle(async (req,res) => {
-    const canceled = await teamRows('UPDATE admin_invites SET is_used=1 WHERE id=? AND is_used=0 RETURNING id',[req.params.id]);
+    const canceled = await teamRows('SELECT label FROM admin_invites WHERE id=? AND is_used=0',[req.params.id]);
     if (!canceled.length) return res.status(409).json({error:'Invitation no longer pending.'});
+    await teamWrite([['UPDATE admin_invites SET is_used=1 WHERE id=? AND is_used=0',[req.params.id],true],
+      audit('INVITE_CANCELED',req.admin.email,canceled[0].label)]);
     res.json({success:true});
   }));
   const limit = createRateLimiter({windowMs:600000, max:6, keyPrefix:'admin-challenge', keyGenerator:req=>req.pending.email});
@@ -105,7 +117,7 @@ export function mountAccess(router, requireAdmin) {
     res.json({owner:isOwner, reference:challenge.slice(0,8)});
   }));
   router.get('/access', requireAdmin, handle(async (_req,res) => {
-    const requests = await rows(`SELECT id,email,permission,expires,session_id IS NOT NULL AS active,
+    const requests = await rows(`SELECT id,email,permission,expires,session_id IS NOT NULL AND session_id NOT LIKE 'mfa:%' AS active,
       (SELECT permission FROM admin_team WHERE email=admin_access.email) AS assigned
       FROM admin_access WHERE attempts<5 AND expires>? AND (permission IS NULL OR permission <> 'owner') ORDER BY expires DESC`, [Date.now()]);
     res.json({requests});
@@ -114,31 +126,40 @@ export function mountAccess(router, requireAdmin) {
     const permission = req.body?.permission;
     if (!teamRole(permission)) return res.status(400).json({error:'Choose a team role.'});
     const code = newCode();
-    const updated = await rows(`UPDATE admin_access SET permission=?,code_hash=? WHERE id=? AND expires>?
+    const [request] = await rows('SELECT email FROM admin_access WHERE id=?',[req.params.id]);
+    if (!request) return res.status(409).json({error:'Request expired.'});
+    try { await teamWrite([[`UPDATE admin_access SET permission=?,code_hash=? WHERE id=? AND expires>?
       AND attempts<5 AND permission IS NULL AND session_id IS NULL
       AND NOT EXISTS (SELECT 1 FROM admin_team WHERE email=admin_access.email AND permission<>?)
-      RETURNING id`, [permission,digest(req.params.id,code),req.params.id,Date.now(),permission]);
-    if (!updated.length) return res.status(409).json({error:'Request expired or already handled.'});
+      `, [permission,digest(req.params.id,code),req.params.id,Date.now(),permission],true],
+      audit('SESSION_APPROVED',req.admin.email,request.email,permission)]);
+    } catch (err) {
+      if (err.message !== 'WRITE_CONFLICT') throw err;
+      return res.status(409).json({error:'Request expired or already handled.'});
+    }
     res.json({code});
   }));
   router.delete('/access/:id', requireAdmin, handle(async (req,res) => {
-    await rows("UPDATE admin_access SET session_id=NULL,code_hash=NULL,attempts=5 WHERE id=? AND (permission IS NULL OR permission <> 'owner') RETURNING id",[req.params.id]);
+    const [request] = await rows('SELECT email FROM admin_access WHERE id=?',[req.params.id]);
+    if (!request) return res.status(404).json({error:'Unknown request.'});
+    await teamWrite([["UPDATE admin_access SET session_id=NULL,code_hash=NULL,attempts=5 WHERE id=? AND (permission IS NULL OR permission <> 'owner')",[req.params.id],true],
+      audit('SESSION_REVOKED',req.admin.email,request.email)]);
     res.json({success:true});
   }));
   router.post('/auth/verify-code', pending, handle(async (req,res) => {
-    const {challenge,email,id,org_id,admin_uid,full_name} = req.pending;
+    const {challenge,email,id} = req.pending;
     const code = String(req.body?.code || '').trim().toUpperCase();
-    const session = crypto.randomUUID();
+    const session = 'mfa:' + crypto.randomUUID();
     const now = Date.now();
     const hash = digest(challenge,code);
-    const [result] = await rows(`UPDATE admin_access SET attempts=CASE WHEN code_hash=? THEN attempts ELSE attempts+1 END,
+    const [result] = await rows(`UPDATE admin_access SET attempts=CASE WHEN code_hash=? THEN 0 ELSE attempts+1 END,
       session_id=CASE WHEN code_hash=? THEN ? ELSE NULL END,
       expires=CASE WHEN code_hash=? THEN ? ELSE expires END,
       code_hash=CASE WHEN code_hash=? THEN NULL ELSE code_hash END
       WHERE id=? AND admin_id=? AND email=? AND session_id IS NULL AND attempts<5 AND expires>? AND code_hash IS NOT NULL
-      RETURNING session_id`,[hash,hash,session,hash,now+3600000,hash,challenge,id,email,now]);
+      RETURNING session_id`,[hash,hash,session,hash,now+300000,hash,challenge,id,email,now]);
     if (result?.session_id !== session) return res.status(400).json({error:'Code invalid, expired or awaiting owner approval. Five failed attempts require a new sign-in.'});
-    res.json({token:signToken({id,email,org_id,admin_uid,full_name,role:'superadmin',type:'admin_session',challenge,session},'1h')});
+    res.json(await startMfa(req.pending,session));
   }));
   router.post('/auth/logout', requireAdmin, handle(async (req,res) => {
     await rows('UPDATE admin_access SET session_id=NULL,attempts=5 WHERE session_id=? RETURNING id',[req.adminSession]);
