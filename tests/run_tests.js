@@ -4,7 +4,9 @@ import { validateEvidenceQuotes } from '../backend/src/reports/generator.js';
 import { GeminiProvider } from '../backend/src/ai/gemini.js';
 import { eraseLocalCandidate, initDatabase, db } from '../backend/src/db/database.js';
 import { sanitizeRichHtml, renderCmsContentToHtml } from '../backend/src/services/htmlSanitizer.js';
+import fs from 'node:fs';
 import { getPostgresConfig } from '../backend/src/db/postgres.js';
+import { buildRobotsTxt, buildSitemapXml } from '../backend/src/services/seoService.js';
 
 console.log('--- Running AI Interviewer Automated Test Suite ---\n');
 
@@ -149,6 +151,30 @@ try {
   }
 }
 console.log('   ✓ Serverless Supavisor pooling configuration PASSED\n');
+
+console.log('8. Testing robots.txt & Dynamic Sitemap XML Builder...');
+const expectedRobots = buildRobotsTxt('https://www.flexhire.live');
+const staticRobots = fs.readFileSync(new URL('../frontend/public/robots.txt', import.meta.url), 'utf8');
+assert.strictEqual(staticRobots, expectedRobots, 'Static frontend/public/robots.txt must stay synced with buildRobotsTxt()');
+assert(expectedRobots.includes('Allow: /api/resources'), 'robots.txt must allow blog resources API for headless rendering');
+assert(expectedRobots.includes('Disallow: /admin'), 'robots.txt must disallow admin routes');
+assert(expectedRobots.includes('Sitemap: https://www.flexhire.live/sitemap.xml'), 'robots.txt must declare Sitemap URL');
+
+const xml = buildSitemapXml({
+  baseUrl: 'https://www.flexhire.live',
+  resources: [{ slug: 'test-guide&1', updated_at: '2026-12-18 10:00:00' }],
+  pages: [
+    { slug: 'security-overview', content: '<h1>Security</h1>', updated_at: '2026-12-18T11:00:00Z' },
+    { slug: 'external-link-only', content: '   ', link_url: 'https://example.com' },
+  ],
+});
+assert(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'), 'Expected valid XML declaration');
+assert(xml.includes('<loc>https://www.flexhire.live/</loc>'), 'Expected root URL in sitemap');
+assert(xml.includes('<loc>https://www.flexhire.live/pricing</loc>'), 'Expected /pricing in sitemap');
+assert(xml.includes('<loc>https://www.flexhire.live/blog/test-guide%261</loc>'), 'Expected URL-encoded blog post slug');
+assert(xml.includes('<loc>https://www.flexhire.live/p/security-overview</loc>'), 'Expected custom CMS page with content');
+assert(!xml.includes('external-link-only'), 'External-only redirect pages without body content should be omitted from sitemap');
+console.log('   ✓ robots.txt & dynamic sitemap XML generation PASSED\n');
 
 console.log('====================================================');
 console.log('✅ ALL TEST SUITES PASSED SUCCESSFULLY!');

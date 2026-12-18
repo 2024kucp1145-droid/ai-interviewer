@@ -49,6 +49,7 @@ import { adminRouter } from './admin/adminRoutes.js';
 import { logActivity } from './services/activityService.js';
 import { getEffectiveAuthConfig, getEffectiveSiteConfig } from './services/platformConfigService.js';
 import { escapeHtml, isSafeHttpOrRelativeUrl, renderCmsContentToHtml } from './services/htmlSanitizer.js';
+import { buildRobotsTxt, buildSitemapXml, DEFAULT_CANONICAL_SITE_URL } from './services/seoService.js';
 import { recordServerEvent } from './services/serverMonitorService.js';
 import {
   getEmailConfig,
@@ -347,7 +348,33 @@ function sendNoStoreHtml(res, filename) {
 
 // Dedicated Platform Admin Portal Web Page
 app.get('/admin', (req, res) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   return sendNoStoreHtml(res, 'admin.html');
+});
+
+app.get('/robots.txt', (req, res) => {
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  return res.status(200).send(buildRobotsTxt(process.env.CANONICAL_SITE_URL || DEFAULT_CANONICAL_SITE_URL));
+});
+
+app.get('/sitemap.xml', async (req, res) => {
+  let resources = [];
+  let pages = [];
+  try {
+    resources = await adminStore.all('SELECT slug, updated_at, created_at FROM resources WHERE is_published = 1 ORDER BY sort_order ASC, created_at DESC');
+    pages = await adminStore.all("SELECT slug, content, updated_at, created_at FROM site_pages WHERE is_published = 1 AND length(trim(coalesce(content, ''))) > 0 ORDER BY sort_order ASC, created_at DESC");
+  } catch (err) {
+    console.warn('Sitemap dynamic fetch fallback:', err?.message);
+  }
+  const xml = buildSitemapXml({
+    baseUrl: process.env.CANONICAL_SITE_URL || DEFAULT_CANONICAL_SITE_URL,
+    resources,
+    pages,
+  });
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+  return res.status(200).send(xml);
 });
 
 app.use(
