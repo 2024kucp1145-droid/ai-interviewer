@@ -287,7 +287,7 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
           </MagicBentoPanel>
         );
       })}
-      <RoleWizardModal open={wizardOpen} onClose={() => setWizardOpen(false)}
+      <RoleWizardModal showCreatedSummary={false} open={wizardOpen} onClose={() => setWizardOpen(false)}
         onSaved={job => {
           onAssessmentSaved(job);
           changeRounds(sourceId, job.id);

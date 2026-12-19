@@ -1,9 +1,9 @@
 import { ModalDialog } from '@/components/ModalDialog';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Check, Copy, ExternalLink, Mail, MessageSquare, Plus, Send, Trash2, X } from 'lucide-react';
 import PillNav from '@/components/reactbits/PillNav';
 import { apiFetch } from '@/lib/api';
-import { useAuth } from '@/contexts/AuthContext';
+import { candidateLink, interviewChannels } from '@/lib/interviewLinks';
 import type { JobRecord } from '@/types/app';
 
 interface DispatchCandidateItem {
@@ -31,29 +31,7 @@ interface ShareJobModalProps {
   onDispatched?: () => void;
 }
 
-function buildPortableParam(job: JobRecord, orgId?: string, orgName?: string): string {
-  try {
-    const compact = {
-      title: job.title,
-      skills: job.skills,
-      category: job.category,
-      max_minutes: job.max_minutes,
-      max_questions: job.max_questions,
-      interview_type: job.interview_type,
-      question_mode: job.question_mode,
-      custom_questions: job.custom_questions,
-      leetcode_problem: job.leetcode_problem,
-      org_id: job.org_id || orgId || 'org_default',
-      company_name: orgName || job.company_name || 'Technical Hiring Team',
-    };
-    return '&d=' + btoa(unescape(encodeURIComponent(JSON.stringify(compact))));
-  } catch {
-    return '';
-  }
-}
-
 export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps) {
-  const { org } = useAuth();
   const [tab, setTab] = useState<'direct' | 'dispatch'>('direct');
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
@@ -69,11 +47,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
   const [dispatching, setDispatching] = useState(false);
   const [results, setResults] = useState<DispatchResultRow[]>([]);
 
-  const portable = useMemo(
-    () => buildPortableParam(job, org?.id, org?.name),
-    [job, org?.id, org?.name],
-  );
-  const baseDirectUrl = `${window.location.origin}/interview?job=${encodeURIComponent(job.id)}${portable}`;
+  const baseDirectUrl = candidateLink(job.id);
 
   const copyUrl = async (url: string, label: string) => {
     await navigator.clipboard?.writeText(url);
@@ -242,17 +216,13 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                 Source Tracking Links (Attribution automatically saved to Roster)
               </p>
               <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {[
-                  { source: 'linkedin', label: 'LinkedIn Post Link' },
-                  { source: 'job_board', label: 'Job Board Link' },
-                  { source: 'campus', label: 'Campus Drive Link' },
-                ].map((ch) => (
+                {interviewChannels.map((ch) => (
                   <button
                     key={ch.source}
                     type="button"
                     onClick={() =>
                       copyUrl(
-                        `${window.location.origin}/interview?job=${encodeURIComponent(job.id)}&source=${ch.source}${portable}`,
+                        candidateLink(job.id, ch.source),
                         ch.label,
                       )
                     }

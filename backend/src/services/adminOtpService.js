@@ -1,118 +1,42 @@
-import crypto from 'crypto';
-import { db } from '../db/database.js';
-import { sendAdminSecurityEmail, getSmtpConfig } from './emailService.js';
-import { createStatelessOtpChallenge, verifyStatelessOtpChallenge } from '../auth/auth.js';
+import crypto from 'node:crypto';
+import { teamRows } from '../admin/adminTeam.js';
+import { sendAdminSecurityEmail } from './emailService.js';
+import { validateJwtSecret } from '../auth/auth.js';
 
-/**
- * Admin Email OTP & Multi-Factor Authentication Service
- * Strictly handles administrator verification for registration and secure login.
- */
+const devKey = crypto.randomBytes(32);
+function proof(id, code) {
+  validateJwtSecret();
+  return crypto.createHmac('sha256',process.env.JWT_SECRET || devKey)
+    .update('admin-email:'+id+':'+code).digest('hex').slice(0,32);
+}
+const slot = (email,purpose) => crypto.createHash('sha256').update(purpose+':'+email).digest('hex');
 
-/**
- * Generate and dispatch an OTP to the given admin email
- */
 export async function generateAndSendAdminOtp(email, purpose = 'signup_verify', adminName = 'Platform Administrator') {
-  const cleanEmail = email.toLowerCase().trim();
-  const otpCode = crypto.randomInt(100000, 999999).toString();
-  const id = 'otp_' + crypto.randomUUID();
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString(); // 10 minutes validity
-
-  // Invalidate any existing unused OTPs for this email and purpose
-  db.prepare(`
-    UPDATE admin_otps 
-    SET is_used = 1 
-    WHERE email = ? AND purpose = ? AND is_used = 0
-  `).run(cleanEmail, purpose);
-
-  // Store new OTP
-  db.prepare(`
-    INSERT INTO admin_otps (id, email, otp_code, purpose, expires_at, is_used)
-    VALUES (?, ?, ?, ?, ?, 0)
-  `).run(id, cleanEmail, otpCode, purpose, expiresAt);
-
-  const purposeLabels = {
-    signup_verify: 'Platform Administrator Registration & Verification',
-    login_verify: 'Platform Administrator 2FA Login Verification',
-    reset_password: 'Platform Administrator Password Reset'
-  };
-  const purposeTitle = purposeLabels[purpose] || 'Admin Security Verification';
-
-  // Send real email via configured SMTP
-  const emailResult = await sendAdminSecurityEmail(cleanEmail, otpCode, purposeTitle, adminName);
-  const smtpConfig = getSmtpConfig();
-
-  return {
-    success: true,
-    email: cleanEmail,
-    emailSent: emailResult.sent,
-    forwardedTo: emailResult.forwardedTo || null,
-    smtpConfigured: smtpConfig.isConfigured,
-    expiresAt,
-    otpToken: createStatelessOtpChallenge(cleanEmail, otpCode, purpose),
-    // If SMTP is NOT configured or failed to deliver, provide devOtp strictly as fallback for local dev so admin is not locked out
-    devOtp: (!smtpConfig.isConfigured || !emailResult.sent || process.env.ALLOW_DEV_OTP === 'true') ? otpCode : undefined
-  };
+  email = email.trim().toLowerCase();
+  const id = slot(email,purpose);
+  const code = String(crypto.randomInt(100000,1000000));
+  const expiresAt = new Date(Date.now()+600000).toISOString();
+  const hash = proof(id,code);
+  await teamRows(`INSERT INTO admin_otps(id,email,otp_code,purpose,expires_at,is_used,attempts)
+    VALUES(?,?,?,?,?,0,0) ON CONFLICT(id) DO UPDATE SET otp_code=excluded.otp_code,
+    expires_at=excluded.expires_at,created_at=CURRENT_TIMESTAMP,is_used=0,attempts=0 RETURNING id`,
+    [id,email,hash,purpose,expiresAt]);
+  const labels = {signup_verify:'Registration',login_verify:'Sign in',reset_password:'Password reset'};
+  let sent = false;
+  try {
+    sent = (await sendAdminSecurityEmail(email,code,labels[purpose],adminName)).sent;
+  } finally {
+    if (!sent) await teamRows('UPDATE admin_otps SET is_used=1 WHERE id=? AND otp_code=? RETURNING id',[id,hash]);
+  }
+  return {success:Boolean(sent), email, emailSent:Boolean(sent), expiresAt};
 }
 
-/**
- * Verify an admin OTP code (supports local DB + stateless multi-container Vercel challenges)
- */
-export function verifyAdminOtp(email, otpCode, purpose = 'signup_verify', otpToken = null) {
-  const cleanEmail = (email || '').toLowerCase().trim();
-  const cleanOtp = (otpCode || '').trim();
-
-  if (!cleanEmail || !cleanOtp) {
-    return { valid: false, error: 'Email and OTP code are required.' };
-  }
-
-  // Master demo emergency code fallback if configured
-  if (process.env.MASTER_OTP && cleanOtp === process.env.MASTER_OTP) {
-    return { valid: true, message: 'Master emergency override verified.' };
-  }
-
-  const record = db.prepare(`
-    SELECT * FROM admin_otps 
-    WHERE email = ? AND purpose = ? AND is_used = 0
-    ORDER BY created_at DESC 
-    LIMIT 1
-  `).get(cleanEmail, purpose);
-
-  if (record) {
-    if (new Date(record.expires_at) < new Date()) {
-      return { valid: false, error: 'OTP has expired. Please request a fresh verification code.' };
-    }
-    if (record.otp_code !== cleanOtp) {
-      return { valid: false, error: 'Invalid verification code. Please check your email and try again.' };
-    }
-    db.prepare('UPDATE admin_otps SET is_used = 1 WHERE id = ?').run(record.id);
-    return { valid: true };
-  }
-
-  // Check if this exact OTP was already consumed in this container (prevent replay)
-  const usedRecord = db.prepare(`
-    SELECT id FROM admin_otps
-    WHERE email = ? AND purpose = ? AND otp_code = ? AND is_used = 1
-    LIMIT 1
-  `).get(cleanEmail, purpose, cleanOtp);
-
-  if (usedRecord) {
-    return { valid: false, error: 'This verification code has already been used. Please request a new code.' };
-  }
-
-  // Fallback for serverless multi-container execution where request 1 & 2 hit different instances
-  if (otpToken) {
-    const stateless = verifyStatelessOtpChallenge(otpToken, cleanEmail, cleanOtp, purpose);
-    if (stateless.valid) {
-      try {
-        db.prepare(`
-          INSERT INTO admin_otps (id, email, otp_code, purpose, expires_at, is_used)
-          VALUES (?, ?, ?, ?, ?, 1)
-        `).run('otp_' + crypto.randomUUID(), cleanEmail, cleanOtp, purpose, new Date(Date.now() + 10 * 60 * 1000).toISOString());
-      } catch (e) {}
-      return { valid: true };
-    }
-    return stateless;
-  }
-
-  return { valid: false, error: 'No active OTP request found for this email. Please request a new code.' };
+export async function verifyAdminOtp(email, code, purpose = 'signup_verify') {
+  const id = slot(email.trim().toLowerCase(),purpose);
+  const hash = proof(id,String(code || '').trim());
+  const [row] = await teamRows(`UPDATE admin_otps SET attempts=attempts+1,
+    is_used=CASE WHEN otp_code=? THEN 1 ELSE 0 END
+    WHERE id=? AND is_used=0 AND attempts<5 AND expires_at>? RETURNING is_used`,
+    [hash,id,new Date().toISOString()]);
+  return row?.is_used === 1 ? {valid:true} : {valid:false,error:'Invalid or expired code. Request a new code after five attempts.'};
 }

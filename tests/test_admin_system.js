@@ -1,10 +1,17 @@
+import {totp} from '../backend/src/admin/adminMfa.js';
+import {verifyToken} from '../backend/src/auth/auth.js';
+import {decryptApiKey} from '../backend/src/keys/vault.js';
+assert.equal(totp(Buffer.from('12345678901234567890'),1),'287082');
+let delivered;
+import { pendingAdmin } from '../backend/src/admin/adminAccess.js';
 import assert from 'assert';
 import { createInvitation, validInvitation } from '../backend/src/admin/adminInvitations.js';
 import { db, initDatabase } from '../backend/src/db/database.js';
 import { generateAndSendAdminOtp, verifyAdminOtp } from '../backend/src/services/adminOtpService.js';
 import { logActivity, getActivities } from '../backend/src/services/activityService.js';
 import { signToken } from '../backend/src/auth/auth.js';
-import { requireAdmin } from '../backend/src/admin/adminRoutes.js';
+import express from 'express';
+import { adminRouter, requireAdmin } from '../backend/src/admin/adminRoutes.js';
 
 console.log('--- Testing Unlimited Multi-Admin Auth & Unique ID System ---\n');
 
@@ -13,10 +20,63 @@ initDatabase();
 const createdEmails = [];
 const createdUserIds = [];
 const createdActivityIds = [];
-const port = 3001;
+const app = express();
+app.use(express.json());
+app.use('/api/admin',adminRouter);
+const server = await new Promise(resolve => {
+  const listener = app.listen(0,'127.0.0.1',()=>resolve(listener));
+});
+const {port} = server.address();
+process.env.EMAIL_PROVIDER='resend';
+process.env.RESEND_API_KEY='test-delivery';
+const http = globalThis.fetch;
+let ownerCode;
+globalThis.fetch = async (url,options) => {
+  if (url === 'https://api.resend.com/emails') {
+    const mail = JSON.parse(options.body);
+    delivered = mail.html.match(/class="otp-code">(\d{6})</)?.[1];
+    if (mail.subject === 'FlexHire owner sign-in code') {
+      assert.deepEqual(mail.to,[process.env.ADMIN_EMAIL]);
+      ownerCode = mail.html.match(/<strong>([A-F0-9]+)<\/strong>/)[1];
+    }
+    return Response.json({id:'test'});
+  }
+  return http(url,options);
+};
 const baseUrl = `http://127.0.0.1:${port}`;
 
 try {
+  const keys = new Map();
+  async function authenticate(response) {
+    const {ticket,secret,qr,token} = await response.json();
+    assert.equal(token,undefined);
+    assert.ok(ticket);
+    assert.equal((await call(ticket,'team')).status,403);
+    const {email,enrollment} = verifyToken(ticket);
+    if (!keys.has(email)) {
+      assert.match(secret,/^[A-Z2-7]{32}$/);
+      assert.ok(qr.startsWith('data:image/png'));
+      keys.set(email,Buffer.from(decryptApiKey(enrollment),'hex'));
+    } else {
+      assert.equal(secret,undefined);
+      assert.equal(qr,undefined);
+    }
+    const key = keys.get(email);
+    const step = Math.floor(Date.now()/30000);
+    const send = code=>call(ticket,'auth/mfa',{code});
+    assert.equal((await send('invalid')).status,400);
+    if (!secret) {
+      const last = db.prepare('SELECT last_step FROM admin_mfa WHERE email=?').get(email).last_step;
+      assert.equal((await send(totp(key,last))).status,400);
+      // Simulate the next time window without slowing down the suite.
+      db.prepare('UPDATE admin_mfa SET last_step=? WHERE email=?').run(step-1,email);
+    }
+    const code = totp(key,step);
+    const result = await send(code);
+    assert.equal(result.status,200);
+    assert.equal((await send(code)).status,400);
+    return (await result.json()).token;
+  }
   // 1. Verify Clean Database State (No hardcoded seeded admins, unlimited seats)
   console.log('1. Verifying clean database state & unlimited admin setting...');
   const maxSeatsSetting = db.prepare("SELECT value FROM platform_settings WHERE key = 'max_admin_seats'").get();
@@ -35,13 +95,22 @@ try {
   assert(otpResult.success, 'OTP generation must succeed');
 
   const otpRow = db.prepare('SELECT otp_code FROM admin_otps WHERE email = ? AND is_used = 0 ORDER BY created_at DESC LIMIT 1').get(testEmail);
-  const activeCode = otpRow?.otp_code || otpResult.devOtp;
+  const activeCode = delivered;
+  assert.notEqual(activeCode,otpRow.otp_code);
+  assert.equal(otpResult.devOtp,undefined);
   assert(activeCode, 'Active OTP must exist in database');
   assert.strictEqual(activeCode.length, 6, 'OTP must be 6 digits');
 
-  assert.strictEqual(verifyAdminOtp(testEmail, '000000', 'signup_verify').valid, false, 'Wrong OTP must be rejected');
-  assert.strictEqual(verifyAdminOtp(testEmail, activeCode, 'signup_verify').valid, true, 'Correct OTP must be accepted');
-  assert.strictEqual(verifyAdminOtp(testEmail, activeCode, 'signup_verify').valid, false, 'Used OTP must not be accepted again');
+  assert.strictEqual((await verifyAdminOtp(testEmail, '000000', 'signup_verify')).valid, false, 'Wrong OTP must be rejected');
+  assert.strictEqual((await verifyAdminOtp(testEmail, activeCode, 'signup_verify')).valid, true, 'Correct OTP must be accepted');
+  assert.strictEqual((await verifyAdminOtp(testEmail, activeCode, 'signup_verify')).valid, false, 'Used OTP must not be accepted again');
+  await generateAndSendAdminOtp(testEmail,'reset_password');
+  const resetCode=delivered;
+  for (let n=0;n<5;n++) assert.equal((await verifyAdminOtp(testEmail,'000000','reset_password')).valid,false);
+  assert.equal((await verifyAdminOtp(testEmail,resetCode,'reset_password')).valid,false);
+  await generateAndSendAdminOtp(testEmail,'reset_password');
+  db.prepare("UPDATE admin_otps SET expires_at='2000-01-01' WHERE email=?").run(testEmail);
+  assert.equal((await verifyAdminOtp(testEmail,delivered,'reset_password')).valid,false);
   console.log('   ✓ Admin OTP lifecycle (generation, verification, single-use) PASSED\n');
 
   // 3. Test Unlimited Admin Signup (>3 admins), Readable Unique ID, and Name+ID Login via HTTP
@@ -63,7 +132,7 @@ try {
     assert.equal((await post('auth/register-request', {fullName,email,password})).status, 403);
     assert.equal((await post('auth/register-verify', {fullName,email,password,otp:'123456'})).status, 403);
     const inviteToken = i === 1 ? await createInvitation(email, 'fixture-owner') :
-      (await (await fetch(baseUrl + '/api/admin/invites', {method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+registeredAdmins[0].token},body:JSON.stringify({email})})).json()).inviteToken;
+      (await (await fetch(baseUrl + '/api/admin/invites', {method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+registeredAdmins[0].token},body:JSON.stringify({email,permission:i===3?"administrator":"developer"})})).json()).inviteToken;
     assert.equal(await validInvitation(inviteToken, 'other@example.test'),false);
     const reqRes = await fetch(`${baseUrl}/api/admin/auth/register-request`, {
       method: 'POST',
@@ -78,7 +147,7 @@ try {
     const verRes = await fetch(`${baseUrl}/api/admin/auth/register-verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fullName, email, password, inviteToken, otpToken:(await reqRes.json()).otpToken, otp: regOtp.otp_code })
+      body: JSON.stringify({ fullName, email, password, inviteToken, otpToken:(await reqRes.json()).otpToken, otp: delivered })
     });
     assert.strictEqual(verRes.status, 200, `Signup verify #${i} must succeed`);
     assert.equal(await validInvitation(inviteToken,email),false);
@@ -88,6 +157,15 @@ try {
     assert.strictEqual(verData.user.role, 'superadmin');
 
     createdUserIds.push(verData.user.id);
+    if (i === 1) {
+      process.env.ADMIN_EMAIL = email;
+      assert.equal((await call(verData.token,'stats')).status,403);
+      assert.equal((await call(verData.token,'auth/request-code',{})).status,200);
+      const first = await call(verData.token,'auth/verify-code',{code:ownerCode});
+      assert.equal(first.status,200);
+      assert.equal((await call(verData.token,'auth/verify-code',{code:ownerCode})).status,400);
+      verData.token=await authenticate(first);
+    }
     registeredAdmins.push({ ...verData.user, fullName, email, adminUid: verData.adminUid, token: verData.token });
   }
   console.log(`   ✓ Registered 4 admins cleanly (Sample ID: ${registeredAdmins[0].adminUid})\n`);
@@ -118,27 +196,128 @@ try {
   const loginVerRes = await fetch(`${baseUrl}/api/admin/auth/login-verify`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ adminId: targetAdmin.adminUid, otp: loginOtpRow.otp_code })
+    body: JSON.stringify({ adminId: targetAdmin.adminUid, otp: delivered })
   });
   assert.strictEqual(loginVerRes.status, 200, 'Valid OTP verify must return admin session token');
   const loginVerData = await loginVerRes.json();
   assert(loginVerData.token, 'Login verify must return token');
   assert.strictEqual(loginVerData.user.admin_uid, targetAdmin.adminUid);
 
-  // Verify all signed-up admins can access admin portal endpoints
-  for (const adm of registeredAdmins) {
-    const meRes = await fetch(`${baseUrl}/api/admin/auth/me`, {
-      headers: { 'Authorization': `Bearer ${adm.token}` }
-    });
-    assert.strictEqual(meRes.status, 200, `Admin ${adm.adminUid} must access /auth/me`);
-    const teamRes = await fetch(`${baseUrl}/api/admin/team`, {
-      headers: { 'Authorization': `Bearer ${adm.token}` }
-    });
-    assert.strictEqual(teamRes.status, 200, `Admin ${adm.adminUid} must access /team`);
-    const teamData = await teamRes.json();
-    assert(teamData.admins.length >= 4, 'All registered admins must appear in team list');
-  }
 
+  async function call(token, path, body, method = body ? 'POST' : 'GET') {
+    return fetch(baseUrl+'/api/admin/'+path, {method,
+      headers:{authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify(body)});
+  }
+  for (const admin of registeredAdmins.slice(1)) {
+    assert.equal((await call(admin.token,'team')).status,403);
+    assert.equal((await call(admin.token,'auth/me')).status,200);
+    assert.equal((await call(admin.token,'auth/request-code',{})).status,200);
+  }
+  assert.equal((await call(loginVerData.token,'stats')).status,403);
+  assert.ok(ownerCode);
+  const verify = (token,code) => call(token,'auth/verify-code',{code});
+  const ownerToken = targetAdmin.token;
+  assert.ok(ownerToken);
+
+  registeredAdmins[0].token=ownerToken;
+  const team = await (await call(ownerToken,'team')).json();
+  assert.ok(team.admins.length>=4);
+  const {requests}=await (await call(ownerToken,'access')).json();
+  assert.equal(requests.length,3);
+  for (const [index,permission] of ['developer','administrator'].entries()) {
+    const request=requests.find(r=>r.email===registeredAdmins[index+1].email);
+    assert.equal(request.assigned,permission);
+    const pending=registeredAdmins.find(a=>a.email===request.email).token;
+    const path='access/'+request.id;
+    assert.equal((await call(ownerToken,path,{permission:'owner'})).status,400);
+    assert.equal((await call(ownerToken,path,{permission:permission==='developer'?'administrator':'developer'})).status,409);
+    const {code}=await (await call(ownerToken,path,{permission})).json();
+    assert.ok(code);
+    assert.equal((await verify(pending,'wrong')).status,400);
+    const responses=await Promise.all([verify(pending,code),verify(pending,code)]);
+    assert.deepEqual(responses.map(r=>r.status).sort(),[200,400]);
+    const token=await authenticate(responses.find(r=>r.ok));
+    const check = async (method, endpoint, status, body) => {
+      const response = await call(token, endpoint, body, method);
+      assert.equal(response.status, status, `${permission} ${method} ${endpoint}`);
+      await response.arrayBuffer();
+    };
+    for (const endpoint of ['pages', 'resources']) await check('GET', endpoint, 200);
+    for (const endpoint of ['users', 'orders', 'coupons']) {
+      await check('GET', endpoint, permission === 'developer' ? 403 : 200);
+    }
+    for (const endpoint of ['security-events','settings', 'access', 'team', 'auth/otps', 'invites', 'stats',
+      'activity-tree', 'activities', 'audit-logs', 'interviews', 'feedbacks', 'plans', 'server/diagnostics']) {
+      await check('GET', endpoint, 403);
+    }
+    await check('PATCH', 'team/'+registeredAdmins[index+1].id, 403, {permission:'administrator'});
+    await check('DELETE', 'invites/test', 403);
+    await check('POST', 'invites', 403, {});
+    await check('POST', path, 403, {permission:'administrator'});
+    await check('DELETE', path, 403);
+    await check('PUT', 'users/test-user/credits', 403, {});
+    await check('POST', 'orders/test-order/mark-paid', 403, {});
+    await check('POST', 'coupons', 403, {});
+    assert.equal((await call(ownerToken,path,undefined,'DELETE')).status,200);
+    for (const endpoint of ['auth/me', 'pages', 'users', 'access']) await check('GET', endpoint, 403);
+  }
+  const oldClaims=verifyToken(ownerToken);
+  delete oldClaims.mfa;
+  delete oldClaims.exp;
+  delete oldClaims.iat;
+  assert.equal((await call(signToken(oldClaims),'team')).status,403);
+  const pendingEmail='pending-'+Date.now()+'@example.com';
+  createdEmails.push(pendingEmail);
+  assert.equal((await call(ownerToken,'invites',{email:pendingEmail,permission:'owner'})).status,400);
+  const invitation=await (await call(ownerToken,'invites',{email:pendingEmail,permission:'administrator'})).json();
+  assert.ok(await validInvitation(invitation.inviteToken,pendingEmail));
+  const roster=async()=> (await call(ownerToken,'team')).json();
+  const invite=(await roster()).invites.find(i=>i.email===pendingEmail);
+  assert.equal(invite.permission,'administrator');
+  assert.equal((await call(ownerToken,'invites/'+invite.id,undefined,'DELETE')).status,200);
+  assert.equal(await validInvitation(invitation.inviteToken,pendingEmail),false);
+  const member=registeredAdmins[1];
+  const assign=async(permission,id=member.id)=>call(ownerToken,'team/'+id,{permission},'PATCH');
+  assert.equal((await assign('owner')).status,400);
+  assert.equal((await assign('revoked',registeredAdmins[0].id)).status,404);
+  const memberLogin=()=>pendingAdmin({id:member.id,email:member.email,role:'superadmin',admin_uid:member.adminUid});
+  const start=async()=>{
+    const fresh=memberLogin();
+    const response=await call(fresh,'auth/request-code',{});
+    assert.equal(response.status,200);
+    const {reference}=await response.json();
+    const request=(await (await call(ownerToken,'access')).json()).requests.find(r=>r.id.startsWith(reference));
+    const issued=await (await call(ownerToken,'access/'+request.id,{permission:request.assigned})).json();
+    assert.ok(issued.code);
+    return {fresh,code:issued.code};
+  };
+  const before=await start();
+  const active=await authenticate(await verify(before.fresh,before.code));
+  assert.equal((await call(active,'pages')).status,200);
+  assert.equal((await assign('administrator')).status,200);
+  assert.equal((await call(active,'pages')).status,403);
+  assert.equal((await roster()).admins.find(a=>a.id===member.id).permission,'administrator');
+  const next=await start();
+  const elevated=await authenticate(await verify(next.fresh,next.code));
+  assert.equal((await call(elevated,'users')).status,200);
+  const outstanding=await start();
+  assert.equal((await assign('revoked')).status,200);
+  assert.equal((await verify(outstanding.fresh,outstanding.code)).status,400);
+  assert.equal((await call(elevated,'users')).status,403);
+  assert.equal((await call(memberLogin(),'auth/request-code',{})).status,403);
+  assert.equal((await assign('developer')).status,200);
+  assert.equal((await call(elevated,'pages')).status,403);
+  const last=requests.find(r=>r.email===registeredAdmins[3].email);
+  const pending=registeredAdmins.find(a=>a.email===last.email).token;
+  const {code}=await (await call(ownerToken,'access/'+last.id,{permission:'developer'})).json();
+  for(let i=0;i<5;i++) assert.equal((await verify(pending,'wrong')).status,400);
+  assert.equal((await verify(pending,code)).status,400);
+  const {events} = await (await call(ownerToken,'security-events')).json();
+  for (const action of ['INVITE_CREATED','INVITE_ACCEPTED','INVITE_CANCELED','ROLE_CHANGED','ACCESS_REVOKED','ACCESS_RESTORED','SESSION_REVOKED','MFA_ENROLLED','MFA_VERIFIED']) {
+    assert.ok(events.some(e=>e.action===action),action);
+  }
+  assert.ok(!JSON.stringify(events).includes(invitation.inviteToken));
   const treeRes = await fetch(`${baseUrl}/api/admin/activity-tree`, {
     headers: { 'Authorization': `Bearer ${registeredAdmins[0].token}` }
   });
@@ -171,6 +350,26 @@ try {
 
   console.log('   ✓ Name + Unique ID -> linked Email OTP, /stats, /activity-tree & multi-admin portal access PASSED\n');
 
+  assert.equal((await call(ownerToken,'auth/logout',{})).status,200);
+  assert.equal((await call(ownerToken,'stats')).status,403);
+
+  // An owner with a recruiter profile still needs the challenge and active membership.
+  const email = process.env.ADMIN_EMAIL;
+  const {id} = db.prepare('SELECT id FROM users WHERE email=?').get(email);
+  db.prepare("UPDATE users SET role='recruiter' WHERE id=?").run(id);
+  try {
+    const pending = pendingAdmin({id:'owner:'+id, email, role:'superadmin'});
+    assert.equal((await call(pending,'stats')).status,403);
+    assert.equal((await call(pending,'auth/request-code',{})).status,200);
+    const token = await authenticate(await verify(pending,ownerCode));
+    assert.equal((await call(token,'access')).status,200);
+    assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(id).role,'recruiter');
+    db.prepare("UPDATE users SET approval_status='suspended' WHERE id=?").run(id);
+    assert.equal((await call(token,'access')).status,403);
+  } finally {
+    db.prepare("UPDATE users SET role='superadmin', approval_status='approved' WHERE id=?").run(id);
+  }
+
   // 4. Test Self-Healing requireAdmin on Ephemeral Vercel Restarts & Activity Logging
   console.log('4. Testing Ephemeral Session Persistence & Activity Logging...');
   const prevVercel = process.env.VERCEL;
@@ -193,16 +392,17 @@ try {
 
     let nextCalled = false;
     const mockReq = { headers: { authorization: `Bearer ${ephemToken}` } };
-    const mockRes = { status: (c) => ({ json: (b) => { throw new Error(`Unexpected ${c}: ${JSON.stringify(b)}`); } }) };
-    requireAdmin(mockReq, mockRes, () => { nextCalled = true; });
-    assert.strictEqual(nextCalled, true, 'requireAdmin must rehydrate valid JWT on Vercel cold start instead of logging out');
-    assert.strictEqual(mockReq.admin.admin_uid, ephemeralUid);
+    let denied;
+    const mockRes={status(status){denied=status;return {json(){}};}};
+    await requireAdmin(mockReq,mockRes,()=>{nextCalled=true;});
+    assert.equal(nextCalled,false);
+    assert.equal(denied,403);
   } finally {
     if (prevVercel === undefined) delete process.env.VERCEL;
     else process.env.VERCEL = prevVercel;
   }
 
-  const actId = logActivity({
+  const actId = await logActivity({
     action: 'USER_SIGNUP',
     actorType: 'user',
     actorId: 'usr_test_123',
@@ -214,7 +414,7 @@ try {
   createdActivityIds.push(actId);
   assert(actId, 'Activity must be recorded with generated ID');
 
-  const stream = getActivities({ limit: 10 });
+  const stream = await getActivities({ limit: 10 });
   const logged = stream.activities.find(a => a.id === actId);
   assert(logged, 'Newly logged activity must be found in stream');
   assert.strictEqual(logged.details.companyName, 'TechCorp Global');
@@ -227,12 +427,16 @@ try {
   console.log('✅ ALL ADMIN SYSTEM UNIT & HTTP TESTS PASSED!');
   console.log('====================================================\n');
 } finally {
+  server.close();
+  globalThis.fetch=http;
   // Clean up synthetic test records so DB stays clean
   for (const id of createdUserIds) {
     db.prepare('DELETE FROM users WHERE id = ?').run(id);
     db.prepare('DELETE FROM platform_activities WHERE actor_id = ? OR entity_id = ?').run(id, id);
   }
   for (const email of createdEmails) {
+    db.prepare('DELETE FROM admin_team WHERE email = ?').run(email);
+    db.prepare('DELETE FROM admin_access WHERE email = ?').run(email);
     db.prepare('DELETE FROM admin_invites WHERE label = ?').run(email);
     db.prepare('DELETE FROM admin_otps WHERE email = ?').run(email);
     db.prepare('DELETE FROM platform_activities WHERE actor_email = ?').run(email);

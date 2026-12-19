@@ -1,3 +1,7 @@
+import { useInterviewRoom } from '@/hooks/useInterviewRoom';
+import { startKokoro, voicePhrases, type VoiceState } from '@/lib/kokoro';
+import { interviewChannels } from '@/lib/interviewLinks';
+import { compilerLanguages, COMPILER_LANGUAGE_OPTIONS } from '@/data/roleCatalog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -53,6 +57,11 @@ interface CodingProblem {
 import { CandidateScorecard, type FinalReport } from '@/components/CandidateScorecard';
 
 interface InterviewSessionPayload {
+  terminal_required?: number;
+  word_editor_required?: number;
+  compiler_languages?: string;
+  resume_required?: number;
+  resume_attached?: boolean;
   finalReport?: FinalReport | null;
   isJobLink?: boolean;
   jobId?: string;
@@ -83,6 +92,7 @@ type Stage =
   | 'entry'
   | 'loading'
   | 'error'
+  | 'hiring_closed'
   | 'job_register'
   | 'consent'
   | 'preflight'
@@ -127,8 +137,10 @@ export function CandidatePortalPage() {
     return raw.trim();
   }, [params.token, searchParams]);
 
+  const publicJobId = searchParams.get('job')?.trim();
+  const source = interviewChannels.find(ch => ch.source === searchParams.get('source'))?.source;
   const [entryInput, setEntryInput] = useState('');
-  const [stage, setStage] = useState<Stage>(resolvedToken ? 'loading' : 'entry');
+  const [stage, setStage] = useState<Stage>(resolvedToken || publicJobId ? 'loading' : 'entry');
   const [errorMsg, setErrorMsg] = useState('');
   const [session, setSession] = useState<InterviewSessionPayload | null>(null);
 
@@ -166,6 +178,24 @@ export function CandidatePortalPage() {
   const [assistance, setAssistance] = useState('');
   const voiceFetch = useRef<AbortController | null>(null);
   const lastClip = useRef<{token:string, text:string, blob:Blob} | null>(null);
+  const kokoro = useRef<ReturnType<typeof startKokoro> | null>(null);
+  const [voiceState, setVoiceState] = useState<VoiceState>('loading');
+  const [voiceProgress, setVoiceProgress] = useState(0);
+  const [voiceAttempt, retryVoice] = useState(0);
+  const localClips = useRef(new Map<string, Blob>());
+  const prepareVoice = ['job_register', 'consent', 'preflight', 'in_progress'].includes(stage) ||
+    (stage === 'loading' && Boolean(resolvedToken));
+  useEffect(() => {
+    if (!prepareVoice) return;
+    const engine = startKokoro(setVoiceState, setVoiceProgress);
+    kokoro.current = engine;
+    return () => {
+      engine.dispose();
+      kokoro.current = null;
+      lastClip.current = null;
+      localClips.current.clear();
+    };
+  }, [prepareVoice, voiceAttempt]);
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const audioGeneration = useRef(0);
   const audioUrl = useRef('');
@@ -180,6 +210,9 @@ export function CandidatePortalPage() {
   const recStreamRef = useRef<MediaStream | null>(null);
 
   // Coding workbench
+  const needsResume = Boolean(session?.resume_required && !session.resume_attached);
+  const allowedLanguages = compilerLanguages(session?.compiler_languages);
+  const compilerEnabled = Boolean(session?.terminal_required || session?.leetcode_problems?.length || session?.custom_problem);
   const [showCodePanel, setShowCodePanel] = useState(false);
   const [activeProbIdx, setActiveProbIdx] = useState(0);
   const [codeLang, setCodeLang] = useState('javascript');
@@ -253,6 +286,7 @@ export function CandidatePortalPage() {
     if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
     audioUrl.current = '';
     setSpeakingAi(false);
+    setVoiceNotice('');
   }, []);
 
   // Unlock one media element during a user gesture, before awaiting the question.
@@ -270,12 +304,61 @@ export function CandidatePortalPage() {
     setVoiceNotice('');
     setSpeakingAi(true);
     try {
-      if (deviceOnly) throw new Error('Local guidance');
       const clip = lastClip.current;
-      let blob = clip?.token === resolvedToken && clip.text === text ? clip.blob : null;
+      const engine = kokoro.current;
+      const preferLocal = engine?.canSpeak(text);
+      let blob = !preferLocal && clip?.token === resolvedToken && clip.text === text ? clip.blob : null;
+      const controller = new AbortController();
+      voiceFetch.current = controller;
+      if (engine && preferLocal) {
+        const phrases = voicePhrases(text);
+        const cache = localClips.current;
+        const synthesize = async (phrase: string) => {
+          const cached = cache.get(phrase);
+          if (cached) return cached;
+          const sound = await engine.speak(phrase, controller.signal);
+          if (sound && !controller.signal.aborted) {
+            if (cache.size >= 16) cache.delete(cache.keys().next().value!);
+            cache.set(phrase, sound);
+          }
+          return sound;
+        };
+        setVoiceNotice('Preparing Kokoro audio…');
+        const first = await synthesize(phrases[0]);
+        if (generation !== audioGeneration.current) return;
+        if (first) {
+          const audio = audioElRef.current ??= new Audio();
+          const play = async (sound: Blob, index: number): Promise<void> => {
+            if (controller.signal.aborted) return;
+            if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
+            audioUrl.current = URL.createObjectURL(sound);
+            audio.src = audioUrl.current;
+            const interrupted = () => {
+              if (controller.signal.aborted) return;
+              controller.abort();
+              setSpeakingAi(false);
+              setVoiceNotice('Audio interrupted. Select Repeat question to listen again.');
+            };
+            audio.onerror = interrupted;
+            const next = index + 1 < phrases.length ? synthesize(phrases[index + 1]) : null;
+            audio.onended = async () => {
+              if (controller.signal.aborted) return;
+              if (!next) { setSpeakingAi(false); setVoiceNotice(''); return; }
+              setVoiceNotice('Preparing Kokoro audio…');
+              const following = await next;
+              if (!following) return interrupted();
+              await play(following, index + 1);
+            };
+            setVoiceNotice('Kokoro · Speaking');
+            await audio.play().catch(interrupted);
+          };
+          await play(first, 0);
+          return;
+        }
+        setVoiceNotice('Kokoro is unavailable. Using the backup voice.');
+      }
       if (!blob) {
-        const controller = new AbortController();
-        voiceFetch.current = controller;
+        if (deviceOnly) throw new Error('Local guidance');
         const timer = window.setTimeout(() => controller.abort(), 3500);
         try {
           const res = await fetch('/api/tts/speak', {
@@ -288,7 +371,7 @@ export function CandidatePortalPage() {
           window.clearTimeout(timer);
         }
         if (generation !== audioGeneration.current) return;
-        lastClip.current = {token:resolvedToken, text, blob};
+        lastClip.current = {token: resolvedToken, text, blob};
       }
       const audio = audioElRef.current ??= new Audio();
       audioUrl.current = URL.createObjectURL(blob);
@@ -315,6 +398,15 @@ export function CandidatePortalPage() {
       }
     }
   }, [resolvedToken, stopAiAudio, ttsMuted]);
+
+  const handleClosed = useCallback((error: unknown) => {
+    if (!(error instanceof ApiError) || error.payload.code !== 'HIRING_CLOSED') return false;
+    stopAiAudio();
+    stopPreflightMic();
+    recStreamRef.current?.getTracks().forEach(track => track.stop());
+    setStage('hiring_closed');
+    return true;
+  }, [stopAiAudio, stopPreflightMic]);
 
   const loadSession = useCallback(async (tok: string) => {
     if (!tok) {
@@ -352,7 +444,8 @@ export function CandidatePortalPage() {
       } else if (maxCapSecs) {
         setRemainingSeconds(maxCapSecs);
       }
-      if (data.code_lang) setCodeLang(data.code_lang);
+      const languages = compilerLanguages(data.compiler_languages);
+      setCodeLang(data.code_lang && languages.includes(data.code_lang) ? data.code_lang : languages[0]);
       if (data.code_draft) {
         setCodeText(data.code_draft);
       } else if (data.leetcode_problems?.[0]?.starterCode || data.custom_problem?.starterCode) {
@@ -376,11 +469,12 @@ export function CandidatePortalPage() {
       } else if (st === 'completed' || st === 'report_ready') {
         setStage('completed');
       } else if (st === 'in_progress') {
-        setStage('in_progress');
+        setStage(data.turns?.some(t => t.role === 'ai') ? 'in_progress' : 'preflight');
       } else {
         setStage('consent');
       }
     } catch (err) {
+      if (handleClosed(err)) return;
       setErrorMsg(
         err instanceof ApiError
           ? err.message
@@ -388,22 +482,40 @@ export function CandidatePortalPage() {
       );
       setStage('error');
     }
-  }, []);
+  }, [handleClosed]);
 
   useEffect(() => {
+    const controller = new AbortController();
     if (resolvedToken) {
       void loadSession(resolvedToken);
+    } else if (publicJobId) {
+      setStage('loading');
+      setErrorMsg('');
+      void apiFetch<{ id: string; title: string; company_name?: string }>(
+        '/public/jobs/' + encodeURIComponent(publicJobId),
+        { skipAuth: true, signal: controller.signal },
+      ).then(job => {
+        if (controller.signal.aborted) return;
+        if (job.id !== publicJobId) throw new Error('Interview unavailable');
+        setSession({ isJobLink: true, jobId: job.id, jobTitle: job.title, companyName: job.company_name });
+        setStage('job_register');
+      }).catch(err => {
+        if (controller.signal.aborted || handleClosed(err)) return;
+        setErrorMsg('This interview could not be loaded. Check the link or contact the recruiter.');
+        setStage('error');
+      });
     } else {
       setStage('entry');
     }
     return () => {
+      controller.abort();
       stopPreflightMic();
       stopAiAudio();
       if (recStreamRef.current) {
         recStreamRef.current.getTracks().forEach((t) => t.stop());
       }
     };
-  }, [resolvedToken, loadSession, stopAiAudio, stopPreflightMic]);
+  }, [resolvedToken, publicJobId, handleClosed, loadSession, stopAiAudio, stopPreflightMic]);
 
   // Live countdown timer during in_progress
   useEffect(() => {
@@ -416,32 +528,20 @@ export function CandidatePortalPage() {
     return () => window.clearInterval(timer);
   }, [stage, session?.show_timer]);
 
-  // Passive proctor tab visibility tracking during active interview
-  useEffect(() => {
-    if (stage !== 'in_progress' || !resolvedToken) return;
-    const onVisibility = () => {
-      if (document.hidden) {
-        setWarningsCount((prev) => {
-          const next = prev + 1;
-          setProctorBanner(
-            `Tab switch recorded (${next}/3 integrity notices). Keep this interview tab active.`,
-          );
-          void apiFetch(`/i/${encodeURIComponent(resolvedToken)}/proctor-event`, {
-            method: 'POST',
-            skipAuth: true,
-            body: JSON.stringify({
-              type: 'tab_switch',
-              reason: 'Candidate switched browser tabs during screening',
-              warningsCount: next,
-            }),
-          }).catch(() => {});
-          return next;
-        });
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [stage, resolvedToken]);
+  const live = stage === 'in_progress';
+  const room = useInterviewRoom(live, resolvedToken, reason => {
+    setSession(prev => prev && { ...prev, disqualified_reason: reason });
+    setStage('disqualified');
+  }, reason => {
+    setWarningsCount(n => n + 1);
+    setProctorBanner(reason + ' A warning was recorded. Stay in fullscreen.');
+  }, () => {
+    stopAiAudio();
+    recStreamRef.current?.getTracks().forEach(track => track.stop());
+    setRecording(false);
+  });
+  const blocked = live && room.gate !== null;
+
 
   const handleEntrySubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -466,7 +566,7 @@ export function CandidatePortalPage() {
             email: regEmail.trim(),
             phone: regPhone.trim(),
             resume_text: regResumeText.trim(),
-            source: 'interview_portal',
+            source: source || 'interview_portal',
           }),
         },
       );
@@ -474,6 +574,7 @@ export function CandidatePortalPage() {
         navigate(`/interview/${encodeURIComponent(res.token)}`, { replace: true });
       }
     } catch (err) {
+      if (handleClosed(err)) return;
       setErrorMsg(err instanceof ApiError ? err.message : 'Unable to start session.');
     } finally {
       setRegSubmitting(false);
@@ -495,6 +596,7 @@ export function CandidatePortalPage() {
           body: fd,
         },
       );
+      setSession(prev => prev ? { ...prev, resume_attached: true } : prev);
       const count = res.data?.skills?.length || 0;
       setResumeNote(
         count > 0
@@ -502,6 +604,7 @@ export function CandidatePortalPage() {
           : 'Resume attached cleanly for this screening.',
       );
     } catch (err) {
+      if (handleClosed(err)) return;
       setResumeNote(err instanceof ApiError ? err.message : 'Resume upload failed.');
     } finally {
       setResumeBusy(false);
@@ -509,7 +612,7 @@ export function CandidatePortalPage() {
   };
 
   const handleConsentContinue = async () => {
-    if (!resolvedToken || !consentChecked) return;
+    if (!resolvedToken || !consentChecked || needsResume || resumeBusy) return;
     setConsentSubmitting(true);
     setErrorMsg('');
     try {
@@ -519,6 +622,7 @@ export function CandidatePortalPage() {
       });
       setStage('preflight');
     } catch (err) {
+      if (handleClosed(err)) return;
       setErrorMsg(err instanceof ApiError ? err.message : 'Could not save consent.');
     } finally {
       setConsentSubmitting(false);
@@ -553,11 +657,36 @@ export function CandidatePortalPage() {
     }
   };
 
+  const previewVoice = async () => {
+    stopAiAudio();
+    const preview = kokoro.current?.preview;
+    if (!preview) return;
+    const audio = audioElRef.current ??= new Audio();
+    audioUrl.current = URL.createObjectURL(preview);
+    audio.src = audioUrl.current;
+    setVoiceNotice('');
+    setSpeakingAi(true);
+    const generation = audioGeneration.current;
+    audio.onended = () => setSpeakingAi(false);
+    audio.onerror = () => {
+      if (generation !== audioGeneration.current) return;
+      setSpeakingAi(false);
+      setVoiceNotice('Check your sound settings and try again.');
+    };
+    try { await audio.play(); }
+    catch { if (generation === audioGeneration.current) audio.onerror?.(new Event('error')); }
+  };
+
   const beginLiveInterview = async () => {
     if (!resolvedToken) return;
+    stopAiAudio();
     enableVoice();
-    stopPreflightMic();
     setPreflightBusy(true);
+    if (!await room.enter()) {
+      setPreflightBusy(false);
+      return;
+    }
+    stopPreflightMic();
     setErrorMsg('');
     try {
       const res = await apiFetch<{
@@ -574,6 +703,7 @@ export function CandidatePortalPage() {
       });
 
       if (res.isCompleted) {
+        room.leave();
         await completeInterviewSession();
         return;
       }
@@ -589,10 +719,12 @@ export function CandidatePortalPage() {
             isFollowUp: res.isFollowUp,
           },
         ]);
-        void speakQuestion(res.question);
+        if (room.canPlay()) void speakQuestion(res.question);
       }
       setStage('in_progress');
     } catch (err) {
+      room.leave();
+      if (handleClosed(err)) return;
       setErrorMsg(err instanceof ApiError ? err.message : 'Unable to start interview.');
     } finally {
       setPreflightBusy(false);
@@ -600,6 +732,7 @@ export function CandidatePortalPage() {
   };
 
   const completeInterviewSession = async () => {
+    if (blocked || room.ending.current) return;
     if (!resolvedToken) return;
     stopAiAudio();
     setFinishing(true);
@@ -607,11 +740,14 @@ export function CandidatePortalPage() {
       const result = await apiFetch<{finalReport: FinalReport}>(`/i/${encodeURIComponent(resolvedToken)}/finish`, {
         method: 'POST',
         skipAuth: true,
-        body: JSON.stringify({ code_draft: codeText, code_lang: codeLang }),
+        body: JSON.stringify(compilerEnabled ? { code_draft: codeText, code_lang: codeLang } : {}),
       });
+      if (room.ending.current) return;
       setFinalReport(result.finalReport);
       setStage('completed');
-    } catch {
+    } catch (err) {
+      if (handleClosed(err)) return;
+      if (room.ending.current) return;
       setErrorMsg('Your report could not be loaded. Select View final report to retry.');
       setStage('completed');
     } finally {
@@ -620,6 +756,7 @@ export function CandidatePortalPage() {
   };
 
   const submitAnswer = async () => {
+    if (blocked || room.ending.current) return;
     if (!resolvedToken || !answerText.trim() || submittingAnswer || finishing || recording || transcribing) return;
     stopAiAudio();
     setAssistance('');
@@ -651,10 +788,11 @@ export function CandidatePortalPage() {
         body: JSON.stringify({ answerText: submitted, questionIndex: lastAiTurn?.idx }),
       });
 
+      if (room.ending.current) return;
       if (res.assistance) {
         setTurns(prev => prev.filter(t => t !== optimisticCandidate));
         setAssistance(res.intent === 'repeat' ? 'Here’s the question again.' : res.assistance);
-        void speakQuestion(res.assistance, res.intent !== 'repeat');
+        if (room.canPlay()) void speakQuestion(res.assistance, res.intent !== 'repeat');
         return;
       }
 
@@ -682,9 +820,10 @@ export function CandidatePortalPage() {
         ) {
           setShowCodePanel(true);
         }
-        void speakQuestion(res.question);
+        if (room.canPlay()) void speakQuestion(res.question);
       }
     } catch (err) {
+      if (handleClosed(err)) return;
       setErrorMsg(
         err instanceof ApiError ? err.message : 'Answer submission failed. Please retry.',
       );
@@ -737,6 +876,7 @@ export function CandidatePortalPage() {
             );
           }
         } catch (err) {
+          if (handleClosed(err)) return;
           setErrorMsg(err instanceof ApiError ? err.message : 'Voice transcription failed.');
         } finally {
           setTranscribing(false);
@@ -765,7 +905,8 @@ export function CandidatePortalPage() {
         }),
       });
       setDraftNote(`Saved ${codeText.length} chars`);
-    } catch {
+    } catch (err) {
+      if (handleClosed(err)) return;
       setDraftNote('Draft save failed');
     } finally {
       setDraftSaving(false);
@@ -807,6 +948,7 @@ export function CandidatePortalPage() {
         setJudgeOutput(res.message || 'Submission recorded.');
       }
     } catch (err) {
+      if (handleClosed(err)) return;
       setJudgeOutput(err instanceof ApiError ? err.message : 'Execution failed.');
     } finally {
       setJudgeBusy(false);
@@ -843,21 +985,46 @@ export function CandidatePortalPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
+    <div ref={room.room} className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)] fullscreen:overflow-y-auto">
+      {blocked && (
+        <div role="alertdialog" aria-modal="true" aria-labelledby="room-title"
+          className="fixed inset-0 z-[100] grid place-items-center overflow-auto bg-[var(--bg)] p-5">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-lg">
+            <ShieldAlert className="mb-4 text-[var(--status-amber-text)]" />
+            <h1 id="room-title" className="font-display text-2xl">
+              {room.gate === 'saving' || room.gate === 'offline' ? 'Interview ended' :
+                room.gate === 'interrupted' ? 'Interruption detected' : 'Return to fullscreen'}
+            </h1>
+            {room.gate === 'offline' || room.gate === 'saving' ? (
+              <>
+                <p className="my-4 text-sm">Escape was detected. {room.gate === 'saving' ? 'Saving your interview status…' : 'Reconnect to save the status.'}</p>
+                {room.gate === 'offline' && <button className="r1-btn-primary" onClick={() => void room.recordExit()}>Retry</button>}
+              </>
+            ) : (
+              <>
+                <p className="my-4 text-sm">{room.gate === 'interrupted' ? 'Warning recorded. You have not been disqualified. ' : ''}
+                  Continue in fullscreen. Pressing Escape to leave ends the interview and disqualifies you. The timer continues.</p>
+                {room.error && <p role="alert" className="mb-3 text-sm">{room.error}</p>}
+                <button className="r1-btn-primary" onClick={() => void room.enter()}>Resume in fullscreen</button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       {/* Focused Your interview Header */}
-      <header
+      <header inert={blocked}
         className="sticky top-0 z-30 border-b backdrop-blur-md"
         style={{ backgroundColor: 'var(--header-bg)', borderColor: 'var(--border)' }}
       >
         <div className="r1-container flex h-16 items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <Link
+            {!live && <Link
               to="/"
               className="flex shrink-0 items-center gap-2 no-underline"
               style={{ color: 'var(--text)' }}
             >
               <Brand />
-            </Link>
+            </Link>}
             {session?.job_title || session?.jobTitle ? (
               <div className="hidden min-w-0 items-center gap-2 border-l border-[var(--border)] pl-3 sm:flex">
                 <span className="truncate text-[14px] font-medium text-[var(--text)]">
@@ -919,7 +1086,7 @@ export function CandidatePortalPage() {
               </>
             )}
 
-            <button
+            {!live && <button
               type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -931,13 +1098,13 @@ export function CandidatePortalPage() {
               }}
             >
               {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+            </button>}
           </div>
         </div>
       </header>
 
-      <main className="r1-container flex-1 py-10 md:py-12">
-        {(['consent', 'preflight', 'in_progress'] as const).some((item) => item === stage) && (
+      <main inert={blocked} className={live ? 'r1-container flex-1 py-5' : 'r1-container flex-1 py-10 md:py-12'}>
+        {!live && (['consent', 'preflight', 'in_progress'] as const).some((item) => item === stage) && (
           <ol aria-label="Interview progress" className="r1-interview-progress">
             {([['consent', 'Consent'], ['preflight', 'Device check'], ['in_progress', 'Interview']] as const).map(([key, label]) => (
               <li key={key} aria-current={stage === key ? 'step' : undefined}>{label}</li>
@@ -1020,6 +1187,13 @@ export function CandidatePortalPage() {
                 },
               ]}
             />
+          </MagicBentoPanel>
+        )}
+
+        {stage === 'hiring_closed' && (
+          <MagicBentoPanel className="mx-auto max-w-lg text-center" bodyClassName="p-8" radius={12}>
+            <h1 className="font-display text-[30px] leading-tight">Hiring for this role is closed</h1>
+            <p className="mt-3 text-[15px] text-[var(--muted)]">Thank you for your interest. This interview is no longer accepting responses.</p>
           </MagicBentoPanel>
         )}
 
@@ -1112,7 +1286,7 @@ export function CandidatePortalPage() {
               </div>
               <div>
                 <label className="mb-1.5 block text-[13px] font-medium">
-                  Brief background / resume summary (optional)
+                  Resume summary (or upload your resume in the next step)
                 </label>
                 <textarea
                   rows={4}
@@ -1157,11 +1331,11 @@ export function CandidatePortalPage() {
                 verbatim, and scored strictly against this role’s rubric.
               </p>
 
-              {/* Optional Resume Upload */}
+              {/* Resume upload */}
               <div className="mt-6 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-[14px] font-semibold">Attach resume (optional)</p>
+                    <p className="text-[14px] font-semibold">{session?.resume_attached ? 'Resume on file' : needsResume ? 'Attach resume (required)' : 'Attach resume'}</p>
                     <p className="text-[13px] text-[var(--muted)]">
                       PDF, TXT, MD, or DOCX — used to tailor follow-up questions to your work.
                     </p>
@@ -1174,6 +1348,7 @@ export function CandidatePortalPage() {
                     onChange={(e) => {
                       const file = e.target.files?.[0];
                       if (file) void handleResumeUpload(file);
+                      e.target.value = '';
                     }}
                   />
                   <button
@@ -1187,7 +1362,7 @@ export function CandidatePortalPage() {
                     ) : (
                       <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
                     )}
-                    {resumeBusy ? 'Uploading…' : 'Upload resume'}
+                    {resumeBusy ? 'Uploading…' : session?.resume_attached ? 'Replace resume' : 'Upload resume'}
                   </button>
                 </div>
                 {resumeNote && (
@@ -1222,7 +1397,7 @@ export function CandidatePortalPage() {
               <div className="mt-6 flex flex-wrap justify-end gap-3">
                 <button
                   type="button"
-                  disabled={!consentChecked || consentSubmitting}
+                  disabled={!consentChecked || consentSubmitting || needsResume || resumeBusy}
                   onClick={handleConsentContinue}
                   className="r1-btn-primary disabled:cursor-not-allowed disabled:opacity-50"
                 >
@@ -1245,6 +1420,24 @@ export function CandidatePortalPage() {
             <p className="mt-3 text-[15px] text-[var(--muted)]">
               You can speak your answers via push-to-talk or type directly at any time.
             </p>
+
+            {!ttsMuted && (
+              <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+                <p role="status" className="text-[var(--muted)]">
+                  {voiceState === 'ready' ? 'Kokoro is ready for English questions.'
+                    : voiceState === 'loading' ? voiceProgress >= 100 ? 'Starting Kokoro…'
+                      : `Loading Kokoro${voiceProgress ? ' · ' + voiceProgress + '%' : ''} (92 MB on first use). Wait for the voice test or start with backup audio.`
+                    : 'Kokoro could not load. Backup audio is available.'}
+                </p>
+                {voiceState === 'ready' && <button type="button" className="r1-btn-secondary" disabled={preflightBusy}
+                  onClick={() => speakingAi ? stopAiAudio() : void previewVoice()}>
+                  {speakingAi ? 'Stop preview' : 'Test Kokoro voice'}
+                </button>}
+                {voiceState === 'fallback' && <button type="button" className="r1-btn-secondary" disabled={preflightBusy}
+                  onClick={() => retryVoice(n=>n+1)}>Retry Kokoro</button>}
+                {voiceNotice && <p role="status">{voiceNotice}</p>}
+              </div>
+            )}
 
             <div className="mt-6 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-5">
               <div className="flex items-center justify-between gap-3">
@@ -1282,9 +1475,15 @@ export function CandidatePortalPage() {
               <p className="mt-4 text-[13px] text-[var(--status-red-text)]">{errorMsg}</p>
             )}
 
+            <div className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 text-sm leading-6">
+              <strong>Fullscreen interview rules</strong>
+              <p>Pressing Escape to exit fullscreen ends the interview and disqualifies you. Your browser may ask for permission to detect Escape.</p>
+              <p className="mt-1">Calls, focus changes and other interruptions trigger a warning. Resume in fullscreen to continue. The timer keeps running.</p>
+            </div>
+            {room.error && <p role="alert" className="mt-3 text-sm text-[var(--status-red-text)]">{room.error}</p>}
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
               <span className="font-mono text-[12px] text-[var(--muted)]">
-                Questions begin once you click start.
+                Fullscreen is required.
               </span>
               <button
                 type="button"
@@ -1299,7 +1498,7 @@ export function CandidatePortalPage() {
                   </>
                 ) : (
                   <>
-                    Begin interview
+                    {!ttsMuted && voiceState !== 'ready' ? 'Start in fullscreen with backup voice' : 'Begin in fullscreen'}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}
@@ -1335,7 +1534,7 @@ export function CandidatePortalPage() {
 
             <div
               className={`grid gap-6 ${
-                showCodePanel ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]' : 'mx-auto max-w-3xl'
+                compilerEnabled && showCodePanel ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]' : 'mx-auto max-w-3xl'
               }`}
             >
               {/* Left Column: Interview Prompt & Response */}
@@ -1361,13 +1560,14 @@ export function CandidatePortalPage() {
                         <button
                           type="button"
                           disabled={recording || submittingAnswer}
-                          onClick={() => speakingAi ? stopAiAudio() : void speakQuestion(lastAiTurn.text)}
+                          onClick={() => { if (speakingAi) stopAiAudio(); else { enableVoice(); void speakQuestion(lastAiTurn.text); } }}
                           className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] px-2.5 py-1 font-mono text-[11px] text-[var(--muted)] hover:text-[var(--text)]"
                         >
                           <RotateCcw className="h-3 w-3" />
                           {speakingAi ? 'Stop voice' : 'Repeat question'}
                         </button>
                       )}
+                      {compilerEnabled && (
                       <button
                         type="button"
                         onClick={() => setShowCodePanel((v) => !v)}
@@ -1376,6 +1576,7 @@ export function CandidatePortalPage() {
                         <Code2 className="h-3 w-3" />
                         {showCodePanel ? 'Hide editor' : 'Code editor'}
                       </button>
+                      )}
                     </div>
                   </div>
 
@@ -1412,7 +1613,7 @@ export function CandidatePortalPage() {
                 <MagicBentoPanel bodyClassName="p-5" radius={12}>
                   <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                     <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                      Your response
+                      {session?.word_editor_required ? 'Written docs · ' + (answerText.trim() ? answerText.trim().split(/\s+/).length : 0) + ' words' : 'Your response'}
                     </span>
                     <button
                       type="button"
@@ -1445,7 +1646,8 @@ export function CandidatePortalPage() {
                   </div>
 
                   <textarea
-                    rows={5}
+                    rows={session?.word_editor_required ? 14 : 5}
+                    aria-label={session?.word_editor_required ? 'Written document' : 'Your response'}
                     value={answerText}
                     onChange={(e) => setAnswerText(e.target.value)}
                     onKeyDown={(e) => {
@@ -1454,7 +1656,7 @@ export function CandidatePortalPage() {
                         void submitAnswer();
                       }
                     }}
-                    placeholder="Speak via Dictate answer or type your reasoning here…"
+                    placeholder={session?.word_editor_required ? 'Write your response here. Use paragraphs to structure your answer.' : 'Speak via Dictate answer or type your reasoning here…'}
                     className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3.5 text-[15px] leading-[1.55] text-[var(--text)] outline-none focus:border-[var(--accent)]"
                   />
 
@@ -1495,7 +1697,7 @@ export function CandidatePortalPage() {
               </section>
 
               {/* Right Column: Embedded Coding / SQL Workbench */}
-              {showCodePanel && (
+              {compilerEnabled && showCodePanel && (
                 <MagicBentoPanel as="section" bodyClassName="flex flex-col" radius={12}>
                   {problems.length > 0 && (
                     <div className="border-b border-[var(--border)] p-5">
@@ -1555,12 +1757,9 @@ export function CandidatePortalPage() {
                         aria-label="Programming language"
                         className="h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-[12px]"
                       >
-                        <option value="javascript">JavaScript</option>
-                        <option value="typescript">TypeScript</option>
-                        <option value="python">Python</option>
-                        <option value="sql">SQL</option>
-                        <option value="java">Java</option>
-                        <option value="cpp">C++</option>
+                        {COMPILER_LANGUAGE_OPTIONS.filter(lang => allowedLanguages.includes(lang.id)).map(lang => (
+                          <option key={lang.id} value={lang.id}>{lang.label}</option>
+                        ))}
                       </select>
                       {draftNote && (
                         <span className="font-mono text-[11px] text-[var(--muted)]">

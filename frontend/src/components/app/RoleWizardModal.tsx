@@ -1,5 +1,8 @@
+import { InterviewCreatedModal } from './InterviewCreatedModal';
+import { compilerLanguages } from '@/data/roleCatalog';
+import { InterviewTools } from '@/components/app/InterviewTools';
 import { ModalDialog } from '@/components/ModalDialog';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Popover } from 'radix-ui';
 import {
   ArrowLeft,
@@ -20,7 +23,6 @@ import {
 } from 'lucide-react';
 import Stepper, { Step } from '@/components/reactbits/Stepper';
 import {
-  COMPILER_LANGUAGE_OPTIONS,
   EXPERIENCE_OPTIONS,
   getDefaultsForRole,
   PURPOSE_OPTIONS,
@@ -38,6 +40,7 @@ import type {
 } from '@/types/app';
 
 interface RoleWizardModalProps {
+  showCreatedSummary?: boolean;
   open: boolean;
   editingJob?: JobRecord | null;
   initialPreset?: { title: string; category: string } | null;
@@ -236,6 +239,7 @@ export function RoleWizardModal({
   initialPreset = null,
   onClose,
   onSaved,
+  showCreatedSummary = true,
 }: RoleWizardModalProps) {
   const [step, setStep] = useState(1);
 
@@ -273,7 +277,6 @@ export function RoleWizardModal({
   // Step 5: Tools & Compiler
   const [terminalRequired, setTerminalRequired] = useState(true);
   const [wordEditorRequired, setWordEditorRequired] = useState(false);
-  const [resumeRequired, setResumeRequired] = useState(true);
   const [compilerLangs, setCompilerLangs] = useState<string[]>(['javascript', 'python', 'sql']);
 
   // Step 6: Questions & Coding/DSA (4 collapsible sections)
@@ -306,6 +309,7 @@ export function RoleWizardModal({
   const [previewQs, setPreviewQs] = useState<PlannedQuestionItem[]>([]);
   const [loadingPreview, setLoadingPreview] = useState(false);
 
+  const [createdJob, setCreatedJob] = useState<JobRecord | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -342,13 +346,7 @@ export function RoleWizardModal({
 
       setTerminalRequired(Boolean(editingJob.terminal_required));
       setWordEditorRequired(Boolean(editingJob.word_editor_required));
-      setResumeRequired(editingJob.resume_required !== 0);
-      setCompilerLangs(
-        (editingJob.compiler_languages || 'javascript,python,sql')
-          .split(',')
-          .map((s) => s.trim().toLowerCase())
-          .filter(Boolean),
-      );
+      setCompilerLangs(compilerLanguages(editingJob.compiler_languages));
 
       setQuestionMode(editingJob.question_mode === 'custom_questions' ? 'custom_questions' : 'ai_adaptive');
       setCustomQuestions(editingJob.custom_questions || '');
@@ -391,10 +389,7 @@ export function RoleWizardModal({
       setJdText(defaults.jd);
       setTerminalRequired(Boolean(defaults.tools?.terminal));
       setWordEditorRequired(Boolean(defaults.tools?.word));
-      setResumeRequired(defaults.tools?.resume !== 0);
-      if (defaults.langs) {
-        setCompilerLangs(defaults.langs.split(',').filter(Boolean));
-      }
+      setCompilerLangs(compilerLanguages(defaults.langs));
       setDsaEnabled(Boolean(defaults.dsa));
       setSelectedProblemIds(defaults.dsa ? ['1'] : []);
       setSelectedQuestions(
@@ -420,7 +415,6 @@ export function RoleWizardModal({
       setCustomRules('');
       setTerminalRequired(true);
       setWordEditorRequired(false);
-      setResumeRequired(true);
       setCompilerLangs(['javascript', 'python', 'sql']);
       setQuestionMode('ai_adaptive');
       setCustomQuestions('');
@@ -465,6 +459,13 @@ export function RoleWizardModal({
   }, [open]);
 
   if (!open) return null;
+  if (createdJob) {
+    return <InterviewCreatedModal job={createdJob} onClose={() => {
+      setCreatedJob(null);
+      onClose();
+      onSaved(createdJob);
+    }} />;
+  }
 
   const applyCatalogRole = (roleTitle: string, roleCat: string) => {
     if (fromTemplate) {
@@ -480,12 +481,10 @@ export function RoleWizardModal({
     if (spec.tools) {
       setTerminalRequired(Boolean(spec.tools.terminal));
       setWordEditorRequired(Boolean(spec.tools.word));
-      setResumeRequired(Boolean(spec.tools.resume));
     }
-    if (spec.langs) {
-      setCompilerLangs(spec.langs.split(',').filter(Boolean));
-    }
-    if (fromTemplate) {
+    setCompilerLangs(compilerLanguages(spec.langs));
+    if (fromTemplate || !spec.tools?.terminal) {
+      setSelectedQuestions(prev => prev.filter(q => q.source !== 'leetcode'));
       setDsaEnabled(Boolean(spec.dsa));
       setSelectedProblemIds(spec.dsa ? ['1'] : []);
     } else if (spec.dsa) {
@@ -514,6 +513,16 @@ export function RoleWizardModal({
       ? parts.filter((p) => p.toLowerCase() !== tag.toLowerCase())
       : [...parts, tag];
     setQualifications(next.join(', '));
+  };
+
+  const changeCompiler = (enabled: boolean) => {
+    setTerminalRequired(enabled);
+    if (!enabled) {
+      setDsaEnabled(false);
+      setSelectedProblemIds([]);
+      setSelectedQuestions(prev => prev.filter(q => q.source !== 'leetcode'));
+      setPreviewQs([]);
+    }
   };
 
   const toggleSelectedQuestion = (item: SelectedQuestionItem) => {
@@ -578,12 +587,6 @@ export function RoleWizardModal({
       },
     ]);
     setNewCustomDraft('');
-  };
-
-  const appendPromptToCustom = (promptText: string) => {
-    const trimmed = promptText.trim();
-    if (!trimmed) return;
-    setCustomQuestions((prev) => (prev.trim() ? `${prev.trim()}\n${trimmed}` : trimmed));
   };
 
   const handleSyncLeetCode = async () => {
@@ -670,12 +673,12 @@ export function RoleWizardModal({
         purpose,
         experience_required: experienceRequired,
         assessment_rules: ruleLines.join('\n'),
-        interview_type: terminalRequired ? 'coding' : wordEditorRequired ? 'written' : 'technical',
+        interview_type: terminalRequired || effectiveDsaEnabled ? 'coding' : wordEditorRequired ? 'written' : 'technical',
         question_mode: finalCustomQuestionsText ? 'custom_questions' : questionMode,
         custom_questions: finalCustomQuestionsText,
         terminal_required: terminalRequired || effectiveDsaEnabled ? 1 : 0,
         word_editor_required: wordEditorRequired ? 1 : 0,
-        resume_required: resumeRequired ? 1 : 0,
+        resume_required: 1,
         leetcode_problem: effectiveDsaEnabled ? effectiveDsaIds.join(',') : '',
         compiler_languages: compilerLangs.join(',') || 'javascript,python,sql',
         dsa_time_limit_ms: dsaTimeLimit,
@@ -704,8 +707,12 @@ export function RoleWizardModal({
       const savedJob =
         'job' in res && res.job ? res.job : (res as JobRecord);
       if (!savedJob?.id) throw new Error('The role could not be opened. Check your interviews before trying again.');
-      onClose();
-      onSaved(savedJob);
+      if (!editingJob && showCreatedSummary) {
+        setCreatedJob(savedJob);
+      } else {
+        onClose();
+        onSaved(savedJob);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save the interview role.');
     } finally {
@@ -724,7 +731,7 @@ export function RoleWizardModal({
 
   return (
     <ModalDialog
-      onCloseRequest={onClose}
+      onCloseRequest={() => { if (!submitting) onClose(); }}
       aria-label="Interview setup"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4"
     >
@@ -741,6 +748,7 @@ export function RoleWizardModal({
           </div>
           <button
             type="button"
+            disabled={submitting}
             onClick={onClose}
             aria-label="Close role wizard"
             className="inline-flex h-[34px] w-[34px] items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)]"
@@ -1068,81 +1076,11 @@ export function RoleWizardModal({
             {/* STEP 5: TOOLS & COMPILER */}
             <Step
               title="Tools & Compiler"
-              description={terminalRequired || dsaEnabled ? `${compilerLangs.length} langs enabled` : 'Voice only'}
+              description={[terminalRequired || dsaEnabled ? 'Compiler (' + compilerLangs.length + ')' : '', wordEditorRequired ? 'Written docs' : ''].filter(Boolean).join(' · ') || 'Standard interview'}
             >
-              <div className="space-y-5">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <label className="flex items-start gap-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4 text-[13px]">
-                    <input
-                      type="checkbox"
-                      checked={terminalRequired}
-                      onChange={(e) => setTerminalRequired(e.target.checked)}
-                      className="mt-1"
-                    />
-                    <span>
-                      <strong className="block text-[var(--text)]">Live Code Sandbox</strong>
-                      <span className="text-[12px] text-[var(--muted)]">
-                        Enable server-judged coding &amp; SQL compiler.
-                      </span>
-                    </span>
-                  </label>
-                  <label className="flex items-start gap-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4 text-[13px]">
-                    <input
-                      type="checkbox"
-                      checked={wordEditorRequired}
-                      onChange={(e) => setWordEditorRequired(e.target.checked)}
-                      className="mt-1"
-                    />
-                    <span>
-                      <strong className="block text-[var(--text)]">Written Scratchpad</strong>
-                      <span className="text-[12px] text-[var(--muted)]">
-                        Long-form architecture or essay workspace.
-                      </span>
-                    </span>
-                  </label>
-                  <label className="flex items-start gap-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4 text-[13px]">
-                    <input
-                      type="checkbox"
-                      checked={resumeRequired}
-                      onChange={(e) => setResumeRequired(e.target.checked)}
-                      className="mt-1"
-                    />
-                    <span>
-                      <strong className="block text-[var(--text)]">Resume Verification</strong>
-                      <span className="text-[12px] text-[var(--muted)]">
-                        Cross-examine resume claims live.
-                      </span>
-                    </span>
-                  </label>
-                </div>
-
-                {(terminalRequired || dsaEnabled) && (
-                  <div className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
-                    <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                      Allowed Compiler Languages
-                    </p>
-                    <div className="mt-2.5 flex flex-wrap gap-3">
-                      {COMPILER_LANGUAGE_OPTIONS.map((lang) => {
-                        const active = compilerLangs.includes(lang.id);
-                        return (
-                          <label key={lang.id} className="inline-flex items-center gap-1.5 text-[13px]">
-                            <input
-                              type="checkbox"
-                              checked={active}
-                              onChange={() =>
-                                setCompilerLangs((prev) =>
-                                  active ? prev.filter((l) => l !== lang.id) : [...prev, lang.id],
-                                )
-                              }
-                            />
-                            {lang.label}
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
+              <InterviewTools compiler={terminalRequired || dsaEnabled} written={wordEditorRequired}
+                hasTasks={dsaEnabled} languages={compilerLangs} onLanguages={setCompilerLangs}
+                onWritten={setWordEditorRequired} onCompiler={changeCompiler} />
             </Step>
 
             {/* STEP 6: QUESTIONS & CODING / DSA (4 Big Boxes + Drill-Down) */}
@@ -1556,10 +1494,10 @@ export function RoleWizardModal({
                     <label className="inline-flex items-center gap-2 text-[13px] font-medium">
                       <input
                         type="checkbox"
-                        checked={dsaEnabled}
-                        onChange={(e) => setDsaEnabled(e.target.checked)}
+                        checked={terminalRequired || dsaEnabled}
+                        onChange={e => changeCompiler(e.target.checked)}
                       />
-                      Enable Live Coding Sandbox for Candidate
+                      Compiler (selecting a coding task enables it)
                     </label>
 
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">

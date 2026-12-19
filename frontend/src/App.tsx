@@ -11,6 +11,9 @@ const PricingPage = lazy(() =>
   import('@/pages/PricingPage').then((m) => ({ default: m.PricingPage })),
 );
 const BlogPage = lazy(() => import('@/pages/BlogPage').then((m) => ({ default: m.BlogPage })));
+const CustomSitePage = lazy(() =>
+  import('@/pages/CustomSitePage').then((m) => ({ default: m.CustomSitePage })),
+);
 const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })));
 const CareersPage = lazy(() =>
   import('@/pages/CareersPage').then((m) => ({ default: m.CareersPage })),
@@ -109,6 +112,7 @@ export function App() {
               <Route path="/blog" element={<BlogPage />} />
               <Route path="/blog/:slug" element={<BlogPage />} />
               <Route path="/blog.html" element={<BlogPage />} />
+              <Route path="/p/:slug" element={<CustomSitePage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/careers" element={<CareersPage />} />
               <Route path="/careers/:orgId" element={<CareersPage />} />

@@ -1,3 +1,4 @@
+import { AdminCode, AdminTeam } from '@/components/AdminAccess';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -16,12 +17,15 @@ import {
   Plus,
   RefreshCw,
   Server,
+  UserPlus,
   ShieldCheck,
   Sun,
   Trash2,
   Users,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
+import { CmsContentStudio } from '@/components/admin/CmsContentStudio';
+import type { CmsPageRow, CmsResourceRow } from '@/components/admin/cmsPresets';
 import {
   fetchSupabaseConfig,
   getCanonicalRedirectUrl,
@@ -37,6 +41,7 @@ const ADMIN_PROFILE_KEY = 'roundone_admin_profile_token';
 const ADMIN_USER_KEY = 'roundone_admin_user';
 
 interface AdminUser {
+  permission?: 'owner' | 'administrator' | 'developer';
   id: string;
   fullName?: string;
   full_name?: string;
@@ -118,26 +123,6 @@ interface CouponRow {
   active: number;
 }
 
-interface ResourceRow {
-  id: string;
-  slug: string;
-  title: string;
-  category: string;
-  summary: string;
-  content: string;
-  is_published: number;
-  views_count?: number;
-}
-
-interface CustomPageRow {
-  id: string;
-  slug: string;
-  title: string;
-  placement: string;
-  is_published: number;
-  link_url: string;
-}
-
 interface ActivityItem {
   id?: string;
   action: string;
@@ -177,7 +162,7 @@ interface AdminSettingsPayload {
   supabaseStatus?: { isConfigured: boolean; url?: string };
 }
 
-type AdminTab = 'overview' | 'users' | 'billing' | 'cms' | 'system';
+type AdminTab = 'team' | 'overview' | 'users' | 'billing' | 'cms' | 'system';
 type AuthMode = 'provider' | 'login' | 'register' | 'reset';
 
 const AUTH_MODE_LABELS: Record<AuthMode, string> = {
@@ -244,10 +229,7 @@ export function AdminPage() {
   // Auth form state
   const [inviteToken, setInviteToken] = useState(() => new URLSearchParams(location.hash.slice(1)).get('invite') || '');
   const [authMode, setAuthMode] = useState<AuthMode>(inviteToken ? 'register' : 'provider');
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [sentTo, setSentTo] = useState('');
-  const [inviteMessage, setInviteMessage] = useState('');
-  const [creatingInvite, setCreatingInvite] = useState(false);
+  const [teamRevision, refreshTeam] = useState(0);
   useEffect(() => {
     if (new URLSearchParams(location.hash.slice(1)).has('invite')) history.replaceState(history.state,'',location.pathname + location.search);
   }, []);
@@ -269,21 +251,6 @@ export function AdminPage() {
   const [providerBusy, setProviderBusy] = useState(false);
   const [providerNotice, setProviderNotice] = useState('');
   const [providerError, setProviderError] = useState('');
-  const [showFallback, setShowFallback] = useState(false);
-
-  // Local fallback (admin email + password) state
-  const [localPassword, setLocalPassword] = useState('');
-  const [localPasswordBusy, setLocalPasswordBusy] = useState(false);
-  const [localPasswordError, setLocalPasswordError] = useState('');
-
-  // Fallback password rotation (console side)
-  const [currentAdminPassword, setCurrentAdminPassword] = useState('');
-  const [newAdminPassword, setNewAdminPassword] = useState('');
-  const [passwordBusy, setPasswordBusy] = useState(false);
-  const [passwordNotice, setPasswordNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(
-    null,
-  );
-
   // Console state
   const [tab, setTab] = useState<AdminTab>('overview');
   const [loadingData, setLoadingData] = useState(false);
@@ -306,22 +273,20 @@ export function AdminPage() {
   const [newCouponCode, setNewCouponCode] = useState('');
   const [newCouponPct, setNewCouponPct] = useState('25');
 
-  const [resources, setResources] = useState<ResourceRow[]>([]);
-  const [pages, setPages] = useState<CustomPageRow[]>([]);
-  const [articleTitle, setArticleTitle] = useState('');
-  const [articleSummary, setArticleSummary] = useState('');
-  const [articleContent, setArticleContent] = useState('');
-  const [articleCategory, setArticleCategory] = useState('Guides');
+  const [resources, setResources] = useState<CmsResourceRow[]>([]);
+  const [pages, setPages] = useState<CmsPageRow[]>([]);
 
   const [diagnostics, setDiagnostics] = useState<DiagnosticsPayload | null>(null);
   const [settingsMap, setSettingsMap] = useState<Record<string, string>>({});
   const [supabaseConfigured, setSupabaseConfigured] = useState(false);
   const [testEmailTarget, setTestEmailTarget] = useState('');
 
+  const [challenge, setChallenge] = useState<{token:string;owner:boolean} | null>(null);
   const [verifiedToken, setVerifiedToken] = useState<string | null>(null);
   const suppressExchange = useRef(false);
   const clearAdminSession = useCallback(() => {
     suppressExchange.current = true;
+    setChallenge(null);
     setVerifiedToken(null);
     setAdminToken(null);
     setAdminUser(null);
@@ -348,9 +313,14 @@ export function AdminPage() {
       setAuthError('Admin access was denied. Sign in with an authorized administrator account.');
     };
     window.addEventListener('roundone:admin-denied', denied);
-    apiFetch<{user: AdminUser}>('/api/admin/auth/me', {tokenOverride: adminToken, signal: AbortSignal.timeout(12000)})
-      .then(({user}) => {
+    apiFetch<{user: AdminUser;pending?:boolean;owner?:boolean}>('/api/admin/auth/me', {tokenOverride: adminToken, signal: AbortSignal.timeout(12000)})
+      .then(({user,pending,owner}) => {
         if (!active) return;
+        if (pending) {
+          setChallenge({token:adminToken,owner:!!owner});
+          return;
+        }
+        setTab(user.permission === 'owner' ? 'overview' : 'cms');
         if (user?.role !== 'superadmin') throw new Error('Invalid administrator session.');
         setAdminUser(user);
         setVerifiedToken(adminToken);
@@ -484,63 +454,6 @@ export function AdminPage() {
     }
   };
 
-  const handleLocalPasswordLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLocalPasswordError('');
-    setLocalPasswordBusy(true);
-    try {
-      const res = await apiFetch<{
-        token: string;
-        profileToken?: string;
-        user: AdminUser;
-      }>('/api/admin/auth/password-login', {
-        method: 'POST',
-        skipAuth: true,
-        body: JSON.stringify({
-          email: providerEmail.trim().toLowerCase(),
-          password: localPassword,
-        }),
-      });
-      persistAdminSession(res.token, res.user, res.profileToken);
-      setLocalPassword('');
-    } catch (err) {
-      setLocalPasswordError(
-        err instanceof ApiError ? err.message : 'Admin password sign-in failed.',
-      );
-    } finally {
-      setLocalPasswordBusy(false);
-    }
-  };
-
-  const handleSetAdminPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setPasswordNotice(null);
-    setPasswordBusy(true);
-    try {
-      const res = await apiFetch<{ message?: string }>('/api/admin/auth/set-password', {
-        method: 'POST',
-        tokenOverride: adminToken,
-        body: JSON.stringify({
-          currentPassword: currentAdminPassword,
-          newPassword: newAdminPassword,
-        }),
-      });
-      setPasswordNotice({
-        kind: 'ok',
-        text: res.message || 'Fallback password saved.',
-      });
-      setCurrentAdminPassword('');
-      setNewAdminPassword('');
-    } catch (err) {
-      setPasswordNotice({
-        kind: 'err',
-        text: err instanceof ApiError ? err.message : 'Could not save the fallback password.',
-      });
-    } finally {
-      setPasswordBusy(false);
-    }
-  };
-
   useEffect(() => {
     void apiFetch<{ registeredAdmins?: number }>('/api/admin/auth/status', { skipAuth: true })
       .then((res) => setRegisteredAdmins(res.registeredAdmins ?? 0))
@@ -610,7 +523,8 @@ export function AdminPage() {
       setLoadingData(true);
       setNotice(null);
       try {
-        if (activeTab === 'overview') {
+        if (activeTab === 'team') refreshTeam(n => n + 1);
+        else if (activeTab === 'overview') {
           const [sRes, aRes] = await Promise.all([
             apiFetch<AdminStatsPayload>('/api/admin/stats', { tokenOverride: tok }),
             apiFetch<{ activities?: ActivityItem[] }>('/api/admin/activities?limit=25', {
@@ -637,10 +551,10 @@ export function AdminPage() {
           setCoupons(cRes.coupons || []);
         } else if (activeTab === 'cms') {
           const [rRes, pRes] = await Promise.all([
-            apiFetch<{ resources?: ResourceRow[] }>('/api/admin/resources', {
+            apiFetch<{ resources?: CmsResourceRow[] }>('/api/admin/resources', {
               tokenOverride: tok,
             }),
-            apiFetch<{ pages?: CustomPageRow[] }>('/api/admin/pages', { tokenOverride: tok }),
+            apiFetch<{ pages?: CmsPageRow[] }>('/api/admin/pages', { tokenOverride: tok }),
           ]);
           setResources(rRes.resources || []);
           setPages(pRes.pages || []);
@@ -688,7 +602,6 @@ export function AdminPage() {
         otpToken?: string;
         profileToken?: string;
         message?: string;
-        fallbackOtp?: string;
       }>('/api/admin/auth/login-request', {
         method: 'POST',
         skipAuth: true,
@@ -701,7 +614,6 @@ export function AdminPage() {
       setAuthOtpToken(res.otpToken || '');
       if (res.profileToken) localStorage.setItem(ADMIN_PROFILE_KEY, res.profileToken);
       setAuthHint(res.message || 'Enter the 6-digit verification code.');
-      if (res.fallbackOtp) setAuthOtp(res.fallbackOtp);
       setAuthStep('verify');
     } catch (err) {
       setAuthError(err instanceof ApiError ? err.message : 'Login request failed.');
@@ -745,7 +657,6 @@ export function AdminPage() {
       const res = await apiFetch<{
         otpToken?: string;
         message?: string;
-        fallbackOtp?: string;
       }>('/api/admin/auth/register-request', {
         method: 'POST',
         skipAuth: true,
@@ -758,7 +669,6 @@ export function AdminPage() {
       });
       setAuthOtpToken(res.otpToken || '');
       setAuthHint(res.message || 'Verification code dispatched.');
-      if (res.fallbackOtp) setAuthOtp(res.fallbackOtp);
       setAuthStep('verify');
     } catch (err) {
       setAuthError(err instanceof ApiError ? err.message : 'Registration failed.');
@@ -970,51 +880,6 @@ export function AdminPage() {
     }
   };
 
-  const handleCreateArticle = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!adminToken || !articleTitle.trim()) return;
-    try {
-      await apiFetch('/api/admin/resources', {
-        method: 'POST',
-        tokenOverride: adminToken,
-        body: JSON.stringify({
-          title: articleTitle.trim(),
-          summary: articleSummary.trim(),
-          content: articleContent.trim(),
-          category: articleCategory.trim() || 'Guides',
-          isPublished: true,
-        }),
-      });
-      setArticleTitle('');
-      setArticleSummary('');
-      setArticleContent('');
-      setNotice({ kind: 'ok', text: 'Article published to /blog.' });
-      void loadConsoleTab('cms', adminToken);
-    } catch (err) {
-      setNotice({ kind: 'err', text: err instanceof ApiError ? err.message : 'Publish failed.' });
-    }
-  };
-
-  const handleDeleteResource = async (id: string) => {
-    if (!adminToken) return;
-    try {
-      await apiFetch(`/api/admin/resources/${id}`, { method: 'DELETE', tokenOverride: adminToken });
-      void loadConsoleTab('cms', adminToken);
-    } catch (err) {
-      setNotice({ kind: 'err', text: err instanceof ApiError ? err.message : 'Delete failed.' });
-    }
-  };
-
-  const handleDeletePage = async (id: string) => {
-    if (!adminToken) return;
-    try {
-      await apiFetch(`/api/admin/pages/${id}`, { method: 'DELETE', tokenOverride: adminToken });
-      void loadConsoleTab('cms', adminToken);
-    } catch (err) {
-      setNotice({ kind: 'err', text: err instanceof ApiError ? err.message : 'Delete failed.' });
-    }
-  };
-
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!adminToken) return;
@@ -1059,6 +924,12 @@ export function AdminPage() {
     supabaseRuntime?.enabledProviders?.github && supabaseRuntime?.verifiedOAuthProviders?.github,
   );
 
+  if (adminToken && challenge?.token === adminToken) return <AdminCode token={adminToken} owner={challenge.owner}
+    onCancel={clearAdminSession} onVerified={token=>{
+      localStorage.setItem(ADMIN_TOKEN_KEY,token);
+      setChallenge(null);
+      setAdminToken(token);
+    }} />;
   if (adminToken && verifiedToken !== adminToken) return <main className="r1-container py-12" role="status">Verifying admin access…</main>;
 
   if (!adminToken) {
@@ -1102,13 +973,13 @@ export function AdminPage() {
                 ? 'Register platform admin'
                 : authMode === 'reset'
                   ? 'Reset admin password'
-                  : 'Superadmin sign in'}
+                  : 'Platform admin sign in'}
             </h1>
             <p className="mt-2 text-[14px] text-[var(--muted)]">
               {authMode === 'provider'
-                ? 'Continue with Google, GitHub, or your admin email. Admin ID and password fallbacks are available below.'
+                ? 'Sign in with your registered account, then verify a one-time access code.'
                 : authMode === 'login'
-                  ? 'Two-step verification using your registered Name, Unique Admin ID, and 6-digit email OTP.'
+                  ? 'Verify your email, then enter your access code and authenticator code.'
                   : authMode === 'register'
                     ? 'Use your invitation and verify the email address it was issued to.'
                     : 'Reset an administrator password with an email OTP.'}
@@ -1195,8 +1066,7 @@ export function AdminPage() {
 
                 {supabaseRuntime && !supabaseRuntime.isConfigured && (
                   <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-[13px] text-[var(--muted)]">
-                    Provider sign-in is not configured on this server. Use Admin ID sign-in or the
-                    fallback password below.
+                    Provider sign-in is not configured on this server. Choose Admin ID to sign in by email.
                   </div>
                 )}
 
@@ -1270,68 +1140,6 @@ export function AdminPage() {
                   </div>
                 </form>
 
-                <div className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowFallback((v) => !v)}
-                    className="flex w-full items-center justify-between gap-3 text-left text-[13px] font-medium"
-                  >
-                    <span>Provider unavailable? Use another sign-in method</span>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
-                      {showFallback ? 'Hide' : 'Show'}
-                    </span>
-                  </button>
-
-                  {showFallback && (
-                    <div className="mt-3 space-y-3 border-t border-[var(--border)] pt-3">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuthMode('login');
-                          setAuthStep('request');
-                          setAuthError('');
-                        }}
-                        className="r1-btn-secondary h-10 w-full text-[13px]"
-                      >
-                        Admin ID + email OTP
-                      </button>
-
-                      <form onSubmit={handleLocalPasswordLogin} className="space-y-2.5">
-                        <p className="text-[12px] text-[var(--muted)]">
-                          Admin password — works without Supabase or email delivery.
-                        </p>
-                        <input
-                          type="password"
-                          required
-                          value={localPassword}
-                          onChange={(e) => setLocalPassword(e.target.value)}
-                          placeholder="Admin password"
-                          className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[14px]"
-                        />
-                        {localPasswordError && (
-                          <p
-                            className="text-[12px]"
-                            style={{ color: 'var(--status-red-text)' }}
-                          >
-                            {localPasswordError}
-                          </p>
-                        )}
-                        <button
-                          type="submit"
-                          disabled={localPasswordBusy}
-                          className="r1-btn-secondary h-10 w-full text-[13px]"
-                        >
-                          {localPasswordBusy ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <KeyRound className="h-4 w-4" />
-                          )}
-                          Sign in with password
-                        </button>
-                      </form>
-                    </div>
-                  )}
-                </div>
               </div>
             )}
 
@@ -1388,7 +1196,7 @@ export function AdminPage() {
                     Back
                   </button>
                   <button type="submit" disabled={authBusy} className="r1-btn-primary flex-1">
-                    {authBusy ? 'Verifying…' : 'Open console'}
+                    {authBusy ? 'Verifying…' : 'Continue to verification'}
                   </button>
                 </div>
               </form>
@@ -1508,13 +1316,17 @@ export function AdminPage() {
   }
 
   // Authenticated SuperAdmin workspace
-  const TABS: Array<{ id: AdminTab; label: string; icon: typeof Activity }> = [
+  const isOwner = adminUser?.permission === 'owner';
+  const allTabs: Array<{ id: AdminTab; label: string; icon: typeof Activity }> = [
     { id: 'overview', label: 'Overview', icon: Activity },
+    { id: 'team', label: 'Team', icon: UserPlus },
     { id: 'users', label: 'Users & Orgs', icon: Users },
     { id: 'billing', label: 'Billing & Coupons', icon: Coins },
-    { id: 'cms', label: 'CMS', icon: FileText },
+    { id: 'cms', label: 'Content & CMS', icon: FileText },
     { id: 'system', label: 'System & DB', icon: Server },
   ];
+  const TABS = allTabs.filter(item => isOwner || item.id === 'cms' ||
+    (adminUser?.permission === 'administrator' && ['users','billing'].includes(item.id)));
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
@@ -1538,13 +1350,13 @@ export function AdminPage() {
                 }}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-                R1
+                FH
               </span>
-              <span className="font-display text-[21px]">Admin workspace</span>
+              <span className="font-display text-[18px] sm:text-[21px]">Admin<span className="hidden sm:inline"> workspace</span></span>
             </Link>
             {adminUser?.admin_uid && (
               <span className="hidden rounded-[6px] border border-[var(--border)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted)] sm:inline">
-                {adminUser.admin_uid}
+                {adminUser.permission} · {adminUser.admin_uid}
               </span>
             )}
           </div>
@@ -1568,7 +1380,10 @@ export function AdminPage() {
             </button>
             <button
               type="button"
-              onClick={clearAdminSession}
+              onClick={async () => {
+                try { await apiFetch('/api/admin/auth/logout',{method:'POST',tokenOverride:adminToken,signal:AbortSignal.timeout(8000)}); }
+                finally { clearAdminSession(); }
+              }}
               aria-label="Sign out"
               className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium"
             >
@@ -1606,23 +1421,6 @@ export function AdminPage() {
       </header>
 
       <main className="r1-container flex-1 py-8">
-        <MagicBentoPanel className="mb-5" bodyClassName="p-4"><details>
-          <summary className="cursor-pointer font-semibold">Invite a platform admin</summary>
-          <form className="mt-4 grid gap-3" onSubmit={async event => {
-            event.preventDefault(); setCreatingInvite(true); setSentTo(''); setInviteMessage('');
-            try {
-              await apiFetch<{sent:boolean}>('/api/admin/invites', {method:'POST',tokenOverride:adminToken,body:JSON.stringify({email:inviteEmail, delivery:'email'})});
-              setSentTo(inviteEmail.trim());
-            } catch (err) { setInviteMessage(err instanceof Error ? err.message : 'Could not create invitation.'); }
-            finally { setCreatingInvite(false); }
-          }}>
-            <p>This person will be able to manage all company workspaces, users, and billing.</p>
-            <label>Teammate email<input type="email" required disabled={creatingInvite} className="r1-input block" value={inviteEmail} onChange={e=>{setInviteEmail(e.target.value);setSentTo('');}} /></label>
-            <button className="r1-btn-secondary justify-self-start" disabled={creatingInvite}>{creatingInvite ? 'Sending…' : 'Send invitation code'}</button>
-            {sentTo && <p role="status">Invitation sent to {sentTo}. The code expires in 48 hours.</p>}
-            {inviteMessage && <p role="alert">{inviteMessage}</p>}
-          </form>
-        </details></MagicBentoPanel>
         <h1 className="r1-operations-title">{TABS.find((item) => item.id === tab)?.label}</h1>
         <MagicBentoGroup>
         {notice && (
@@ -1644,6 +1442,12 @@ export function AdminPage() {
           </div>
         )}
 
+        {isOwner && tab === 'team' && <AdminTeam token={adminToken} revision={teamRevision} />}
+        {isOwner && tab === 'overview' && (
+          <button className="r1-btn-secondary mb-5" onClick={() => setTab('team')}>
+            <UserPlus size={16} /> Invite and manage team
+          </button>
+        )}
         {tab === 'overview' && statsData && (
           <div className="space-y-8">
             <MagicBento
@@ -1847,7 +1651,7 @@ export function AdminPage() {
                       <td className="p-3.5">
                         <div className="flex items-center gap-1.5">
                           <span className="font-mono font-semibold">{u.org_credits ?? 0}</span>
-                          <input
+                          {isOwner && <><input
                             type="number"
                             value={creditAdjustMap[u.id] ?? '10'}
                             onChange={(e) =>
@@ -1862,11 +1666,11 @@ export function AdminPage() {
                             className="rounded-[6px] border border-[var(--border)] px-2 py-1 font-mono text-[11px]"
                           >
                             +Add
-                          </button>
+                          </button></>}
                         </div>
                       </td>
                       <td className="p-3.5 text-right">
-                        <div className="inline-flex flex-wrap justify-end gap-1.5">
+                        {isOwner && <><div className="inline-flex flex-wrap justify-end gap-1.5">
                           {!u.is_verified && (
                             <button
                               type="button"
@@ -1897,7 +1701,7 @@ export function AdminPage() {
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
-                        </div>
+                        </div></>}
                       </td>
                     </tr>
                   ))}
@@ -1968,7 +1772,7 @@ export function AdminPage() {
 
             <MagicBentoPanel bodyClassName="p-6" radius={12}>
               <h2 className="font-sans text-[16px] font-semibold">Promo Coupons</h2>
-              <form onSubmit={handleCreateCoupon} className="mt-4 flex flex-wrap gap-3">
+              {isOwner && <><form onSubmit={handleCreateCoupon} className="mt-4 flex flex-wrap gap-3">
                 <input
                   type="text"
                   required
@@ -1989,7 +1793,7 @@ export function AdminPage() {
                   <Plus className="h-4 w-4" />
                   Create coupon
                 </button>
-              </form>
+              </form></>}
               <div className="mt-4 flex flex-wrap gap-2">
                 {coupons.map((c) => (
                   <div
@@ -1998,14 +1802,14 @@ export function AdminPage() {
                   >
                     <span className="font-semibold">{c.code}</span>
                     <span className="text-[var(--muted)]">{c.discount_percent}% off</span>
-                    <button
+                    {isOwner && <><button
                       type="button"
                       onClick={() => void handleDeleteCoupon(c.code)}
                       aria-label={`Delete coupon ${c.code}`}
                       className="text-[var(--status-red-text)]"
                     >
                       ×
-                    </button>
+                    </button></>}
                   </div>
                 ))}
               </div>
@@ -2041,7 +1845,7 @@ export function AdminPage() {
                       </td>
                       <td className="p-3.5 font-mono text-[12px]">{o.status}</td>
                       <td className="p-3.5 text-right">
-                        {o.status !== 'paid' && (
+                        {isOwner && o.status !== 'paid' && (
                           <button
                             type="button"
                             onClick={() => void handleMarkOrderPaid(o.id)}
@@ -2060,101 +1864,13 @@ export function AdminPage() {
         )}
 
         {tab === 'cms' && (
-          <div className="grid gap-6 lg:grid-cols-2">
-            <MagicBentoPanel bodyClassName="p-6" radius={12}>
-              <h2 className="font-sans text-[16px] font-semibold">Publish Blog Article</h2>
-              <form onSubmit={handleCreateArticle} className="mt-4 space-y-3">
-                <input
-                  type="text"
-                  required
-                  value={articleTitle}
-                  onChange={(e) => setArticleTitle(e.target.value)}
-                  placeholder="Article title"
-                  className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
-                <input
-                  type="text"
-                  value={articleCategory}
-                  onChange={(e) => setArticleCategory(e.target.value)}
-                  placeholder="Category (e.g. Engineering)"
-                  className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
-                <input
-                  type="text"
-                  value={articleSummary}
-                  onChange={(e) => setArticleSummary(e.target.value)}
-                  placeholder="Short summary"
-                  className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
-                <textarea
-                  rows={5}
-                  value={articleContent}
-                  onChange={(e) => setArticleContent(e.target.value)}
-                  placeholder="Full article body…"
-                  className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[14px]"
-                />
-                <button type="submit" className="r1-btn-primary h-10 text-[13px]">
-                  Publish to /blog
-                </button>
-              </form>
-            </MagicBentoPanel>
-
-            <div className="space-y-6">
-              <MagicBentoPanel bodyClassName="p-6" radius={12}>
-                <h2 className="font-sans text-[16px] font-semibold">
-                  Published Resources ({resources.length})
-                </h2>
-                <div className="mt-4 divide-y divide-[var(--border)]">
-                  {resources.map((r) => (
-                    <div key={r.id} className="flex items-center justify-between gap-3 py-2.5">
-                      <div className="min-w-0">
-                        <p className="truncate text-[14px] font-medium">{r.title}</p>
-                        <p className="font-mono text-[11px] text-[var(--muted)]">
-                          /{r.slug} · {r.category}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteResource(r.id)}
-                        className="text-[var(--status-red-text)]"
-                        aria-label={`Delete article ${r.title}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </MagicBentoPanel>
-
-              <MagicBentoPanel bodyClassName="p-6" radius={12}>
-                <h2 className="font-sans text-[16px] font-semibold">
-                  Custom Site Pages ({pages.length})
-                </h2>
-                <div className="mt-4 divide-y divide-[var(--border)]">
-                  {pages.map((p) => (
-                    <div key={p.id} className="flex items-center justify-between gap-3 py-2.5">
-                      <div>
-                        <p className="text-[14px] font-medium">{p.title}</p>
-                        <p className="font-mono text-[11px] text-[var(--muted)]">
-                          /p/{p.slug} · {p.placement}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void handleDeletePage(p.id)}
-                        className="text-[var(--status-red-text)]"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  ))}
-                  {pages.length === 0 && (
-                    <p className="py-2 text-[13px] text-[var(--muted)]">No custom pages defined.</p>
-                  )}
-                </div>
-              </MagicBentoPanel>
-            </div>
-          </div>
+          <CmsContentStudio
+            adminToken={adminToken}
+            resources={resources}
+            pages={pages}
+            onRefresh={() => void loadConsoleTab('cms', adminToken)}
+            onNotice={setNotice}
+          />
         )}
 
         {tab === 'system' && (
@@ -2172,7 +1888,7 @@ export function AdminPage() {
                   <p className="mt-1 font-semibold">
                     {diagnostics?.database?.postgresConnected
                       ? `Connected (${diagnostics.database.postgresLatencyMs ?? 0}ms)`
-                      : 'SQLite primary / PG offline'}
+                      : 'Database connection unavailable'}
                   </p>
                 </div>
                 <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3">
@@ -2293,56 +2009,7 @@ export function AdminPage() {
                 Save settings
               </button>
             </MagicBentoPanel>
-            <MagicBentoPanel as="form" onSubmit={handleSetAdminPassword} bodyClassName="space-y-4 p-6" radius={12}>
-              <div className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-[var(--accent)]" />
-                <h2 className="font-sans text-[16px] font-semibold">Fallback Admin Access</h2>
-              </div>
-              <p className="text-[13px] text-[var(--muted)]">
-                Set a password for <strong>{adminUser?.email}</strong> so you can still reach this console
-                when Supabase or email delivery is unavailable. Sign in with that email and password from
-                the /admin fallback panel.
-              </p>
-              {passwordNotice && (
-                <p
-                  className="text-[13px]"
-                  style={{
-                    color:
-                      passwordNotice.kind === 'ok'
-                        ? 'var(--status-green-text)'
-                        : 'var(--status-red-text)',
-                  }}
-                >
-                  {passwordNotice.text}
-                </p>
-              )}
-              <div>
-                <label className="mb-1 block text-[13px] font-medium">Current password (optional)</label>
-                <input
-                  type="password"
-                  value={currentAdminPassword}
-                  onChange={(e) => setCurrentAdminPassword(e.target.value)}
-                  placeholder="Only needed if a password already exists"
-                  className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-[13px] font-medium">New password (min 8 chars)</label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  value={newAdminPassword}
-                  onChange={(e) => setNewAdminPassword(e.target.value)}
-                  placeholder="Choose a strong password"
-                  className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
-              </div>
-              <button type="submit" disabled={passwordBusy} className="r1-btn-primary h-10 text-[13px]">
-                {passwordBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-                Save fallback password
-              </button>
-            </MagicBentoPanel>
+
           </div>
         )}
         </MagicBentoGroup>

@@ -7,7 +7,8 @@ import express from 'express';
 import crypto from 'crypto';
 import Stripe from 'stripe';
 import QRCode from 'qrcode';
-import { db } from '../db/database.js';
+import { adminStore, writeBatch } from '../db/adminStore.js';
+import { isPostgresConfigured } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
 import { logActivity } from '../services/activityService.js';
 import { getEffectivePaymentConfig } from '../services/platformConfigService.js';
@@ -23,6 +24,12 @@ import {
 
 export const billingRouter = express.Router();
 
+function amountExpression(column) {
+  return isPostgresConfigured()
+    ? `CASE WHEN COALESCE(${column}->>'currency','') <> 'USD' THEN (${column}->>'amountInr')::numeric END`
+    : `CASE WHEN json_valid(${column}) AND COALESCE(json_extract(${column}, '$.currency'), '') != 'USD' THEN json_extract(${column}, '$.amountInr') END`;
+}
+
 function getStripeClient() {
   const cfg = getEffectivePaymentConfig();
   return cfg.stripeSecretKey ? new Stripe(cfg.stripeSecretKey) : null;
@@ -32,7 +39,7 @@ function getMerchantPayoutConfig() {
   return getEffectivePaymentConfig();
 }
 
-function applyCouponDiscount(baseUsd, rawCode, consume = false) {
+async function applyCouponDiscount(baseUsd, rawCode) {
   const code = String(rawCode || '').trim().toUpperCase();
   if (!code) {
     return {
@@ -43,7 +50,7 @@ function applyCouponDiscount(baseUsd, rawCode, consume = false) {
       label: null,
     };
   }
-  const coupon = db.prepare('SELECT * FROM billing_coupons WHERE code = ?').get(code);
+  const coupon = await adminStore.get('SELECT * FROM billing_coupons WHERE code = ?', code);
   if (!coupon || !coupon.active) {
     throw new Error(`Coupon code "${code}" is invalid or inactive.`);
   }
@@ -63,19 +70,13 @@ function applyCouponDiscount(baseUsd, rawCode, consume = false) {
   discountUsd = Math.min(Number(baseUsd), Math.max(0, discountUsd));
   const finalAmountUsd = +Math.max(0, Number(baseUsd) - discountUsd).toFixed(2);
 
-  if (consume) {
-    const upd = db.prepare('UPDATE billing_coupons SET used_count = used_count + 1 WHERE code = ? AND (max_uses IS NULL OR used_count < max_uses)').run(code);
-    if (upd.changes === 0) {
-      throw new Error('This coupon has reached its maximum usage limit.');
-    }
-  }
-
   const label = Number(coupon.discount_percent) > 0
     ? `${coupon.discount_percent}% OFF (${code})`
     : `$${discountUsd.toFixed(2)} OFF (${code})`;
 
   return {
     code,
+    originalDiscount: Number(coupon.discount_usd)||0,
     discountPercent: Number(coupon.discount_percent) || 0,
     discountUsd,
     finalAmountUsd,
@@ -84,7 +85,7 @@ function applyCouponDiscount(baseUsd, rawCode, consume = false) {
 }
 
 async function ensureStripeCustomer(stripe, orgId, actorEmail) {
-  const org = db.prepare('SELECT id, name, stripe_customer_id FROM organizations WHERE id = ?').get(orgId);
+  const org = await adminStore.get('SELECT id, name, stripe_customer_id FROM organizations WHERE id = ?', orgId);
   if (!org) throw new Error('Organization not found');
   if (org.stripe_customer_id) return org.stripe_customer_id;
 
@@ -93,7 +94,7 @@ async function ensureStripeCustomer(stripe, orgId, actorEmail) {
     email: actorEmail || undefined,
     metadata: { orgId },
   });
-  db.prepare('UPDATE organizations SET stripe_customer_id = ? WHERE id = ?').run(customer.id, orgId);
+  await adminStore.run('UPDATE organizations SET stripe_customer_id = ? WHERE id = ?', customer.id, orgId);
   return customer.id;
 }
 
@@ -106,13 +107,13 @@ async function attachOrderInvoiceDetails(stripe, orderId, invoiceRef) {
   const invoiceId = inv?.id || (typeof invoiceRef === 'string' ? invoiceRef : null);
   const pdfUrl = inv?.invoice_pdf || null;
   const hostedUrl = inv?.hosted_invoice_url || null;
-  db.prepare(`
+  await adminStore.run(`
     UPDATE billing_orders
     SET stripe_invoice_id = COALESCE(?, stripe_invoice_id),
         invoice_pdf_url = COALESCE(?, invoice_pdf_url),
         hosted_invoice_url = COALESCE(?, hosted_invoice_url)
     WHERE id = ?
-  `).run(invoiceId, pdfUrl, hostedUrl, orderId);
+  `, invoiceId, pdfUrl, hostedUrl, orderId);
   return { invoiceId, pdfUrl, hostedUrl };
 }
 
@@ -121,45 +122,41 @@ async function attachOrderInvoiceDetails(stripe, orderId, invoiceRef) {
  * @param {string} orderId
  * @param {object} [opts]
  */
-export function fulfillPaidOrder(orderId, { provider = 'demo', externalRef = null, actor = null, ipAddress = null } = {}) {
-  return db.transaction(() => {
-    const order = db.prepare('SELECT * FROM billing_orders WHERE id = ?').get(orderId);
+export async function fulfillPaidOrder(orderId, { provider = 'demo', externalRef = null, actor = null, ipAddress = null } = {}) {
+    const order = await adminStore.get('SELECT * FROM billing_orders WHERE id = ?', orderId);
     if (!order) return { ok: false, status: 404, error: 'Order not found' };
     if (order.status === 'paid') {
-      const orgAlready = db.prepare('SELECT plan, included_interviews, subscription_expires_at FROM organizations WHERE id = ?').get(order.org_id);
+      const orgAlready = await adminStore.get('SELECT plan, included_interviews, subscription_expires_at FROM organizations WHERE id = ?', order.org_id);
       return { ok: true, alreadyPaid: true, order, org: orgAlready };
     }
 
     const quote = JSON.parse(order.quote_json);
-    const updated = db.prepare("UPDATE billing_orders SET status = 'paid', paid_at = CURRENT_TIMESTAMP WHERE id = ? AND status != 'paid'").run(orderId);
-    if (updated.changes === 0) {
-      const orgAlready = db.prepare('SELECT plan, included_interviews, subscription_expires_at FROM organizations WHERE id = ?').get(order.org_id);
-      return { ok: true, alreadyPaid: true, order, org: orgAlready };
-    }
-
+    const steps = [
+      ["UPDATE billing_orders SET status='paid',paid_at=CURRENT_TIMESTAMP WHERE id=? AND status!='paid'",[orderId],true]
+    ];
     if (order.type === 'pay_per_use') {
-      db.prepare('UPDATE organizations SET included_interviews = included_interviews + ? WHERE id = ?')
-        .run(quote.quantity, order.org_id);
+      steps.push(['UPDATE organizations SET included_interviews=included_interviews+? WHERE id=?',[quote.quantity,order.org_id],true]);
     } else if (order.type === 'subscription') {
       const plan = getPlan(order.plan_id);
       const expiresAt = new Date();
-      expiresAt.setMonth(expiresAt.getMonth() + plan.months);
-
-      db.prepare(`
-        UPDATE organizations
-        SET plan = ?, included_interviews = included_interviews + ?,
-            subscription_expires_at = ?, subscription_plan_id = ?
-        WHERE id = ?
-      `).run(plan.id, plan.includedInterviews, expiresAt.toISOString(), plan.id, order.org_id);
+      expiresAt.setMonth(expiresAt.getMonth()+plan.months);
+      steps.push([`UPDATE organizations SET plan=?,included_interviews=included_interviews+?,
+        subscription_expires_at=?,subscription_plan_id=? WHERE id=?`,
+        [plan.id,plan.includedInterviews,expiresAt.toISOString(),plan.id,order.org_id],true]);
+    } else throw Error('Unknown order type');
+    steps.push([`INSERT INTO billing_events(id,org_id,order_id,event,amount_usd,created_at)
+      VALUES(?,?,?,?,?,CURRENT_TIMESTAMP)`,['be_'+crypto.randomUUID(),order.org_id,orderId,'payment_confirmed:'+provider,order.amount_usd]]);
+    try { await writeBatch(steps); }
+    catch (err) {
+      if (err.message!=='WRITE_CONFLICT') throw err;
+      const paid=await adminStore.get("SELECT * FROM billing_orders WHERE id=? AND status='paid'",orderId);
+      if (!paid) throw err;
+      const org=await adminStore.get('SELECT plan,included_interviews,subscription_expires_at FROM organizations WHERE id=?',paid.org_id);
+      return {ok:true,alreadyPaid:true,order:paid,org};
     }
 
-    db.prepare(`
-      INSERT INTO billing_events (id, org_id, order_id, event, amount_usd, created_at)
-      VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-    `).run('be_' + crypto.randomUUID(), order.org_id, orderId, `payment_confirmed:${provider}`, order.amount_usd);
-
     const creditsAdded = order.type === 'pay_per_use' ? quote.quantity : (getPlan(order.plan_id)?.includedInterviews || 0);
-    logActivity({
+    await logActivity({
       action: 'BILLING_PURCHASE',
       actorType: actor ? 'user' : 'webhook',
       actorId: actor?.id || null,
@@ -179,9 +176,8 @@ export function fulfillPaidOrder(orderId, { provider = 'demo', externalRef = nul
       ipAddress,
     });
 
-    const org = db.prepare('SELECT plan, included_interviews, subscription_expires_at FROM organizations WHERE id = ?').get(order.org_id);
+    const org = await adminStore.get('SELECT plan, included_interviews, subscription_expires_at FROM organizations WHERE id = ?', order.org_id);
     return { ok: true, alreadyPaid: false, order, org, creditsAdded };
-  })();
 }
 
 /**
@@ -241,7 +237,7 @@ async function createStripeCheckoutSession({ orderId, type, quote, amountUsd, ba
   };
 
   const session = await stripe.checkout.sessions.create(sessionPayload);
-  db.prepare('UPDATE billing_orders SET stripe_session_id = ? WHERE id = ?').run(session.id, orderId);
+  await adminStore.run('UPDATE billing_orders SET stripe_session_id = ? WHERE id = ?', session.id, orderId);
   return { provider: 'stripe', sessionId: session.id, checkoutUrl: session.url };
 }
 
@@ -266,13 +262,13 @@ async function createRazorpayOrder({ orderId, amountInr }) {
   });
   const data = await resp.json();
   if (!resp.ok) throw new Error(data.error?.description || 'Razorpay order creation failed');
-  db.prepare('UPDATE billing_orders SET stripe_session_id = ? WHERE id = ?').run(data.id, orderId);
+  await adminStore.run('UPDATE billing_orders SET stripe_session_id = ? WHERE id = ?', data.id, orderId);
   return { provider: 'razorpay', razorpayOrderId: data.id, keyId };
 }
 
 // ─── GET /billing/pricing ─────────────────────────────────────────────────────
 // Returns all pricing data for the frontend pricing page (no auth required)
-billingRouter.get('/pricing', (req, res) => {
+billingRouter.get('/pricing', async (req, res) => {
   res.json({ currency: 'USD', offers: interviewOffers, subscriptionPlans: workspacePlans().map(plan => ({ ...plan, totalUsd: plan.priceUsd })) });
 });
 
@@ -287,7 +283,7 @@ function checkoutQuote(request) {
   return {...quote, totalUsd: quote.priceUsd, currency: 'USD'};
 }
 
-billingRouter.post('/quote', (req, res) => {
+billingRouter.post('/quote', async (req, res) => {
   try {
     return res.json(checkoutQuote(req.body));
   } catch (err) {
@@ -297,7 +293,7 @@ billingRouter.post('/quote', (req, res) => {
 
 // ─── GET /billing/methods ─────────────────────────────────────────────────────
 // Returns enabled checkout methods & merchant direct UPI/bank payout config
-billingRouter.get('/methods', (req, res) => {
+billingRouter.get('/methods', async (req, res) => {
   const payout = getMerchantPayoutConfig();
   res.json({
     stripeConfigured: payout.stripeConfigured,
@@ -322,10 +318,10 @@ billingRouter.get('/methods', (req, res) => {
 
 // ─── POST /billing/coupon/validate ────────────────────────────────────────────
 // Validate a promo/coupon code and calculate final discounted total
-billingRouter.post('/coupon/validate', requireAuth, (req, res) => {
+billingRouter.post('/coupon/validate', requireAuth, async (req, res) => {
   try {
     const quote = checkoutQuote(req.body);
-    const result = applyCouponDiscount(quote.totalUsd, req.body.code);
+    const result = await applyCouponDiscount(quote.totalUsd, req.body.code);
     res.json({ valid: Boolean(result.code), baseAmountUsd: quote.totalUsd, ...result });
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -343,7 +339,7 @@ billingRouter.post('/order', requireAuth, async (req, res) => {
     const orderId = 'ord_' + crypto.randomUUID();
     const payout = getMerchantPayoutConfig();
     const rate = payout.usdToInrRate;
-    const couponInfo = applyCouponDiscount(quote.totalUsd, couponCode);
+    const couponInfo = await applyCouponDiscount(quote.totalUsd, couponCode);
     const amountUsd = couponInfo.finalAmountUsd;
     const amountInr = +(amountUsd * rate).toFixed(2);
     const selectedMethod = String(gateway || 'stripe');
@@ -352,13 +348,15 @@ billingRouter.post('/order', requireAuth, async (req, res) => {
         (req.body.expectedAmountInr != null && req.body.expectedAmountInr !== amountInr)) {
       return res.status(409).json({ error: 'Pricing changed. Reload billing and review the new total.' });
     }
-    db.transaction(() => {
-      if (couponInfo.code) applyCouponDiscount(quote.totalUsd, couponInfo.code, true);
-      db.prepare(`
+    const steps=[];
+    if (couponInfo.code) steps.push([`UPDATE billing_coupons SET used_count=used_count+1
+      WHERE code=? AND active=1 AND used_count<max_uses AND (expires_at IS NULL OR expires_at>?)
+      AND discount_percent=? AND discount_usd=?`,[couponInfo.code,new Date().toISOString(),couponInfo.discountPercent,couponInfo.originalDiscount],true]);
+    steps.push([`
         INSERT INTO billing_orders
           (id, org_id, type, plan_id, quantity, duration_minutes, amount_usd, status, quote_json, coupon_code, discount_usd, payment_method, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, CURRENT_TIMESTAMP)
-      `).run(
+      `,[
         orderId,
         orgId,
         type,
@@ -370,12 +368,12 @@ billingRouter.post('/order', requireAuth, async (req, res) => {
         couponInfo.code,
         couponInfo.discountUsd,
         selectedMethod
-      );
-    })();
+      ]]);
+    await writeBatch(steps);
 
     // 100% free coupon order -> fulfill immediately
     if (amountInr <= 0) {
-      const freeResult = fulfillPaidOrder(orderId, {
+      const freeResult = await fulfillPaidOrder(orderId, {
         provider: 'coupon',
         externalRef: couponInfo.code,
         actor: req.user,
@@ -464,20 +462,20 @@ billingRouter.post('/order', requireAuth, async (req, res) => {
 
 // ─── GET /billing/order/:id/status ─────────────────────────────────────────
 // Real-time active status check for polling during checkout detection
-billingRouter.get('/order/:id/status', requireAuth, (req, res) => {
+billingRouter.get('/order/:id/status', requireAuth, async (req, res) => {
   try {
     const orderId = req.params.id;
     const orgId = req.user.org_id;
-    const order = db.prepare(`
+    const order = await adminStore.get(`
       SELECT id, org_id, type, plan_id, quantity, duration_minutes, amount_usd, status,
              paid_at, payment_method, utr_number, created_at
       FROM billing_orders
       WHERE id = ? AND org_id = ?
-    `).get(orderId, orgId);
+    `, orderId, orgId);
 
     if (!order) return res.status(404).json({ error: 'Order not found' });
 
-    const org = db.prepare('SELECT plan, included_interviews, subscription_expires_at FROM organizations WHERE id = ?').get(orgId);
+    const org = await adminStore.get('SELECT plan, included_interviews, subscription_expires_at FROM organizations WHERE id = ?', orgId);
     res.json({
       orderId: order.id,
       status: order.status,
@@ -508,11 +506,11 @@ billingRouter.post('/order/:id/auto-detect', requireAuth, async (req, res) => {
     }
     const orderId = req.params.id;
     const orgId = req.user.org_id;
-    const order = db.prepare('SELECT * FROM billing_orders WHERE id = ? AND org_id = ?').get(orderId, orgId);
+    const order = await adminStore.get('SELECT * FROM billing_orders WHERE id = ? AND org_id = ?', orderId, orgId);
     if (!order) return res.status(404).json({ error: 'Order not found' });
 
     if (order.status === 'paid') {
-      const org = db.prepare('SELECT plan, included_interviews, subscription_expires_at FROM organizations WHERE id = ?').get(orgId);
+      const org = await adminStore.get('SELECT plan, included_interviews, subscription_expires_at FROM organizations WHERE id = ?', orgId);
       return res.json({
         success: true,
         alreadyPaid: true,
@@ -532,7 +530,7 @@ billingRouter.post('/order/:id/auto-detect', requireAuth, async (req, res) => {
 
 // ─── POST /billing/order/:id/submit-utr ───────────────────────────────────────
 // Customer submits their UPI UTR or Bank Reference ID for administrator verification
-billingRouter.post('/order/:id/submit-utr', requireAuth, (req, res) => {
+billingRouter.post('/order/:id/submit-utr', requireAuth, async (req, res) => {
   try {
     const orderId = req.params.id;
     const cleanUtr = String(req.body?.utrNumber || '').trim().replace(/\s+/g, '');
@@ -541,24 +539,22 @@ billingRouter.post('/order/:id/submit-utr', requireAuth, (req, res) => {
       return res.status(400).json({ error: 'Enter a valid 6–40 character UTR / Transaction Reference ID.' });
     }
 
-    const order = db.prepare('SELECT id, org_id, status, amount_usd FROM billing_orders WHERE id = ? AND org_id = ?')
-      .get(orderId, req.user.org_id);
+    const order = await adminStore.get('SELECT id, org_id, status, amount_usd FROM billing_orders WHERE id = ? AND org_id = ?', orderId, req.user.org_id);
     if (!order) return res.status(404).json({ error: 'Order not found' });
     if (order.status === 'paid') return res.status(400).json({ error: 'Order is already paid.' });
 
-    const duplicate = db.prepare("SELECT id FROM billing_orders WHERE utr_number = ? AND id != ? AND status IN ('paid', 'pending_verification')")
-      .get(cleanUtr, orderId);
+    const duplicate = await adminStore.get("SELECT id FROM billing_orders WHERE utr_number = ? AND id != ? AND status IN ('paid', 'pending_verification')", cleanUtr, orderId);
     if (duplicate) {
       return res.status(400).json({ error: 'This UTR / Transaction Reference ID has already been submitted for another order.' });
     }
 
-    db.prepare(`
+    await adminStore.run(`
       UPDATE billing_orders
       SET status = 'pending_verification', utr_number = ?, payment_method = ?
-      WHERE id = ?
-    `).run(cleanUtr, method, orderId);
+      WHERE id = ? AND status!='paid'
+    `, cleanUtr, method, orderId);
 
-    logActivity({
+    await logActivity({
       action: 'BILLING_UTR_SUBMITTED',
       actorType: 'user',
       actorId: req.user.id,
@@ -586,7 +582,7 @@ billingRouter.post('/order/:id/submit-utr', requireAuth, (req, res) => {
 
 // ─── POST /billing/order/:id/verify-razorpay ──────────────────────────────────
 // Verify client-side Razorpay Checkout signature & credit order immediately
-billingRouter.post('/order/:id/verify-razorpay', requireAuth, (req, res) => {
+billingRouter.post('/order/:id/verify-razorpay', requireAuth, async (req, res) => {
   try {
     const secret = getEffectivePaymentConfig().razorpayKeySecret;
     if (!secret) return res.status(503).json({ error: 'Razorpay is not configured on this server.' });
@@ -598,17 +594,16 @@ billingRouter.post('/order/:id/verify-razorpay', requireAuth, (req, res) => {
       return res.status(400).json({ error: 'Invalid Razorpay payment signature.' });
     }
 
-    const order = db.prepare('SELECT id, status, stripe_session_id FROM billing_orders WHERE id = ? AND org_id = ?').get(req.params.id, req.user.org_id);
+    const order = await adminStore.get('SELECT id, status, stripe_session_id FROM billing_orders WHERE id = ? AND org_id = ?', req.params.id, req.user.org_id);
     if (!order) return res.status(404).json({ error: 'Order not found' });
     if (order.status === 'paid') return res.status(400).json({ error: 'Order is already paid.' });
     if (order.stripe_session_id && order.stripe_session_id !== String(razorpay_order_id)) {
       return res.status(400).json({ error: 'Razorpay order ID does not match this billing order.' });
     }
 
-    db.prepare('UPDATE billing_orders SET payment_method = ?, utr_number = ? WHERE id = ?')
-      .run('razorpay', String(razorpay_payment_id), order.id);
+    await adminStore.run('UPDATE billing_orders SET payment_method = ?, utr_number = ? WHERE id = ?', 'razorpay', String(razorpay_payment_id), order.id);
 
-    const result = fulfillPaidOrder(order.id, {
+    const result = await fulfillPaidOrder(order.id, {
       provider: 'razorpay',
       externalRef: String(razorpay_payment_id),
       actor: req.user,
@@ -629,7 +624,7 @@ billingRouter.post('/order/:id/verify-razorpay', requireAuth, (req, res) => {
 
 // ─── POST /billing/order/:id/confirm ─────────────────────────────────────────
 // Confirm/complete an order (demo checkout confirmation when webhooks are not active)
-billingRouter.post('/order/:id/confirm', requireAuth, (req, res) => {
+billingRouter.post('/order/:id/confirm', requireAuth, async (req, res) => {
   try {
     if (process.env.NODE_ENV === 'production') {
       return res.status(403).json({
@@ -639,11 +634,11 @@ billingRouter.post('/order/:id/confirm', requireAuth, (req, res) => {
     const orderId = req.params.id;
     const orgId = req.user.org_id;
 
-    const existing = db.prepare('SELECT id, status FROM billing_orders WHERE id = ? AND org_id = ?').get(orderId, orgId);
+    const existing = await adminStore.get('SELECT id, status FROM billing_orders WHERE id = ? AND org_id = ?', orderId, orgId);
     if (!existing) return res.status(404).json({ error: 'Order not found' });
     if (existing.status === 'paid') return res.status(400).json({ error: 'Order already paid' });
 
-    const result = fulfillPaidOrder(orderId, {
+    const result = await fulfillPaidOrder(orderId, {
       provider: 'demo',
       actor: req.user,
       ipAddress: req.ip,
@@ -663,33 +658,31 @@ billingRouter.post('/order/:id/confirm', requireAuth, (req, res) => {
 
 // ─── GET /billing/balance ─────────────────────────────────────────────────────
 // Get current org's interview credits & subscription status
-billingRouter.get('/balance', requireAuth, (req, res) => {
+billingRouter.get('/balance', requireAuth, async (req, res) => {
   try {
     const orgId = req.user.org_id;
-    const org = db.prepare(`
+    const org = await adminStore.get(`
       SELECT plan, included_interviews, subscription_expires_at, subscription_plan_id,
              stripe_customer_id, stripe_subscription_id, stripe_subscription_status
       FROM organizations WHERE id = ?
-    `).get(orgId);
+    `, orgId);
     if (!org) {
       return res.status(404).json({ error: 'Organization not found' });
     }
 
-    const recentOrders = db.prepare(`
+    const recentOrders = await adminStore.all(`
       SELECT id, type, plan_id, quantity, duration_minutes, amount_usd,
-             CASE WHEN json_valid(quote_json) AND COALESCE(json_extract(quote_json, '$.currency'), '') != 'USD' THEN json_extract(quote_json, '$.amountInr') END as amount_inr, status, paid_at,
+             ${amountExpression('quote_json')} as amount_inr, status, paid_at,
              stripe_invoice_id, invoice_pdf_url, hosted_invoice_url, coupon_code, discount_usd, payment_method, utr_number, created_at
       FROM billing_orders WHERE org_id = ? ORDER BY created_at DESC LIMIT 20
-    `).all(orgId);
+    `, orgId);
 
     let subscriptionPlan = null;
     if (org.subscription_plan_id) {
       subscriptionPlan = getEffectiveSubscriptionPlans({ includeInactive: true }).find(p => p.id === org.subscription_plan_id) || null;
     }
 
-    const { creditsUsed } = db.prepare(
-      "SELECT COUNT(*) AS creditsUsed FROM usage_events WHERE org_id = ? AND kind = 'interview_completed' AND id = 'completion_' || interview_id"
-    ).get(orgId);
+    const { credits_used:creditsUsed } = await adminStore.get("SELECT COUNT(*) AS credits_used FROM usage_events WHERE org_id = ? AND kind = 'interview_completed' AND id = 'completion_' || interview_id", orgId);
     res.json({
       creditsUsed,
       creditsRemaining: org.included_interviews,
@@ -708,22 +701,22 @@ billingRouter.get('/balance', requireAuth, (req, res) => {
 
 // ─── GET /billing/history ─────────────────────────────────────────────────────
 // Full billing history
-billingRouter.get('/history', requireAuth, (req, res) => {
+billingRouter.get('/history', requireAuth, async (req, res) => {
   try {
     const orgId = req.user.org_id;
-    const orders = db.prepare(`
+    const orders = await adminStore.all(`
       SELECT id, type, plan_id, quantity, duration_minutes, amount_usd,
-             CASE WHEN json_valid(quote_json) AND COALESCE(json_extract(quote_json, '$.currency'), '') != 'USD' THEN json_extract(quote_json, '$.amountInr') END as amount_inr, status, paid_at,
+             ${amountExpression('quote_json')} as amount_inr, status, paid_at,
              quote_json, stripe_invoice_id, invoice_pdf_url, hosted_invoice_url, coupon_code, discount_usd, payment_method, utr_number, created_at
       FROM billing_orders WHERE org_id = ? ORDER BY created_at DESC
-    `).all(orgId);
+    `, orgId);
 
-    const events = db.prepare(`
+    const events = await adminStore.all(`
       SELECT e.id, e.order_id, e.event, e.amount_usd, e.created_at,
-        CASE WHEN json_valid(o.quote_json) AND COALESCE(json_extract(o.quote_json, '$.currency'), '') != 'USD' THEN json_extract(o.quote_json, '$.amountInr') END AS amount_inr
+        ${amountExpression('o.quote_json')} AS amount_inr
       FROM billing_events e LEFT JOIN billing_orders o ON o.id = e.order_id AND o.org_id = e.org_id
       WHERE e.org_id = ? ORDER BY e.created_at DESC LIMIT 50
-    `).all(orgId);
+    `, orgId);
 
     res.json({ orders, events });
   } catch (err) {
@@ -755,7 +748,7 @@ billingRouter.post('/portal', requireAuth, async (req, res) => {
 // Fetch or hydrate downloadable Stripe PDF invoice & hosted receipt URL
 billingRouter.get('/orders/:id/invoice', requireAuth, async (req, res) => {
   try {
-    const order = db.prepare('SELECT * FROM billing_orders WHERE id = ? AND org_id = ?').get(req.params.id, req.user.org_id);
+    const order = await adminStore.get('SELECT * FROM billing_orders WHERE id = ? AND org_id = ?', req.params.id, req.user.org_id);
     if (!order) return res.status(404).json({ error: 'Order not found' });
 
     if (order.invoice_pdf_url || order.hosted_invoice_url) {
@@ -822,23 +815,22 @@ billingRouter.post('/webhook/stripe', async (req, res) => {
       const orderId = obj.metadata?.orderId || obj.client_reference_id;
       if (!orderId) return res.status(400).json({ error: 'Missing orderId metadata in Stripe event.' });
 
-      db.prepare('UPDATE billing_orders SET stripe_session_id = COALESCE(?, stripe_session_id) WHERE id = ?')
-        .run(obj.id || null, orderId);
+      await adminStore.run('UPDATE billing_orders SET stripe_session_id = COALESCE(?, stripe_session_id) WHERE id = ?', obj.id || null, orderId);
 
       if (obj.invoice) {
         await attachOrderInvoiceDetails(stripe, orderId, obj.invoice);
       }
       if (obj.subscription && obj.metadata?.orgId) {
-        db.prepare(`
+        await adminStore.run(`
           UPDATE organizations
           SET stripe_customer_id = COALESCE(?, stripe_customer_id),
               stripe_subscription_id = ?,
               stripe_subscription_status = 'active'
           WHERE id = ?
-        `).run(obj.customer || null, String(obj.subscription), obj.metadata.orgId);
+        `, obj.customer || null, String(obj.subscription), obj.metadata.orgId);
       }
 
-      const result = fulfillPaidOrder(orderId, {
+      const result = await fulfillPaidOrder(orderId, {
         provider: 'stripe',
         externalRef: obj.id || event.id,
         ipAddress: req.ip,
@@ -851,7 +843,7 @@ billingRouter.post('/webhook/stripe', async (req, res) => {
       const orderId = obj.metadata?.orderId || obj.client_reference_id;
       if (!orderId) return res.status(400).json({ error: 'Missing orderId metadata in Stripe event.' });
 
-      const result = fulfillPaidOrder(orderId, {
+      const result = await fulfillPaidOrder(orderId, {
         provider: 'stripe',
         externalRef: obj.id || event.id,
         ipAddress: req.ip,
@@ -866,12 +858,12 @@ billingRouter.post('/webhook/stripe', async (req, res) => {
       const hostedUrl = obj.hosted_invoice_url || null;
 
       if (invoiceId) {
-        db.prepare(`
+        await adminStore.run(`
           UPDATE billing_orders
           SET invoice_pdf_url = COALESCE(?, invoice_pdf_url),
               hosted_invoice_url = COALESCE(?, hosted_invoice_url)
           WHERE stripe_invoice_id = ?
-        `).run(pdfUrl, hostedUrl, invoiceId);
+        `, pdfUrl, hostedUrl, invoiceId);
       }
 
       const metaOrderId = obj.metadata?.orderId || obj.parent?.subscription_details?.metadata?.orderId;
@@ -883,42 +875,41 @@ billingRouter.post('/webhook/stripe', async (req, res) => {
       if (obj.billing_reason === 'subscription_cycle' && obj.subscription) {
         const subId = String(obj.subscription);
         const alreadyLogged = invoiceId
-          ? db.prepare('SELECT id FROM billing_orders WHERE stripe_invoice_id = ?').get(invoiceId)
+          ? await adminStore.get('SELECT id FROM billing_orders WHERE stripe_invoice_id = ?', invoiceId)
           : null;
         if (!alreadyLogged) {
-          const org = db.prepare('SELECT id, subscription_plan_id FROM organizations WHERE stripe_subscription_id = ?').get(subId);
+          const org = await adminStore.get('SELECT id, subscription_plan_id FROM organizations WHERE stripe_subscription_id = ?', subId);
           if (org && org.subscription_plan_id) {
             const plan = getEffectiveSubscriptionPlans({ includeInactive: true }).find((p) => p.id === org.subscription_plan_id);
             if (plan) {
-              const renewOrderId = 'ord_ren_' + crypto.randomUUID().slice(0, 12);
+              if (!invoiceId) throw Error('Renewal invoice ID required');
+              const renewOrderId = 'ord_ren_' + crypto.createHash('sha256').update(invoiceId).digest('hex').slice(0,40);
               const paid = obj.amount_paid != null ? obj.amount_paid / 100 : null;
               const amountInr = obj.currency === 'inr' ? paid : null;
               const rate = Number(obj.parent?.subscription_details?.metadata?.usdToInrRate || obj.subscription_details?.metadata?.usdToInrRate);
               const amountUsd = amountInr !== null ? (rate > 0 ? +(amountInr / rate).toFixed(2) : plan.priceUsd) : paid ?? plan.priceUsd;
               const quote = { ...buildSubscriptionQuote({ planId: plan.id }), amountInr };
 
-              db.transaction(() => {
-                db.prepare(`
+              const expiresAt = new Date();
+              expiresAt.setMonth(expiresAt.getMonth() + plan.months);
+              await writeBatch([
+                [`
                   INSERT INTO billing_orders
                     (id, org_id, type, plan_id, quantity, duration_minutes, amount_usd, status, paid_at, quote_json, stripe_invoice_id, invoice_pdf_url, hosted_invoice_url, created_at)
                   VALUES (?, ?, 'subscription', ?, NULL, NULL, ?, 'paid', CURRENT_TIMESTAMP, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-                `).run(renewOrderId, org.id, plan.id, amountUsd, JSON.stringify(quote), invoiceId, pdfUrl, hostedUrl);
-
-                const expiresAt = new Date();
-                expiresAt.setMonth(expiresAt.getMonth() + plan.months);
-                db.prepare(`
+                `,[renewOrderId, org.id, plan.id, amountUsd, JSON.stringify(quote), invoiceId, pdfUrl, hostedUrl],true],
+                [`
                   UPDATE organizations
                   SET included_interviews = included_interviews + ?,
                       subscription_expires_at = ?,
                       stripe_subscription_status = 'active'
                   WHERE id = ?
-                `).run(plan.includedInterviews, expiresAt.toISOString(), org.id);
-
-                db.prepare(`
+                `,[plan.includedInterviews, expiresAt.toISOString(), org.id],true],
+                [`
                   INSERT INTO billing_events (id, org_id, order_id, event, amount_usd, created_at)
                   VALUES (?, ?, ?, 'payment_confirmed:stripe_renewal', ?, CURRENT_TIMESTAMP)
-                `).run('be_' + crypto.randomUUID(), org.id, renewOrderId, amountUsd);
-              })();
+                `,['be_' + crypto.randomUUID(), org.id, renewOrderId, amountUsd],true]
+              ]);
 
               return res.json({ received: true, renewed: true, orderId: renewOrderId });
             }
@@ -932,8 +923,7 @@ billingRouter.post('/webhook/stripe', async (req, res) => {
       const subId = obj.id;
       const nextStatus = event.type === 'customer.subscription.deleted' ? 'canceled' : (obj.status || 'active');
       if (subId) {
-        db.prepare('UPDATE organizations SET stripe_subscription_status = ? WHERE stripe_subscription_id = ?')
-          .run(nextStatus, String(subId));
+        await adminStore.run('UPDATE organizations SET stripe_subscription_status = ? WHERE stripe_subscription_id = ?', nextStatus, String(subId));
       }
       return res.json({ received: true, subscriptionStatus: nextStatus });
     }
@@ -946,7 +936,7 @@ billingRouter.post('/webhook/stripe', async (req, res) => {
 
 // ─── POST /billing/webhook/razorpay ───────────────────────────────────────────
 // Signed Razorpay webhook handler (payment.captured / order.paid)
-billingRouter.post('/webhook/razorpay', (req, res) => {
+billingRouter.post('/webhook/razorpay', async (req, res) => {
   try {
     const secret = getEffectivePaymentConfig().razorpayWebhookSecret;
     if (!secret) {
@@ -965,7 +955,7 @@ billingRouter.post('/webhook/razorpay', (req, res) => {
       const orderId = orderEntity.receipt || paymentEntity.notes?.orderId || orderEntity.notes?.orderId;
       if (!orderId) return res.status(400).json({ error: 'Missing orderId in Razorpay payload.' });
 
-      const result = fulfillPaidOrder(orderId, {
+      const result = await fulfillPaidOrder(orderId, {
         provider: 'razorpay',
         externalRef: paymentEntity.id || orderEntity.id,
         ipAddress: req.ip,
@@ -985,18 +975,18 @@ billingRouter.post('/webhook/razorpay', (req, res) => {
 billingRouter.get('/checkout', async (req, res) => {
   const orderId = String(req.query.order || '').replace(/[^a-zA-Z0-9_-]/g, '');
   const statusParam = String(req.query.status || '').toLowerCase();
-  let order = orderId ? db.prepare("SELECT id, type, plan_id, amount_usd, CASE WHEN json_valid(quote_json) AND COALESCE(json_extract(quote_json, '$.currency'), '') != 'USD' THEN json_extract(quote_json, '$.amountInr') END AS amount_inr, status, stripe_session_id FROM billing_orders WHERE id = ?").get(orderId) : null;
+  let order = orderId ? await adminStore.get(`SELECT id, type, plan_id, amount_usd, ${amountExpression('quote_json')} AS amount_inr, status, stripe_session_id FROM billing_orders WHERE id = ?`, orderId) : null;
   if (order && statusParam === 'success' && order.status !== 'paid' && req.query.session_id) {
     try {
       const stripe = getStripeClient();
       if (stripe) {
         const session = await stripe.checkout.sessions.retrieve(String(req.query.session_id));
         if (session?.payment_status === 'paid' && session.id === order.stripe_session_id && session.metadata?.orderId === order.id) {
-          fulfillPaidOrder(order.id, {
+          await fulfillPaidOrder(order.id, {
             provider: 'stripe_return',
             externalRef: session.id,
           });
-          order = db.prepare("SELECT id, type, plan_id, amount_usd, CASE WHEN json_valid(quote_json) AND COALESCE(json_extract(quote_json, '$.currency'), '') != 'USD' THEN json_extract(quote_json, '$.amountInr') END AS amount_inr, status, stripe_session_id FROM billing_orders WHERE id = ?").get(orderId);
+          order = await adminStore.get(`SELECT id, type, plan_id, amount_usd, ${amountExpression('quote_json')} AS amount_inr, status, stripe_session_id FROM billing_orders WHERE id = ?`, orderId);
         }
       }
     } catch (stripeErr) {

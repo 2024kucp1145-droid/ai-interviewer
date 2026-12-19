@@ -574,7 +574,7 @@ export function TemplatesPage() {
         </div>
       </div>
       {preset && <RoleWizardModal open initialPreset={preset} onClose={() => setPreset(null)}
-        onSaved={job => navigate(`/app/interviews/${encodeURIComponent(job.id)}`)} />}
+        onSaved={() => navigate('/app/interviews')} />}
     </RecruiterShell>
   );
 }

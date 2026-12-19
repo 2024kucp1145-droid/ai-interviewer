@@ -1,3 +1,4 @@
+import { getPlatformSettingsMap } from './platformConfigService.js';
 import nodemailer from 'nodemailer';
 import { db } from '../db/database.js';
 import { isSupabaseConfigured, sendSupabaseMagicLink } from './supabaseService.js';
@@ -16,10 +17,7 @@ import { isSupabaseConfigured, sendSupabaseMagicLink } from './supabaseService.j
  */
 
 export function getEmailConfig() {
-  const settings = db.prepare("SELECT key, value FROM platform_settings WHERE key LIKE 'smtp_%' OR key IN ('resend_api_key', 'email_provider')").all();
-  const map = {};
-  settings.forEach(s => { map[s.key] = s.value; });
-
+  const map = getPlatformSettingsMap();
   const preferredProvider = (map.email_provider || process.env.EMAIL_PROVIDER || 'auto').toLowerCase().trim();
   const resendApiKey = map.resend_api_key || process.env.RESEND_API_KEY || '';
   const host = map.smtp_host || process.env.SMTP_HOST || 'smtp.gmail.com';
@@ -455,7 +453,7 @@ export async function sendAdminSecurityEmail(email, otpCode, purposeTitle, admin
       </div>
       
       <div class="note">
-        <strong>Security Warning:</strong> This code grants full operational privileges over the entire platform. If you did not initiate this request, take immediate security action.
+        <strong>Security Warning:</strong> This code verifies your email. Never share it. If you did not initiate this request, take immediate security action.
       </div>
     </div>
   </div>
@@ -466,7 +464,7 @@ export async function sendAdminSecurityEmail(email, otpCode, purposeTitle, admin
   return await sendPlatformEmail({
     recipientOnly: true,
     to: cleanEmail,
-    subject: `[Admin Security OTP] ${otpCode} — ${purposeTitle}`,
+    subject: `[FlexHire security] ${purposeTitle}`,
     html
   });
 }

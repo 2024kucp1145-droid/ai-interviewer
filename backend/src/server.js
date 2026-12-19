@@ -1,3 +1,6 @@
+import { recordProctorEvent } from './interview/proctor.js';
+import { adminStore } from './db/adminStore.js';
+import { refreshSettings } from './services/platformConfigService.js';
 import { readInterviewSession, changeInterviewSession, candidateScorecard, savedReport } from './interview/sessionStore.js';
 import express from 'express';
 import cors from 'cors';
@@ -7,6 +10,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 
+import { closedJobs, changeHiring, hiringBlocked } from './interview/hiring.js';
 import { db, initDatabase, isPostgresConfigured, checkPostgresConnection, pgExecute, pgQuery, pgQueryOne } from './db/database.js';
 import {
   hashPassword,
@@ -46,6 +50,8 @@ import { generateNeuralAudio, generateSarvamAudio, NEURAL_VOICES } from './servi
 import { adminRouter } from './admin/adminRoutes.js';
 import { logActivity } from './services/activityService.js';
 import { getEffectiveAuthConfig, getEffectiveSiteConfig } from './services/platformConfigService.js';
+import { escapeHtml, isSafeHttpOrRelativeUrl, renderCmsContentToHtml } from './services/htmlSanitizer.js';
+import { buildRobotsTxt, buildSitemapXml, DEFAULT_CANONICAL_SITE_URL } from './services/seoService.js';
 import { recordServerEvent } from './services/serverMonitorService.js';
 import {
   getEmailConfig,
@@ -65,7 +71,6 @@ import {
   deleteCustomQuestionFromPostgres,
   hydrateOrgCustomQuestionsFromPostgres,
   persistInterviewToPostgres,
-  persistReportToPostgres,
   hydrateJobByIdFromPostgres,
   hydrateInterviewFromPostgres,
   hydrateOrgResponsesFromPostgres
@@ -128,6 +133,11 @@ app.use(express.json({
   }
 }));
 
+app.use(['/api','/auth','/billing','/p'],async (req,res,next)=>{
+  try { await refreshSettings(req.originalUrl.startsWith('/api/admin/settings')); next(); }
+  catch { res.status(503).json({error:'Platform settings temporarily unavailable.'}); }
+});
+
 app.use('/api/candidate', candidateRouter);
 
 // Sliding-window rate limiters on sensitive auth, public, compiler & TTS routes
@@ -168,7 +178,7 @@ app.use((req, res, next) => {
 });
 
 // Public Website Control Config (Brand, Banner, Maintenance Mode, Auth Flags, Published Links)
-app.get('/api/site/config', (req, res) => {
+app.get('/api/site/config', async (req, res) => {
   try {
     res.json({ success: true, ...getEffectiveSiteConfig() });
   } catch (err) {
@@ -177,10 +187,10 @@ app.get('/api/site/config', (req, res) => {
 });
 
 // Public Custom Page API + Branded HTML Viewer (/p/:slug)
-app.get('/api/pages/:slug', (req, res) => {
+app.get('/api/pages/:slug', async (req, res) => {
   try {
     const slug = String(req.params.slug || '').trim().toLowerCase();
-    const page = db.prepare('SELECT id, slug, title, content, link_url, placement, updated_at FROM site_pages WHERE slug = ? AND is_published = 1').get(slug);
+    const page = (await adminStore.get('SELECT id, slug, title, content, link_url, placement, updated_at FROM site_pages WHERE slug = ? AND is_published = 1', slug));
     if (!page) return res.status(404).json({ error: 'Page not found' });
     res.json({ success: true, page });
   } catch (err) {
@@ -189,7 +199,7 @@ app.get('/api/pages/:slug', (req, res) => {
 });
 
 // ─── Public Blog & Editorial Resources API ────────────────────────────────────
-app.get('/api/resources', (req, res) => {
+app.get('/api/resources', async (req, res) => {
   try {
     const q = String(req.query?.q || '').trim().toLowerCase();
     const cat = String(req.query?.category || '').trim();
@@ -212,16 +222,16 @@ app.get('/api/resources', (req, res) => {
     }
 
     sql += ' ORDER BY sort_order ASC, created_at DESC';
-    const articles = db.prepare(sql).all(...params);
+    const articles = (await adminStore.all(sql, ...params));
 
     // Also get categories with counts
-    const categories = db.prepare(`
+    const categories = (await adminStore.all(`
       SELECT category, COUNT(*) as count
       FROM resources
       WHERE is_published = 1
       GROUP BY category
       ORDER BY count DESC
-    `).all();
+    `));
 
     res.json({ success: true, articles, categories });
   } catch (err) {
@@ -229,29 +239,29 @@ app.get('/api/resources', (req, res) => {
   }
 });
 
-app.get('/api/resources/:slug', (req, res) => {
+app.get('/api/resources/:slug', async (req, res) => {
   try {
     const slug = String(req.params.slug || '').trim().toLowerCase();
-    const article = db.prepare(`
+    const article = (await adminStore.get(`
       SELECT * FROM resources WHERE LOWER(slug) = ? AND is_published = 1
-    `).get(slug);
+    `, slug));
 
     if (!article) return res.status(404).json({ error: 'Article not found' });
 
     // Increment view count asynchronously
     try {
-      db.prepare('UPDATE resources SET views_count = views_count + 1 WHERE id = ?').run(article.id);
+      (await adminStore.run('UPDATE resources SET views_count = views_count + 1 WHERE id = ?', article.id));
       article.views_count = (article.views_count || 0) + 1;
     } catch (_) {}
 
     // Fetch related articles in same or other categories
-    const related = db.prepare(`
+    const related = (await adminStore.all(`
       SELECT id, slug, title, summary, category, author_name, read_time, cover_image, created_at
       FROM resources
       WHERE is_published = 1 AND id != ?
       ORDER BY CASE WHEN category = ? THEN 0 ELSE 1 END, created_at DESC
       LIMIT 3
-    `).all(article.id, article.category);
+    `, article.id, article.category));
 
     res.json({ success: true, article, related });
   } catch (err) {
@@ -260,35 +270,57 @@ app.get('/api/resources/:slug', (req, res) => {
 });
 
 // Clean friendly URL redirect: /blog/:slug -> /blog.html?slug=:slug
-app.get('/blog/:slug', (req, res) => {
+app.get('/blog/:slug', async (req, res) => {
   const slug = encodeURIComponent(String(req.params.slug || '').trim());
   res.redirect(`/blog.html?slug=${slug}`);
 });
 
-app.get('/p/:slug', (req, res) => {
+app.get('/p/:slug', async (req, res) => {
   try {
     const slug = String(req.params.slug || '').trim().toLowerCase();
-    const page = db.prepare('SELECT id, slug, title, content, link_url, updated_at FROM site_pages WHERE slug = ? AND is_published = 1').get(slug);
+    const page = (await adminStore.get('SELECT id, slug, title, content, link_url, updated_at FROM site_pages WHERE slug = ? AND is_published = 1', slug));
     if (!page) {
       return res.status(404).type('html').send('<h2>Page not found</h2><p><a href="/">Return Home</a></p>');
     }
-    if (page.link_url && !String(page.content || '').trim()) {
+    if (page.link_url && !String(page.content || '').trim() && isSafeHttpOrRelativeUrl(page.link_url, { allowMailto: true, allowHash: false })) {
       return res.redirect(page.link_url);
     }
     const siteCfg = getEffectiveSiteConfig();
-    const esc = (str) => String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const paragraphs = String(page.content || '')
-      .split(/\n{2,}/)
-      .map(block => `<p style="margin:0 0 1rem; line-height:1.7; color:#334155;">${esc(block).replace(/\n/g, '<br>')}</p>`)
-      .join('');
+    const safeLinkUrl = page.link_url && isSafeHttpOrRelativeUrl(page.link_url, { allowMailto: true, allowHash: false })
+      ? page.link_url
+      : '';
+    const bodyHtml = renderCmsContentToHtml(page.content);
     res.status(200).type('html').send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(page.title)} — ${esc(siteCfg.brandName)}</title>
-<style>body{font-family:Inter,system-ui,-apple-system,sans-serif;background:#f8fafc;color:#0f172a;margin:0;padding:2rem 1rem;}.wrap{max-width:780px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:2rem 2.25rem;box-shadow:0 12px 30px rgba(15,23,42,.05);}.top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:1rem;margin-bottom:1.5rem;gap:1rem;}.btn{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem .9rem;border-radius:8px;background:#0f172a;color:#fff;text-decoration:none;font-size:.82rem;font-weight:600;}</style>
+<title>${escapeHtml(page.title)} — ${escapeHtml(siteCfg.brandName)}</title>
+<style>
+  :root{--bg:#141720;--surface:#1b1f2b;--subtle:#252a38;--border:rgba(255,255,255,.12);--text:#f4f4f6;--muted:#a1a8bc;--accent:#9ea8ff;--btn-ink:#131626;}
+  @media(prefers-color-scheme:light){:root{--bg:#f6f5f2;--surface:#ffffff;--subtle:#eeebe5;--border:rgba(20,24,31,.14);--text:#14181f;--muted:#525b69;--accent:#4f46e5;--btn-ink:#ffffff;}}
+  *{box-sizing:border-box;}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:2rem 1rem;line-height:1.65;}
+  .wrap{max-width:860px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:2rem 2.25rem;}
+  .top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:1rem;margin-bottom:1.5rem;gap:1rem;flex-wrap:wrap;}
+  .btn{display:inline-flex;align-items:center;gap:.4rem;padding:.55rem 1rem;border-radius:999px;background:var(--accent);color:var(--btn-ink);text-decoration:none;font-size:.85rem;font-weight:600;}
+  .r1-rich-content h1{font-size:clamp(1.9rem,4vw,2.6rem);line-height:1.1;margin:1.25rem 0 .75rem;}
+  .r1-rich-content h2{font-size:clamp(1.45rem,3vw,1.95rem);line-height:1.18;margin:1.25rem 0 .6rem;}
+  .r1-rich-content h3{font-size:1.22rem;margin:1.1rem 0 .45rem;}
+  .r1-rich-content p{margin:.75rem 0;}
+  .r1-rich-content a{color:var(--accent);}
+  .r1-rich-content ul,.r1-rich-content ol{margin:.85rem 0;padding-inline-start:1.5rem;}
+  .r1-rich-content blockquote{margin:1rem 0;padding:.75rem 1rem;border-left:3px solid var(--accent);background:var(--subtle);border-radius:0 10px 10px 0;}
+  .r1-rich-content pre{margin:1rem 0;padding:1rem;overflow-x:auto;border-radius:10px;border:1px solid var(--border);background:var(--subtle);font-family:ui-monospace,monospace;font-size:.86rem;}
+  .r1-rich-content code{font-family:ui-monospace,monospace;font-size:.88em;padding:.12rem .35rem;border-radius:4px;background:var(--subtle);}
+  .r1-rich-content img{max-width:100%;height:auto;border-radius:12px;}
+  .r1-rich-content table{width:100%;border-collapse:collapse;margin:1.25rem 0;}
+  .r1-rich-content th,.r1-rich-content td{border:1px solid var(--border);padding:.6rem .8rem;text-align:left;}
+  .r1-rich-content th{background:var(--subtle);}
+  .r1-rich-content details{margin:.85rem 0;padding:.8rem 1rem;border:1px solid var(--border);border-radius:10px;}
+  .r1-rich-content summary{cursor:pointer;font-weight:600;}
+</style>
 </head><body><div class="wrap">
-<div class="top"><div><div style="font-size:.75rem;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">${esc(siteCfg.brandName)}</div><h1 style="margin:.2rem 0 0;font-size:1.5rem;">${esc(page.title)}</h1></div><a class="btn" href="/">Back to App</a></div>
-<div>${paragraphs || '<p style="color:#64748b;">No content added yet.</p>'}</div>
-${page.link_url ? `<p style="margin-top:1.5rem;"><a class="btn" href="${esc(page.link_url)}" target="_blank" rel="noopener">Open External Link</a></p>` : ''}
+<div class="top"><div><div style="font-size:.75rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em;">${escapeHtml(siteCfg.brandName)}</div><h1 style="margin:.2rem 0 0;font-size:1.7rem;">${escapeHtml(page.title)}</h1></div><a class="btn" href="/">Back to Home</a></div>
+<div class="r1-rich-content">${bodyHtml || '<p style="color:var(--muted);">No content added yet.</p>'}</div>
+${safeLinkUrl ? `<p style="margin-top:1.75rem;"><a class="btn" href="${escapeHtml(safeLinkUrl)}" target="_blank" rel="noopener noreferrer">Open Action Link</a></p>` : ''}
 </div></body></html>`);
   } catch (err) {
     res.status(500).send(err.message);
@@ -317,7 +349,33 @@ function sendNoStoreHtml(res, filename) {
 
 // Dedicated Platform Admin Portal Web Page
 app.get('/admin', (req, res) => {
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   return sendNoStoreHtml(res, 'admin.html');
+});
+
+app.get('/robots.txt', (req, res) => {
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  return res.status(200).send(buildRobotsTxt(process.env.CANONICAL_SITE_URL || DEFAULT_CANONICAL_SITE_URL));
+});
+
+app.get('/sitemap.xml', async (req, res) => {
+  let resources = [];
+  let pages = [];
+  try {
+    resources = await adminStore.all('SELECT slug, updated_at, created_at FROM resources WHERE is_published = 1 ORDER BY sort_order ASC, created_at DESC');
+    pages = await adminStore.all("SELECT slug, content, updated_at, created_at FROM site_pages WHERE is_published = 1 AND length(trim(coalesce(content, ''))) > 0 ORDER BY sort_order ASC, created_at DESC");
+  } catch (err) {
+    console.warn('Sitemap dynamic fetch fallback:', err?.message);
+  }
+  const xml = buildSitemapXml({
+    baseUrl: process.env.CANONICAL_SITE_URL || DEFAULT_CANONICAL_SITE_URL,
+    resources,
+    pages,
+  });
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+  return res.status(200).send(xml);
 });
 
 app.use(
@@ -374,11 +432,6 @@ function generate6DigitOtp() {
   return String(crypto.randomInt(100000, 1000000));
 }
 
-function canUseRecruiterOtpFallback() {
-  const authCfg = getEffectiveAuthConfig();
-  return !getEmailConfig().isConfigured || authCfg.allowDevOtpFallback;
-}
-
 function markRecruiterOtpUsed(otpToken) {
   if (!otpToken) return;
   if (usedRecruiterOtpTokens.size > 5000) usedRecruiterOtpTokens.clear();
@@ -389,10 +442,6 @@ function verifyRecruiterOtpCode({ dbUser, cleanEmail, code, purposes = ['recruit
   const cleanCode = String(code || '').trim();
   if (!cleanCode) {
     return { valid: false, error: 'Please enter the 6-digit verification code.' };
-  }
-
-  if (canUseRecruiterOtpFallback() && cleanCode === '000000') {
-    return { valid: true, via: 'dev_fallback', decoded: null };
   }
 
   if (dbUser && dbUser.verification_code && String(dbUser.verification_code).trim() === cleanCode) {
@@ -1382,7 +1431,6 @@ app.post('/jobs', requireAuth, async (req, res) => {
       custom_questions = '',
       terminal_required = 0,
       word_editor_required = 0,
-      resume_required = 1,
       purpose = 'job',
       experience_required = '0-2 Yrs',
       assessment_rules = '',
@@ -1448,7 +1496,7 @@ app.post('/jobs', requireAuth, async (req, res) => {
       custom_questions ? custom_questions.trim() : '',
       terminal_required ? 1 : 0,
       word_editor_required ? 1 : 0,
-      resume_required ? 1 : 0,
+      1,
       purpose,
       experience_required,
       assessment_rules ? assessment_rules.trim() : '',
@@ -1695,6 +1743,8 @@ function fetchEnrichedJobInterviews(job, orgId, selectedCutoff, borderlineCutoff
   return rows.map(r => enrichInterviewRow(r, selectedCutoff, borderlineCutoff));
 }
 
+app.patch('/jobs/:id/hiring', requireAuth, changeHiring);
+
 app.get('/jobs', requireAuth, async (req, res) => {
   try {
     await hydrateOrgJobsFromPostgres(req.user.org_id);
@@ -1729,6 +1779,7 @@ app.get('/jobs', requireAuth, async (req, res) => {
       rowsByJob.get(r.job_id).push(r);
     }
 
+    const paused = await closedJobs(req.user.org_id);
     const enrichedJobs = jobs.map(job => {
       const { selectedCutoff, borderlineCutoff } = normalizeThresholds(
         job.selected_threshold,
@@ -1764,6 +1815,7 @@ app.get('/jobs', requireAuth, async (req, res) => {
 
       return {
         ...job,
+        hiring_closed: Number(paused.has(job.id)),
         selected_threshold: selectedCutoff,
         borderline_threshold: borderlineCutoff,
         results_config: parseResultsConfig(job.results_config),
@@ -1793,6 +1845,7 @@ app.get('/jobs/:id', requireAuth, async (req, res) => {
       WHERE j.id = ? AND j.org_id = ?
     `).get(req.params.id, req.user.org_id);
     if (!job) return res.status(404).json({ error: 'Interview not found' });
+    job.hiring_closed = Number((await closedJobs(req.user.org_id)).has(job.id));
     res.json(job);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -1819,7 +1872,6 @@ app.put('/jobs/:id', requireAuth, async (req, res) => {
       custom_questions = '',
       terminal_required = 0,
       word_editor_required = 0,
-      resume_required = 1,
       purpose = 'job',
       experience_required = '0-2 Yrs',
       assessment_rules = '',
@@ -1881,7 +1933,7 @@ app.put('/jobs/:id', requireAuth, async (req, res) => {
       custom_questions ? custom_questions.trim() : '',
       terminal_required ? 1 : 0,
       word_editor_required ? 1 : 0,
-      resume_required ? 1 : 0,
+      1,
       purpose,
       experience_required,
       assessment_rules ? assessment_rules.trim() : '',
@@ -2058,6 +2110,7 @@ app.post('/jobs/:id/interviews', requireAuth, async (req, res) => {
     const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
     if (!job) return res.status(404).json({ error: 'Job not found' });
 
+    if (await hiringBlocked(res, job.id)) return;
     const effectiveOrgId = (job.org_id && job.org_id !== 'org_default') ? job.org_id : req.user.org_id;
     // Ensure organization row exists in database
     db.prepare(`
@@ -2176,6 +2229,7 @@ app.post('/jobs/:id/dispatch-batch', requireAuth, async (req, res) => {
     const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
     if (!job) return res.status(404).json({ error: 'Job position not found.' });
 
+    if (await hiringBlocked(res, job.id)) return;
     const effectiveOrgId = (job.org_id && job.org_id !== 'org_default') ? job.org_id : req.user.org_id;
     // Ensure organization row exists in database
     db.prepare(`
@@ -2333,6 +2387,7 @@ app.post('/jobs/:id/round-two', requireAuth, async (req, res) => {
       ? await pgQueryOne('SELECT id, max_minutes FROM jobs WHERE id = $1 AND org_id = $2', [targetId, orgId])
       : getOrgJobOrNull(targetId, orgId);
     if (!target) return res.status(404).json({ error: 'Round 2 assessment unavailable.' });
+    if (await hiringBlocked(res, targetId)) return;
     const rows = await pipelineRows(sourceJobId, orgId);
     const eligible = new Map(rows.filter(row => row.category === 'selected' &&
       ['completed', 'report_ready'].includes(row.state)).map(row => [row.interview_id, row.candidate_id]));
@@ -2741,6 +2796,12 @@ app.post('/api/leetcode/sync', requireAuth, async (req, res) => {
 });
 
 // --- Automated LeetCode & Coding Judge Runner Endpoint ---
+function permitsCompiler(interview, language) {
+  if (!interview.terminal_required && (!interview.leetcode_problem || interview.leetcode_problem === 'None')) return false;
+  const allowed = (interview.compiler_languages || 'javascript,python,sql').toLowerCase().split(',').map(s => s.trim());
+  return allowed.includes(language);
+}
+
 app.post('/api/compiler/judge', async (req, res) => {
   try {
     const { problemId = '1', lang = 'javascript', code = '', token = '' } = req.body;
@@ -2758,13 +2819,18 @@ app.post('/api/compiler/judge', async (req, res) => {
     let blindMode = false;
 
     if (token) {
+      if (!getOrHydrateInterview(token)) await hydrateInterviewFromPostgres(token);
       const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
       interview = db.prepare(`
-        SELECT i.id, i.dsa_result, j.dsa_time_limit_ms, j.dsa_memory_limit_mb, j.dsa_question_mode, j.dsa_blind_mode
+        SELECT i.id, i.job_id, i.dsa_result, j.terminal_required, j.leetcode_problem, j.compiler_languages, j.dsa_time_limit_ms, j.dsa_memory_limit_mb, j.dsa_question_mode, j.dsa_blind_mode
         FROM interviews i
         LEFT JOIN jobs j ON i.job_id = j.id
         WHERE i.token_hash = ? OR i.id = ?
       `).get(tokenHash, token);
+      if (interview && await hiringBlocked(res, interview.job_id)) return;
+      if (!interview || !permitsCompiler(interview, lang)) {
+        return res.status(403).json({error:'This compiler language is not enabled for the interview.'});
+      }
       if (interview) {
         if (interview.dsa_time_limit_ms) timeLimitMs = Number(interview.dsa_time_limit_ms);
         if (interview.dsa_memory_limit_mb) memoryLimitMb = Number(interview.dsa_memory_limit_mb);
@@ -2902,7 +2968,7 @@ app.get('/public/jobs/:id', async (req, res) => {
             decoded.custom_questions || '',
             decoded.terminal_required ? 1 : 0,
             decoded.word_editor_required ? 1 : 0,
-            decoded.resume_required ? 1 : 0,
+            1,
             decoded.purpose || 'job',
             decoded.experience_required || '0-2 Yrs',
             decoded.assessment_rules || '',
@@ -2920,15 +2986,11 @@ app.get('/public/jobs/:id', async (req, res) => {
       }
     }
 
-    // Secondary Fallback: If still not found, return latest active job rather than throwing an error!
     if (!job) {
-      const latestJob = db.prepare('SELECT j.*, o.name as company_name FROM jobs j LEFT JOIN organizations o ON j.org_id = o.id ORDER BY j.created_at DESC LIMIT 1').get();
-      if (latestJob) {
-        return res.json(latestJob);
-      }
       return res.status(404).json({ error: 'Interview round not found or has expired.' });
     }
 
+    if (await hiringBlocked(res, job.id)) return;
     res.json(job);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -2963,12 +3025,9 @@ app.post('/public/jobs/:id/start', async (req, res) => {
       } catch (e) {}
     }
 
-    // Fallback to latest job if still not found
-    if (!job) {
-      job = db.prepare('SELECT * FROM jobs ORDER BY created_at DESC LIMIT 1').get();
-    }
     if (!job) return res.status(404).json({ error: 'Interview round not found or has expired.' });
 
+    if (await hiringBlocked(res, job.id)) return;
     // Safeguard: ensure organization exists in organizations table
     if (job.org_id) {
       db.prepare(`
@@ -3058,6 +3117,15 @@ app.post('/public/jobs/:id/start', async (req, res) => {
 });
 
 // --- Candidate Interview Portal Endpoints ---
+async function resumeOnFile(interview) {
+  if (interview.resume_text?.trim()) return true;
+  if (!isPostgresConfigured()) return false;
+  const row = await pgQueryOne('SELECT resume_text FROM candidates WHERE id = $1', [interview.candidate_id]);
+  if (!row?.resume_text?.trim()) return false;
+  db.prepare('UPDATE candidates SET resume_text = ? WHERE id = ?').run(row.resume_text, interview.candidate_id);
+  return true;
+}
+
 app.get('/i/:token', async (req, res) => {
   try {
     const rawToken = req.params.token;
@@ -3069,32 +3137,12 @@ app.get('/i/:token', async (req, res) => {
     }
 
     if (!interview) {
-      // Check if rawToken is actually a job_id
-      const jobCheck = db.prepare('SELECT id, title FROM jobs WHERE id = ?').get(rawToken);
+      // Legacy role links must only resolve the requested role.
+      if (!db.prepare('SELECT id FROM jobs WHERE id=?').get(rawToken)) await hydrateJobByIdFromPostgres(rawToken);
+      const jobCheck = db.prepare('SELECT id, title FROM jobs WHERE id=?').get(rawToken);
       if (jobCheck) {
+        if (await hiringBlocked(res, jobCheck.id)) return;
         return res.json({ isJobLink: true, jobId: jobCheck.id, jobTitle: jobCheck.title });
-      }
-
-      // Check if portable payload was passed via ?d=
-      if (req.query.d) {
-        try {
-          let jsonStr = '';
-          try {
-            jsonStr = Buffer.from(req.query.d, 'base64url').toString('utf8');
-          } catch (e) {
-            jsonStr = Buffer.from(req.query.d, 'base64').toString('utf8');
-          }
-          const jobObj = JSON.parse(jsonStr);
-          if (jobObj && jobObj.title) {
-            return res.json({ isJobLink: true, jobId: rawToken, jobTitle: jobObj.title });
-          }
-        } catch (e) {}
-      }
-
-      // Fallback: Check if ANY job exists to auto-create session so candidate is NEVER blocked
-      const fallbackJob = db.prepare('SELECT id, title FROM jobs ORDER BY created_at DESC LIMIT 1').get();
-      if (fallbackJob) {
-        return res.json({ isJobLink: true, jobId: fallbackJob.id, jobTitle: fallbackJob.title });
       }
 
       return res.status(404).json({ error: 'Interview round not found or has expired.' });
@@ -3102,6 +3150,9 @@ app.get('/i/:token', async (req, res) => {
 
     const session = await readInterviewSession(rawToken);
     interview.state = session.interview.state;
+    interview.proctor_warnings = session.interview.proctor_warnings ?? 0;
+    interview.disqualified_reason = session.interview.disqualified_reason;
+    if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
     interview.max_questions = Math.min(interview.max_questions || 6, 6);
     const turns = session.turns.map(({idx, role, text, skill, level}) => ({idx, role, text, skill, level}));
     const finalReport = ['completed','report_ready'].includes(interview.state) ? await savedReport(session) : null;
@@ -3130,6 +3181,7 @@ app.get('/i/:token', async (req, res) => {
 
     res.json({
       ...interview,
+      resume_attached: await resumeOnFile(interview),
       custom_problem: customProblem,
       leetcode_problems: leetcodeProblems,
       remainingSeconds, finalReport,
@@ -3152,6 +3204,18 @@ app.post('/i/:token/consent', async (req, res) => {
       interview = getOrHydrateInterview(rawToken);
     }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
+    if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
+
+    if (interview.resume_required && !['in_progress', 'completed', 'report_ready', 'disqualified'].includes(interview.state)
+        && !(await resumeOnFile(interview))) {
+      return res.status(400).json({error:'Please attach your resume before starting.'});
+    }
+
+    const current = await readInterviewSession(rawToken);
+    if (['disqualified','completed','report_ready'].includes(current.interview.state)) {
+      return res.status(409).json({error:'Interview closed.'});
+    }
+    if (current.interview.state === 'in_progress') return res.json({success:true, state:'in_progress'});
 
     // DPDP 2023 Consent audit trail
     db.prepare(`
@@ -3186,6 +3250,7 @@ app.post('/i/:token/transcribe', upload.single('audio'), async (req, res) => {
 
     const interview = getOrHydrateInterview(rawToken);
     if (!interview) return res.status(404).json({ error: 'Invalid interview session' });
+    if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
 
     if (interview.state === 'completed' || interview.state === 'disqualified') {
       return res.status(400).json({ error: 'Interview session is not active' });
@@ -3289,6 +3354,12 @@ app.post('/i/:token/answer', async (req, res) => {
       interview = getOrHydrateInterview(rawToken);
     }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
+    if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
+
+    if (interview.resume_required && !['in_progress', 'completed', 'report_ready', 'disqualified'].includes(interview.state)
+        && !(await resumeOnFile(interview))) {
+      return res.status(400).json({error:'Please attach your resume before starting.'});
+    }
 
     const nextStep = await changeInterviewSession(rawToken, session => processInterviewTurn({
       interviewId: session.interview.id, candidateText: answerText, questionIndex: req.body.questionIndex, session
@@ -3309,11 +3380,12 @@ app.post('/i/:token/finish', async (req, res) => {
       interview = getOrHydrateInterview(rawToken);
     }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
+    if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
 
     const finished = await changeInterviewSession(rawToken, async session => {
+      if (session.interview.state === 'disqualified') throw Object.assign(new Error('Interview closed.'), {status: 409});
       const existing = await savedReport(session);
       if (existing) return {cached: true, finalReport: existing};
-      if (session.interview.state === 'disqualified') throw Object.assign(new Error('Interview closed.'), {status: 409});
       // Auto-evaluate candidate code draft on server if candidate didn't click submit before finishing
       try {
         const ivRow = db.prepare('SELECT dsa_result, code_draft, code_lang FROM interviews WHERE id = ?').get(interview.id);
@@ -3412,7 +3484,7 @@ app.post('/i/:token/finish', async (req, res) => {
 app.post('/i/:token/disqualify', async (req, res) => {
   try {
     const rawToken = req.params.token;
-    const { reason, warnings, violations } = req.body || {};
+    if (req.body?.type !== 'fullscreen_escape') return res.status(400).json({error:'An explicit Escape event is required.'});
 
     let interview = getOrHydrateInterview(rawToken);
     if (!interview) {
@@ -3421,63 +3493,15 @@ app.post('/i/:token/disqualify', async (req, res) => {
     }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
 
-    const disqualificationReason = reason || 'Proctoring breach / Cheating detected';
-    const violationsJson = JSON.stringify(violations || []);
-
-    db.prepare(`
-      UPDATE interviews 
-      SET state = 'disqualified', 
-          disqualified_reason = ?, 
-          proctor_warnings = ?,
-          proctor_logs = ?,
-          ended_at = CURRENT_TIMESTAMP 
-      WHERE id = ?
-    `).run(disqualificationReason, warnings || 3, violationsJson, interview.id);
-
-    // Record system turn in transcript
-    const maxTurn = db.prepare('SELECT COALESCE(MAX(idx), 0) as m FROM turns WHERE interview_id = ?').get(interview.id).m;
-    db.prepare(`
-      INSERT INTO turns (id, interview_id, idx, role, text, skill, level)
-      VALUES (?, ?, ?, 'system', ?, 'proctor', 0)
-    `).run('turn_' + crypto.randomUUID(), interview.id, maxTurn + 1, `[SECURITY ALERT] Candidate DISQUALIFIED. Reason: ${disqualificationReason}`);
-
-    // Create Disqualified Report immediately
-    const reportId = 'rep_' + crypto.randomUUID();
-    const disqualifiedReport = {
-      candidate_verdict: 'DISQUALIFIED',
-      recommendation: 'reject',
-      overall_score: 0,
-      disqualified: true,
-      disqualified_reason: disqualificationReason,
-      hiring_clarification: `STRONG REJECT / DISQUALIFIED: Candidate was disqualified by the AI Proctoring System for severe policy violations (${disqualificationReason}).`,
-      overall_summary: `Candidate failed and was disqualified during the technical screening due to proctoring violations: ${disqualificationReason}. Total warnings issued: ${warnings || 3}.`,
-      red_flags: [
-        `Proctoring Violation: ${disqualificationReason}`,
-        ...(violations || []).map(v => `Proctor Event: ${v.reason || v.type} (${v.time || 'active session'})`)
-      ],
-      proctor_violations: violations || [],
-      skills: [],
-      question_evaluations: [],
-      meta: { disqualified: true, warnings: warnings || 3 }
-    };
-
-    db.prepare(`
-      INSERT INTO reports (id, interview_id, json, model)
-      VALUES (?, ?, ?, 'ai-proctor-v1')
-      ON CONFLICT(interview_id) DO UPDATE SET
-        json = excluded.json,
-        model = excluded.model,
-        created_at = CURRENT_TIMESTAMP
-    `).run(reportId, interview.id, JSON.stringify(disqualifiedReport));
-
-    await persistReportToPostgres(interview.id);
+    const { reason: disqualificationReason, warnings, duplicate } = await recordProctorEvent(rawToken, 'fullscreen_escape');
+    if (duplicate) return res.json({success:true, reason:disqualificationReason});
 
     logActivity({
       action: 'INTERVIEW_DISQUALIFIED',
       actorType: 'candidate',
       entityType: 'interview',
       entityId: interview.id,
-      details: { reason: disqualificationReason, warnings: warnings || 3 },
+      details: { reason: disqualificationReason, warnings },
       ipAddress: req.ip
     });
 
@@ -3489,46 +3513,26 @@ app.post('/i/:token/disqualify', async (req, res) => {
         candidateName: interview.candidate_name,
         candidateEmail: interview.candidate_email,
         reason: disqualificationReason,
-        warnings: warnings || 3,
+        warnings,
       }).catch((err) => console.warn('[Webhook] interview.disqualified failed:', err.message));
     }
 
     res.json({ success: true, message: 'Candidate disqualified', reason: disqualificationReason });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({error: err.status ? err.message : 'Could not save interview status.'});
   }
 });
 
-app.post('/i/:token/proctor-event', (req, res) => {
+app.post('/i/:token/proctor-event', async (req, res) => {
   try {
-    const rawToken = req.params.token;
-    const { type, reason, warningsCount } = req.body || {};
-
-    const interview = getOrHydrateInterview(rawToken);
-    if (!interview) return res.status(404).json({ error: 'Invalid token' });
-
-    let existingLogs = [];
-    try {
-      if (interview.proctor_logs) existingLogs = JSON.parse(interview.proctor_logs);
-    } catch (e) {}
-
-    existingLogs.push({
-      type: type || 'suspicious_activity',
-      reason: reason || 'Detected by vision engine',
-      warningNumber: warningsCount || 1,
-      time: new Date().toLocaleTimeString('en-US', { hour12: false })
-    });
-
-    const finalWarnings = Math.max(interview.proctor_warnings || 0, Number(warningsCount) || 0);
-    db.prepare(`
-      UPDATE interviews 
-      SET proctor_warnings = ?, proctor_logs = ? 
-      WHERE id = ?
-    `).run(finalWarnings, JSON.stringify(existingLogs), interview.id);
-
-    res.json({ success: true, logged: true });
+    const type = req.body?.type;
+    if (!['tab_switch','focus_interruption','fullscreen_interruption'].includes(type)) {
+      return res.status(400).json({error:'Unknown interruption.'});
+    }
+    const { warnings } = await recordProctorEvent(req.params.token, type);
+    res.json({success:true, logged:true, warnings});
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({error:err.status ? err.message : 'Could not save interruption.'});
   }
 });
 
@@ -3569,13 +3573,16 @@ app.post('/i/:token/snapshot', (req, res) => {
 });
 
 // Autosave candidate code editor draft + keystroke timeline replay keyframes
-app.post('/i/:token/draft', (req, res) => {
+app.post('/i/:token/draft', async (req, res) => {
   try {
+    if (!getOrHydrateInterview(req.params.token)) await hydrateInterviewFromPostgres(req.params.token);
     const interview = getOrHydrateInterview(req.params.token);
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
+    if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
 
     const codeDraft = typeof req.body?.code === 'string' ? req.body.code.slice(0, 100_000) : '';
     const codeLang = String(req.body?.lang || 'javascript').slice(0, 32);
+    if (!permitsCompiler(interview, codeLang)) return res.status(403).json({error:'Language not enabled.'});
     const keyframe = req.body?.keyframe && typeof req.body.keyframe === 'object' ? req.body.keyframe : null;
 
     let history = [];
@@ -3768,8 +3775,10 @@ app.post('/api/resume/parse', upload.single('resume'), async (req, res) => {
 // Candidate resume upload/update in candidate room
 app.post('/i/:token/resume', upload.single('resume'), async (req, res) => {
   try {
+    if (!getOrHydrateInterview(req.params.token)) await hydrateInterviewFromPostgres(req.params.token);
     const interview = getOrHydrateInterview(req.params.token);
     if (!interview) return res.status(404).json({ error: 'Interview not found' });
+    if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
 
     let rawText = '';
     if (req.file) {
@@ -3781,13 +3790,16 @@ app.post('/i/:token/resume', upload.single('resume'), async (req, res) => {
       return res.status(400).json({ error: 'No resume file or text provided' });
     }
 
+    if (typeof rawText !== 'string' || !rawText.trim()) {
+      return res.status(400).json({error:'No readable resume text found. Try a text-based PDF or TXT file.'});
+    }
     const parsed = parseResumeText(rawText);
-
-    // Update candidate record with parsed structured resume summary
-    db.prepare('UPDATE candidates SET resume_text = ? WHERE id = ?').run(
-      parsed.summary,
-      interview.candidate_id
-    );
+    const summary = parsed.summary?.trim() || rawText.trim().slice(0, 4000);
+    if (isPostgresConfigured()) {
+      const updated = await pgExecute('UPDATE candidates SET resume_text = $1 WHERE id = $2', [summary, interview.candidate_id]);
+      if (!updated) return res.status(409).json({error: 'Please reload the invitation and try again.'});
+    }
+    db.prepare('UPDATE candidates SET resume_text = ? WHERE id = ?').run(summary, interview.candidate_id);
 
     res.json({
       success: true,
@@ -3920,10 +3932,10 @@ app.post('/api/feedback', async (req, res) => {
     const numericRating = Number.isFinite(parsedRating) ? Math.min(5, Math.max(1, parsedRating)) : 5;
     const feedbackId = 'fb_' + crypto.randomUUID();
 
-    db.prepare(`
+    await adminStore.run(`
       INSERT INTO feedbacks (id, user_name, user_email, rating, category, message, source_page, email_sent)
       VALUES (?, ?, ?, ?, ?, ?, ?, 0)
-    `).run(feedbackId, cleanName, cleanEmail, numericRating, cleanCategory, cleanMessage, cleanSource);
+    `,feedbackId, cleanName, cleanEmail, numericRating, cleanCategory, cleanMessage, cleanSource);
 
     let emailSent = false;
     try {
@@ -3936,7 +3948,7 @@ app.post('/api/feedback', async (req, res) => {
       });
       emailSent = !!mailRes?.sent;
       if (emailSent) {
-        db.prepare('UPDATE feedbacks SET email_sent = 1 WHERE id = ?').run(feedbackId);
+        await adminStore.run('UPDATE feedbacks SET email_sent = 1 WHERE id = ?',feedbackId);
       }
     } catch (mailErr) {
       console.warn('[Feedback] Thank-you email error:', mailErr.message);

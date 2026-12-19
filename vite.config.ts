@@ -41,6 +41,7 @@ function preloadDossierFonts(): Plugin {
 export default defineConfig({
   plugins: [react(), tailwindcss(), preloadDossierFonts()],
   publicDir: false,
+  worker: { format: 'es' },
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, 'frontend/src'),

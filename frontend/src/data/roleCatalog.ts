@@ -69,6 +69,12 @@ export const COMPILER_LANGUAGE_OPTIONS = [
   { id: 'java', label: 'Java 17' },
 ] as const;
 
+export function compilerLanguages(raw?: string | null): string[] {
+  const values = (raw || '').toLowerCase().split(',').map(s => s.trim());
+  const allowed = COMPILER_LANGUAGE_OPTIONS.filter(lang => values.includes(lang.id)).map(lang => lang.id);
+  return allowed.length ? allowed : ['javascript', 'python', 'sql'];
+}
+
 export const ROLE_PRESETS: Record<string, { label: string; title: string; skills: string; jd: string }> = {
   backend_python: {
     label: 'Backend Python & SQL',

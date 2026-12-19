@@ -1,7 +1,10 @@
+import { ModalDialog } from '@/components/ModalDialog';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
+  PauseCircle,
+  PlayCircle,
   Code2,
   Download,
   Edit3,
@@ -54,6 +57,39 @@ export function InterviewsPage() {
   const [previewJob, setPreviewJob] = useState<JobRecord | null>(null);
   const [catalogExpanded, setCatalogExpanded] = useState(true);
   const [sampleBusy, setSampleBusy] = useState(false);
+
+  const [closing, setClosing] = useState<JobRecord | null>(null);
+  const [savingId, setSavingId] = useState('');
+  const [hiringError, setHiringError] = useState('');
+  const [hiringNotice, setHiringNotice] = useState('');
+
+  const changeHiring = async (job: JobRecord, closed: boolean) => {
+    if (savingId) return;
+    setSavingId(job.id);
+    setHiringError('');
+    setHiringNotice('');
+    try {
+      const saved = await apiFetch<{ hiring_closed: number }>('/jobs/' + encodeURIComponent(job.id) + '/hiring', {
+        method: 'PATCH', body: JSON.stringify({ closed }),
+      });
+      setJobs(current => current.map(item => item.id === job.id
+        ? { ...item, hiring_closed: saved.hiring_closed } : item));
+      setClosing(null);
+      setHiringNotice(closed
+        ? 'Hiring stopped for ' + job.title + '. Links are paused. Your template and results are saved.'
+        : 'Hiring restarted for ' + job.title + '. The same links are active again.');
+    } catch (error) {
+      setHiringError(error instanceof Error ? error.message : 'Could not update hiring status.');
+    } finally {
+      setSavingId('');
+    }
+  };
+
+  useEffect(() => {
+    if (!hiringNotice) return;
+    const timer = window.setTimeout(() => setHiringNotice(''), 5500);
+    return () => window.clearTimeout(timer);
+  }, [hiringNotice]);
 
   const loadJobs = () => {
     setLoadError('');
@@ -330,6 +366,7 @@ export function InterviewsPage() {
                         <h2 className="mt-1 truncate font-sans text-[18px] font-semibold text-[var(--text)]">
                           {job.title}
                         </h2>
+                        {!!job.hiring_closed && <span className="text-xs font-medium text-[var(--status-red-text)]">Hiring closed</span>}
                       </div>
                       <button
                         type="button"
@@ -405,6 +442,7 @@ export function InterviewsPage() {
                     <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
+                        disabled={!!job.hiring_closed}
                         onClick={() => setShareJob(job)}
                         className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-sans text-[13px] hover:border-[var(--border-strong)]"
                       >
@@ -437,7 +475,7 @@ export function InterviewsPage() {
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Link
                         to={`/app/interviews/${job.id}`}
                         className="r1-btn-secondary h-[36px] flex-1 px-3 text-[12px] no-underline"
@@ -450,6 +488,14 @@ export function InterviewsPage() {
                       >
                         Results <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
+                      <button type="button" disabled={!!savingId} className="r1-btn-secondary h-[36px] shrink-0 gap-1 whitespace-nowrap px-2 text-[12px]"
+                        onClick={() => {
+                          if (job.hiring_closed) void changeHiring(job, false);
+                          else { setHiringError(''); setClosing(job); }
+                        }}>
+                        {job.hiring_closed ? <PlayCircle size={15} /> : <PauseCircle size={15} />}
+                        {savingId === job.id ? 'Saving…' : job.hiring_closed ? 'Start hiring' : 'Stop hiring'}
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -558,6 +604,30 @@ export function InterviewsPage() {
         )}
       </MagicBentoPanel>
 
+      {closing && (
+        <ModalDialog aria-labelledby="stop-title" onCloseRequest={() => { if (!savingId) { setClosing(null); setHiringError(''); } }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl">
+            <h2 id="stop-title" className="break-words font-display text-2xl">Stop hiring for {closing.title}?</h2>
+            <p className="mt-3 text-sm leading-6">All shared links and invitations will pause. Candidates won’t be able to start or continue this interview.</p>
+            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Your interview template and results will stay saved. Choose Start hiring to reactivate the same links.</p>
+            {hiringError && <p role="alert" className="mt-3 text-sm text-[var(--status-red-text)]">{hiringError}</p>}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" className="r1-btn-secondary" disabled={!!savingId} onClick={() => { setClosing(null); setHiringError(''); }}>Cancel</button>
+              <button type="button" className="r1-btn-primary" disabled={!!savingId} onClick={() => void changeHiring(closing, true)}>
+                {savingId ? 'Stopping…' : 'Stop hiring'}
+              </button>
+            </div>
+          </div>
+        </ModalDialog>
+      )}
+      {(hiringNotice || (!closing && hiringError)) && (
+        <div role={hiringError ? 'alert' : 'status'} className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-md rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm shadow-xl">
+          <button type="button" aria-label="Dismiss" className="float-right ml-3" onClick={() => { setHiringNotice(''); setHiringError(''); }}>×</button>
+          {hiringError || hiringNotice}
+        </div>
+      )}
+
       <RoleWizardModal
         open={wizardOpen}
         editingJob={editingJob}
@@ -567,10 +637,14 @@ export function InterviewsPage() {
           setEditingJob(null);
           if (searchParams.has('create')) setSearchParams({}, { replace: true });
         }}
-        onSaved={(savedJob) => {
+        onSaved={() => {
           loadJobs();
-          if (!editingJob && savedJob?.id) {
-            navigate(`/app/interviews/${savedJob.id}`);
+          if (!editingJob) {
+            setStage('all');
+            setCategoryFilter('');
+            setSearch('');
+            setSortBy('newest');
+            navigate('/app/interviews', { replace: true });
           }
         }}
       />

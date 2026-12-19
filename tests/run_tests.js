@@ -3,6 +3,10 @@ import { encryptApiKey, decryptApiKey } from '../backend/src/keys/vault.js';
 import { validateEvidenceQuotes } from '../backend/src/reports/generator.js';
 import { GeminiProvider } from '../backend/src/ai/gemini.js';
 import { eraseLocalCandidate, initDatabase, db } from '../backend/src/db/database.js';
+import { sanitizeRichHtml, renderCmsContentToHtml } from '../backend/src/services/htmlSanitizer.js';
+import fs from 'node:fs';
+import { getPostgresConfig } from '../backend/src/db/postgres.js';
+import { buildRobotsTxt, buildSitemapXml } from '../backend/src/services/seoService.js';
 
 console.log('--- Running AI Interviewer Automated Test Suite ---\n');
 
@@ -92,6 +96,85 @@ const verifyErasure = db.transaction(() => {
 });
 verifyErasure();
 console.log('   Candidate erasure checks passed');
+
+console.log('6. Testing CMS Rich HTML Sanitizer...');
+const dirtyHtml = `
+  <h1 style="font-size: 42px; color: #818cf8;" onclick="alert(1)">Headline</h1>
+  <h2>Subheading</h2>
+  <p><span style="font-size: 24px; background: url(javascript:alert(1));">Big Text</span></p>
+  <script>alert('xss')</script>
+  <a href="javascript:alert(2)" target="_blank">Bad Link</a>
+  <a href="https://flexhire.ai/pricing" target="_blank">Safe Link</a>
+  <img src="https://example.com/pic.png" onerror="alert(3)" alt="Photo" style="width: 100%;" />
+`;
+const cleanHtml = sanitizeRichHtml(dirtyHtml);
+assert(cleanHtml.includes('<h1 style="font-size: 42px; color: #818cf8">Headline</h1>'), 'Expected h1 with safe font-size and color');
+assert(cleanHtml.includes('<h2>Subheading</h2>'), 'Expected h2 to be preserved');
+assert(cleanHtml.includes('<span style="font-size: 24px">Big Text</span>'), 'Expected safe font-size and stripped url(javascript:)');
+assert(!cleanHtml.includes('<script') && !cleanHtml.includes('onclick') && !cleanHtml.includes('onerror'), 'Expected scripts and event handlers stripped');
+assert(!cleanHtml.includes('javascript:'), 'Expected javascript: URL stripped');
+assert(cleanHtml.includes('href="https://flexhire.ai/pricing"') && cleanHtml.includes('rel="noopener noreferrer"'), 'Expected safe external link with noopener');
+const plainRendered = renderCmsContentToHtml('Line <one>\n\nLine two');
+assert(plainRendered.includes('&lt;one&gt;') && plainRendered.startsWith('<p'), 'Expected plain text fallback to escape angle brackets cleanly');
+console.log('   ✓ Rich HTML customization preserved & dangerous vectors stripped\n');
+
+console.log('7. Testing Serverless Postgres Pooler Config...');
+const savedEnv = {
+  VERCEL: process.env.VERCEL,
+  DATABASE_URL: process.env.DATABASE_URL,
+  PG_KEEP_SESSION_POOL: process.env.PG_KEEP_SESSION_POOL,
+  PG_POOL_MAX: process.env.PG_POOL_MAX,
+};
+try {
+  process.env.DATABASE_URL = 'postgresql://user:pass@aws-1-ap-southeast-2.pooler.supabase.com:5432/postgres';
+  delete process.env.PG_KEEP_SESSION_POOL;
+  delete process.env.PG_POOL_MAX;
+
+  process.env.VERCEL = '1';
+  const serverlessCfg = getPostgresConfig();
+  assert.strictEqual(new URL(serverlessCfg.connectionString).port, '6543', 'Expected Vercel Supavisor URL to switch from 5432 session mode to 6543 transaction mode');
+  assert.strictEqual(serverlessCfg.max, 2, 'Expected tight serverless pool cap');
+  assert.strictEqual(serverlessCfg.keepAlive, false, 'Expected serverless keepAlive disabled');
+
+  process.env.PG_KEEP_SESSION_POOL = '1';
+  const keptCfg = getPostgresConfig();
+  assert.strictEqual(new URL(keptCfg.connectionString).port, '5432', 'Expected explicit PG_KEEP_SESSION_POOL opt-out to preserve 5432');
+
+  delete process.env.VERCEL;
+  delete process.env.PG_KEEP_SESSION_POOL;
+  const localCfg = getPostgresConfig();
+  assert.strictEqual(new URL(localCfg.connectionString).port, '5432', 'Expected non-Vercel config to preserve 5432');
+} finally {
+  for (const [k, v] of Object.entries(savedEnv)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+}
+console.log('   ✓ Serverless Supavisor pooling configuration PASSED\n');
+
+console.log('8. Testing robots.txt & Dynamic Sitemap XML Builder...');
+const expectedRobots = buildRobotsTxt('https://www.flexhire.live');
+const staticRobots = fs.readFileSync(new URL('../frontend/public/robots.txt', import.meta.url), 'utf8');
+assert.strictEqual(staticRobots, expectedRobots, 'Static frontend/public/robots.txt must stay synced with buildRobotsTxt()');
+assert(expectedRobots.includes('Allow: /api/resources'), 'robots.txt must allow blog resources API for headless rendering');
+assert(expectedRobots.includes('Disallow: /admin'), 'robots.txt must disallow admin routes');
+assert(expectedRobots.includes('Sitemap: https://www.flexhire.live/sitemap.xml'), 'robots.txt must declare Sitemap URL');
+
+const xml = buildSitemapXml({
+  baseUrl: 'https://www.flexhire.live',
+  resources: [{ slug: 'test-guide&1', updated_at: '2026-12-18 10:00:00' }],
+  pages: [
+    { slug: 'security-overview', content: '<h1>Security</h1>', updated_at: '2026-12-18T11:00:00Z' },
+    { slug: 'external-link-only', content: '   ', link_url: 'https://example.com' },
+  ],
+});
+assert(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>'), 'Expected valid XML declaration');
+assert(xml.includes('<loc>https://www.flexhire.live/</loc>'), 'Expected root URL in sitemap');
+assert(xml.includes('<loc>https://www.flexhire.live/pricing</loc>'), 'Expected /pricing in sitemap');
+assert(xml.includes('<loc>https://www.flexhire.live/blog/test-guide%261</loc>'), 'Expected URL-encoded blog post slug');
+assert(xml.includes('<loc>https://www.flexhire.live/p/security-overview</loc>'), 'Expected custom CMS page with content');
+assert(!xml.includes('external-link-only'), 'External-only redirect pages without body content should be omitted from sitemap');
+console.log('   ✓ robots.txt & dynamic sitemap XML generation PASSED\n');
 
 console.log('====================================================');
 console.log('✅ ALL TEST SUITES PASSED SUCCESSFULLY!');

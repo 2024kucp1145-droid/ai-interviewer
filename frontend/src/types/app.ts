@@ -15,6 +15,7 @@ export interface JobResultsConfig {
 }
 
 export interface JobRecord {
+  hiring_closed?: number;
   id: string;
   org_id: string;
   title: string;

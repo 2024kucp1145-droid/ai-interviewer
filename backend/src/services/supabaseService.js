@@ -1,3 +1,4 @@
+import { getPlatformSettingsMap } from './platformConfigService.js';
 /**
  * Supabase Unified Service
  * Handles:
@@ -30,17 +31,10 @@ export function getSupabaseCredentials() {
     url = `https://${process.env.SUPABASE_PROJECT_ID}.supabase.co`;
   }
 
-  // Check dynamic platform_settings if present
-  try {
-    const rows = db.prepare("SELECT key, value FROM platform_settings WHERE key IN ('supabase_url', 'supabase_anon_key', 'supabase_service_role_key')").all();
-    rows.forEach(r => {
-      if (r.key === 'supabase_url' && r.value) url = r.value;
-      if (r.key === 'supabase_anon_key' && r.value) anonKey = r.value;
-      if (r.key === 'supabase_service_role_key' && r.value) serviceRoleKey = r.value;
-    });
-  } catch (e) {
-    // Non-fatal if table doesn't exist yet
-  }
+  const settings = getPlatformSettingsMap();
+  url = settings.supabase_url || url;
+  anonKey = settings.supabase_anon_key || anonKey;
+  serviceRoleKey = settings.supabase_service_role_key || serviceRoleKey;
 
   return {
     url: (url || '').trim(),
