@@ -1,5 +1,5 @@
 import { useInterviewRoom } from '@/hooks/useInterviewRoom';
-import { startKokoro, type VoiceState } from '@/lib/kokoro';
+import { startKokoro, voicePhrases, type VoiceState } from '@/lib/kokoro';
 import { interviewChannels } from '@/lib/interviewLinks';
 import { compilerLanguages, COMPILER_LANGUAGE_OPTIONS } from '@/data/roleCatalog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -177,21 +177,25 @@ export function CandidatePortalPage() {
   const [voiceNotice, setVoiceNotice] = useState('');
   const [assistance, setAssistance] = useState('');
   const voiceFetch = useRef<AbortController | null>(null);
-  const lastClip = useRef<{token:string, text:string, blob:Blob, kokoro:boolean} | null>(null);
+  const lastClip = useRef<{token:string, text:string, blob:Blob} | null>(null);
   const kokoro = useRef<ReturnType<typeof startKokoro> | null>(null);
   const [voiceState, setVoiceState] = useState<VoiceState>('loading');
+  const [voiceProgress, setVoiceProgress] = useState(0);
+  const [voiceAttempt, retryVoice] = useState(0);
+  const localClips = useRef(new Map<string, Blob>());
   const prepareVoice = ['job_register', 'consent', 'preflight', 'in_progress'].includes(stage) ||
     (stage === 'loading' && Boolean(resolvedToken));
   useEffect(() => {
     if (!prepareVoice) return;
-    const engine = startKokoro(setVoiceState);
+    const engine = startKokoro(setVoiceState, setVoiceProgress);
     kokoro.current = engine;
     return () => {
       engine.dispose();
       kokoro.current = null;
       lastClip.current = null;
+      localClips.current.clear();
     };
-  }, [prepareVoice]);
+  }, [prepareVoice, voiceAttempt]);
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const audioGeneration = useRef(0);
   const audioUrl = useRef('');
@@ -282,6 +286,7 @@ export function CandidatePortalPage() {
     if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
     audioUrl.current = '';
     setSpeakingAi(false);
+    setVoiceNotice('');
   }, []);
 
   // Unlock one media element during a user gesture, before awaiting the question.
@@ -302,15 +307,55 @@ export function CandidatePortalPage() {
       const clip = lastClip.current;
       const engine = kokoro.current;
       const preferLocal = engine?.canSpeak(text);
-      let blob = clip?.token === resolvedToken && clip.text === text && (clip.kokoro || !preferLocal)
-        ? clip.blob : null;
+      let blob = !preferLocal && clip?.token === resolvedToken && clip.text === text ? clip.blob : null;
       const controller = new AbortController();
       voiceFetch.current = controller;
-      if (!blob && engine && preferLocal) {
-        blob = await engine.speak(text, controller.signal);
+      if (engine && preferLocal) {
+        const phrases = voicePhrases(text);
+        const cache = localClips.current;
+        const synthesize = async (phrase: string) => {
+          const cached = cache.get(phrase);
+          if (cached) return cached;
+          const sound = await engine.speak(phrase, controller.signal);
+          if (sound && !controller.signal.aborted) {
+            if (cache.size >= 16) cache.delete(cache.keys().next().value!);
+            cache.set(phrase, sound);
+          }
+          return sound;
+        };
+        setVoiceNotice('Preparing Kokoro audio…');
+        const first = await synthesize(phrases[0]);
         if (generation !== audioGeneration.current) return;
-        if (blob) lastClip.current = {token: resolvedToken, text, blob, kokoro: true};
-        else setVoiceNotice('Using backup voice while Kokoro is busy.');
+        if (first) {
+          const audio = audioElRef.current ??= new Audio();
+          const play = async (sound: Blob, index: number): Promise<void> => {
+            if (controller.signal.aborted) return;
+            if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
+            audioUrl.current = URL.createObjectURL(sound);
+            audio.src = audioUrl.current;
+            const interrupted = () => {
+              if (controller.signal.aborted) return;
+              controller.abort();
+              setSpeakingAi(false);
+              setVoiceNotice('Audio interrupted. Select Repeat question to listen again.');
+            };
+            audio.onerror = interrupted;
+            const next = index + 1 < phrases.length ? synthesize(phrases[index + 1]) : null;
+            audio.onended = async () => {
+              if (controller.signal.aborted) return;
+              if (!next) { setSpeakingAi(false); setVoiceNotice(''); return; }
+              setVoiceNotice('Preparing Kokoro audio…');
+              const following = await next;
+              if (!following) return interrupted();
+              await play(following, index + 1);
+            };
+            setVoiceNotice('Kokoro · Speaking');
+            await audio.play().catch(interrupted);
+          };
+          await play(first, 0);
+          return;
+        }
+        setVoiceNotice('Kokoro is unavailable. Using the backup voice.');
       }
       if (!blob) {
         if (deviceOnly) throw new Error('Local guidance');
@@ -326,7 +371,7 @@ export function CandidatePortalPage() {
           window.clearTimeout(timer);
         }
         if (generation !== audioGeneration.current) return;
-        lastClip.current = {token: resolvedToken, text, blob, kokoro: false};
+        lastClip.current = {token: resolvedToken, text, blob};
       }
       const audio = audioElRef.current ??= new Audio();
       audioUrl.current = URL.createObjectURL(blob);
@@ -612,8 +657,29 @@ export function CandidatePortalPage() {
     }
   };
 
+  const previewVoice = async () => {
+    stopAiAudio();
+    const preview = kokoro.current?.preview;
+    if (!preview) return;
+    const audio = audioElRef.current ??= new Audio();
+    audioUrl.current = URL.createObjectURL(preview);
+    audio.src = audioUrl.current;
+    setVoiceNotice('');
+    setSpeakingAi(true);
+    const generation = audioGeneration.current;
+    audio.onended = () => setSpeakingAi(false);
+    audio.onerror = () => {
+      if (generation !== audioGeneration.current) return;
+      setSpeakingAi(false);
+      setVoiceNotice('Check your sound settings and try again.');
+    };
+    try { await audio.play(); }
+    catch { if (generation === audioGeneration.current) audio.onerror?.(new Event('error')); }
+  };
+
   const beginLiveInterview = async () => {
     if (!resolvedToken) return;
+    stopAiAudio();
     enableVoice();
     setPreflightBusy(true);
     if (!await room.enter()) {
@@ -1356,11 +1422,21 @@ export function CandidatePortalPage() {
             </p>
 
             {!ttsMuted && (
-              <p className="mt-3 text-xs text-[var(--muted)]" role="status">
-                {voiceState === 'ready' ? 'Kokoro voice ready · English audio runs on this device.'
-                  : voiceState === 'loading' ? 'Preparing Kokoro voice (92 MB model plus runtime on first use). You can start now.'
-                  : 'Using the backup interviewer voice on this device.'}
-              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
+                <p role="status" className="text-[var(--muted)]">
+                  {voiceState === 'ready' ? 'Kokoro is ready for English questions.'
+                    : voiceState === 'loading' ? voiceProgress >= 100 ? 'Starting Kokoro…'
+                      : `Loading Kokoro${voiceProgress ? ' · ' + voiceProgress + '%' : ''} (92 MB on first use). Wait for the voice test or start with backup audio.`
+                    : 'Kokoro could not load. Backup audio is available.'}
+                </p>
+                {voiceState === 'ready' && <button type="button" className="r1-btn-secondary" disabled={preflightBusy}
+                  onClick={() => speakingAi ? stopAiAudio() : void previewVoice()}>
+                  {speakingAi ? 'Stop preview' : 'Test Kokoro voice'}
+                </button>}
+                {voiceState === 'fallback' && <button type="button" className="r1-btn-secondary" disabled={preflightBusy}
+                  onClick={() => retryVoice(n=>n+1)}>Retry Kokoro</button>}
+                {voiceNotice && <p role="status">{voiceNotice}</p>}
+              </div>
             )}
 
             <div className="mt-6 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-5">
@@ -1422,7 +1498,7 @@ export function CandidatePortalPage() {
                   </>
                 ) : (
                   <>
-                    Begin in fullscreen
+                    {!ttsMuted && voiceState !== 'ready' ? 'Start in fullscreen with backup voice' : 'Begin in fullscreen'}
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}
@@ -1484,7 +1560,7 @@ export function CandidatePortalPage() {
                         <button
                           type="button"
                           disabled={recording || submittingAnswer}
-                          onClick={() => speakingAi ? stopAiAudio() : void speakQuestion(lastAiTurn.text)}
+                          onClick={() => { if (speakingAi) stopAiAudio(); else { enableVoice(); void speakQuestion(lastAiTurn.text); } }}
                           className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] px-2.5 py-1 font-mono text-[11px] text-[var(--muted)] hover:text-[var(--text)]"
                         >
                           <RotateCcw className="h-3 w-3" />
