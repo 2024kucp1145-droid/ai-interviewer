@@ -1,3 +1,4 @@
+import { recordProctorEvent } from './interview/proctor.js';
 import { adminStore } from './db/adminStore.js';
 import { refreshSettings } from './services/platformConfigService.js';
 import { readInterviewSession, changeInterviewSession, candidateScorecard, savedReport } from './interview/sessionStore.js';
@@ -70,7 +71,6 @@ import {
   deleteCustomQuestionFromPostgres,
   hydrateOrgCustomQuestionsFromPostgres,
   persistInterviewToPostgres,
-  persistReportToPostgres,
   hydrateJobByIdFromPostgres,
   hydrateInterviewFromPostgres,
   hydrateOrgResponsesFromPostgres
@@ -3150,6 +3150,8 @@ app.get('/i/:token', async (req, res) => {
 
     const session = await readInterviewSession(rawToken);
     interview.state = session.interview.state;
+    interview.proctor_warnings = session.interview.proctor_warnings ?? 0;
+    interview.disqualified_reason = session.interview.disqualified_reason;
     if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
     interview.max_questions = Math.min(interview.max_questions || 6, 6);
     const turns = session.turns.map(({idx, role, text, skill, level}) => ({idx, role, text, skill, level}));
@@ -3208,6 +3210,12 @@ app.post('/i/:token/consent', async (req, res) => {
         && !(await resumeOnFile(interview))) {
       return res.status(400).json({error:'Please attach your resume before starting.'});
     }
+
+    const current = await readInterviewSession(rawToken);
+    if (['disqualified','completed','report_ready'].includes(current.interview.state)) {
+      return res.status(409).json({error:'Interview closed.'});
+    }
+    if (current.interview.state === 'in_progress') return res.json({success:true, state:'in_progress'});
 
     // DPDP 2023 Consent audit trail
     db.prepare(`
@@ -3375,9 +3383,9 @@ app.post('/i/:token/finish', async (req, res) => {
     if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
 
     const finished = await changeInterviewSession(rawToken, async session => {
+      if (session.interview.state === 'disqualified') throw Object.assign(new Error('Interview closed.'), {status: 409});
       const existing = await savedReport(session);
       if (existing) return {cached: true, finalReport: existing};
-      if (session.interview.state === 'disqualified') throw Object.assign(new Error('Interview closed.'), {status: 409});
       // Auto-evaluate candidate code draft on server if candidate didn't click submit before finishing
       try {
         const ivRow = db.prepare('SELECT dsa_result, code_draft, code_lang FROM interviews WHERE id = ?').get(interview.id);
@@ -3476,7 +3484,7 @@ app.post('/i/:token/finish', async (req, res) => {
 app.post('/i/:token/disqualify', async (req, res) => {
   try {
     const rawToken = req.params.token;
-    const { reason, warnings, violations } = req.body || {};
+    if (req.body?.type !== 'fullscreen_escape') return res.status(400).json({error:'An explicit Escape event is required.'});
 
     let interview = getOrHydrateInterview(rawToken);
     if (!interview) {
@@ -3485,63 +3493,15 @@ app.post('/i/:token/disqualify', async (req, res) => {
     }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
 
-    const disqualificationReason = reason || 'Proctoring breach / Cheating detected';
-    const violationsJson = JSON.stringify(violations || []);
-
-    db.prepare(`
-      UPDATE interviews 
-      SET state = 'disqualified', 
-          disqualified_reason = ?, 
-          proctor_warnings = ?,
-          proctor_logs = ?,
-          ended_at = CURRENT_TIMESTAMP 
-      WHERE id = ?
-    `).run(disqualificationReason, warnings || 3, violationsJson, interview.id);
-
-    // Record system turn in transcript
-    const maxTurn = db.prepare('SELECT COALESCE(MAX(idx), 0) as m FROM turns WHERE interview_id = ?').get(interview.id).m;
-    db.prepare(`
-      INSERT INTO turns (id, interview_id, idx, role, text, skill, level)
-      VALUES (?, ?, ?, 'system', ?, 'proctor', 0)
-    `).run('turn_' + crypto.randomUUID(), interview.id, maxTurn + 1, `[SECURITY ALERT] Candidate DISQUALIFIED. Reason: ${disqualificationReason}`);
-
-    // Create Disqualified Report immediately
-    const reportId = 'rep_' + crypto.randomUUID();
-    const disqualifiedReport = {
-      candidate_verdict: 'DISQUALIFIED',
-      recommendation: 'reject',
-      overall_score: 0,
-      disqualified: true,
-      disqualified_reason: disqualificationReason,
-      hiring_clarification: `STRONG REJECT / DISQUALIFIED: Candidate was disqualified by the AI Proctoring System for severe policy violations (${disqualificationReason}).`,
-      overall_summary: `Candidate failed and was disqualified during the technical screening due to proctoring violations: ${disqualificationReason}. Total warnings issued: ${warnings || 3}.`,
-      red_flags: [
-        `Proctoring Violation: ${disqualificationReason}`,
-        ...(violations || []).map(v => `Proctor Event: ${v.reason || v.type} (${v.time || 'active session'})`)
-      ],
-      proctor_violations: violations || [],
-      skills: [],
-      question_evaluations: [],
-      meta: { disqualified: true, warnings: warnings || 3 }
-    };
-
-    db.prepare(`
-      INSERT INTO reports (id, interview_id, json, model)
-      VALUES (?, ?, ?, 'ai-proctor-v1')
-      ON CONFLICT(interview_id) DO UPDATE SET
-        json = excluded.json,
-        model = excluded.model,
-        created_at = CURRENT_TIMESTAMP
-    `).run(reportId, interview.id, JSON.stringify(disqualifiedReport));
-
-    await persistReportToPostgres(interview.id);
+    const { reason: disqualificationReason, warnings, duplicate } = await recordProctorEvent(rawToken, 'fullscreen_escape');
+    if (duplicate) return res.json({success:true, reason:disqualificationReason});
 
     logActivity({
       action: 'INTERVIEW_DISQUALIFIED',
       actorType: 'candidate',
       entityType: 'interview',
       entityId: interview.id,
-      details: { reason: disqualificationReason, warnings: warnings || 3 },
+      details: { reason: disqualificationReason, warnings },
       ipAddress: req.ip
     });
 
@@ -3553,46 +3513,26 @@ app.post('/i/:token/disqualify', async (req, res) => {
         candidateName: interview.candidate_name,
         candidateEmail: interview.candidate_email,
         reason: disqualificationReason,
-        warnings: warnings || 3,
+        warnings,
       }).catch((err) => console.warn('[Webhook] interview.disqualified failed:', err.message));
     }
 
     res.json({ success: true, message: 'Candidate disqualified', reason: disqualificationReason });
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({error: err.status ? err.message : 'Could not save interview status.'});
   }
 });
 
-app.post('/i/:token/proctor-event', (req, res) => {
+app.post('/i/:token/proctor-event', async (req, res) => {
   try {
-    const rawToken = req.params.token;
-    const { type, reason, warningsCount } = req.body || {};
-
-    const interview = getOrHydrateInterview(rawToken);
-    if (!interview) return res.status(404).json({ error: 'Invalid token' });
-
-    let existingLogs = [];
-    try {
-      if (interview.proctor_logs) existingLogs = JSON.parse(interview.proctor_logs);
-    } catch (e) {}
-
-    existingLogs.push({
-      type: type || 'suspicious_activity',
-      reason: reason || 'Detected by vision engine',
-      warningNumber: warningsCount || 1,
-      time: new Date().toLocaleTimeString('en-US', { hour12: false })
-    });
-
-    const finalWarnings = Math.max(interview.proctor_warnings || 0, Number(warningsCount) || 0);
-    db.prepare(`
-      UPDATE interviews 
-      SET proctor_warnings = ?, proctor_logs = ? 
-      WHERE id = ?
-    `).run(finalWarnings, JSON.stringify(existingLogs), interview.id);
-
-    res.json({ success: true, logged: true });
+    const type = req.body?.type;
+    if (!['tab_switch','focus_interruption','fullscreen_interruption'].includes(type)) {
+      return res.status(400).json({error:'Unknown interruption.'});
+    }
+    const { warnings } = await recordProctorEvent(req.params.token, type);
+    res.json({success:true, logged:true, warnings});
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(err.status || 500).json({error:err.status ? err.message : 'Could not save interruption.'});
   }
 });
 

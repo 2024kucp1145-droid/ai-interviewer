@@ -1,3 +1,4 @@
+import { useInterviewRoom } from '@/hooks/useInterviewRoom';
 import { startKokoro, type VoiceState } from '@/lib/kokoro';
 import { interviewChannels } from '@/lib/interviewLinks';
 import { compilerLanguages, COMPILER_LANGUAGE_OPTIONS } from '@/data/roleCatalog';
@@ -423,7 +424,7 @@ export function CandidatePortalPage() {
       } else if (st === 'completed' || st === 'report_ready') {
         setStage('completed');
       } else if (st === 'in_progress') {
-        setStage('in_progress');
+        setStage(data.turns?.some(t => t.role === 'ai') ? 'in_progress' : 'preflight');
       } else {
         setStage('consent');
       }
@@ -482,32 +483,20 @@ export function CandidatePortalPage() {
     return () => window.clearInterval(timer);
   }, [stage, session?.show_timer]);
 
-  // Passive proctor tab visibility tracking during active interview
-  useEffect(() => {
-    if (stage !== 'in_progress' || !resolvedToken) return;
-    const onVisibility = () => {
-      if (document.hidden) {
-        setWarningsCount((prev) => {
-          const next = prev + 1;
-          setProctorBanner(
-            `Tab switch recorded (${next}/3 integrity notices). Keep this interview tab active.`,
-          );
-          void apiFetch(`/i/${encodeURIComponent(resolvedToken)}/proctor-event`, {
-            method: 'POST',
-            skipAuth: true,
-            body: JSON.stringify({
-              type: 'tab_switch',
-              reason: 'Candidate switched browser tabs during screening',
-              warningsCount: next,
-            }),
-          }).catch(() => {});
-          return next;
-        });
-      }
-    };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [stage, resolvedToken]);
+  const live = stage === 'in_progress';
+  const room = useInterviewRoom(live, resolvedToken, reason => {
+    setSession(prev => prev && { ...prev, disqualified_reason: reason });
+    setStage('disqualified');
+  }, reason => {
+    setWarningsCount(n => n + 1);
+    setProctorBanner(reason + ' A warning was recorded. Stay in fullscreen.');
+  }, () => {
+    stopAiAudio();
+    recStreamRef.current?.getTracks().forEach(track => track.stop());
+    setRecording(false);
+  });
+  const blocked = live && room.gate !== null;
+
 
   const handleEntrySubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -626,8 +615,12 @@ export function CandidatePortalPage() {
   const beginLiveInterview = async () => {
     if (!resolvedToken) return;
     enableVoice();
-    stopPreflightMic();
     setPreflightBusy(true);
+    if (!await room.enter()) {
+      setPreflightBusy(false);
+      return;
+    }
+    stopPreflightMic();
     setErrorMsg('');
     try {
       const res = await apiFetch<{
@@ -644,6 +637,7 @@ export function CandidatePortalPage() {
       });
 
       if (res.isCompleted) {
+        room.leave();
         await completeInterviewSession();
         return;
       }
@@ -659,10 +653,11 @@ export function CandidatePortalPage() {
             isFollowUp: res.isFollowUp,
           },
         ]);
-        void speakQuestion(res.question);
+        if (room.canPlay()) void speakQuestion(res.question);
       }
       setStage('in_progress');
     } catch (err) {
+      room.leave();
       if (handleClosed(err)) return;
       setErrorMsg(err instanceof ApiError ? err.message : 'Unable to start interview.');
     } finally {
@@ -671,6 +666,7 @@ export function CandidatePortalPage() {
   };
 
   const completeInterviewSession = async () => {
+    if (blocked || room.ending.current) return;
     if (!resolvedToken) return;
     stopAiAudio();
     setFinishing(true);
@@ -680,10 +676,12 @@ export function CandidatePortalPage() {
         skipAuth: true,
         body: JSON.stringify(compilerEnabled ? { code_draft: codeText, code_lang: codeLang } : {}),
       });
+      if (room.ending.current) return;
       setFinalReport(result.finalReport);
       setStage('completed');
     } catch (err) {
       if (handleClosed(err)) return;
+      if (room.ending.current) return;
       setErrorMsg('Your report could not be loaded. Select View final report to retry.');
       setStage('completed');
     } finally {
@@ -692,6 +690,7 @@ export function CandidatePortalPage() {
   };
 
   const submitAnswer = async () => {
+    if (blocked || room.ending.current) return;
     if (!resolvedToken || !answerText.trim() || submittingAnswer || finishing || recording || transcribing) return;
     stopAiAudio();
     setAssistance('');
@@ -723,10 +722,11 @@ export function CandidatePortalPage() {
         body: JSON.stringify({ answerText: submitted, questionIndex: lastAiTurn?.idx }),
       });
 
+      if (room.ending.current) return;
       if (res.assistance) {
         setTurns(prev => prev.filter(t => t !== optimisticCandidate));
         setAssistance(res.intent === 'repeat' ? 'Here’s the question again.' : res.assistance);
-        void speakQuestion(res.assistance, res.intent !== 'repeat');
+        if (room.canPlay()) void speakQuestion(res.assistance, res.intent !== 'repeat');
         return;
       }
 
@@ -754,7 +754,7 @@ export function CandidatePortalPage() {
         ) {
           setShowCodePanel(true);
         }
-        void speakQuestion(res.question);
+        if (room.canPlay()) void speakQuestion(res.question);
       }
     } catch (err) {
       if (handleClosed(err)) return;
@@ -919,21 +919,46 @@ export function CandidatePortalPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
+    <div ref={room.room} className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)] fullscreen:overflow-y-auto">
+      {blocked && (
+        <div role="alertdialog" aria-modal="true" aria-labelledby="room-title"
+          className="fixed inset-0 z-[100] grid place-items-center overflow-auto bg-[var(--bg)] p-5">
+          <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-lg">
+            <ShieldAlert className="mb-4 text-[var(--status-amber-text)]" />
+            <h1 id="room-title" className="font-display text-2xl">
+              {room.gate === 'saving' || room.gate === 'offline' ? 'Interview ended' :
+                room.gate === 'interrupted' ? 'Interruption detected' : 'Return to fullscreen'}
+            </h1>
+            {room.gate === 'offline' || room.gate === 'saving' ? (
+              <>
+                <p className="my-4 text-sm">Escape was detected. {room.gate === 'saving' ? 'Saving your interview status…' : 'Reconnect to save the status.'}</p>
+                {room.gate === 'offline' && <button className="r1-btn-primary" onClick={() => void room.recordExit()}>Retry</button>}
+              </>
+            ) : (
+              <>
+                <p className="my-4 text-sm">{room.gate === 'interrupted' ? 'Warning recorded. You have not been disqualified. ' : ''}
+                  Continue in fullscreen. Pressing Escape to leave ends the interview and disqualifies you. The timer continues.</p>
+                {room.error && <p role="alert" className="mb-3 text-sm">{room.error}</p>}
+                <button className="r1-btn-primary" onClick={() => void room.enter()}>Resume in fullscreen</button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
       {/* Focused Your interview Header */}
-      <header
+      <header inert={blocked}
         className="sticky top-0 z-30 border-b backdrop-blur-md"
         style={{ backgroundColor: 'var(--header-bg)', borderColor: 'var(--border)' }}
       >
         <div className="r1-container flex h-16 items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <Link
+            {!live && <Link
               to="/"
               className="flex shrink-0 items-center gap-2 no-underline"
               style={{ color: 'var(--text)' }}
             >
               <Brand />
-            </Link>
+            </Link>}
             {session?.job_title || session?.jobTitle ? (
               <div className="hidden min-w-0 items-center gap-2 border-l border-[var(--border)] pl-3 sm:flex">
                 <span className="truncate text-[14px] font-medium text-[var(--text)]">
@@ -995,7 +1020,7 @@ export function CandidatePortalPage() {
               </>
             )}
 
-            <button
+            {!live && <button
               type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -1007,13 +1032,13 @@ export function CandidatePortalPage() {
               }}
             >
               {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+            </button>}
           </div>
         </div>
       </header>
 
-      <main className="r1-container flex-1 py-10 md:py-12">
-        {(['consent', 'preflight', 'in_progress'] as const).some((item) => item === stage) && (
+      <main inert={blocked} className={live ? 'r1-container flex-1 py-5' : 'r1-container flex-1 py-10 md:py-12'}>
+        {!live && (['consent', 'preflight', 'in_progress'] as const).some((item) => item === stage) && (
           <ol aria-label="Interview progress" className="r1-interview-progress">
             {([['consent', 'Consent'], ['preflight', 'Device check'], ['in_progress', 'Interview']] as const).map(([key, label]) => (
               <li key={key} aria-current={stage === key ? 'step' : undefined}>{label}</li>
@@ -1374,9 +1399,15 @@ export function CandidatePortalPage() {
               <p className="mt-4 text-[13px] text-[var(--status-red-text)]">{errorMsg}</p>
             )}
 
+            <div className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4 text-sm leading-6">
+              <strong>Fullscreen interview rules</strong>
+              <p>Pressing Escape to exit fullscreen ends the interview and disqualifies you. Your browser may ask for permission to detect Escape.</p>
+              <p className="mt-1">Calls, focus changes and other interruptions trigger a warning. Resume in fullscreen to continue. The timer keeps running.</p>
+            </div>
+            {room.error && <p role="alert" className="mt-3 text-sm text-[var(--status-red-text)]">{room.error}</p>}
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
               <span className="font-mono text-[12px] text-[var(--muted)]">
-                Questions begin once you click start.
+                Fullscreen is required.
               </span>
               <button
                 type="button"
@@ -1391,7 +1422,7 @@ export function CandidatePortalPage() {
                   </>
                 ) : (
                   <>
-                    Begin interview
+                    Begin in fullscreen
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}
