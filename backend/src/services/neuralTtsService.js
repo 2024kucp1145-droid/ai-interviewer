@@ -23,10 +23,10 @@ export async function generateSarvamAudio(text) {
   const response = await client.textToSpeech.convert({
     text,
     model: 'bulbul:v3',
-    language_code: 'en-IN',
+    language_code: /[\u0900-\u097f]/.test(text) ? 'hi-IN' : 'en-IN',
     speaker: 'kavya',
     output_audio_codec: 'mp3',
-  }, { maxRetries: 0, timeoutInSeconds: 12 });
+  }, { maxRetries: 0, timeoutInSeconds: 6 });
   const audio = Buffer.from(response.audios?.[0] || '', 'base64');
   if (!audio.length) throw new Error('Empty speech response');
   return audio;

@@ -1,3 +1,4 @@
+import { deviceSpeech, requestVoice, withinBudget } from '@/lib/interviewVoice';
 import { useInterviewRoom } from '@/hooks/useInterviewRoom';
 import { startKokoro, voicePhrases, type VoiceState } from '@/lib/kokoro';
 import { interviewChannels } from '@/lib/interviewLinks';
@@ -197,7 +198,6 @@ export function CandidatePortalPage() {
     };
   }, [prepareVoice, voiceAttempt]);
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
-  const audioGeneration = useRef(0);
   const audioUrl = useRef('');
   const [speakingAi, setSpeakingAi] = useState(false);
   const audioElRef = useRef<HTMLAudioElement | null>(null);
@@ -271,7 +271,6 @@ export function CandidatePortalPage() {
   }, []);
 
   const stopAiAudio = useCallback(() => {
-    audioGeneration.current++;
     voiceFetch.current?.abort();
     if (utterance.current) {
       utterance.current = null;
@@ -297,105 +296,117 @@ export function CandidatePortalPage() {
     void audio.play().catch(() => {});
   };
 
-  const speakQuestion = useCallback(async (text: string, deviceOnly = false) => {
+  const speakQuestion = useCallback(async (text: string, deviceOnly = false, preview = false) => {
     if (ttsMuted || !text.trim()) return;
     stopAiAudio();
-    const generation = audioGeneration.current;
-    setVoiceNotice('');
+    const controller = new AbortController();
+    voiceFetch.current = controller;
+    const { signal } = controller;
     setSpeakingAi(true);
-    try {
+
+    const play = (blob: Blob) => new Promise<void>((resolve, reject) => {
+      if (signal.aborted) return resolve();
+      const audio = audioElRef.current ??= new Audio();
+      if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
+      audioUrl.current = URL.createObjectURL(blob);
+      const cleanup = () => {
+        signal.removeEventListener('abort', done);
+        audio.onended = null;
+        audio.onerror = null;
+      };
+      const done = () => { cleanup(); resolve(); };
+      const failed = (error: unknown) => {
+        if (signal.aborted) return;
+        cleanup();
+        reject(error);
+      };
+      signal.addEventListener('abort', done, { once: true });
+      audio.onended = done;
+      audio.onerror = failed;
+      audio.src = audioUrl.current;
+      void audio.play().catch(failed);
+    });
+
+    const playBackup = async () => {
+      if (deviceOnly) throw new Error('Local guidance');
       const clip = lastClip.current;
+      const cached = clip?.token === resolvedToken && clip.text === text ? clip.blob : null;
+      setVoiceNotice('Loading interviewer audio…');
+      const audio = cached ?? await requestVoice(text, preview ? undefined : resolvedToken, signal);
+      if (signal.aborted) return;
+      lastClip.current = {token: resolvedToken, text, blob: audio};
+      setVoiceNotice('');
+      await play(audio);
+    };
+
+    let remaining = text;
+    try {
       const engine = kokoro.current;
-      const preferLocal = engine?.canSpeak(text);
-      let blob = !preferLocal && clip?.token === resolvedToken && clip.text === text ? clip.blob : null;
-      const controller = new AbortController();
-      voiceFetch.current = controller;
-      if (engine && preferLocal) {
+      if (preview && engine?.preview) {
+        setVoiceNotice('Kokoro · Speaking');
+        await play(engine.preview);
+      } else if (engine?.canSpeak(text)) {
         const phrases = voicePhrases(text);
         const cache = localClips.current;
         const synthesize = async (phrase: string) => {
-          const cached = cache.get(phrase);
-          if (cached) return cached;
-          const sound = await engine.speak(phrase, controller.signal);
-          if (sound && !controller.signal.aborted) {
+          const existing = cache.get(phrase);
+          if (existing) return existing;
+          const sound = await engine.speak(phrase, signal);
+          if (sound && !signal.aborted) {
             if (cache.size >= 16) cache.delete(cache.keys().next().value!);
             cache.set(phrase, sound);
           }
           return sound;
         };
-        setVoiceNotice('Preparing Kokoro audio…');
-        const first = await synthesize(phrases[0]);
-        if (generation !== audioGeneration.current) return;
-        if (first) {
-          const audio = audioElRef.current ??= new Audio();
-          const play = async (sound: Blob, index: number): Promise<void> => {
-            if (controller.signal.aborted) return;
-            if (audioUrl.current) URL.revokeObjectURL(audioUrl.current);
-            audioUrl.current = URL.createObjectURL(sound);
-            audio.src = audioUrl.current;
-            const interrupted = () => {
-              if (controller.signal.aborted) return;
-              controller.abort();
-              setSpeakingAi(false);
-              setVoiceNotice('Audio interrupted. Select Repeat question to listen again.');
-            };
-            audio.onerror = interrupted;
-            const next = index + 1 < phrases.length ? synthesize(phrases[index + 1]) : null;
-            audio.onended = async () => {
-              if (controller.signal.aborted) return;
-              if (!next) { setSpeakingAi(false); setVoiceNotice(''); return; }
-              setVoiceNotice('Preparing Kokoro audio…');
-              const following = await next;
-              if (!following) return interrupted();
-              await play(following, index + 1);
-            };
-            setVoiceNotice('Kokoro · Speaking');
-            await audio.play().catch(interrupted);
-          };
-          await play(first, 0);
-          return;
+        let pending = synthesize(phrases[0]);
+        for (let index = 0; index < phrases.length; index++) {
+          remaining = phrases.slice(index).join(' ');
+          setVoiceNotice('Preparing Kokoro audio…');
+          const sound = await withinBudget(pending, 4500);
+          if (signal.aborted) return;
+          if (!sound) {
+            if (index > 0 || deviceOnly) throw new Error('Continue on device');
+            await playBackup();
+            break;
+          }
+          if (index + 1 < phrases.length) pending = synthesize(phrases[index + 1]);
+          setVoiceNotice('Kokoro · Speaking');
+          await play(sound);
+          if (signal.aborted) return;
         }
-        setVoiceNotice('Kokoro is unavailable. Using the backup voice.');
+      } else {
+        await playBackup();
       }
-      if (!blob) {
-        if (deviceOnly) throw new Error('Local guidance');
-        const timer = window.setTimeout(() => controller.abort(), 3500);
-        try {
-          const res = await fetch('/api/tts/speak', {
-            method: 'POST', headers: {'Content-Type':'application/json'},
-            body: JSON.stringify({text, interviewToken: resolvedToken}), signal: controller.signal,
-          });
-          if (!res.ok || !res.headers.get('content-type')?.includes('audio')) throw new Error('Voice unavailable');
-          blob = await res.blob();
-        } finally {
-          window.clearTimeout(timer);
-        }
-        if (generation !== audioGeneration.current) return;
-        lastClip.current = {token: resolvedToken, text, blob};
-      }
-      const audio = audioElRef.current ??= new Audio();
-      audioUrl.current = URL.createObjectURL(blob);
-      audio.src = audioUrl.current;
-      audio.onended = () => setSpeakingAi(false);
-      audio.onerror = () => { setSpeakingAi(false); setVoiceNotice('Audio interrupted. Select Repeat question to listen again.'); };
-      await audio.play();
-    } catch {
-      if (generation === audioGeneration.current) {
+      if (!signal.aborted) {
         setSpeakingAi(false);
-        const lang = /[\u0900-\u097f]/.test(text) ? 'hi' : 'en';
-        const voice = window.speechSynthesis?.getVoices().find(v => v.localService && v.lang.startsWith(lang));
-        if (voice) {
-          const speech = new SpeechSynthesisUtterance(text);
-          speech.voice = voice;
-          speech.lang = voice.lang;
-          speech.onend = speech.onerror = () => {
-            if (generation === audioGeneration.current) setSpeakingAi(false);
-          };
-          utterance.current = speech;
-          setSpeakingAi(true);
-          window.speechSynthesis.speak(speech);
-        } else if (!deviceOnly) setVoiceNotice('Voice unavailable. You can read the question or try again.');
+        setVoiceNotice('');
       }
+    } catch (error) {
+      if (signal.aborted) return;
+      setSpeakingAi(false);
+      const retry = preview ? 'Test voice' : 'Repeat question';
+      if (error instanceof DOMException && error.name === 'NotAllowedError') {
+        setVoiceNotice('Playback was blocked. Select ' + retry + ' to enable sound.');
+        return;
+      }
+      const speech = deviceSpeech(remaining);
+      const unavailable = () => {
+        if (signal.aborted) return;
+        setSpeakingAi(false);
+        setVoiceNotice('Audio could not start. Check your connection and select ' + retry + '.');
+      };
+      if (!speech) return unavailable();
+      utterance.current = speech;
+      speech.onend = () => {
+        if (!signal.aborted) { setSpeakingAi(false); setVoiceNotice(''); }
+      };
+      speech.onerror = unavailable;
+      setSpeakingAi(true);
+      setVoiceNotice('Using device voice');
+      try {
+        window.speechSynthesis.resume();
+        window.speechSynthesis.speak(speech);
+      } catch { unavailable(); }
     }
   }, [resolvedToken, stopAiAudio, ttsMuted]);
 
@@ -657,24 +668,9 @@ export function CandidatePortalPage() {
     }
   };
 
-  const previewVoice = async () => {
-    stopAiAudio();
-    const preview = kokoro.current?.preview;
-    if (!preview) return;
-    const audio = audioElRef.current ??= new Audio();
-    audioUrl.current = URL.createObjectURL(preview);
-    audio.src = audioUrl.current;
-    setVoiceNotice('');
-    setSpeakingAi(true);
-    const generation = audioGeneration.current;
-    audio.onended = () => setSpeakingAi(false);
-    audio.onerror = () => {
-      if (generation !== audioGeneration.current) return;
-      setSpeakingAi(false);
-      setVoiceNotice('Check your sound settings and try again.');
-    };
-    try { await audio.play(); }
-    catch { if (generation === audioGeneration.current) audio.onerror?.(new Event('error')); }
+  const previewVoice = () => {
+    enableVoice();
+    void speakQuestion('Hello. Can you hear me?', false, true);
   };
 
   const beginLiveInterview = async () => {
@@ -1426,13 +1422,13 @@ export function CandidatePortalPage() {
                 <p role="status" className="text-[var(--muted)]">
                   {voiceState === 'ready' ? 'Kokoro is ready for English questions.'
                     : voiceState === 'loading' ? voiceProgress >= 100 ? 'Starting Kokoro…'
-                      : `Loading Kokoro${voiceProgress ? ' · ' + voiceProgress + '%' : ''} (92 MB on first use). Wait for the voice test or start with backup audio.`
-                    : 'Kokoro could not load. Backup audio is available.'}
+                      : `Loading Kokoro${voiceProgress ? ' · ' + voiceProgress + '%' : ''} (92 MB on first use). You can test or start with backup audio.`
+                    : 'Kokoro could not load. Test the backup voice before starting.'}
                 </p>
-                {voiceState === 'ready' && <button type="button" className="r1-btn-secondary" disabled={preflightBusy}
+                <button type="button" className="r1-btn-secondary" disabled={preflightBusy}
                   onClick={() => speakingAi ? stopAiAudio() : void previewVoice()}>
-                  {speakingAi ? 'Stop preview' : 'Test Kokoro voice'}
-                </button>}
+                  {speakingAi ? 'Stop preview' : 'Test voice'}
+                </button>
                 {voiceState === 'fallback' && <button type="button" className="r1-btn-secondary" disabled={preflightBusy}
                   onClick={() => retryVoice(n=>n+1)}>Retry Kokoro</button>}
                 {voiceNotice && <p role="status">{voiceNotice}</p>}

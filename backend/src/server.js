@@ -3295,30 +3295,27 @@ app.post('/api/tts/speak', async (req, res) => {
       return res.status(400).json({ error: 'Text is required for TTS synthesis' });
     }
 
+    if (text.trim().length > 2500) return res.status(400).json({ error: 'Question exceeds the voice length limit.' });
+    const hindi = /[\u0900-\u097f]/.test(text);
     if (req.body.interviewToken && process.env.SARVAM_API_KEY) {
       const {interview, turns} = await readInterviewSession(req.body.interviewToken);
       if (interview.state !== 'in_progress' || !turns.some(turn => turn.role === 'ai' && turn.text === text)) {
         return res.status(403).json({error: 'Choose a question from your active interview.'});
       }
-      if (text.trim().length > 2500) return res.status(400).json({ error: 'Question exceeds the voice length limit.' });
       try {
         const audio = await generateSarvamAudio(text.trim());
         return res.set('Cache-Control', 'no-store').type('audio/mpeg').send(audio);
       } catch {
-        return res.status(503).json({ error: 'Interviewer voice is temporarily unavailable.' });
+        console.warn('[TTS] Primary hosted voice failed. Trying the backup voice.');
       }
     }
 
-    const voiceKey = NEURAL_VOICES[voiceName] || NEURAL_VOICES['en-IN-female'];
-    const audioBuffer = await generateNeuralAudio(text.trim(), { voice: voiceKey });
-
-    res.setHeader('Content-Type', 'audio/mpeg');
-    res.setHeader('Content-Length', audioBuffer.length);
-    res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.send(audioBuffer);
+    const voice = hindi ? NEURAL_VOICES['hi-IN-female'] : NEURAL_VOICES[voiceName] || NEURAL_VOICES['en-IN-female'];
+    const audio = await generateNeuralAudio(text.trim(), { voice });
+    if (!audio.length) throw new Error('Empty speech response');
+    return res.set('Cache-Control', 'no-store').type('audio/mpeg').send(audio);
   } catch (err) {
-    console.warn('[NeuralTTS Route Error]:', err.message);
-    res.status(500).json({ error: 'TTS audio synthesis failed: ' + err.message });
+    res.status(err.status || 503).json({error:'Interviewer audio is temporarily unavailable.'});
   }
 });
 
