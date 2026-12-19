@@ -30,3 +30,30 @@ const { turns } = await readInterviewSession(token);
 assert.equal(turns.length, 12);
 for (let i = 0; i < 6; i++) assert.equal(turns[i * 2 + 1].text, 'Recorded answer ' + (i + 1));
 console.log('Six-question limit, ordered answers, and duplicate submissions passed.');
+
+const { pairQuestions, scoreAnswers, enforceStrictScoringAudit } = await import('../backend/src/reports/questionScoring.js');
+const { extractExpectedRequirements, QUESTION_RUBRIC_MAP } = await import('../backend/src/interview/evaluator.js');
+assert.notEqual(extractExpectedRequirements('Interesting point. How would you handle fault tolerance?'), QUESTION_RUBRIC_MAP.rest_api.required_points);
+assert.notEqual(extractExpectedRequirements('How does the asynchronous event loop handle CPU work?'), QUESTION_RUBRIC_MAP.microservices.required_points);
+const pairs = pairQuestions(turns);
+const assessments = pairs.map(({question_turn},i) => ({
+  question_turn, criteria:[
+    {point:'Implementation',source:i===4?null:question_turn+'.1'},
+    {point:'Tradeoff',source:i===3||i===4?null:question_turn+'.1'}
+  ]
+})).reverse();
+const evaluate = assessments => enforceStrictScoringAudit({question_evaluations:scoreAnswers(pairs,assessments)});
+const replay = evaluate(assessments);
+assert.deepEqual(replay.question_evaluations.map(q=>q.coverage_score),[100,100,100,50,0,100]);
+assert.equal(replay.overall_score,75);
+assert.equal(replay.scoring_breakdown.skipped_or_unknown_count,0);
+assert.equal(replay.question_evaluations[0].criteria[0].quote,'Recorded answer 1');
+assert.equal(evaluate(assessments.slice(1)).overall_score,null);
+assert.equal(evaluate([...assessments,assessments[0]]).evaluation_status,'needs_review');
+assessments[0].criteria[0].source='1.1';
+assert.equal(evaluate(assessments).overall_score,null);
+const partial = pairQuestions([turns[0],turns[2],turns[3]]);
+assert.equal(partial[0].candidate_answer,null);
+assert.equal(partial[1].candidate_answer,'Recorded answer 2');
+assert.equal(scoreAnswers(partial,[])[0].coverage_score,0);
+console.log('Scoring, turn alignment, short answers and missing or cross-question evidence checks passed.');

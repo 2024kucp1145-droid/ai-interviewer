@@ -686,7 +686,7 @@ export function CandidateDossierView({
                                 : 'var(--status-red-bg)',
                           }}
                         >
-                          {q.correctness || 'Evaluated'} · {q.coverage_score ?? 0}% coverage
+                          {q.correctness || 'Evaluated'} · {q.coverage_score == null ? 'Pending review' : q.coverage_score + '% coverage'}
                         </span>
                       </div>
                       <p className="mt-1.5 font-semibold text-[var(--text)]">{q.question}</p>

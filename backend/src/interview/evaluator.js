@@ -135,7 +135,7 @@ export function extractExpectedRequirements(questionText = '', skillName = '') {
   if (qLower.includes('transaction') || qLower.includes('acid') || qLower.includes('concurrency') || qLower.includes('deadlock')) {
     return QUESTION_RUBRIC_MAP.database_acid.required_points;
   }
-  if (qLower.includes('microservice') || qLower.includes('asynchronous') || qLower.includes('inter-service')) {
+  if (qLower.includes('microservice') || /\basynchronous (?:messaging|communication)\b/.test(qLower) || qLower.includes('inter-service')) {
     return QUESTION_RUBRIC_MAP.microservices.required_points;
   }
   if (qLower.includes('index') || qLower.includes('b-tree') || qLower.includes('select query performance')) {
@@ -144,7 +144,7 @@ export function extractExpectedRequirements(questionText = '', skillName = '') {
   if (qLower.includes('generator') || qLower.includes('yield') || qLower.includes('memory consumption')) {
     return QUESTION_RUBRIC_MAP.python_memory.required_points;
   }
-  if (qLower.includes('rest') || qLower.includes('http method') || qLower.includes('status code')) {
+  if (/\brest(?:ful)?\b/.test(qLower) || qLower.includes('http method') || qLower.includes('status code')) {
     return QUESTION_RUBRIC_MAP.rest_api.required_points;
   }
   if (qLower.includes('star method') || qLower.includes('behavioral') || qLower.includes('sourcing')) {
