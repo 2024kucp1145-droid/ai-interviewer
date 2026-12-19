@@ -4,10 +4,10 @@ import { createHash } from 'node:crypto';
 import { JWT } from 'google-auth-library';
 import { EdgeTTS } from 'node-edge-tts';
 
-test('WaveNet is scoped to the fixed preview and active AI turns, with Edge fallback', async t => {
+test('WaveNet and Aura-2 are scoped to the fixed preview and active AI turns, with Edge fallback', async t => {
   Object.assign(process.env, {
     NODE_ENV: 'test', TEST_SQLITE_IN_MEMORY:'1', SQLITE_TEST_PATH: ':memory:', VERCEL: '1',
-    DATABASE_URL: '', PGPASSWORD: '', GEMINI_API_KEY: '', SARVAM_API_KEY: '',
+    DATABASE_URL: '', PGPASSWORD: '', GEMINI_API_KEY: '', SARVAM_API_KEY: '', DEEPGRAM_API_KEY: '', TTS_PRIMARY:'deepgram',
     GOOGLE_TTS_CREDENTIALS_JSON: JSON.stringify({
       type:'service_account', client_email:'test@example.invalid', private_key:'fake',
     }),
@@ -30,8 +30,14 @@ test('WaveNet is scoped to the fixed preview and active AI turns, with Edge fall
   t.mock.method(EdgeTTS.prototype, 'streamAudio', async function* () { yield Buffer.alloc(100); });
   const requests = [];
   let fail = false;
+  let auraStatus = 200;
+  const aura = [];
   const post = globalThis.fetch;
   t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url.startsWith('https://api.deepgram.com/')) {
+      aura.push([new URL(url), options.headers.Authorization, JSON.parse(options.body)]);
+      return new Response(Buffer.alloc(100), {status:auraStatus, headers:{'Content-Type':'audio/mpeg'}});
+    }
     requests.push([url, options.headers.Authorization, JSON.parse(options.body)]);
     if (fail) return new Response(null, {status:429});
     return Response.json({audioContent:Buffer.alloc(100).toString('base64')});
@@ -58,7 +64,39 @@ test('WaveNet is scoped to the fixed preview and active AI turns, with Edge fall
   assert.equal(requests[1][2].audioConfig.audioEncoding,'MP3');
   fail = true;
   await check('Hello','invite',200,'microsoft');
+  assert.equal(requests.length,4);
+  fail = false;
+  process.env.DEEPGRAM_API_KEY = 'test-only';
+  await check('Unmatched','invite',403,null);
+  await check('Hello',undefined,200,'microsoft');
+  await check('नमस्ते','invite',200,'google-wavenet');
+  assert.equal(aura.length,0);
+  await check('Hello. Can you hear me?',undefined,200,'deepgram-aura-2');
+  await check('Hello. Can you hear me?',undefined,200,'deepgram-aura-2');
+  await check('Hello','invite',200,'deepgram-aura-2');
+  assert.equal(aura.length,2);
+  assert.equal(aura[1][0].searchParams.get('model'),'aura-2-thalia-en');
+  assert.equal(aura[1][1],'Token test-only');
+  assert.deepEqual(aura[1][2],{text:'Hello'});
+  process.env.TTS_PRIMARY = 'wavenet';
+  await check('Hello','invite',200,'google-wavenet');
+  fail = true;
+  await check('Hello','invite',200,'deepgram-aura-2');
+  process.env.TTS_PRIMARY = 'deepgram';
+  auraStatus = 429;
+  fail = false;
+  await check('Hello','invite',200,'google-wavenet');
+  fail = true;
+  await check('Hello','invite',200,'microsoft');
+  const long = 'a'.repeat(2001);
+  db.prepare("UPDATE turns SET text=? WHERE id='b'").run(long);
+  fail = false;
+  await check(long,'invite',200,'google-wavenet');
+  assert.equal(aura.length,5);
+  process.env.GOOGLE_TTS_CREDENTIALS_JSON = '';
+  auraStatus = 200;
+  await check('Hello','invite',200,'deepgram-aura-2');
   db.exec("UPDATE interviews SET state='completed'");
   await check('Hello','invite',403,null);
-  assert.equal(requests.length,4);
+  assert.equal(aura.length,6);
 });

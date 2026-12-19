@@ -5,7 +5,7 @@ export async function requestVoice(text: string, interviewToken: string | undefi
   const stop = () => timeout.abort();
   if (signal.aborted) stop();
   signal.addEventListener('abort', stop, {once: true});
-  const timer = window.setTimeout(stop, 22000);
+  const timer = window.setTimeout(stop, 28000);
   try {
     const res = await fetch('/api/tts/speak', {
       method: 'POST', headers: {'Content-Type':'application/json'},

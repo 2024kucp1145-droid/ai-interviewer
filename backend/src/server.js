@@ -47,6 +47,7 @@ import {
   syncPublicLeetCodeBank,
   importLeetCodeDataset
 } from './services/leetcodeCatalogService.js';
+import { auraAudio } from './services/deepgramAura.js';
 import { waveNetAudio, previewText } from './services/waveNet.js';
 import { generateNeuralAudio, generateSarvamAudio, NEURAL_VOICES } from './services/neuralTtsService.js';
 import { adminRouter } from './admin/adminRoutes.js';
@@ -3301,22 +3302,30 @@ app.post('/api/tts/speak', async (req, res) => {
     if (text.trim().length > 2500) return res.status(400).json({ error: 'Question exceeds the voice length limit.' });
     const hindi = /[\u0900-\u097f]/.test(text);
     const useGoogle = Boolean(process.env.GOOGLE_TTS_CREDENTIALS_JSON);
+    const useAura = Boolean(process.env.DEEPGRAM_API_KEY?.trim()) && !hindi && text.trim().length <= 2000;
     const preview = text === previewText && !req.body.interviewToken;
     const sendAudio = (audio, provider) => res.set({
       'Cache-Control': 'no-store', 'X-Voice-Provider': provider,
     }).type('audio/mpeg').send(audio);
-    if (req.body.interviewToken && (useGoogle || process.env.SARVAM_API_KEY)) {
+    if (req.body.interviewToken && (useAura || useGoogle || process.env.SARVAM_API_KEY)) {
       const {interview, turns} = await readInterviewSession(req.body.interviewToken);
       if (interview.state !== 'in_progress' || !turns.some(turn => turn.role === 'ai' && turn.text === text)) {
         return res.status(403).json({error: 'Choose a question from your active interview.'});
       }
     }
-    if (useGoogle && (preview || req.body.interviewToken)) {
-      try {
-        return sendAudio(await waveNetAudio(text.trim()), 'google-wavenet');
-      } catch (err) {
-        // Log only a numeric status, never credentials, tokens or interview text.
-        console.warn('[TTS] WaveNet unavailable', /^WaveNet HTTP \d+$/.test(err.message) ? err.message : '');
+    if (preview || req.body.interviewToken) {
+      const providers = [];
+      if (useAura) providers.push(['deepgram-aura-2', auraAudio]);
+      if (useGoogle) providers.push(['google-wavenet', waveNetAudio]);
+      if (process.env.TTS_PRIMARY === 'wavenet') providers.reverse();
+      for (const [name, generate] of providers) {
+        try {
+          return sendAudio(await generate(text.trim()), name);
+        } catch (err) {
+          // Never log credentials, invitation tokens or interview text.
+          const status = /^(?:WaveNet|Aura) HTTP (\d{3})$/.exec(err.message)?.[1];
+          console.warn('[TTS] Provider unavailable', name, status || '');
+        }
       }
     }
     if (!useGoogle && req.body.interviewToken && process.env.SARVAM_API_KEY) {
