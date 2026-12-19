@@ -1,12 +1,24 @@
 import { MailPlus, ShieldCheck, RefreshCw } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { apiFetch } from '@/lib/api';
+import { ApiError, apiFetch } from '@/lib/api';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+
+type MfaStep = {ticket:string;secret?:string;qr?:string;email:string;expiresAt:number;serverTime:number};
 
 export function AdminCode({ token, owner, onCancel, onVerified }: {
   token: string; owner: boolean; onCancel: () => void; onVerified: (token: string) => void;
 }) {
-  const [mfa,setMfa] = useState<{ticket:string;secret?:string;qr?:string}>();
+  const [mfa,setMfa] = useState<MfaStep>();
+  const [seconds,setSeconds] = useState(0);
+  const [restart,setRestart] = useState(false);
+  useEffect(() => {
+    if (!mfa) return;
+    const tick = () => setSeconds(Math.max(0,Math.ceil((mfa.expiresAt-Date.now())/1000)));
+    tick();
+    const interval = window.setInterval(tick,1000);
+    return () => window.clearInterval(interval);
+  },[mfa]);
+  const ended = !!mfa && (restart || seconds === 0);
   const [reference, setReference] = useState('');
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
@@ -21,13 +33,16 @@ export function AdminCode({ token, owner, onCancel, onVerified }: {
           <details><summary>Manual setup key</summary><code className="block break-all py-2">{mfa.secret}</code></details>
           <p>Keep a private backup of the key in a password manager. You’ll need your authenticator each time you sign in.</p>
         </>}
-        <p>Enter the six digits from your app within five minutes.</p>
+        <p className="break-all">FlexHire · {mfa.email}</p>
+        <p>Use the current six digits from your authenticator app. The email code was for the previous step.</p>
+        {!ended && <p className="tabular-nums">Sign-in time left {Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')} · App codes change every 30 seconds.</p>}
       </div> : <>
       <p className="my-4 text-sm text-[var(--muted)]">{owner
         ? 'Request a one-time code at your configured owner email.'
         : 'Request a one-time sign-in code from your team owner.'} Sign-in expires after 10 minutes.</p></>}
       <form className="grid gap-4" onSubmit={async e => {
         e.preventDefault();
+        if (busy || ended) return;
         setBusy(true);
         setError('');
         try {
@@ -36,23 +51,31 @@ export function AdminCode({ token, owner, onCancel, onVerified }: {
             const result = await apiFetch<{token:string}>('/api/admin/auth/mfa',{...options,tokenOverride:mfa.ticket,body:JSON.stringify({code})});
             onVerified(result.token);
           } else if (reference) {
-            const result = await apiFetch<{ticket:string;secret?:string;qr?:string}>('/api/admin/auth/verify-code', {...options,body:JSON.stringify({code})});
+            const result = await apiFetch<MfaStep>('/api/admin/auth/verify-code', {...options,body:JSON.stringify({code})});
             setCode('');
-            setMfa(result);
+            const remaining = Math.max(0,result.expiresAt-result.serverTime);
+            setSeconds(Math.ceil(remaining/1000));
+            setMfa({...result,expiresAt:Date.now()+remaining});
           } else {
             const result = await apiFetch<{reference:string}>('/api/admin/auth/request-code', options);
             setReference(result.reference);
           }
-        } catch (err) { setError(err instanceof Error ? err.message : 'Verification failed.'); }
+        } catch (err) {
+          if (mfa) {
+            setCode('');
+            if (err instanceof ApiError && (err.payload.restart || err.status === 401)) setRestart(true);
+          }
+          setError(err instanceof Error ? err.message : 'Verification failed.');
+        }
         finally { setBusy(false); }
       }}>
-        {mfa ? <label>Authenticator code<input className="r1-input min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required value={code} onChange={e=>setCode(e.target.value)} /></label> : reference && <>
+        {mfa ? <label>Authenticator code<input className="r1-input min-h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3" disabled={ended || busy} autoComplete="off" inputMode="numeric" pattern="[0-9]{6}" required value={code} onChange={e=>setCode(e.target.value.replace(/\s/g,''))} /></label> : reference && <>
           <p role="status">{owner ? 'Check your email.' : 'Share this request ID with the owner: ' + reference}</p>
           <label>One-time code<input className="r1-input min-h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3 block w-full" autoComplete="one-time-code" required
             value={code} onChange={e=>setCode(e.target.value)} /></label>
         </>}
-        {error && <p role="alert">{error}</p>}
-        <button className="r1-btn-primary" disabled={busy}>{busy ? 'Please wait…' : reference ? 'Verify code' : owner ? 'Email my code' : 'Request access'}</button>
+        {mfa && !seconds ? <p role="alert">Verification expired. Go back to sign in to start again.</p> : error && <p role="alert">{error}</p>}
+        <button className="r1-btn-primary" disabled={busy || ended}>{busy ? 'Please wait…' : reference ? 'Verify code' : owner ? 'Email my code' : 'Request access'}</button>
         <button type="button" className="r1-btn-secondary" onClick={onCancel}>Back to sign in</button>
       </form>
     </MagicBentoPanel>

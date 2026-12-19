@@ -15,6 +15,7 @@ import { adminRouter, requireAdmin } from '../backend/src/admin/adminRoutes.js';
 
 console.log('--- Testing Unlimited Multi-Admin Auth & Unique ID System ---\n');
 
+if (process.env.DATABASE_URL || process.env.PGPASSWORD) throw Error('Admin system tests require isolated SQLite. Set DATABASE_URL= PGPASSWORD= before running.');
 initDatabase();
 
 const createdEmails = [];
@@ -48,11 +49,13 @@ const baseUrl = `http://127.0.0.1:${port}`;
 try {
   const keys = new Map();
   async function authenticate(response) {
-    const {ticket,secret,qr,token} = await response.json();
+    const {ticket,secret,qr,token,email:account,expiresAt,serverTime} = await response.json();
     assert.equal(token,undefined);
     assert.ok(ticket);
     assert.equal((await call(ticket,'team')).status,403);
     const {email,enrollment} = verifyToken(ticket);
+    assert.equal(account,email);
+    assert.ok(expiresAt > serverTime && expiresAt <= serverTime + 300000);
     if (!keys.has(email)) {
       assert.match(secret,/^[A-Z2-7]{32}$/);
       assert.ok(qr.startsWith('data:image/png'));
@@ -64,17 +67,17 @@ try {
     const key = keys.get(email);
     const step = Math.floor(Date.now()/30000);
     const send = code=>call(ticket,'auth/mfa',{code});
-    assert.equal((await send('invalid')).status,400);
+    assert.match((await (await send('invalid')).json()).error,/4 attempts left/);
     if (!secret) {
       const last = db.prepare('SELECT last_step FROM admin_mfa WHERE email=?').get(email).last_step;
-      assert.equal((await send(totp(key,last))).status,400);
+      assert.match((await (await send(totp(key,last))).json()).error,/already used/);
       // Simulate the next time window without slowing down the suite.
       db.prepare('UPDATE admin_mfa SET last_step=? WHERE email=?').run(step-1,email);
     }
     const code = totp(key,step);
-    const result = await send(code);
+    const result = await send(code.slice(0,3)+' '+code.slice(3));
     assert.equal(result.status,200);
-    assert.equal((await send(code)).status,400);
+    assert.equal((await (await send(code)).json()).restart,true);
     return (await result.json()).token;
   }
   // 1. Verify Clean Database State (No hardcoded seeded admins, unlimited seats)

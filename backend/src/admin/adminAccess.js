@@ -159,7 +159,7 @@ export function mountAccess(router, requireAdmin) {
       WHERE id=? AND admin_id=? AND email=? AND session_id IS NULL AND attempts<5 AND expires>? AND code_hash IS NOT NULL
       RETURNING session_id`,[hash,hash,session,hash,now+300000,hash,challenge,id,email,now]);
     if (result?.session_id !== session) return res.status(400).json({error:'Code invalid, expired or awaiting owner approval. Five failed attempts require a new sign-in.'});
-    res.json(await startMfa(req.pending,session));
+    res.json(await startMfa(req.pending,session,now+300000));
   }));
   router.post('/auth/logout', requireAdmin, handle(async (req,res) => {
     await rows('UPDATE admin_access SET session_id=NULL,attempts=5 WHERE session_id=? RETURNING id',[req.adminSession]);
