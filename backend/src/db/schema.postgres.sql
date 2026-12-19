@@ -510,3 +510,11 @@ CREATE TABLE IF NOT EXISTS support_tickets (
 );
 CREATE INDEX IF NOT EXISTS support_updated ON support_tickets(updated_at DESC);
 ALTER TABLE support_tickets ENABLE ROW LEVEL SECURITY;
+CREATE TABLE IF NOT EXISTS support_subscriptions (
+  ticket_id TEXT PRIMARY KEY REFERENCES support_tickets(id) ON DELETE CASCADE,
+  address TEXT NOT NULL,
+  proof TEXT,
+  expires BIGINT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0
+);
+ALTER TABLE support_subscriptions ENABLE ROW LEVEL SECURITY;

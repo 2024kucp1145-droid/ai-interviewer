@@ -1,7 +1,156 @@
 import { useEffect, useRef, useState } from 'react';
 import { LifeBuoy, MessagesSquare, RefreshCw, Send, X, Copy, ArrowLeft, Sparkles } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
+import { getSupabaseBrowserClient } from '@/lib/supabase';
 import './support.css';
+// Broadcast payloads never carry customer data. Fetch the thread again with the normal permissions.
+function useLive(topic: string | undefined, admin: boolean, refresh: () => Promise<void>) {
+  const latest = useRef(refresh);
+  latest.current = refresh;
+  const [state, setState] = useState('Connecting…');
+  useEffect(() => {
+    if (!topic) return;
+    let stopped = false,
+      connected = false,
+      running = false,
+      queued = false;
+    let cleanup = () => {};
+    let timer: number;
+    async function sync() {
+      if (stopped || document.hidden) return;
+      if (running) {
+        queued = true;
+        return;
+      }
+      running = true;
+      window.clearTimeout(timer);
+      try {
+        await latest.current();
+        if (!stopped) setState(connected ? 'Live chat' : 'Auto-refresh');
+      } catch {
+        if (!stopped) setState('Reconnecting…');
+      } finally {
+        running = false;
+        if (!stopped) timer = window.setTimeout(sync, queued ? 500 : connected ? 15000 : 4000);
+        queued = false;
+      }
+    }
+    timer = window.setTimeout(sync, 4000);
+    document.addEventListener('visibilitychange', sync);
+    void getSupabaseBrowserClient(false, admin)
+      .then(({ client }) => {
+        if (!client || stopped) return;
+        const stream = client.channel(topic);
+        cleanup = () => {
+          void client.removeChannel(stream);
+        };
+        stream
+          .on('broadcast', { event: 'changed' }, () => void sync())
+          .subscribe((status) => {
+            if (stopped) return;
+            connected = status === 'SUBSCRIBED';
+            void sync();
+          });
+      })
+      .catch(() => {
+        /* The scheduled refresh still runs. */
+      });
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', sync);
+      cleanup();
+    };
+  }, [topic, admin]);
+  return state;
+}
+
+type Alerts = 'off' | 'pending' | 'on';
+function EmailAlerts({ receipt, initial }: { receipt: string; initial: Alerts }) {
+  const [state, setState] = useState(initial);
+  const [address, setAddress] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function change(action: string) {
+    setBusy(true);
+    setError('');
+    try {
+      const data = await apiFetch<{ alerts: Alerts }>('/api/support/alerts', {
+        method: 'POST',
+        skipAuth: true,
+        body: JSON.stringify({ receipt, action, email: address.trim(), code: code.trim() }),
+      });
+      setState(data.alerts);
+      setCode('');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not change alerts.');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <details className="fh-alerts">
+      <summary>
+        Email alerts · {state === 'on' ? 'On' : state === 'pending' ? 'Confirm email' : 'Off'}
+      </summary>
+      {state === 'on' ? (
+        <button disabled={busy} onClick={() => void change('off')}>
+          Turn off alerts
+        </button>
+      ) : (
+        <>
+          {state === 'off' ? (
+            <p>Get an email when support replies or updates this ticket.</p>
+          ) : (
+            <p>Check your inbox. Enter the 12-character confirmation code within 15 minutes.</p>
+          )}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void change(state === 'off' ? 'request' : 'verify');
+            }}
+          >
+            {state === 'off' ? (
+              <input
+                type="email"
+                required
+                placeholder="Your email"
+                aria-label="Alert email"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+            ) : (
+              <input
+                autoComplete="off"
+                required
+                aria-label="Confirmation code"
+                placeholder="Confirmation code"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+              />
+            )}
+            <button className="fh-chip" disabled={busy}>
+              {busy ? 'Sending…' : state === 'off' ? 'Send code' : 'Confirm'}
+            </button>
+          </form>
+          {state === 'pending' && (
+            <button
+              disabled={busy}
+              onClick={() => {
+                setState('off');
+                setError('');
+              }}
+            >
+              Change email or resend
+            </button>
+          )}
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </details>
+  );
+}
 
 type Message = { from: string; text: string; at?: number };
 type Ticket = {
@@ -13,7 +162,7 @@ type Ticket = {
   assignee?: string;
   updated_at: number;
 };
-type Result = { ticket: Ticket; receipt?: string };
+type Result = { ticket: Ticket; receipt?: string; channel?: string; alerts?: Alerts; notice?: string };
 const statuses = ['Open', 'In progress', 'Resolved'];
 const suggestions = {
   Visitor: ['How does FlexHire work?', 'Pricing and credits', 'Sign-in help'],
@@ -49,6 +198,18 @@ export function Assistant({ audience }: { audience: Audience }) {
   const [input, setInput] = useState('');
   const [receipt, setReceipt] = useState('');
   const [ticket, setTicket] = useState<Ticket>();
+  const [topic, setTopic] = useState<string>();
+  const [alerts, setAlerts] = useState<Alerts>('off');
+  const [notice, setNotice] = useState('');
+  const liveStatus = useLive(open && mode === 'ticket' ? topic : undefined, false, async () => {
+    const data = await apiFetch<Result>('/api/support/ticket', {
+      skipAuth: true,
+      method: 'POST',
+      body: JSON.stringify({ receipt }),
+      signal: AbortSignal.timeout(12000),
+    });
+    setTicket((old) => (old?.id === data.ticket.id && old.version < data.ticket.version ? data.ticket : old));
+  });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -111,7 +272,13 @@ export function Assistant({ audience }: { audience: Audience }) {
                 },
           ),
         );
-        setTicket(data.ticket);
+        setTicket((old) =>
+          old?.id === data.ticket.id && old.version > data.ticket.version ? old : data.ticket,
+        );
+        setTopic(data.channel || 'local-' + data.ticket.id);
+        if (creating || lookup) setAlerts(data.alerts || 'off');
+        if (!refresh)
+          setNotice(data.notice === 'failed' ? 'Message saved. The team email alert could not be sent.' : '');
         if (creating || lookup) setReceipt(data.receipt || message);
         if (!refresh) go('ticket');
       }
@@ -161,7 +328,7 @@ export function Assistant({ audience }: { audience: Audience }) {
                   ? 'Check ticket'
                   : mode === 'create'
                     ? 'Contact support'
-                    : 'Your ticket'}
+                    : liveStatus}
             </strong>
             <button aria-label="Close assistant" onClick={() => setOpen(false)}>
               <X size={19} />
@@ -206,6 +373,8 @@ export function Assistant({ audience }: { audience: Audience }) {
                     <RefreshCw size={16} />
                   </button>
                 </div>
+                {notice && <p role="status">{notice}</p>}
+                <EmailAlerts key={receipt} receipt={receipt} initial={alerts} />
                 <div className="fh-secret">
                   <p>Save this code to check replies later. Anyone with it can access your ticket.</p>
                   <code className="select-all break-all">{receipt}</code>
@@ -298,19 +467,32 @@ export function SupportInbox({ token, revision }: { token: string; revision: num
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [topic, setTopic] = useState<string>();
+  const [notice, setNotice] = useState('');
+  const listUrl = '/api/admin/support?' + new URLSearchParams({ status: filter, offset: String(offset) });
+  const liveStatus = useLive(loading || saving ? undefined : topic, true, async () => {
+    const data = await apiFetch<{ tickets: Ticket[]; more: boolean }>(listUrl, {
+      tokenOverride: token,
+      signal: AbortSignal.timeout(12000),
+    });
+    setTickets((old) => (JSON.stringify(old) === JSON.stringify(data.tickets) ? old : data.tickets));
+    setMore(data.more);
+  });
   const current = tickets.find((t) => t.id === selected) ?? tickets[0];
   const draft = drafts[current?.id] || '';
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError('');
-    apiFetch<{ tickets: Ticket[]; more: boolean }>(
-      '/api/admin/support?' + new URLSearchParams({ status: filter, offset: String(offset) }),
-      { tokenOverride: token, signal: controller.signal },
-    )
+    apiFetch<{ tickets: Ticket[]; more: boolean; channel?: string }>(listUrl, {
+      tokenOverride: token,
+      signal: controller.signal,
+    })
       .then((data) => {
         if (controller.signal.aborted) return;
         if (!Array.isArray(data.tickets)) throw new Error('Could not load tickets. Refresh the inbox.');
+        setTopic(data.channel || 'local-inbox');
+        setSelected((old) => (data.tickets.some((t) => t.id === old) ? old : data.tickets[0]?.id || ''));
         setTickets(data.tickets);
         setMore(data.more);
       })
@@ -329,11 +511,18 @@ export function SupportInbox({ token, revision }: { token: string; revision: num
     setSaving(true);
     setError('');
     try {
-      await apiFetch('/api/admin/support/' + current.id, {
+      const result = await apiFetch<Result>('/api/admin/support/' + current.id, {
         method: 'PATCH',
         tokenOverride: token,
         body: JSON.stringify({ status, version: current.version, message: reply ? draft.trim() : '' }),
       });
+      setNotice(
+        result.notice === 'failed'
+          ? 'Saved. Email delivery failed.'
+          : result.notice === 'sent'
+            ? 'Saved and email sent.'
+            : 'Saved.',
+      );
       if (reply) setDrafts((d) => ({ ...d, [current.id]: '' }));
       setSelected(current.id);
       setReload((n) => n + 1);
@@ -346,6 +535,7 @@ export function SupportInbox({ token, revision }: { token: string; revision: num
   return (
     <section className="fh-support mt-6" aria-label="Support inbox">
       <div className="mb-4 flex flex-wrap items-center gap-2">
+        <span className="fh-hint">{liveStatus}</span>
         {['All', ...statuses].map((s) => (
           <button
             className="fh-chip"
@@ -365,6 +555,7 @@ export function SupportInbox({ token, revision }: { token: string; revision: num
         </button>
       </div>
       {error && <p role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
       {loading ? (
         <p role="status">Loading tickets…</p>
       ) : !current ? (
@@ -377,7 +568,7 @@ export function SupportInbox({ token, revision }: { token: string; revision: num
                 <small>
                   {t.audience} · #{t.id.slice(0, 8)} · {t.status}
                 </small>
-                <strong className="line-clamp-2">{t.thread[0].text}</strong>
+                <strong className="line-clamp-2">{t.thread.at(-1)?.text}</strong>
                 <small>{new Date(t.updated_at).toLocaleString()}</small>
               </button>
             ))}

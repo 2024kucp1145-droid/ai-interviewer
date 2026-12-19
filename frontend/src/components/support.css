@@ -168,3 +168,19 @@
     bottom: max(12px, env(safe-area-inset-bottom));
   }
 }
+.fh-alerts {
+  font-size: 13px;
+  padding: 10px 0;
+  border-block: 1px solid var(--border);
+}
+.fh-alerts summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.fh-alerts p {
+  margin-top: 8px;
+}
+.fh-alerts button {
+  white-space: nowrap;
+}

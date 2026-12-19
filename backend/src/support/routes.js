@@ -1,3 +1,4 @@
+import { channel, notify, optInMail } from './notifications.js';
 import { Router } from 'express';
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -70,7 +71,10 @@ support.post(
         now,
       ],
     );
-    res.status(201).json({ receipt, ticket: view(ticket) });
+    const notice = await notify(ticket, false);
+    res
+      .status(201)
+      .json({ receipt, ticket: view(ticket), channel: channel(ticket.id), alerts: 'off', notice });
   }),
 );
 async function update(req, res, row, staff) {
@@ -91,8 +95,61 @@ async function update(req, res, row, staff) {
     [JSON.stringify(thread), status, now, staff ? req.admin.email : null, row.id, req.body.version],
   );
   if (!changed) return res.status(409).json({ error: 'Ticket changed. Refresh before replying.' });
-  res.json({ ticket: view(changed) });
+  const notice = await notify(changed, staff, row.subscriber, Boolean(text));
+  res.json({ ticket: view(changed), notice, channel: staff ? channel() : channel(row.id) });
 }
+support.post(
+  '/alerts',
+  limit('support_alerts', 8),
+  wrap(async (req, res) => {
+    const { receipt, email, code, action } = req.body || {};
+    if (typeof receipt !== 'string' || receipt.length !== 32)
+      return res.status(400).json({ error: 'Check your private ticket code.' });
+    const [ticket] = await rows('SELECT id FROM support_tickets WHERE receipt_hash=?', [digest(receipt)]);
+    if (!ticket) return res.status(404).json({ error: 'Ticket not found.' });
+    const id = ticket.id;
+    if (action === 'off') {
+      await rows('DELETE FROM support_subscriptions WHERE ticket_id=? RETURNING ticket_id', [id]);
+      return res.json({ alerts: 'off' });
+    }
+    if (action === 'verify') {
+      if (typeof code !== 'string' || !/^[0-9a-f]{12}$/i.test(code))
+        return res.status(400).json({ error: 'Enter the 12 characters from your confirmation email.' });
+      const [result] = await rows(
+        `UPDATE support_subscriptions SET attempts=attempts+1,proof=CASE WHEN proof=? THEN NULL ELSE proof END
+      WHERE ticket_id=? AND proof IS NOT NULL AND attempts<5 AND expires>? RETURNING proof`,
+        [digest(code.toLowerCase()), id, Date.now()],
+      );
+      if (!result || result.proof !== null)
+        return res
+          .status(400)
+          .json({ error: 'Incorrect or expired code. Check your email or request a new code.' });
+      return res.json({ alerts: 'on' });
+    }
+    if (
+      action !== 'request' ||
+      typeof email !== 'string' ||
+      email.length > 254 ||
+      !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)
+    )
+      return res.status(400).json({ error: 'Enter a valid email address.' });
+    const proof = randomBytes(6).toString('hex');
+    const now = Date.now();
+    const [pending] = await rows(
+      `INSERT INTO support_subscriptions(ticket_id,address,proof,expires) VALUES(?,?,?,?)
+    ON CONFLICT(ticket_id) DO UPDATE SET address=excluded.address,proof=excluded.proof,expires=excluded.expires,attempts=0
+    WHERE support_subscriptions.proof IS NOT NULL AND support_subscriptions.expires<=? RETURNING ticket_id`,
+      [id, email.toLowerCase(), digest(proof), now + 900000, now + 840000],
+    );
+    if (!pending)
+      return res
+        .status(429)
+        .json({ error: 'Already subscribed or recently requested. Wait one minute before resending.' });
+    if (!(await optInMail(email, id, proof)))
+      return res.status(503).json({ error: 'Email could not be sent. You can still chat here.' });
+    res.json({ alerts: 'pending' });
+  }),
+);
 support.post(
   '/ticket',
   limit('support_read', 30),
@@ -100,10 +157,13 @@ support.post(
     const code = req.body?.receipt;
     if (typeof code !== 'string' || code.length !== 32)
       return res.status(400).json({ error: 'Enter your private ticket code.' });
-    const [row] = await rows(`SELECT ${fields} FROM support_tickets WHERE receipt_hash=?`, [digest(code)]);
+    const [row] = await rows(
+      `SELECT ${fields},(SELECT CASE WHEN proof IS NULL THEN 'on' ELSE 'pending' END FROM support_subscriptions WHERE ticket_id=support_tickets.id) AS alerts FROM support_tickets WHERE receipt_hash=?`,
+      [digest(code)],
+    );
     if (!row) return res.status(404).json({ error: 'Ticket not found. Check the private code.' });
     if (req.body.message !== undefined) return update(req, res, row, false);
-    res.json({ ticket: view(row) });
+    res.json({ ticket: view(row), alerts: row.alerts || 'off', channel: channel(row.id) });
   }),
 );
 export function mountSupport(router, requireAdmin) {
@@ -118,14 +178,17 @@ export function mountSupport(router, requireAdmin) {
       ORDER BY updated_at DESC,id LIMIT 21 OFFSET ?`,
         filter ? [filter, offset] : [offset],
       );
-      res.json({ tickets: list.slice(0, 20).map(view), more: list.length > 20 });
+      res.json({ channel: channel(), tickets: list.slice(0, 20).map(view), more: list.length > 20 });
     }),
   );
   router.patch(
     '/support/:id',
     requireAdmin,
     wrap(async (req, res) => {
-      const [row] = await rows('SELECT id,thread FROM support_tickets WHERE id=?', [req.params.id]);
+      const [row] = await rows(
+        'SELECT id,thread,(SELECT address FROM support_subscriptions WHERE ticket_id=support_tickets.id AND proof IS NULL) AS subscriber FROM support_tickets WHERE id=?',
+        [req.params.id],
+      );
       if (!row) return res.status(404).json({ error: 'Ticket not found.' });
       return update(req, res, row, true);
     }),

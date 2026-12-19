@@ -35,9 +35,15 @@ process.env.EMAIL_PROVIDER='resend';
 process.env.RESEND_API_KEY='test-delivery';
 const http = globalThis.fetch;
 let ownerCode;
+const notices=[];
+process.env.SUPPORT_EMAIL='inbox@example.com';
 globalThis.fetch = async (url,options) => {
   if (url === 'https://api.resend.com/emails') {
     const mail = JSON.parse(options.body);
+    if(mail.subject.startsWith('FlexHire support ')){
+      notices.push(mail);
+      return Response.json({id:'notification'});
+    }
     delivered = mail.html.match(/class="otp-code">(\d{6})</)?.[1];
     if (mail.subject === 'FlexHire owner sign-in code') {
       assert.deepEqual(mail.to,[process.env.ADMIN_EMAIL]);
@@ -237,6 +243,16 @@ try {
   assert.equal(created.status,201);
   const {ticket,receipt}=await created.json();
   assert.equal(ticket.status,'Open');
+  assert.deepEqual(notices[0].to,['inbox@example.com']);
+  const alerts=(action,options={})=>customer('alerts',{action,receipt,...options});
+  assert.equal((await alerts('request',{email:'invalid'})).status,400);
+  assert.equal((await alerts('request',{email:'customer@example.com'})).status,200);
+  assert.equal((await alerts('request',{email:'customer@example.com'})).status,429);
+  const proof=notices[1].html.match(/<strong>([a-f0-9]{12})<\/strong>/)[1];
+  assert.equal((await alerts('verify',{code:'wrong'})).status,400);
+  assert.equal((await alerts('verify',{code:proof})).status,200);
+  assert.equal((await alerts('verify',{code:proof})).status,400);
+  assert.equal((await (await customer('ticket',{receipt})).json()).alerts,'on');
   assert.equal((await customer('ticket',{receipt:'x'.repeat(32)})).status,404);
   const inbox=await (await call(ownerToken,'support')).json();
   assert.equal(inbox.tickets[0].id,ticket.id);
@@ -279,6 +295,13 @@ try {
       const reopened=(await (await customer('ticket',{receipt,version:2,message:'Still silent'})).json()).ticket;
       assert.equal(reopened.status,'Open');
       assert.equal(reopened.thread.length,3);
+      assert.equal(notices.length,4);
+      assert.deepEqual(notices[2].to,['customer@example.com']);
+      assert.deepEqual(notices[3].to,['inbox@example.com']);
+      assert.ok(notices.every(m=>![receipt,supportReply.message,'Cannot hear voice'].some(v=>m.html.includes(v))));
+      assert.equal((await alerts('off')).status,200);
+      await check('PATCH',ticketPath,200,{...supportReply,version:3});
+      assert.equal(notices.length,4);
     }
     for (const endpoint of ['pages', 'resources']) await check('GET', endpoint, 200);
     for (const endpoint of ['users', 'orders', 'coupons']) {
