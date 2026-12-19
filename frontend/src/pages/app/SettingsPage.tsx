@@ -1,29 +1,35 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Delete02Icon, SentIcon, UserRemove01Icon } from '@hugeicons/core-free-icons';
-import { HugeiconsIcon } from '@hugeicons/react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  Code2,
+  Check,
+  Clock,
   Copy,
-  ExternalLink,
-  KeyRound,
-  Send,
+  CreditCard,
+  Globe,
+  History,
+  LogOut,
+  Monitor,
+  Moon,
+  Plus,
+  RefreshCw,
+  Sun,
   Trash2,
+  UserPlus,
   Users,
-  Webhook,
 } from 'lucide-react';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
-import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
-import SwipeRow from '@/components/reactbits/SwipeRow';
+import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme, type ThemeMode } from '@/hooks/useTheme';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
-import type { OrgCustomProblem } from '@/types/app';
 
 interface TeamMember {
   id: string;
   email: string;
   full_name: string;
   org_role: string;
+  created_at?: string;
 }
 
 interface TeamInvite {
@@ -31,777 +37,586 @@ interface TeamInvite {
   email: string;
   org_role: string;
   expires_at: string;
-}
-
-interface WebhookItem {
-  id: string;
-  name: string;
-  url: string;
-  events: string;
-  last_status?: number | null;
-}
-
-interface WebhookDelivery {
-  id: string;
-  webhook_id: string;
-  event: string;
-  status_code?: number;
-  success?: number | boolean;
-  duration_ms?: number;
   created_at?: string;
+}
+
+interface TeamPayload {
+  currentUserRole: string;
+  members: TeamMember[];
+  invites: TeamInvite[];
+  seatPolicy?: {
+    freeSeats: number;
+    paidExtraSeats: number;
+    totalAllowedHrSeats: number;
+    usedHrSeats: number;
+    pricePerExtraSeatUsd: number;
+  };
+}
+
+interface HistoryItem {
+  id: string;
+  action: string;
+  actor_email?: string | null;
+  actor_name?: string | null;
+  entity_type?: string | null;
+  entity_id?: string | null;
+  details?: string | Record<string, unknown> | null;
+  created_at: string;
+}
+
+const LANGUAGE_OPTIONS = [
+  { code: 'en', label: 'English (US)', native: 'English', desc: 'Default workspace & interview language' },
+  { code: 'hi', label: 'Hindi', native: 'हिन्दी', desc: 'Hindi prompts & candidate instructions' },
+  { code: 'hinglish', label: 'Hinglish', native: 'Hinglish', desc: 'Conversational English + Hindi mix' },
+  { code: 'es', label: 'Spanish', native: 'Español', desc: 'Spanish workspace & candidate UI' },
+  { code: 'fr', label: 'French', native: 'Français', desc: 'French workspace & candidate UI' },
+  { code: 'de', label: 'German', native: 'Deutsch', desc: 'German workspace & candidate UI' },
+  { code: 'ja', label: 'Japanese', native: '日本語', desc: 'Japanese workspace & candidate UI' },
+] as const;
+
+const THEME_STORAGE_PREF = 'flexhire_theme_pref';
+const LANG_STORAGE_KEY = 'flexhire_language';
+
+function formatDateTime(iso?: string | null) {
+  if (!iso) return '—';
+  const normalized = iso.includes('T') ? iso : `${iso.replace(' ', 'T')}Z`;
+  const d = new Date(normalized);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(undefined, {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
+function formatActionLabel(action: string) {
+  return action
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export function SettingsPage() {
   useDocumentHead({
-    title: 'Team, Keys & Settings — FlexHire',
+    title: 'Settings — FlexHire',
     description:
-      'Manage organization profile, BYOK Gemini key vault, team roles, ATS webhooks, and custom coding problems.',
+      'Manage appearance, language preferences, HR team invites, activity history, and session sign out.',
   });
 
-  const { org, refreshMe } = useAuth();
+  const navigate = useNavigate();
+  const { user, org, signOut } = useAuth();
+  const { theme, setTheme } = useTheme();
 
-  // Company profile
-  const [companyName, setCompanyName] = useState(org?.name || '');
-  const [website, setWebsite] = useState(org?.website || '');
-  const [industry, setIndustry] = useState(org?.industry || 'Technology');
-  const [companySize, setCompanySize] = useState('11-50');
-  const [country, setCountry] = useState('India');
+  // Appearance
+  const [themePref, setThemePref] = useState<'light' | 'dark' | 'system'>(() => {
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_PREF);
+      if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+    } catch {}
+    return theme;
+  });
 
-  // BYOK
-  const [keyStatus, setKeyStatus] = useState<{
-    configured: boolean;
-    masked?: string;
-    defaultFallbackAvailable?: boolean;
-  } | null>(null);
-  const [geminiKey, setGeminiKey] = useState('');
+  // Language
+  const [language, setLanguage] = useState<string>(() => {
+    try {
+      return localStorage.getItem(LANG_STORAGE_KEY) || 'en';
+    } catch {
+      return 'en';
+    }
+  });
 
-  // Team
-  const [currentUserRole, setCurrentUserRole] = useState('owner');
+  // Invite HR & Seat Policy (1 free HR member allowed; $5 per additional HR member)
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [invites, setInvites] = useState<TeamInvite[]>([]);
+  const [seatPolicy, setSeatPolicy] = useState({
+    freeSeats: 1,
+    paidExtraSeats: 0,
+    totalAllowedHrSeats: 1,
+    usedHrSeats: 0,
+    pricePerExtraSeatUsd: 5,
+  });
   const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState('recruiter');
-  const [acceptToken, setAcceptToken] = useState('');
+  const [inviteRole, setInviteRole] = useState<'recruiter' | 'reviewer'>('recruiter');
+  const [lastInviteUrl, setLastInviteUrl] = useState('');
 
-  // Webhooks
-  const [webhooks, setWebhooks] = useState<WebhookItem[]>([]);
-  const [deliveries, setDeliveries] = useState<WebhookDelivery[]>([]);
-  const [whName, setWhName] = useState('ATS Webhook');
-  const [whUrl, setWhUrl] = useState('');
-
-  // Custom Coding & SQL Problems
-  const [customProblems, setCustomProblems] = useState<OrgCustomProblem[]>([]);
-  const [cpTitle, setCpTitle] = useState('');
-  const [cpDifficulty, setCpDifficulty] = useState<'Easy' | 'Medium' | 'Hard'>('Medium');
-  const [cpDesc, setCpDesc] = useState('');
-  const [cpFnJs, setCpFnJs] = useState('solve');
-  const [cpFnPy, setCpFnPy] = useState('solve');
-  const [cpStarterJs, setCpStarterJs] = useState(
-    'function solve(nums, k) {\n  // TODO: Implement\n  return null;\n}',
-  );
-  const [cpStarterPy, setCpStarterPy] = useState(
-    'def solve(nums, k):\n    # TODO: Implement\n    return None',
-  );
-  const [cpStarterSql, setCpStarterSql] = useState(
-    'SELECT name, salary FROM employees ORDER BY salary DESC;',
-  );
-  const [cpTestCases, setCpTestCases] = useState(
-    '[{"type":"public","input":[[1,2,3],3],"expected":6},{"type":"hidden","input":[[5,5],10],"expected":10}]',
-  );
+  // History
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
 
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const loadAll = () => {
-    apiFetch<{ configured: boolean; masked?: string; defaultFallbackAvailable?: boolean }>(
-      '/org/provider-key',
-    )
-      .then((res) => setKeyStatus(res))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
-    apiFetch<{ currentUserRole?: string; members: TeamMember[]; invites: TeamInvite[] }>(
-      '/org/team',
-    )
-      .then((res) => {
-        setCurrentUserRole(res.currentUserRole || 'owner');
-        setMembers(res.members || []);
-        setInvites(res.invites || []);
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
-    apiFetch<{ webhooks: WebhookItem[] }>('/org/webhooks')
-      .then((res) => setWebhooks(res.webhooks || []))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
-    apiFetch<{ deliveries: WebhookDelivery[] }>('/org/webhooks/deliveries')
-      .then((res) => setDeliveries(res.deliveries || []))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
-    apiFetch<{ problems: OrgCustomProblem[] }>('/org/problems')
-      .then((res) => setCustomProblems(res.problems || []))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
-  };
-
-  useEffect(() => {
-    loadAll();
+  const loadTeamAndHistory = useCallback(async () => {
+    setLoadingHistory(true);
+    try {
+      const [teamRes, histRes] = await Promise.all([
+        apiFetch<TeamPayload>('/org/team').catch(() => null),
+        apiFetch<{ activities?: HistoryItem[] }>('/org/history?limit=40').catch(() => null),
+      ]);
+      if (teamRes) {
+        setMembers(teamRes.members || []);
+        setInvites(teamRes.invites || []);
+        if (teamRes.seatPolicy) {
+          setSeatPolicy(teamRes.seatPolicy);
+        }
+      }
+      if (histRes?.activities) {
+        setHistory(histRes.activities);
+      }
+    } finally {
+      setLoadingHistory(false);
+    }
   }, []);
 
   useEffect(() => {
-    if (org) {
-      setCompanyName(org.name || '');
-      setWebsite(org.website || '');
-      setIndustry(org.industry || 'Technology');
-    }
-  }, [org]);
+    void loadTeamAndHistory();
+  }, [loadTeamAndHistory]);
 
-  const handleSaveOrg = async (e: FormEvent) => {
+  const handleAppearanceChange = (choice: 'light' | 'dark' | 'system') => {
+    setThemePref(choice);
+    try {
+      localStorage.setItem(THEME_STORAGE_PREF, choice);
+    } catch {}
+    if (choice === 'system') {
+      const sysDark =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+      setTheme(sysDark ? 'dark' : 'light');
+    } else {
+      setTheme(choice as ThemeMode);
+    }
+    setNotice(`Appearance updated to ${choice}.`);
+    setError('');
+  };
+
+  const handleLanguageChange = async (code: string) => {
+    setLanguage(code);
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, code);
+    } catch {}
+    setNotice(
+      `Language set to ${LANGUAGE_OPTIONS.find((l) => l.code === code)?.label || code}.`,
+    );
+    setError('');
+    try {
+      await apiFetch('/org/preferences', {
+        method: 'PUT',
+        body: JSON.stringify({ language: code }),
+      });
+    } catch {
+      // Local persistence already succeeded
+    }
+  };
+
+  const handleInviteHr = async (e: FormEvent) => {
     e.preventDefault();
+    const cleanEmail = inviteEmail.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setError('Please enter a valid HR work email address.');
+      return;
+    }
     setBusy(true);
-    setError('');
-    setNotice('');
-    try {
-      await apiFetch('/auth/company-profile', {
-        method: 'POST',
-        body: JSON.stringify({ companyName, website, industry, companySize, country }),
-      });
-      await refreshMe();
-      setNotice('Organization profile saved.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to update organization.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleSaveKey = async (e: FormEvent) => {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
-    setNotice('');
-    try {
-      const res = await apiFetch<{ masked?: string }>('/org/provider-key', {
-        method: 'POST',
-        body: JSON.stringify({ provider: 'gemini', apiKey: geminiKey.trim() }),
-      });
-      setGeminiKey('');
-      setKeyStatus({ configured: true, masked: res.masked });
-      setNotice('Gemini API key validated and encrypted (AES-256-GCM).');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Key validation failed.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleDeleteKey = async () => {
-    await apiFetch('/org/provider-key', { method: 'DELETE' });
-    setKeyStatus({ configured: false });
-    setNotice('Stored BYOK key removed.');
-  };
-
-  const handleInviteMember = async (e: FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setNotice('');
-    try {
-      const res = await apiFetch<{ signupUrl?: string }>('/org/team/invite', {
-        method: 'POST',
-        body: JSON.stringify({ email: inviteEmail.trim(), org_role: inviteRole }),
-      });
-      setInviteEmail('');
-      setNotice(
-        res.signupUrl
-          ? `Team invite created. Share URL: ${window.location.origin}/signup${res.signupUrl.replace('/?', '?')}`
-          : 'Team invite created.',
-      );
-      loadAll();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invite failed.');
-    }
-  };
-
-  const handleAcceptInvite = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!acceptToken.trim()) return;
-    setError('');
-    setNotice('');
-    try {
-      await apiFetch('/org/team/accept', {
-        method: 'POST',
-        body: JSON.stringify({ inviteToken: acceptToken.trim() }),
-      });
-      setAcceptToken('');
-      await refreshMe();
-      loadAll();
-      setNotice('Joined invited organization workspace cleanly.');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Invite acceptance failed.');
-    }
-  };
-
-  const handleRemoveTeam = async (targetId: string, skipConfirm = false) => {
-    if (!skipConfirm && !window.confirm('Remove this team member or revoke invite?')) return;
-    setError('');
-    try {
-      await apiFetch(`/org/team/${encodeURIComponent(targetId)}`, { method: 'DELETE' });
-      loadAll();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to remove member.');
-      loadAll();
-    }
-  };
-
-  const handleCreateWebhook = async (e: FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setNotice('');
-    try {
-      const res = await apiFetch<{ webhook: WebhookItem & { secret?: string } }>('/org/webhooks', {
-        method: 'POST',
-        body: JSON.stringify({ name: whName, url: whUrl }),
-      });
-      setWhUrl('');
-      setNotice(`Webhook saved cleanly. Signing secret: ${res.webhook?.secret || '(hidden)'}`);
-      loadAll();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Webhook creation failed.');
-    }
-  };
-
-  const handleTestWebhook = async (webhookId: string) => {
     setError('');
     setNotice('');
     try {
       const res = await apiFetch<{
-        success: boolean;
-        delivery?: { statusCode?: number; durationMs?: number; responseBody?: string };
-      }>(`/org/webhooks/${encodeURIComponent(webhookId)}/test`, { method: 'POST' });
-      setNotice(
-        res.success
-          ? `Webhook ping delivered (HTTP ${res.delivery?.statusCode || 200}, ${res.delivery?.durationMs || 0}ms).`
-          : `Webhook test failed (HTTP ${res.delivery?.statusCode || 0}).`,
-      );
-      loadAll();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Webhook test failed.');
-    }
-  };
-
-  const handleCreateCustomProblem = async (e: FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setNotice('');
-    let parsedCases: unknown[];
-    try {
-      parsedCases = JSON.parse(cpTestCases);
-      if (!Array.isArray(parsedCases) || parsedCases.length === 0) {
-        throw new Error('Provide a non-empty JSON array of test cases.');
-      }
-    } catch (err) {
-      setError(err instanceof Error ? `Invalid test cases JSON: ${err.message}` : 'Invalid JSON.');
-      return;
-    }
-
-    setBusy(true);
-    try {
-      const res = await apiFetch<{ problem: OrgCustomProblem }>('/org/problems', {
+        success?: boolean;
+        signupUrl?: string;
+        email?: string;
+      }>('/org/team/invite', {
         method: 'POST',
-        body: JSON.stringify({
-          title: cpTitle.trim(),
-          difficulty: cpDifficulty,
-          description: cpDesc.trim(),
-          function_name_js: cpFnJs.trim() || 'solve',
-          function_name_py: cpFnPy.trim() || 'solve',
-          starter_js: cpStarterJs,
-          starter_py: cpStarterPy,
-          starter_sql: cpStarterSql,
-          test_cases: parsedCases,
-        }),
+        body: JSON.stringify({ email: cleanEmail, org_role: inviteRole }),
       });
-      setCpTitle('');
-      setCpDesc('');
-      setNotice(`Custom coding problem "${res.problem.title}" added to Role Wizard.`);
-      loadAll();
+      setInviteEmail('');
+      if (res.signupUrl) {
+        setLastInviteUrl(`${window.location.origin}${res.signupUrl}`);
+      }
+      setNotice(`HR invite created for ${res.email || cleanEmail}.`);
+      await loadTeamAndHistory();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to save problem.');
+      setError(
+        err instanceof Error ? err.message : 'Unable to send HR invite.',
+      );
     } finally {
       setBusy(false);
     }
   };
 
-  const handleDeleteWebhook = async (webhookId: string) => {
+  const handlePurchaseExtraSeat = async () => {
+    setBusy(true);
     setError('');
+    setNotice('');
     try {
-      await apiFetch(`/org/webhooks/${encodeURIComponent(webhookId)}`, {
-        method: 'DELETE',
+      const res = await apiFetch<{
+        success?: boolean;
+        seatPolicy?: TeamPayload['seatPolicy'];
+        message?: string;
+      }>('/org/team/add-seat', {
+        method: 'POST',
+        body: JSON.stringify({ seats: 1 }),
       });
-      loadAll();
+      if (res.seatPolicy) setSeatPolicy(res.seatPolicy);
+      setNotice(
+        res.message || '1 extra HR seat ($5/person) added to your workspace.',
+      );
+      await loadTeamAndHistory();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to remove webhook.');
-      loadAll();
+      setError(
+        err instanceof Error ? err.message : 'Unable to add extra HR seat.',
+      );
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleDeleteProblem = async (problemId: string, skipConfirm = false) => {
-    if (!skipConfirm && !window.confirm('Delete this custom coding problem?')) return;
+  const handleRemoveMemberOrInvite = async (id: string) => {
+    setBusy(true);
+    setError('');
+    setNotice('');
     try {
-      await apiFetch(`/org/problems/${encodeURIComponent(problemId)}`, { method: 'DELETE' });
-      loadAll();
+      await apiFetch(`/org/team/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      setNotice('HR member / invite removed.');
+      await loadTeamAndHistory();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to delete custom problem.');
-      loadAll();
+      setError(err instanceof Error ? err.message : 'Unable to remove.');
+    } finally {
+      setBusy(false);
     }
   };
 
-  const careersUrl = org?.id ? `${window.location.origin}/careers/${org.id}` : '';
+  const handleSignOut = async () => {
+    await signOut();
+    navigate('/signin', { replace: true });
+  };
+
+  const nonOwnerMembers = members.filter(
+    (m) => m.id !== user?.id && m.org_role !== 'owner',
+  );
+  const usedHrSeats = nonOwnerMembers.length + invites.length;
+  const seatsRemaining = Math.max(0, seatPolicy.totalAllowedHrSeats - usedHrSeats);
+  const limitReached = seatsRemaining === 0;
 
   return (
     <RecruiterShell
-      title="Workspace settings"
+      title="Settings"
+      subtitle="Appearance, language preferences, HR team access, activity history, and account session."
     >
-      {error && (
-        <div
-          className="mb-5 rounded-[8px] border px-4 py-3 text-[14px]"
-          style={{
-            borderColor: 'var(--status-red-text)',
-            backgroundColor: 'var(--status-red-bg)',
-            color: 'var(--status-red-text)',
-          }}
-        >
-          {error}
-        </div>
-      )}
-      {notice && (
-        <div
-          className="mb-5 rounded-[8px] border px-4 py-3 text-[14px]"
-          style={{
-            borderColor: 'var(--status-green-text)',
-            backgroundColor: 'var(--status-green-bg)',
-            color: 'var(--status-green-text)',
-          }}
-        >
-          {notice}
-        </div>
-      )}
-
-      <MagicBento
-        className="mb-6"
-        columns={4}
-        minCellWidth={180}
-        rowHeight={108}
-        autoHeight
-        interactive
-        enableTilt
-        intro={false}
-        textAutoHide={false}
-        gap={12}
-        radius={12}
-        items={[
-          {
-            id: 'set-byok',
-            label: 'AES-256-GCM Vault',
-            title: keyStatus?.configured ? 'BYOK Key Active' : 'Managed Default Key',
-            description: keyStatus?.configured
-              ? `Key ${keyStatus.masked || 'encrypted'} stored`
-              : 'Add a customer-owned Gemini key below',
-          },
-          {
-            id: 'set-team',
-            label: 'Team members',
-            title: `${members.length} Active Member${members.length === 1 ? '' : 's'}`,
-            description: `${invites.length} pending invite${invites.length === 1 ? '' : 's'} · Role: ${currentUserRole}`,
-          },
-          {
-            id: 'set-webhooks',
-            label: 'ATS Webhooks',
-            title: `${webhooks.length} Endpoint${webhooks.length === 1 ? '' : 's'}`,
-            description: `${deliveries.length} recent webhook delivery log${deliveries.length === 1 ? '' : 's'}`,
-          },
-          {
-            id: 'set-problems',
-            label: 'Org Problem Bank',
-            title: `${customProblems.length} Custom Challenge${customProblems.length === 1 ? '' : 's'}`,
-            description: 'JS, Python & SQL test harnesses authored privately',
-          },
-        ]}
-      />
-
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Org Profile & Careers Portal */}
-        <MagicBentoPanel as="form" onSubmit={handleSaveOrg} bodyClassName="space-y-4 p-6" radius={12}>
-          <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
-            Company profile and careers page
-          </h2>
-          <div>
-            <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-              Organization Name
-            </label>
-            <input
-              type="text"
-              required
-              value={companyName}
-              onChange={(e) => setCompanyName(e.target.value)}
-              className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-            />
+      <div className="space-y-6">
+        {notice && (
+          <div
+            className="rounded-[10px] border px-4 py-3 text-[13px]"
+            style={{
+              borderColor: 'var(--status-green-text)',
+              backgroundColor: 'var(--status-green-bg)',
+              color: 'var(--status-green-text)',
+            }}
+          >
+            {notice}
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Website
-              </label>
-              <input
-                type="text"
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
-                placeholder="https://company.com"
-                className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-              />
-            </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Industry
-              </label>
-              <input
-                type="text"
-                value={industry}
-                onChange={(e) => setIndustry(e.target.value)}
-                className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-              />
-            </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Team Size
-              </label>
-              <input
-                type="text"
-                value={companySize}
-                onChange={(e) => setCompanySize(e.target.value)}
-                className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-              />
-            </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Country
-              </label>
-              <input
-                type="text"
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-              />
-            </div>
+        )}
+        {error && (
+          <div
+            className="rounded-[10px] border px-4 py-3 text-[13px]"
+            style={{
+              borderColor: 'var(--status-red-text)',
+              backgroundColor: 'var(--status-red-bg)',
+              color: 'var(--status-red-text)',
+            }}
+          >
+            {error}
           </div>
+        )}
 
-          {careersUrl && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-[12px]">
-              <span className="min-w-0 flex-1 truncate text-[var(--muted)]">{careersUrl}</span>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(careersUrl);
-                    setNotice('Copied public careers portal URL.');
-                  }}
-                  className="inline-flex shrink-0 items-center gap-1 text-[var(--text)]"
-                >
-                  <Copy className="h-3.5 w-3.5" /> Copy
-                </button>
-                <a
-                  href={careersUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex shrink-0 items-center gap-1 text-[var(--accent)] no-underline"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" /> Open
-                </a>
-              </div>
+        {/* 1. APPEARANCE */}
+        <MagicBentoPanel className="p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-[22px] text-[var(--text)]">Appearance</h2>
+              <p className="text-[13px] text-[var(--muted)]">
+                Choose how FlexHire looks across your workspace.
+              </p>
             </div>
-          )}
-
-          <button type="submit" disabled={busy} className="r1-btn-primary text-[14px]">
-            Save profile
-          </button>
-        </MagicBentoPanel>
-
-        {/* BYOK API Vault */}
-        <MagicBentoPanel as="form" onSubmit={handleSaveKey} bodyClassName="space-y-4 p-6" radius={12}>
-          <div className="flex items-center justify-between">
-            <h2 className="inline-flex items-center gap-2 font-sans text-[17px] font-semibold text-[var(--text)]">
-              <KeyRound className="h-4 w-4 text-[var(--accent)]" />
-              Organization’s Gemini API key
-            </h2>
-            {keyStatus?.configured ? (
-              <span className="font-mono text-[12px]" style={{ color: 'var(--status-green-text)' }}>
-                Active ({keyStatus.masked})
-              </span>
-            ) : (
-              <span className="font-mono text-[11px] text-[var(--muted)]">
-                {keyStatus?.defaultFallbackAvailable ? 'Platform default key active' : 'Simulated fallback'}
-              </span>
-            )}
-          </div>
-          <p className="text-[14px] text-[var(--muted)]">
-            Add your organization’s Gemini key to use it for interviews.
-          </p>
-          <input
-            type="password"
-            value={geminiKey}
-            onChange={(e) => setGeminiKey(e.target.value)}
-            placeholder="AIza..."
-            required
-            className="h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[14px]"
-          />
-          <div className="flex gap-2">
-            <button type="submit" disabled={busy} className="r1-btn-primary text-[14px]">
-              Save API key
-            </button>
-            {keyStatus?.configured && (
-              <button type="button" onClick={handleDeleteKey} className="r1-btn-secondary text-[14px]">
-                Revoke key
-              </button>
-            )}
-          </div>
-        </MagicBentoPanel>
-
-        {/* Team Management */}
-        <MagicBentoPanel bodyClassName="space-y-4 p-6" radius={12}>
-          <div className="flex items-center justify-between">
-            <h2 className="inline-flex items-center gap-2 font-sans text-[17px] font-semibold text-[var(--text)]">
-              <Users className="h-4 w-4 text-[var(--accent)]" />
-              Team &amp; Permissions
-            </h2>
-            <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-0.5 font-mono text-[11px] uppercase text-[var(--accent)]">
-              Your role: {currentUserRole}
+            <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono text-[11px] uppercase text-[var(--muted)]">
+              Active: {theme}
             </span>
           </div>
 
-          <form onSubmit={handleInviteMember} className="flex flex-col gap-2 sm:flex-row">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[
+              { key: 'light' as const, label: 'Light', desc: 'Clean daylight workspace', Icon: Sun },
+              { key: 'dark' as const, label: 'Dark', desc: 'Low-glare studio mode', Icon: Moon },
+              { key: 'system' as const, label: 'System', desc: 'Match OS appearance', Icon: Monitor },
+            ].map(({ key, label, desc, Icon }) => {
+              const active = themePref === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => handleAppearanceChange(key)}
+                  className="flex items-start justify-between rounded-[12px] border p-4 text-left transition"
+                  style={{
+                    backgroundColor: active ? 'var(--accent-tint)' : 'var(--bg)',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                  }}
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="mt-0.5 flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)]">
+                      <Icon className="h-4 w-4 text-[var(--accent)]" />
+                    </div>
+                    <div>
+                      <strong className="block text-[14px] text-[var(--text)]">{label}</strong>
+                      <span className="text-[12px] text-[var(--muted)]">{desc}</span>
+                    </div>
+                  </div>
+                  {active && <Check className="h-4 w-4 text-[var(--accent)]" />}
+                </button>
+              );
+            })}
+          </div>
+        </MagicBentoPanel>
+
+        {/* 2. LANGUAGES */}
+        <MagicBentoPanel className="p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <Globe className="h-5 w-5 text-[var(--accent)]" />
+              <div>
+                <h2 className="font-display text-[22px] text-[var(--text)]">Languages</h2>
+                <p className="text-[13px] text-[var(--muted)]">
+                  Select your preferred workspace &amp; interview language.
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono text-[11px] uppercase text-[var(--accent)]">
+              {LANGUAGE_OPTIONS.find((l) => l.code === language)?.label || 'English'}
+            </span>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {LANGUAGE_OPTIONS.map((lang) => {
+              const active = language === lang.code;
+              return (
+                <button
+                  key={lang.code}
+                  type="button"
+                  onClick={() => void handleLanguageChange(lang.code)}
+                  className="flex items-center justify-between gap-3 rounded-[10px] border p-3.5 text-left transition"
+                  style={{
+                    backgroundColor: active ? 'var(--accent-tint)' : 'var(--bg)',
+                    borderColor: active ? 'var(--accent)' : 'var(--border)',
+                  }}
+                >
+                  <div>
+                    <strong className="block text-[13px] text-[var(--text)]">
+                      {lang.label}{' '}
+                      <span className="font-normal text-[var(--muted)]">({lang.native})</span>
+                    </strong>
+                    <span className="text-[11px] text-[var(--muted)]">{lang.desc}</span>
+                  </div>
+                  {active && <Check className="h-4 w-4 shrink-0 text-[var(--accent)]" />}
+                </button>
+              );
+            })}
+          </div>
+        </MagicBentoPanel>
+
+        {/* 3. INVITE HR (1 Free HR Member · $5 per extra person) */}
+        <MagicBentoPanel className="p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <UserPlus className="mt-1 h-5 w-5 text-[var(--accent)]" />
+              <div>
+                <h2 className="font-display text-[22px] text-[var(--text)]">Invite HR</h2>
+                <p className="text-[13px] text-[var(--muted)]">
+                  <strong>1 HR member</strong> is included free with your workspace. Need more HR team members? Each extra HR seat is <strong>$5 / person</strong>.
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+              <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 text-[var(--text)]">
+                Seats Used: {usedHrSeats} / {seatPolicy.totalAllowedHrSeats}
+              </span>
+              <span className="rounded-full bg-[var(--accent-tint)] px-3 py-1 font-semibold text-[var(--accent)]">
+                Extra Seat: ${seatPolicy.pricePerExtraSeatUsd}/person
+              </span>
+            </div>
+          </div>
+
+          {limitReached && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-amber-500/40 bg-amber-500/10 px-4 py-3">
+              <div className="text-[13px]">
+                <strong className="text-amber-400">Free 1-HR member limit reached.</strong>{' '}
+                <span className="text-[var(--muted)]">
+                  Unlock an additional HR member seat for <strong>$5</strong> to invite more teammates.
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handlePurchaseExtraSeat()}
+                className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--accent)] px-3.5 py-2 font-mono text-[12px] font-semibold text-white transition hover:opacity-90"
+              >
+                <CreditCard className="h-3.5 w-3.5" />
+                Add 1 HR Seat ($5)
+              </button>
+            </div>
+          )}
+
+          <form onSubmit={handleInviteHr} className="mt-4 flex flex-wrap gap-2.5">
             <input
               type="email"
               required
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
-              placeholder="teammate@company.com"
-              className="h-[40px] flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+              placeholder="hr.teammate@company.com"
+              className="h-[42px] min-w-[220px] flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[13px]"
             />
             <select
               value={inviteRole}
-              onChange={(e) => setInviteRole(e.target.value)}
-              className="h-[40px] rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[13px]"
+              onChange={(e) =>
+                setInviteRole(e.target.value === 'reviewer' ? 'reviewer' : 'recruiter')
+              }
+              aria-label="HR permission role"
+              className="h-[42px] rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
             >
-              <option value="recruiter">Recruiter</option>
-              <option value="reviewer">Reviewer</option>
-              <option value="owner">Owner</option>
+              <option value="recruiter">HR Recruiter (Create &amp; Review)</option>
+              <option value="reviewer">HR Reviewer (View Scorecards)</option>
             </select>
-            <button type="submit" className="r1-btn-primary h-[40px] px-4 text-[13px]">
-              Invite
+            <button
+              type="submit"
+              disabled={busy || limitReached}
+              className="r1-btn-primary h-[42px] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" />
+              Send HR Invite
             </button>
           </form>
 
-          <div className="space-y-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-1.5">
-            {members.map((m) => (
-              <SwipeRow
-                key={m.id}
-                height={58}
-                radius={8}
-                rowColor="var(--surface)"
-                drawerColor="var(--surface-subtle)"
-                actionColor="var(--status-red-text)"
-                label={m.full_name || m.email}
-                actions={
-                  m.org_role !== 'owner'
-                    ? [
-                        {
-                          id: 'remove',
-                          label: 'Remove',
-                          icon: <HugeiconsIcon icon={UserRemove01Icon} size={18} strokeWidth={2} />,
-                        },
-                      ]
-                    : []
-                }
-                onCommit={() => handleRemoveTeam(m.id, true)}
-                className="rounded-[8px] border border-[var(--border)]"
+          {lastInviteUrl && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-[11px]">
+              <span className="truncate text-[var(--muted)]">Invite link: {lastInviteUrl}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard.writeText(lastInviteUrl);
+                  setNotice('HR invite link copied to clipboard.');
+                }}
+                className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px]"
               >
-                <div className="flex w-full min-w-0 items-center justify-between gap-2 text-[13px]">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{m.full_name || m.email}</p>
-                    <p className="truncate font-mono text-[11px] text-[var(--muted)]">{m.email}</p>
+                <Copy className="h-3 w-3" /> Copy
+              </button>
+            </div>
+          )}
+
+          {/* Active HR Members & Pending Invites */}
+          <div className="mt-5 space-y-2">
+            <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase text-[var(--muted)]">
+              <Users className="h-3.5 w-3.5" /> Workspace Members ({members.length}) &amp; Pending Invites ({invites.length})
+            </p>
+            <div className="divide-y divide-[var(--border)] rounded-[10px] border border-[var(--border)] bg-[var(--bg)]">
+              {members.map((m) => (
+                <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]">
+                  <div>
+                    <strong className="text-[var(--text)]">{m.full_name || m.email}</strong>
+                    <span className="ml-2 text-[12px] text-[var(--muted)]">{m.email}</span>
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span className="font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--accent)]">
                       {m.org_role}
                     </span>
-                    {m.org_role !== 'owner' && (
+                    {m.id !== user?.id && m.org_role !== 'owner' && (
                       <button
                         type="button"
-                        onClick={() => handleRemoveTeam(m.id)}
-                        aria-label={`Remove ${m.email}`}
-                        className="text-[var(--muted)] hover:text-[var(--status-red-text)]"
+                        onClick={() => void handleRemoveMemberOrInvite(m.id)}
+                        className="inline-flex items-center gap-1 rounded border border-red-500/30 px-2 py-1 font-mono text-[10px] text-red-400 hover:bg-red-500/10"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3 w-3" /> Remove
                       </button>
                     )}
                   </div>
                 </div>
-              </SwipeRow>
-            ))}
-            {invites.map((inv) => (
-              <SwipeRow
-                key={inv.id}
-                height={52}
-                radius={8}
-                rowColor="var(--surface)"
-                drawerColor="var(--surface-subtle)"
-                actionColor="var(--status-red-text)"
-                label={inv.email}
-                actions={[
-                  {
-                    id: 'revoke',
-                    label: 'Revoke',
-                    icon: <HugeiconsIcon icon={Delete02Icon} size={18} strokeWidth={2} />,
-                  },
-                ]}
-                onCommit={() => handleRemoveTeam(inv.id, true)}
-                className="rounded-[8px] border border-[var(--border)]"
-              >
-                <div className="flex w-full min-w-0 items-center justify-between gap-2 text-[13px]">
-                  <span className="truncate font-mono text-[12px] text-[var(--muted)]">
-                    Pending: {inv.email} ({inv.org_role})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveTeam(inv.id)}
-                    className="shrink-0 text-[var(--muted)] hover:text-[var(--status-red-text)]"
-                    aria-label={`Cancel invite ${inv.email}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+              ))}
+              {invites.map((inv) => (
+                <div key={inv.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]">
+                  <div>
+                    <strong className="text-[var(--text)]">{inv.email}</strong>
+                    <span className="ml-2 font-mono text-[11px] text-amber-400">
+                      Pending Invite
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="rounded bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--muted)]">
+                      {inv.org_role}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleRemoveMemberOrInvite(inv.id)}
+                      className="inline-flex items-center gap-1 rounded border border-red-500/30 px-2 py-1 font-mono text-[10px] text-red-400 hover:bg-red-500/10"
+                    >
+                      <Trash2 className="h-3 w-3" /> Cancel
+                    </button>
+                  </div>
                 </div>
-              </SwipeRow>
-            ))}
+              ))}
+            </div>
           </div>
-
-          <form onSubmit={handleAcceptInvite} className="flex gap-2 border-t border-[var(--border)] pt-3">
-            <input
-              type="text"
-              value={acceptToken}
-              onChange={(e) => setAcceptToken(e.target.value)}
-              placeholder="Paste team invite token (inv_...)"
-              className="h-[36px] flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[12px]"
-            />
-            <button type="submit" className="r1-btn-secondary h-[36px] px-3 text-[12px]">
-              Accept invite
-            </button>
-          </form>
         </MagicBentoPanel>
 
-        {/* Outbound Webhooks + Delivery Logs */}
-        <MagicBentoPanel bodyClassName="space-y-4 p-6" radius={12}>
-          <h2 className="inline-flex items-center gap-2 font-sans text-[17px] font-semibold text-[var(--text)]">
-            <Webhook className="h-4 w-4 text-[var(--accent)]" />
-            ATS &amp; Event Webhooks
-          </h2>
-
-          <form onSubmit={handleCreateWebhook} className="space-y-2.5">
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                type="text"
-                value={whName}
-                onChange={(e) => setWhName(e.target.value)}
-                placeholder="Label"
-                className="h-[40px] rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px] sm:w-36"
-              />
-              <input
-                type="url"
-                required
-                value={whUrl}
-                onChange={(e) => setWhUrl(e.target.value)}
-                placeholder="https://hooks.ats.com/roundone"
-                className="h-[40px] flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[13px]"
-              />
-              <button type="submit" className="r1-btn-primary h-[40px] px-4 text-[13px]">
-                Add
-              </button>
+        {/* 4. ACTIVITY HISTORY WITH DATE & TIME */}
+        <MagicBentoPanel className="p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <History className="h-5 w-5 text-[var(--accent)]" />
+              <div>
+                <h2 className="font-display text-[22px] text-[var(--text)]">History</h2>
+                <p className="text-[13px] text-[var(--muted)]">
+                  Workspace audit log with exact date &amp; time for interviews, invites, and settings changes.
+                </p>
+              </div>
             </div>
-          </form>
-
-          <div className="space-y-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-1.5">
-            {webhooks.length === 0 ? (
-              <p className="p-3 text-[13px] text-[var(--muted)]">No webhooks registered.</p>
-            ) : (
-              webhooks.map((w) => (
-                <SwipeRow
-                  key={w.id}
-                  height={60}
-                  radius={8}
-                  rowColor="var(--surface)"
-                  drawerColor="var(--surface-subtle)"
-                  actionColor="var(--status-red-text)"
-                  label={w.name || w.url}
-                  actions={[
-                    {
-                      id: 'delete',
-                      label: 'Delete',
-                      icon: <HugeiconsIcon icon={Delete02Icon} size={18} strokeWidth={2} />,
-                    },
-                    {
-                      id: 'test',
-                      label: 'Test',
-                      color: 'var(--accent)',
-                      icon: <HugeiconsIcon icon={SentIcon} size={18} strokeWidth={2} />,
-                      onSelect: () => handleTestWebhook(w.id),
-                    },
-                  ]}
-                  onCommit={() => handleDeleteWebhook(w.id)}
-                  className="rounded-[8px] border border-[var(--border)]"
-                >
-                  <div className="flex w-full min-w-0 items-center justify-between gap-2 text-[13px]">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{w.name}</p>
-                      <p className="truncate font-mono text-[11px] text-[var(--muted)]">{w.url}</p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleTestWebhook(w.id)}
-                        className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px]"
-                      >
-                        <Send className="h-3 w-3" /> Test
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteWebhook(w.id)}
-                        className="text-[var(--muted)] hover:text-[var(--status-red-text)]"
-                        aria-label={`Delete webhook ${w.name}`}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </SwipeRow>
-              ))
-            )}
+            <button
+              type="button"
+              onClick={() => void loadTeamAndHistory()}
+              disabled={loadingHistory}
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-mono text-[11px]"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingHistory ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
           </div>
 
-          {/* Delivery Logs */}
-          <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3">
-            <p className="font-mono text-[10px] uppercase text-[var(--muted)]">
-              Recent Webhook Deliveries
-            </p>
-            {deliveries.length === 0 ? (
-              <p className="mt-1.5 font-mono text-[11px] text-[var(--muted)]">
-                No deliveries triggered yet.
+          <div className="mt-4 max-h-[300px] overflow-y-auto rounded-[10px] border border-[var(--border)] bg-[var(--bg)]">
+            {history.length === 0 ? (
+              <p className="p-5 text-center text-[13px] text-[var(--muted)]">
+                No workspace history recorded yet.
               </p>
             ) : (
-              <div className="mt-1.5 max-h-[120px] space-y-1 overflow-y-auto font-mono text-[11px]">
-                {deliveries.slice(0, 8).map((d) => (
-                  <div key={d.id} className="flex items-center justify-between gap-2">
-                    <span>
-                      <strong>{d.event}</strong> · HTTP {d.status_code ?? 0}
-                    </span>
-                    <span
-                      style={{
-                        color: d.success ? 'var(--status-green-text)' : 'var(--status-red-text)',
-                      }}
-                    >
-                      {d.success ? 'OK' : 'FAIL'} ({d.duration_ms || 0}ms)
+              <div className="divide-y divide-[var(--border)]">
+                {history.map((h) => (
+                  <div
+                    key={h.id}
+                    className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[12px]"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <span className="mr-2 rounded bg-[var(--accent-tint)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent)]">
+                        {formatActionLabel(h.action)}
+                      </span>
+                      <span className="text-[var(--text)]">
+                        {h.actor_email || h.actor_name || 'Workspace User'}
+                      </span>
+                      {h.entity_type && (
+                        <span className="ml-2 font-mono text-[10px] text-[var(--muted)]">
+                          ({h.entity_type})
+                        </span>
+                      )}
+                    </div>
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--muted)]">
+                      <Clock className="h-3 w-3" />
+                      {formatDateTime(h.created_at)}
                     </span>
                   </div>
                 ))}
@@ -810,188 +625,25 @@ export function SettingsPage() {
           </div>
         </MagicBentoPanel>
 
-        {/* Custom Coding & SQL Problem Builder (Span 2 columns) */}
-        <MagicBentoPanel className="lg:col-span-2" bodyClassName="space-y-4 p-6" radius={12}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        {/* 5. SIGN OUT */}
+        <MagicBentoPanel className="p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="inline-flex items-center gap-2 font-sans text-[17px] font-semibold text-[var(--text)]">
-                <Code2 className="h-4 w-4 text-[var(--accent)]" />
-                Create a coding or SQL question
-              </h2>
-              <p className="mt-0.5 text-[13px] text-[var(--muted)]">
-                Author private coding &amp; SQL benchmarks with public/hidden test cases usable in any
-                role blueprint.
+              <h2 className="font-display text-[22px] text-[var(--text)]">Account &amp; Sign Out</h2>
+              <p className="text-[13px] text-[var(--muted)]">
+                Signed in as <strong>{user?.email || 'Recruiter'}</strong> in{' '}
+                <strong>{org?.name || 'Workspace'}</strong>.
               </p>
             </div>
-            <span className="font-mono text-[11px] text-[var(--muted)]">
-              {customProblems.length} custom problem(s)
-            </span>
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              className="inline-flex items-center gap-2 rounded-[10px] border border-red-500/40 bg-red-500/10 px-5 py-2.5 font-mono text-[13px] font-semibold text-red-400 transition hover:bg-red-500/20"
+            >
+              <LogOut className="h-4 w-4" />
+              Sign Out
+            </button>
           </div>
-
-          <form onSubmit={handleCreateCustomProblem} className="grid grid-cols-1 gap-4 md:grid-cols-12">
-            <div className="md:col-span-5">
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Problem Title
-              </label>
-              <input
-                type="text"
-                required
-                value={cpTitle}
-                onChange={(e) => setCpTitle(e.target.value)}
-                placeholder="Rate Limiter Token Bucket"
-                className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
-              />
-            </div>
-            <div className="md:col-span-3">
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Difficulty
-              </label>
-              <select
-                value={cpDifficulty}
-                onChange={(e) => setCpDifficulty(e.target.value as 'Easy' | 'Medium' | 'Hard')}
-                className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
-              >
-                <option value="Easy">Easy</option>
-                <option value="Medium">Medium</option>
-                <option value="Hard">Hard</option>
-              </select>
-            </div>
-            <div className="md:col-span-2">
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                JS Fn Name
-              </label>
-              <input
-                type="text"
-                value={cpFnJs}
-                onChange={(e) => setCpFnJs(e.target.value)}
-                className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[12px]"
-              />
-            </div>
-            <div className="md:col-span-2">
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Py Fn Name
-              </label>
-              <input
-                type="text"
-                value={cpFnPy}
-                onChange={(e) => setCpFnPy(e.target.value)}
-                className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[12px]"
-              />
-            </div>
-
-            <div className="md:col-span-12">
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Problem Prompt / Statement
-              </label>
-              <textarea
-                rows={2}
-                required
-                value={cpDesc}
-                onChange={(e) => setCpDesc(e.target.value)}
-                placeholder="Given an array of integers nums and integer k, return..."
-                className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[13px]"
-              />
-            </div>
-
-            <div className="md:col-span-4">
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Starter JS
-              </label>
-              <textarea
-                rows={3}
-                value={cpStarterJs}
-                onChange={(e) => setCpStarterJs(e.target.value)}
-                className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 font-mono text-[11px]"
-              />
-            </div>
-            <div className="md:col-span-4">
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Starter Python
-              </label>
-              <textarea
-                rows={3}
-                value={cpStarterPy}
-                onChange={(e) => setCpStarterPy(e.target.value)}
-                className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 font-mono text-[11px]"
-              />
-            </div>
-            <div className="md:col-span-4">
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Starter SQL
-              </label>
-              <textarea
-                rows={3}
-                value={cpStarterSql}
-                onChange={(e) => setCpStarterSql(e.target.value)}
-                className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 font-mono text-[11px]"
-              />
-            </div>
-
-            <div className="md:col-span-9">
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Test Cases JSON
-              </label>
-              <textarea
-                rows={2}
-                value={cpTestCases}
-                onChange={(e) => setCpTestCases(e.target.value)}
-                className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 font-mono text-[11px]"
-              />
-            </div>
-            <div className="flex items-end md:col-span-3">
-              <button type="submit" disabled={busy} className="r1-btn-primary h-[42px] w-full text-[13px]">
-                Save Custom Problem
-              </button>
-            </div>
-          </form>
-
-          {customProblems.length > 0 && (
-            <div className="space-y-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-1.5">
-              {customProblems.map((p) => (
-                <SwipeRow
-                  key={p.id}
-                  height={66}
-                  radius={8}
-                  rowColor="var(--surface)"
-                  drawerColor="var(--surface-subtle)"
-                  actionColor="var(--status-red-text)"
-                  label={p.title}
-                  actions={[
-                    {
-                      id: 'delete',
-                      label: 'Delete',
-                      icon: <HugeiconsIcon icon={Delete02Icon} size={18} strokeWidth={2} />,
-                    },
-                  ]}
-                  onCommit={() => handleDeleteProblem(p.id, true)}
-                  className="rounded-[8px] border border-[var(--border)]"
-                >
-                  <div className="flex w-full min-w-0 items-center justify-between gap-3 text-[13px]">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <strong className="truncate">{p.title}</strong>
-                        <span className="shrink-0 rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10px]">
-                          {p.difficulty}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--muted)]">
-                        ID: {p.id} · {(p.test_cases || []).length} test case(s) · JS:{' '}
-                        {p.function_name_js || 'solve'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteProblem(p.id)}
-                      aria-label={`Delete problem ${p.title}`}
-                      className="shrink-0 rounded border border-[var(--border)] bg-[var(--bg)] p-1.5 text-[var(--muted)] hover:text-[var(--status-red-text)]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </SwipeRow>
-              ))}
-            </div>
-          )}
         </MagicBentoPanel>
       </div>
     </RecruiterShell>

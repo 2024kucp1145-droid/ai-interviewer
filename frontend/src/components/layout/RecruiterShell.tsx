@@ -39,7 +39,7 @@ const WORKSPACE_NAV_GROUPS: BranchedMenuGroup[] = [
     label: 'Usage & Workspace',
     children: [
       { value: '/app/billing', label: 'Billing & Credits', icon: CreditCardIcon },
-      { value: '/app/settings', label: 'Team & Settings', icon: Settings02Icon },
+      { value: '/app/settings', label: 'Settings', icon: Settings02Icon },
     ],
   },
 ];

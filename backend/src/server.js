@@ -4127,6 +4127,32 @@ function getUserOrgRole(userId) {
   return row?.org_role || row?.role || 'recruiter';
 }
 
+function ensureOrgSettingsColumns() {
+  try { db.exec("ALTER TABLE organizations ADD COLUMN extra_hr_seats INTEGER DEFAULT 0"); } catch (_) {}
+  try { db.exec("ALTER TABLE organizations ADD COLUMN preferred_language TEXT DEFAULT 'en'"); } catch (_) {}
+}
+
+function getOrgSeatPolicy(orgId) {
+  ensureOrgSettingsColumns();
+  const orgRow = db.prepare('SELECT COALESCE(extra_hr_seats, 0) as extra_hr_seats FROM organizations WHERE id = ?').get(orgId);
+  const paidExtraSeats = Math.max(0, Number(orgRow?.extra_hr_seats) || 0);
+  const freeSeats = 1;
+  const totalAllowedHrSeats = freeSeats + paidExtraSeats;
+  const nonOwnerMembers = db.prepare(
+    "SELECT COUNT(*) as c FROM users WHERE org_id = ? AND COALESCE(org_role, role, 'owner') != 'owner'"
+  ).get(orgId)?.c || 0;
+  const pendingInvites = db.prepare(
+    "SELECT COUNT(*) as c FROM org_team_invites WHERE org_id = ? AND status = 'pending'"
+  ).get(orgId)?.c || 0;
+  return {
+    freeSeats,
+    paidExtraSeats,
+    totalAllowedHrSeats,
+    usedHrSeats: nonOwnerMembers + pendingInvites,
+    pricePerExtraSeatUsd: 5
+  };
+}
+
 app.get('/org/team', requireAuth, (req, res) => {
   try {
     const members = db.prepare(`
@@ -4142,7 +4168,8 @@ app.get('/org/team', requireAuth, (req, res) => {
     res.json({
       currentUserRole: getUserOrgRole(req.user.id),
       members,
-      invites
+      invites,
+      seatPolicy: getOrgSeatPolicy(req.user.org_id)
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -4154,6 +4181,14 @@ app.post('/org/team/invite', requireAuth, (req, res) => {
     const callerRole = getUserOrgRole(req.user.id);
     if (callerRole !== 'owner' && callerRole !== 'admin') {
       return res.status(403).json({ error: 'Only organization owners can invite team members.' });
+    }
+
+    const seatPolicy = getOrgSeatPolicy(req.user.org_id);
+    if (seatPolicy.usedHrSeats >= seatPolicy.totalAllowedHrSeats) {
+      return res.status(402).json({
+        error: `Free 1-HR member limit reached (${seatPolicy.usedHrSeats}/${seatPolicy.totalAllowedHrSeats} seats used). Add an extra HR seat for $${seatPolicy.pricePerExtraSeatUsd}/person.`,
+        seatPolicy
+      });
     }
 
     const email = String(req.body?.email || '').toLowerCase().trim();
@@ -4250,6 +4285,84 @@ app.delete('/org/team/:id', requireAuth, (req, res) => {
     if (delUser.changes === 0) return res.status(404).json({ error: 'Member or invite not found' });
 
     res.json({ success: true, removedType: 'member' });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/org/team/add-seat', requireAuth, (req, res) => {
+  try {
+    ensureOrgSettingsColumns();
+    const callerRole = getUserOrgRole(req.user.id);
+    if (callerRole !== 'owner' && callerRole !== 'admin') {
+      return res.status(403).json({ error: 'Only organization owners can add extra HR seats.' });
+    }
+    const seats = Math.max(1, Math.min(25, parseInt(req.body?.seats, 10) || 1));
+    const totalUsd = seats * 5;
+
+    db.prepare('UPDATE organizations SET extra_hr_seats = COALESCE(extra_hr_seats, 0) + ? WHERE id = ?')
+      .run(seats, req.user.org_id);
+
+    logActivity({
+      action: 'HR_SEAT_ADDED',
+      actorType: 'user',
+      actorId: req.user.id,
+      actorEmail: req.user.email,
+      orgId: req.user.org_id,
+      entityType: 'organization',
+      entityId: req.user.org_id,
+      details: { seatsAdded: seats, chargeUsd: totalUsd, ratePerPersonUsd: 5 },
+      ipAddress: req.ip
+    });
+
+    res.json({
+      success: true,
+      seatsAdded: seats,
+      chargeUsd: totalUsd,
+      message: `${seats} extra HR seat${seats > 1 ? 's' : ''} ($${totalUsd} total · $5/person) unlocked.`,
+      seatPolicy: getOrgSeatPolicy(req.user.org_id)
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/org/preferences', requireAuth, (req, res) => {
+  try {
+    ensureOrgSettingsColumns();
+    const language = String(req.body?.language || 'en').trim().slice(0, 20) || 'en';
+    db.prepare('UPDATE organizations SET preferred_language = ? WHERE id = ?').run(language, req.user.org_id);
+
+    logActivity({
+      action: 'SETTINGS_LANGUAGE_UPDATED',
+      actorType: 'user',
+      actorId: req.user.id,
+      actorEmail: req.user.email,
+      orgId: req.user.org_id,
+      entityType: 'organization',
+      entityId: req.user.org_id,
+      details: { language },
+      ipAddress: req.ip
+    });
+
+    res.json({ success: true, language });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/org/history', requireAuth, (req, res) => {
+  try {
+    const limit = Math.min(100, Math.max(5, parseInt(req.query.limit, 10) || 40));
+    const rows = db.prepare(`
+      SELECT id, action, actor_type, actor_id, actor_email, actor_name, entity_type, entity_id, details, created_at
+      FROM platform_activities
+      WHERE org_id = ? OR actor_id = ?
+      ORDER BY created_at DESC
+      LIMIT ?
+    `).all(req.user.org_id, req.user.id, limit);
+
+    res.json({ success: true, count: rows.length, activities: rows });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
