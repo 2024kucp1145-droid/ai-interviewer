@@ -1,3 +1,4 @@
+import { startKokoro, type VoiceState } from '@/lib/kokoro';
 import { interviewChannels } from '@/lib/interviewLinks';
 import { compilerLanguages, COMPILER_LANGUAGE_OPTIONS } from '@/data/roleCatalog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -174,7 +175,21 @@ export function CandidatePortalPage() {
   const [voiceNotice, setVoiceNotice] = useState('');
   const [assistance, setAssistance] = useState('');
   const voiceFetch = useRef<AbortController | null>(null);
-  const lastClip = useRef<{token:string, text:string, blob:Blob} | null>(null);
+  const lastClip = useRef<{token:string, text:string, blob:Blob, kokoro:boolean} | null>(null);
+  const kokoro = useRef<ReturnType<typeof startKokoro> | null>(null);
+  const [voiceState, setVoiceState] = useState<VoiceState>('loading');
+  const prepareVoice = ['job_register', 'consent', 'preflight', 'in_progress'].includes(stage) ||
+    (stage === 'loading' && Boolean(resolvedToken));
+  useEffect(() => {
+    if (!prepareVoice) return;
+    const engine = startKokoro(setVoiceState);
+    kokoro.current = engine;
+    return () => {
+      engine.dispose();
+      kokoro.current = null;
+      lastClip.current = null;
+    };
+  }, [prepareVoice]);
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const audioGeneration = useRef(0);
   const audioUrl = useRef('');
@@ -282,12 +297,21 @@ export function CandidatePortalPage() {
     setVoiceNotice('');
     setSpeakingAi(true);
     try {
-      if (deviceOnly) throw new Error('Local guidance');
       const clip = lastClip.current;
-      let blob = clip?.token === resolvedToken && clip.text === text ? clip.blob : null;
+      const engine = kokoro.current;
+      const preferLocal = engine?.canSpeak(text);
+      let blob = clip?.token === resolvedToken && clip.text === text && (clip.kokoro || !preferLocal)
+        ? clip.blob : null;
+      const controller = new AbortController();
+      voiceFetch.current = controller;
+      if (!blob && engine && preferLocal) {
+        blob = await engine.speak(text, controller.signal);
+        if (generation !== audioGeneration.current) return;
+        if (blob) lastClip.current = {token: resolvedToken, text, blob, kokoro: true};
+        else setVoiceNotice('Using backup voice while Kokoro is busy.');
+      }
       if (!blob) {
-        const controller = new AbortController();
-        voiceFetch.current = controller;
+        if (deviceOnly) throw new Error('Local guidance');
         const timer = window.setTimeout(() => controller.abort(), 3500);
         try {
           const res = await fetch('/api/tts/speak', {
@@ -300,7 +324,7 @@ export function CandidatePortalPage() {
           window.clearTimeout(timer);
         }
         if (generation !== audioGeneration.current) return;
-        lastClip.current = {token:resolvedToken, text, blob};
+        lastClip.current = {token: resolvedToken, text, blob, kokoro: false};
       }
       const audio = audioElRef.current ??= new Audio();
       audioUrl.current = URL.createObjectURL(blob);
@@ -1278,6 +1302,14 @@ export function CandidatePortalPage() {
             <p className="mt-3 text-[15px] text-[var(--muted)]">
               You can speak your answers via push-to-talk or type directly at any time.
             </p>
+
+            {!ttsMuted && (
+              <p className="mt-3 text-xs text-[var(--muted)]" role="status">
+                {voiceState === 'ready' ? 'Kokoro voice ready · English audio runs on this device.'
+                  : voiceState === 'loading' ? 'Preparing Kokoro voice (92 MB model plus runtime on first use). You can start now.'
+                  : 'Using the backup interviewer voice on this device.'}
+              </p>
+            )}
 
             <div className="mt-6 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-5">
               <div className="flex items-center justify-between gap-3">
