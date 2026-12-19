@@ -31,11 +31,16 @@ test('WaveNet and Aura-2 are scoped to the fixed preview and active AI turns, wi
   const requests = [];
   let fail = false;
   let auraStatus = 200;
+  let timeoutOnce = false;
   const aura = [];
   const post = globalThis.fetch;
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     if (url.startsWith('https://api.deepgram.com/')) {
       aura.push([new URL(url), options.headers.Authorization, JSON.parse(options.body)]);
+      if (timeoutOnce) {
+        timeoutOnce = false;
+        throw new DOMException('Timeout', 'TimeoutError');
+      }
       return new Response(Buffer.alloc(100), {status:auraStatus, headers:{'Content-Type':'audio/mpeg'}});
     }
     requests.push([url, options.headers.Authorization, JSON.parse(options.body)]);
@@ -96,7 +101,14 @@ test('WaveNet and Aura-2 are scoped to the fixed preview and active AI turns, wi
   process.env.GOOGLE_TTS_CREDENTIALS_JSON = '';
   auraStatus = 200;
   await check('Hello','invite',200,'deepgram-aura-2');
+  timeoutOnce = true;
+  await check('Hello','invite',200,'deepgram-aura-2');
+  assert.equal(aura.length,8);
+  assert.deepEqual(aura[6][2], aura[7][2]);
+  auraStatus = 503;
+  await check('Hello','invite',200,'microsoft');
+  assert.equal(aura.length,10);
   db.exec("UPDATE interviews SET state='completed'");
   await check('Hello','invite',403,null);
-  assert.equal(aura.length,6);
+  assert.equal(aura.length,10);
 });

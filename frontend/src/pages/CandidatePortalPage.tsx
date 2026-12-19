@@ -926,7 +926,7 @@ export function CandidatePortalPage() {
   };
 
   return (
-    <div ref={room.room} className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)] fullscreen:overflow-y-auto">
+    <div ref={room.room} className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)] [&:fullscreen]:overflow-y-auto">
       {blocked && (
         <div role="alertdialog" aria-modal="true" aria-labelledby="room-title"
           className="fixed inset-0 z-[100] grid place-items-center overflow-auto bg-[var(--bg)] p-5">
@@ -1044,7 +1044,7 @@ export function CandidatePortalPage() {
         </div>
       </header>
 
-      <main inert={blocked} className={live ? 'r1-container flex-1 py-5' : 'r1-container flex-1 py-10 md:py-12'}>
+      <main inert={blocked} className={live ? 'r1-container flex-1 pt-5 pb-20' : 'r1-container flex-1 py-10 md:py-12'}>
         {!live && (['consent', 'preflight', 'in_progress'] as const).some((item) => item === stage) && (
           <ol aria-label="Interview progress" className="r1-interview-progress">
             {([['consent', 'Consent'], ['preflight', 'Device check'], ['in_progress', 'Interview']] as const).map(([key, label]) => (
@@ -1524,26 +1524,6 @@ export function CandidatePortalPage() {
                   </p>
                 </MagicBentoPanel>
 
-                {/* Previous turns transcript */}
-                {turns.length > 1 && (
-                  <MagicBentoPanel bodyClassName="max-h-60 space-y-2.5 overflow-y-auto p-4" radius={12}>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
-                      Session transcript ({turns.length} turns)
-                    </p>
-                    {turns.slice(0, -1).map((t, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-[13px]"
-                      >
-                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                          {t.role === 'ai' ? 'Interviewer' : t.role === 'system' ? 'System' : 'You'}
-                        </span>
-                        <p className="mt-1 leading-[1.5] text-[var(--text)]">{t.text}</p>
-                      </div>
-                    ))}
-                  </MagicBentoPanel>
-                )}
-
                 {voiceNotice && <p role="status">{voiceNotice}</p>}
                 {/* Answer Input */}
                 <MagicBentoPanel bodyClassName="p-5" radius={12}>
@@ -1630,6 +1610,26 @@ export function CandidatePortalPage() {
                     </button>
                   </div>
                 </MagicBentoPanel>
+
+                {/* Previous turns transcript */}
+                {turns.length > 1 && (
+                  <MagicBentoPanel bodyClassName="max-h-60 space-y-2.5 overflow-y-auto p-4" radius={12}>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
+                      Session transcript ({turns.length - 1} previous turns)
+                    </p>
+                    {turns.slice(0, -1).map((t, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-[13px]"
+                      >
+                        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                          {t.role === 'ai' ? 'Interviewer' : t.role === 'system' ? 'System' : 'You'}
+                        </span>
+                        <p className="mt-1 leading-[1.5] text-[var(--text)]">{t.text}</p>
+                      </div>
+                    ))}
+                  </MagicBentoPanel>
+                )}
               </section>
 
               {/* Right Column: Embedded Coding / SQL Workbench */}
