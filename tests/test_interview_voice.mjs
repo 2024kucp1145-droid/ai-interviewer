@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deviceSpeech, requestVoice, withinBudget} from '../frontend/src/lib/interviewVoice.ts';
+import {deviceSpeech, requestVoice} from '../frontend/src/lib/interviewVoice.ts';
 
 globalThis.window = globalThis;
 
@@ -23,13 +23,6 @@ test('stop cancels a pending request immediately', async t => {
   const response = requestVoice('Hello', undefined, stop.signal);
   stop.abort();
   await assert.rejects(response, {name:'AbortError'});
-});
-
-test('slow local synthesis releases the fallback', async t => {
-  t.mock.timers.enable({apis:['setTimeout']});
-  const result = withinBudget(new Promise(()=>{}),4500);
-  t.mock.timers.tick(4500);
-  assert.equal(await result,null);
 });
 
 test('initially empty voice list allows system defaults', () => {

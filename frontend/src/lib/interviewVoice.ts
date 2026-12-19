@@ -36,14 +36,3 @@ export function deviceSpeech(text: string) {
   speech.lang = voice?.lang ?? lang + '-IN';
   return speech;
 }
-
-export async function withinBudget<T>(task: Promise<T>, ms: number) {
-  let timer: number | undefined;
-  try {
-    return await Promise.race([task, new Promise<null>(resolve => {
-      timer = window.setTimeout(() => resolve(null), ms);
-    })]);
-  } finally {
-    window.clearTimeout(timer);
-  }
-}

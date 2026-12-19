@@ -1,6 +1,5 @@
-import { deviceSpeech, requestVoice, withinBudget } from '@/lib/interviewVoice';
+import { deviceSpeech, requestVoice } from '@/lib/interviewVoice';
 import { useInterviewRoom } from '@/hooks/useInterviewRoom';
-import { startKokoro, voicePhrases, type VoiceState } from '@/lib/kokoro';
 import { interviewChannels } from '@/lib/interviewLinks';
 import { compilerLanguages, COMPILER_LANGUAGE_OPTIONS } from '@/data/roleCatalog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -179,24 +178,9 @@ export function CandidatePortalPage() {
   const [assistance, setAssistance] = useState('');
   const voiceFetch = useRef<AbortController | null>(null);
   const lastClip = useRef<{token:string, text:string, blob:Blob} | null>(null);
-  const kokoro = useRef<ReturnType<typeof startKokoro> | null>(null);
-  const [voiceState, setVoiceState] = useState<VoiceState>('loading');
-  const [voiceProgress, setVoiceProgress] = useState(0);
-  const [voiceAttempt, retryVoice] = useState(0);
-  const localClips = useRef(new Map<string, Blob>());
-  const prepareVoice = ['job_register', 'consent', 'preflight', 'in_progress'].includes(stage) ||
-    (stage === 'loading' && Boolean(resolvedToken));
   useEffect(() => {
-    if (!prepareVoice) return;
-    const engine = startKokoro(setVoiceState, setVoiceProgress);
-    kokoro.current = engine;
-    return () => {
-      engine.dispose();
-      kokoro.current = null;
-      lastClip.current = null;
-      localClips.current.clear();
-    };
-  }, [prepareVoice, voiceAttempt]);
+    lastClip.current = null;
+  }, [resolvedToken]);
   const utterance = useRef<SpeechSynthesisUtterance | null>(null);
   const audioUrl = useRef('');
   const [speakingAi, setSpeakingAi] = useState(false);
@@ -327,7 +311,7 @@ export function CandidatePortalPage() {
       void audio.play().catch(failed);
     });
 
-    const playBackup = async () => {
+    try {
       if (deviceOnly) throw new Error('Local guidance');
       const clip = lastClip.current;
       const cached = clip?.token === resolvedToken && clip.text === text ? clip.blob : null;
@@ -337,46 +321,6 @@ export function CandidatePortalPage() {
       lastClip.current = {token: resolvedToken, text, blob: audio};
       setVoiceNotice('');
       await play(audio);
-    };
-
-    let remaining = text;
-    try {
-      const engine = kokoro.current;
-      if (preview && engine?.preview) {
-        setVoiceNotice('Kokoro · Speaking');
-        await play(engine.preview);
-      } else if (engine?.canSpeak(text)) {
-        const phrases = voicePhrases(text);
-        const cache = localClips.current;
-        const synthesize = async (phrase: string) => {
-          const existing = cache.get(phrase);
-          if (existing) return existing;
-          const sound = await engine.speak(phrase, signal);
-          if (sound && !signal.aborted) {
-            if (cache.size >= 16) cache.delete(cache.keys().next().value!);
-            cache.set(phrase, sound);
-          }
-          return sound;
-        };
-        let pending = synthesize(phrases[0]);
-        for (let index = 0; index < phrases.length; index++) {
-          remaining = phrases.slice(index).join(' ');
-          setVoiceNotice('Preparing Kokoro audio…');
-          const sound = await withinBudget(pending, 4500);
-          if (signal.aborted) return;
-          if (!sound) {
-            if (index > 0 || deviceOnly) throw new Error('Continue on device');
-            await playBackup();
-            break;
-          }
-          if (index + 1 < phrases.length) pending = synthesize(phrases[index + 1]);
-          setVoiceNotice('Kokoro · Speaking');
-          await play(sound);
-          if (signal.aborted) return;
-        }
-      } else {
-        await playBackup();
-      }
       if (!signal.aborted) {
         setSpeakingAi(false);
         setVoiceNotice('');
@@ -389,7 +333,7 @@ export function CandidatePortalPage() {
         setVoiceNotice('Playback was blocked. Select ' + retry + ' to enable sound.');
         return;
       }
-      const speech = deviceSpeech(remaining);
+      const speech = deviceSpeech(text);
       const unavailable = () => {
         if (signal.aborted) return;
         setSpeakingAi(false);
@@ -1420,17 +1364,12 @@ export function CandidatePortalPage() {
             {!ttsMuted && (
               <div className="mt-4 flex flex-wrap items-center gap-3 text-sm">
                 <p role="status" className="text-[var(--muted)]">
-                  {voiceState === 'ready' ? 'Kokoro is ready for English questions.'
-                    : voiceState === 'loading' ? voiceProgress >= 100 ? 'Starting Kokoro…'
-                      : `Loading Kokoro${voiceProgress ? ' · ' + voiceProgress + '%' : ''} (92 MB on first use). You can test or start with backup audio.`
-                    : 'Kokoro could not load. Test the backup voice before starting.'}
+                  Test the interviewer’s voice and adjust your volume before starting.
                 </p>
                 <button type="button" className="r1-btn-secondary" disabled={preflightBusy}
                   onClick={() => speakingAi ? stopAiAudio() : void previewVoice()}>
                   {speakingAi ? 'Stop preview' : 'Test voice'}
                 </button>
-                {voiceState === 'fallback' && <button type="button" className="r1-btn-secondary" disabled={preflightBusy}
-                  onClick={() => retryVoice(n=>n+1)}>Retry Kokoro</button>}
                 {voiceNotice && <p role="status">{voiceNotice}</p>}
               </div>
             )}
@@ -1494,7 +1433,7 @@ export function CandidatePortalPage() {
                   </>
                 ) : (
                   <>
-                    {!ttsMuted && voiceState !== 'ready' ? 'Start in fullscreen with backup voice' : 'Begin in fullscreen'}
+                    Begin in fullscreen
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}

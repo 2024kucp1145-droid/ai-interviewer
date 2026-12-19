@@ -46,6 +46,7 @@ import {
   syncPublicLeetCodeBank,
   importLeetCodeDataset
 } from './services/leetcodeCatalogService.js';
+import { waveNetAudio, previewText } from './services/waveNet.js';
 import { generateNeuralAudio, generateSarvamAudio, NEURAL_VOICES } from './services/neuralTtsService.js';
 import { adminRouter } from './admin/adminRoutes.js';
 import { logActivity } from './services/activityService.js';
@@ -3291,29 +3292,43 @@ app.post('/api/tts/speak', async (req, res) => {
     const text = (req.body && req.body.text) || '';
     const voiceName = (req.body && req.body.voice) || 'en-IN-female';
 
-    if (!text || text.trim().length === 0) {
+    if (typeof text !== 'string' || !text.trim()) {
       return res.status(400).json({ error: 'Text is required for TTS synthesis' });
     }
 
     if (text.trim().length > 2500) return res.status(400).json({ error: 'Question exceeds the voice length limit.' });
     const hindi = /[\u0900-\u097f]/.test(text);
-    if (req.body.interviewToken && process.env.SARVAM_API_KEY) {
+    const useGoogle = Boolean(process.env.GOOGLE_TTS_CREDENTIALS_JSON);
+    const preview = text === previewText && !req.body.interviewToken;
+    const sendAudio = (audio, provider) => res.set({
+      'Cache-Control': 'no-store', 'X-Voice-Provider': provider,
+    }).type('audio/mpeg').send(audio);
+    if (req.body.interviewToken && (useGoogle || process.env.SARVAM_API_KEY)) {
       const {interview, turns} = await readInterviewSession(req.body.interviewToken);
       if (interview.state !== 'in_progress' || !turns.some(turn => turn.role === 'ai' && turn.text === text)) {
         return res.status(403).json({error: 'Choose a question from your active interview.'});
       }
+    }
+    if (useGoogle && (preview || req.body.interviewToken)) {
       try {
-        const audio = await generateSarvamAudio(text.trim());
-        return res.set('Cache-Control', 'no-store').type('audio/mpeg').send(audio);
+        return sendAudio(await waveNetAudio(text.trim()), 'google-wavenet');
+      } catch (err) {
+        // Log only a numeric status, never credentials, tokens or interview text.
+        console.warn('[TTS] WaveNet unavailable', /^WaveNet HTTP \d+$/.test(err.message) ? err.message : '');
+      }
+    }
+    if (!useGoogle && req.body.interviewToken && process.env.SARVAM_API_KEY) {
+      try {
+        return sendAudio(await generateSarvamAudio(text.trim()), 'sarvam');
       } catch {
-        console.warn('[TTS] Primary hosted voice failed. Trying the backup voice.');
+        console.warn('[TTS] Sarvam unavailable. Trying the backup voice.');
       }
     }
 
     const voice = hindi ? NEURAL_VOICES['hi-IN-female'] : NEURAL_VOICES[voiceName] || NEURAL_VOICES['en-IN-female'];
     const audio = await generateNeuralAudio(text.trim(), { voice });
     if (!audio.length) throw new Error('Empty speech response');
-    return res.set('Cache-Control', 'no-store').type('audio/mpeg').send(audio);
+    return sendAudio(audio, 'microsoft');
   } catch (err) {
     res.status(err.status || 503).json({error:'Interviewer audio is temporarily unavailable.'});
   }

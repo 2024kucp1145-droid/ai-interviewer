@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { JWT } from 'google-auth-library';
+import { EdgeTTS } from 'node-edge-tts';
+
+test('WaveNet is scoped to the fixed preview and active AI turns, with Edge fallback', async t => {
+  Object.assign(process.env, {
+    NODE_ENV: 'test', TEST_SQLITE_IN_MEMORY:'1', SQLITE_TEST_PATH: ':memory:', VERCEL: '1',
+    DATABASE_URL: '', PGPASSWORD: '', GEMINI_API_KEY: '', SARVAM_API_KEY: '',
+    GOOGLE_TTS_CREDENTIALS_JSON: JSON.stringify({
+      type:'service_account', client_email:'test@example.invalid', private_key:'fake',
+    }),
+  });
+  const { db, isPostgresConfigured } = await import('../backend/src/db/database.js');
+  assert.equal(db.name, ':memory:');
+  assert.equal(isPostgresConfigured(), false);
+  const { default: app } = await import('../backend/src/server.js');
+  db.exec(`
+    INSERT INTO jobs(id,org_id,title,jd_text,skills) VALUES('role','org','Developer','Build APIs','SQL');
+    INSERT INTO candidates(id,org_id,name,email) VALUES('person','org','Sample','person@example.invalid');
+  `);
+  db.prepare("INSERT INTO interviews(id,job_id,candidate_id,state,token_hash) VALUES('i','role','person','in_progress',?)")
+    .run(createHash('sha256').update('invite').digest('hex'));
+  db.exec("INSERT INTO turns(id,interview_id,idx,role,text,skill,level) VALUES ('a','i',1,'ai','Hello','Design',1), ('b','i',2,'ai','नमस्ते','Design',1)");
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  t.after(async () => { await new Promise(resolve => server.close(resolve)); db.close(); });
+  t.mock.method(JWT.prototype, 'getAccessToken', async () => ({token:'mock'}));
+  t.mock.method(EdgeTTS.prototype, 'streamAudio', async function* () { yield Buffer.alloc(100); });
+  const requests = [];
+  let fail = false;
+  const post = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    requests.push([url, options.headers.Authorization, JSON.parse(options.body)]);
+    if (fail) return new Response(null, {status:429});
+    return Response.json({audioContent:Buffer.alloc(100).toString('base64')});
+  });
+  async function check(text, token, status, provider) {
+    const res = await post('http://127.0.0.1:' + server.address().port + '/api/tts/speak', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text, interviewToken:token}),
+    });
+    assert.equal(res.status,status);
+    assert.equal(res.headers.get('X-Voice-Provider'),provider);
+    await res.arrayBuffer();
+  }
+  await check('Hello',undefined,200,'microsoft');
+  await check('Unmatched','invite',403,null);
+  assert.equal(requests.length,0);
+  await check('Hello. Can you hear me?',undefined,200,'google-wavenet');
+  await check('Hello. Can you hear me?',undefined,200,'google-wavenet');
+  await check('Hello','invite',200,'google-wavenet');
+  await check('नमस्ते','invite',200,'google-wavenet');
+  assert.deepEqual(requests.map(r => r[2].voice.name),['en-IN-Wavenet-D','en-IN-Wavenet-D','hi-IN-Wavenet-D']);
+  assert.equal(requests[1][0],'https://texttospeech.googleapis.com/v1/text:synthesize');
+  assert.equal(requests[1][1],'Bearer mock');
+  assert.equal(requests[1][2].audioConfig.audioEncoding,'MP3');
+  fail = true;
+  await check('Hello','invite',200,'microsoft');
+  db.exec("UPDATE interviews SET state='completed'");
+  await check('Hello','invite',403,null);
+  assert.equal(requests.length,4);
+});
