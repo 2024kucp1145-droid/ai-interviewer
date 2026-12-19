@@ -1,3 +1,4 @@
+import {Assistant} from '@/components/Support';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { BriefcaseBusiness, ChevronDown, Mail, UserRound } from 'lucide-react';
@@ -116,6 +117,6 @@ export function CandidateProfilePage() {
           </details>}
         </MagicBentoPanel>)}</div>
       </>}
-    </main>
+    <Assistant key={token?'signed':'guest'} audience="Candidate"/></main>
   </div>;
 }

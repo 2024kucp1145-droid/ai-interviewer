@@ -1,3 +1,5 @@
+import {support} from '../backend/src/support/routes.js';
+import {help} from '../backend/src/support/help.js';
 import {totp} from '../backend/src/admin/adminMfa.js';
 import {verifyToken} from '../backend/src/auth/auth.js';
 import {decryptApiKey} from '../backend/src/keys/vault.js';
@@ -24,6 +26,7 @@ const createdActivityIds = [];
 const app = express();
 app.use(express.json());
 app.use('/api/admin',adminRouter);
+app.use('/api/support',support);
 const server = await new Promise(resolve => {
   const listener = app.listen(0,'127.0.0.1',()=>resolve(listener));
 });
@@ -222,6 +225,25 @@ try {
   const verify = (token,code) => call(token,'auth/verify-code',{code});
   const ownerToken = targetAdmin.token;
   assert.ok(ownerToken);
+  // Customer support uses an opaque receipt, not a customer-supplied identity.
+  const customer = (path,data)=>http(baseUrl+'/api/support/'+path,{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  const fake={apiKey:'test',generate:async()=>({text:JSON.stringify({topic:'voice',reply:'Generated text'})})};
+  assert.equal((await help('Audio','Recruiter',null,fake)).reply,'Generated text');
+  assert.match((await help('Audio','Interview',null,fake)).reply,/Repeat question/);
+  assert.match((await help('Solve this','Interview',null,{apiKey:''})).reply,/microphone/);
+  assert.equal((await customer('ask',{message:'otp 123456'})).status,400);
+  const created=await customer('tickets',{audience:'Candidate',message:'Cannot hear voice',status:'Resolved'});
+  assert.equal(created.status,201);
+  const {ticket,receipt}=await created.json();
+  assert.equal(ticket.status,'Open');
+  assert.equal((await customer('ticket',{receipt:'x'.repeat(32)})).status,404);
+  const inbox=await (await call(ownerToken,'support')).json();
+  assert.equal(inbox.tickets[0].id,ticket.id);
+  assert.equal(inbox.tickets[0].receipt_hash,undefined);
+  assert.equal((await call(loginVerData.token,'support')).status,403);
+  const ticketPath='support/'+ticket.id;
+  const supportReply={status:'Resolved',message:'Use Repeat question',version:1};
 
   registeredAdmins[0].token=ownerToken;
   const team = await (await call(ownerToken,'team')).json();
@@ -246,6 +268,18 @@ try {
       assert.equal(response.status, status, `${permission} ${method} ${endpoint}`);
       await response.arrayBuffer();
     };
+    await check('GET','support',permission==='developer'?403:200);
+    await check('PATCH',ticketPath,permission==='developer'?403:200,supportReply);
+    if(permission==='administrator'){
+      await check('PATCH',ticketPath,409,supportReply);
+      const resolved=(await (await customer('ticket',{receipt})).json()).ticket;
+      assert.equal(resolved.status,'Resolved');
+      assert.equal(resolved.assignee,undefined);
+      assert.equal(resolved.thread[1].text,supportReply.message);
+      const reopened=(await (await customer('ticket',{receipt,version:2,message:'Still silent'})).json()).ticket;
+      assert.equal(reopened.status,'Open');
+      assert.equal(reopened.thread.length,3);
+    }
     for (const endpoint of ['pages', 'resources']) await check('GET', endpoint, 200);
     for (const endpoint of ['users', 'orders', 'coupons']) {
       await check('GET', endpoint, permission === 'developer' ? 403 : 200);
@@ -263,7 +297,7 @@ try {
     await check('POST', 'orders/test-order/mark-paid', 403, {});
     await check('POST', 'coupons', 403, {});
     assert.equal((await call(ownerToken,path,undefined,'DELETE')).status,200);
-    for (const endpoint of ['auth/me', 'pages', 'users', 'access']) await check('GET', endpoint, 403);
+    for (const endpoint of ['auth/me', 'pages', 'users', 'access','support']) await check('GET', endpoint, 403);
   }
   const oldClaims=verifyToken(ownerToken);
   delete oldClaims.mfa;

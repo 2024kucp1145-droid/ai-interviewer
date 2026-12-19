@@ -57,6 +57,7 @@ export async function permissionFor(claims) {
 export function allowed(permission, route, method) {
   if (permission === 'owner') return true;
   if (!teamRole(permission)) return false;
+  if (permission === 'administrator' && ((route === '/support' && method === 'GET') || (route === '/support/:id' && method === 'PATCH'))) return true;
   if (['/auth/me','/auth/logout'].includes(route)) return true;
   if (['/pages','/pages/:id','/resources','/resources/:id'].includes(route)) return true;
   return permission === 'administrator' && method === 'GET' && ['/users','/orders','/coupons'].includes(route);

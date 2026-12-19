@@ -1,3 +1,4 @@
+import {mountSupport} from '../support/routes.js';
 import { isOwnerEmail, teamRole, teamRoster, teamRows, teamWrite, audit } from './adminTeam.js';
 import { pendingAdmin, allowed, permissionFor, mountAccess } from './adminAccess.js';
 import { cancelUndelivered, createInvitation, validInvitation, registerInvitedAdmin } from './adminInvitations.js';
@@ -711,6 +712,7 @@ adminRouter.post('/auth/supabase-exchange', async (req, res) => {
  * Verify Current Admin Session
  */
 mountAccess(adminRouter, requireAdmin);
+mountSupport(adminRouter, requireAdmin);
 adminRouter.get('/auth/me', (req, res, next) => {
   const claims = verifyToken(req.headers.authorization?.split(' ')[1]);
   if (claims?.type === 'admin_pending') {

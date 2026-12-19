@@ -1,3 +1,5 @@
+import {SupportInbox} from '@/components/Support';
+import {LifeBuoy} from 'lucide-react';
 import { AdminCode, AdminTeam } from '@/components/AdminAccess';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -162,7 +164,7 @@ interface AdminSettingsPayload {
   supabaseStatus?: { isConfigured: boolean; url?: string };
 }
 
-type AdminTab = 'team' | 'overview' | 'users' | 'billing' | 'cms' | 'system';
+type AdminTab = 'support' | 'team' | 'overview' | 'users' | 'billing' | 'cms' | 'system';
 type AuthMode = 'provider' | 'login' | 'register' | 'reset';
 
 const AUTH_MODE_LABELS: Record<AuthMode, string> = {
@@ -1323,10 +1325,11 @@ export function AdminPage() {
     { id: 'users', label: 'Users & Orgs', icon: Users },
     { id: 'billing', label: 'Billing & Coupons', icon: Coins },
     { id: 'cms', label: 'Content & CMS', icon: FileText },
+    { id: 'support', label: 'Customer support', icon: LifeBuoy },
     { id: 'system', label: 'System & DB', icon: Server },
   ];
   const TABS = allTabs.filter(item => isOwner || item.id === 'cms' ||
-    (adminUser?.permission === 'administrator' && ['users','billing'].includes(item.id)));
+    (adminUser?.permission === 'administrator' && ['users','billing','support'].includes(item.id)));
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
@@ -1364,7 +1367,7 @@ export function AdminPage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => void loadConsoleTab(tab, adminToken)}
+              onClick={() => tab === 'support' ? refreshTeam(n=>n+1) : void loadConsoleTab(tab, adminToken)}
               aria-label="Refresh admin view"
               className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
             >
@@ -1442,6 +1445,7 @@ export function AdminPage() {
           </div>
         )}
 
+        {tab === 'support' && (isOwner || adminUser?.permission === 'administrator') && <SupportInbox token={adminToken} revision={teamRevision}/>}
         {isOwner && tab === 'team' && <AdminTeam token={adminToken} revision={teamRevision} />}
         {isOwner && tab === 'overview' && (
           <button className="r1-btn-secondary mb-5" onClick={() => setTab('team')}>

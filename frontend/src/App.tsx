@@ -66,6 +66,15 @@ function RouteFallback() {
   );
 }
 
+const HelpPanel = lazy(() => import('@/components/Support').then(m=>({default:m.Assistant})));
+function WebsiteHelp() {
+  const {pathname} = useLocation();
+  const {user} = useAuth();
+  if (/^\/(admin|interview|portal)(?:[/.]|$)/.test(pathname) || pathname === '/auth/callback') return null;
+  const audience = pathname.startsWith('/app') ? 'Recruiter' : pathname.startsWith('/share')?'Candidate':'Visitor';
+  return <Suspense fallback={null}><HelpPanel key={audience+user?.id} audience={audience}/></Suspense>;
+}
+
 function RequireAuth() {
   const { isAuthenticated, loading, org, user, supabaseSession } = useAuth();
   const location = useLocation();
@@ -161,6 +170,7 @@ export function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
+          <WebsiteHelp/>
         </BrowserRouter>
       </AuthProvider>
     </MotionConfig>

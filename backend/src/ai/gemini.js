@@ -89,6 +89,7 @@ export class GeminiProvider {
           contents,
           generationConfig: {
             temperature,
+            ...(context.support ? {maxOutputTokens:1024} : {}),
             responseMimeType: 'application/json'
           }
         };
@@ -123,7 +124,8 @@ export class GeminiProvider {
         };
       } catch (err) {
         attempt++;
-        console.warn(`[GeminiProvider] Attempt ${attempt} (${model}) failed: ${err.message}`);
+        if (context.support && attempt > maxRetries) throw new Error("Support provider unavailable");
+        if (!context.support) console.warn(`[GeminiProvider] Attempt ${attempt} (${model}) failed: ${err.message}`);
         if (attempt > maxRetries) {
           console.warn('[GeminiProvider] Retries exhausted. Falling back to intelligent simulator.');
           return this._simulateResponse(systemPrompt, messages, context);

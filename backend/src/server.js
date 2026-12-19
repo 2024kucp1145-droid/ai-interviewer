@@ -1,3 +1,4 @@
+import {support} from './support/routes.js';
 import { recordProctorEvent } from './interview/proctor.js';
 import { adminStore } from './db/adminStore.js';
 import { refreshSettings } from './services/platformConfigService.js';
@@ -333,6 +334,7 @@ app.use('/billing', billingRouter);
 
 // Platform Admin API & routes
 app.use('/api/admin', adminRouter);
+app.use('/api/support', support);
 
 // Serve static frontend assets
 const frontendPath = path.resolve(__dirname, '../../frontend/public');

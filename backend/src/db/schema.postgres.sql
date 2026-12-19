@@ -498,3 +498,15 @@ CREATE INDEX IF NOT EXISTS idx_pg_leetcode_difficulty ON leetcode_problems(diffi
 ALTER TABLE admin_otps ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_activities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE admin_otps ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS support_tickets (
+  id TEXT PRIMARY KEY,
+  receipt_hash TEXT NOT NULL UNIQUE,
+  audience TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('Open','In progress','Resolved')),
+  assignee TEXT,
+  thread TEXT NOT NULL,
+  version INTEGER NOT NULL DEFAULT 1,
+  updated_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS support_updated ON support_tickets(updated_at DESC);
+ALTER TABLE support_tickets ENABLE ROW LEVEL SECURITY;

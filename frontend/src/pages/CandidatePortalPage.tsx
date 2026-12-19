@@ -1,4 +1,5 @@
 import { deviceSpeech, requestVoice } from '@/lib/interviewVoice';
+import {Assistant} from '@/components/Support';
 import { useInterviewRoom } from '@/hooks/useInterviewRoom';
 import { interviewChannels } from '@/lib/interviewLinks';
 import { compilerLanguages, COMPILER_LANGUAGE_OPTIONS } from '@/data/roleCatalog';
@@ -1906,6 +1907,7 @@ export function CandidatePortalPage() {
         )}
         </MagicBentoGroup>
       </main>
+      <Assistant key={live?'live':'candidate'} audience={live?'Interview':'Candidate'}/>
     </div>
   );
 }
