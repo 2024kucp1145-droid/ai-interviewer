@@ -9,6 +9,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 
+import { closedJobs, changeHiring, hiringBlocked } from './interview/hiring.js';
 import { db, initDatabase, isPostgresConfigured, checkPostgresConnection, pgExecute, pgQuery, pgQueryOne } from './db/database.js';
 import {
   hashPassword,
@@ -1742,6 +1743,8 @@ function fetchEnrichedJobInterviews(job, orgId, selectedCutoff, borderlineCutoff
   return rows.map(r => enrichInterviewRow(r, selectedCutoff, borderlineCutoff));
 }
 
+app.patch('/jobs/:id/hiring', requireAuth, changeHiring);
+
 app.get('/jobs', requireAuth, async (req, res) => {
   try {
     await hydrateOrgJobsFromPostgres(req.user.org_id);
@@ -1776,6 +1779,7 @@ app.get('/jobs', requireAuth, async (req, res) => {
       rowsByJob.get(r.job_id).push(r);
     }
 
+    const paused = await closedJobs(req.user.org_id);
     const enrichedJobs = jobs.map(job => {
       const { selectedCutoff, borderlineCutoff } = normalizeThresholds(
         job.selected_threshold,
@@ -1811,6 +1815,7 @@ app.get('/jobs', requireAuth, async (req, res) => {
 
       return {
         ...job,
+        hiring_closed: Number(paused.has(job.id)),
         selected_threshold: selectedCutoff,
         borderline_threshold: borderlineCutoff,
         results_config: parseResultsConfig(job.results_config),
@@ -1840,6 +1845,7 @@ app.get('/jobs/:id', requireAuth, async (req, res) => {
       WHERE j.id = ? AND j.org_id = ?
     `).get(req.params.id, req.user.org_id);
     if (!job) return res.status(404).json({ error: 'Interview not found' });
+    job.hiring_closed = Number((await closedJobs(req.user.org_id)).has(job.id));
     res.json(job);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -2104,6 +2110,7 @@ app.post('/jobs/:id/interviews', requireAuth, async (req, res) => {
     const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
     if (!job) return res.status(404).json({ error: 'Job not found' });
 
+    if (await hiringBlocked(res, job.id)) return;
     const effectiveOrgId = (job.org_id && job.org_id !== 'org_default') ? job.org_id : req.user.org_id;
     // Ensure organization row exists in database
     db.prepare(`
@@ -2222,6 +2229,7 @@ app.post('/jobs/:id/dispatch-batch', requireAuth, async (req, res) => {
     const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
     if (!job) return res.status(404).json({ error: 'Job position not found.' });
 
+    if (await hiringBlocked(res, job.id)) return;
     const effectiveOrgId = (job.org_id && job.org_id !== 'org_default') ? job.org_id : req.user.org_id;
     // Ensure organization row exists in database
     db.prepare(`
@@ -2379,6 +2387,7 @@ app.post('/jobs/:id/round-two', requireAuth, async (req, res) => {
       ? await pgQueryOne('SELECT id, max_minutes FROM jobs WHERE id = $1 AND org_id = $2', [targetId, orgId])
       : getOrgJobOrNull(targetId, orgId);
     if (!target) return res.status(404).json({ error: 'Round 2 assessment unavailable.' });
+    if (await hiringBlocked(res, targetId)) return;
     const rows = await pipelineRows(sourceJobId, orgId);
     const eligible = new Map(rows.filter(row => row.category === 'selected' &&
       ['completed', 'report_ready'].includes(row.state)).map(row => [row.interview_id, row.candidate_id]));
@@ -2813,11 +2822,12 @@ app.post('/api/compiler/judge', async (req, res) => {
       if (!getOrHydrateInterview(token)) await hydrateInterviewFromPostgres(token);
       const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
       interview = db.prepare(`
-        SELECT i.id, i.dsa_result, j.terminal_required, j.leetcode_problem, j.compiler_languages, j.dsa_time_limit_ms, j.dsa_memory_limit_mb, j.dsa_question_mode, j.dsa_blind_mode
+        SELECT i.id, i.job_id, i.dsa_result, j.terminal_required, j.leetcode_problem, j.compiler_languages, j.dsa_time_limit_ms, j.dsa_memory_limit_mb, j.dsa_question_mode, j.dsa_blind_mode
         FROM interviews i
         LEFT JOIN jobs j ON i.job_id = j.id
         WHERE i.token_hash = ? OR i.id = ?
       `).get(tokenHash, token);
+      if (interview && await hiringBlocked(res, interview.job_id)) return;
       if (!interview || !permitsCompiler(interview, lang)) {
         return res.status(403).json({error:'This compiler language is not enabled for the interview.'});
       }
@@ -2980,6 +2990,7 @@ app.get('/public/jobs/:id', async (req, res) => {
       return res.status(404).json({ error: 'Interview round not found or has expired.' });
     }
 
+    if (await hiringBlocked(res, job.id)) return;
     res.json(job);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -3016,6 +3027,7 @@ app.post('/public/jobs/:id/start', async (req, res) => {
 
     if (!job) return res.status(404).json({ error: 'Interview round not found or has expired.' });
 
+    if (await hiringBlocked(res, job.id)) return;
     // Safeguard: ensure organization exists in organizations table
     if (job.org_id) {
       db.prepare(`
@@ -3125,32 +3137,12 @@ app.get('/i/:token', async (req, res) => {
     }
 
     if (!interview) {
-      // Check if rawToken is actually a job_id
-      const jobCheck = db.prepare('SELECT id, title FROM jobs WHERE id = ?').get(rawToken);
+      // Legacy role links must only resolve the requested role.
+      if (!db.prepare('SELECT id FROM jobs WHERE id=?').get(rawToken)) await hydrateJobByIdFromPostgres(rawToken);
+      const jobCheck = db.prepare('SELECT id, title FROM jobs WHERE id=?').get(rawToken);
       if (jobCheck) {
+        if (await hiringBlocked(res, jobCheck.id)) return;
         return res.json({ isJobLink: true, jobId: jobCheck.id, jobTitle: jobCheck.title });
-      }
-
-      // Check if portable payload was passed via ?d=
-      if (req.query.d) {
-        try {
-          let jsonStr = '';
-          try {
-            jsonStr = Buffer.from(req.query.d, 'base64url').toString('utf8');
-          } catch (e) {
-            jsonStr = Buffer.from(req.query.d, 'base64').toString('utf8');
-          }
-          const jobObj = JSON.parse(jsonStr);
-          if (jobObj && jobObj.title) {
-            return res.json({ isJobLink: true, jobId: rawToken, jobTitle: jobObj.title });
-          }
-        } catch (e) {}
-      }
-
-      // Fallback: Check if ANY job exists to auto-create session so candidate is NEVER blocked
-      const fallbackJob = db.prepare('SELECT id, title FROM jobs ORDER BY created_at DESC LIMIT 1').get();
-      if (fallbackJob) {
-        return res.json({ isJobLink: true, jobId: fallbackJob.id, jobTitle: fallbackJob.title });
       }
 
       return res.status(404).json({ error: 'Interview round not found or has expired.' });
@@ -3158,6 +3150,7 @@ app.get('/i/:token', async (req, res) => {
 
     const session = await readInterviewSession(rawToken);
     interview.state = session.interview.state;
+    if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
     interview.max_questions = Math.min(interview.max_questions || 6, 6);
     const turns = session.turns.map(({idx, role, text, skill, level}) => ({idx, role, text, skill, level}));
     const finalReport = ['completed','report_ready'].includes(interview.state) ? await savedReport(session) : null;
@@ -3209,6 +3202,7 @@ app.post('/i/:token/consent', async (req, res) => {
       interview = getOrHydrateInterview(rawToken);
     }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
+    if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
 
     if (interview.resume_required && !['in_progress', 'completed', 'report_ready', 'disqualified'].includes(interview.state)
         && !(await resumeOnFile(interview))) {
@@ -3248,6 +3242,7 @@ app.post('/i/:token/transcribe', upload.single('audio'), async (req, res) => {
 
     const interview = getOrHydrateInterview(rawToken);
     if (!interview) return res.status(404).json({ error: 'Invalid interview session' });
+    if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
 
     if (interview.state === 'completed' || interview.state === 'disqualified') {
       return res.status(400).json({ error: 'Interview session is not active' });
@@ -3351,6 +3346,7 @@ app.post('/i/:token/answer', async (req, res) => {
       interview = getOrHydrateInterview(rawToken);
     }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
+    if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
 
     if (interview.resume_required && !['in_progress', 'completed', 'report_ready', 'disqualified'].includes(interview.state)
         && !(await resumeOnFile(interview))) {
@@ -3376,6 +3372,7 @@ app.post('/i/:token/finish', async (req, res) => {
       interview = getOrHydrateInterview(rawToken);
     }
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
+    if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
 
     const finished = await changeInterviewSession(rawToken, async session => {
       const existing = await savedReport(session);
@@ -3641,6 +3638,7 @@ app.post('/i/:token/draft', async (req, res) => {
     if (!getOrHydrateInterview(req.params.token)) await hydrateInterviewFromPostgres(req.params.token);
     const interview = getOrHydrateInterview(req.params.token);
     if (!interview) return res.status(404).json({ error: 'Invalid token' });
+    if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
 
     const codeDraft = typeof req.body?.code === 'string' ? req.body.code.slice(0, 100_000) : '';
     const codeLang = String(req.body?.lang || 'javascript').slice(0, 32);
@@ -3840,6 +3838,7 @@ app.post('/i/:token/resume', upload.single('resume'), async (req, res) => {
     if (!getOrHydrateInterview(req.params.token)) await hydrateInterviewFromPostgres(req.params.token);
     const interview = getOrHydrateInterview(req.params.token);
     if (!interview) return res.status(404).json({ error: 'Interview not found' });
+    if (!['completed','report_ready','disqualified'].includes(interview.state) && await hiringBlocked(res, interview.job_id)) return;
 
     let rawText = '';
     if (req.file) {

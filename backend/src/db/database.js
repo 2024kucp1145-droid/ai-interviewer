@@ -510,6 +510,7 @@ CREATE TABLE IF NOT EXISTS admin_invites (
   addColumn('jobs', 'custom_questions', 'TEXT');
   addColumn('jobs', 'terminal_required', 'INTEGER DEFAULT 0');
   addColumn('jobs', 'word_editor_required', 'INTEGER DEFAULT 0');
+  addColumn('jobs', 'hiring_closed', 'INTEGER NOT NULL DEFAULT 0');
   addColumn('jobs', 'resume_required', 'INTEGER DEFAULT 1');
   addColumn('jobs', 'purpose', "TEXT DEFAULT 'job'");
   addColumn('jobs', 'experience_required', "TEXT DEFAULT '0-2 Yrs'");

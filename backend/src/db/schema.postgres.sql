@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS jobs (
   custom_questions JSONB,
   terminal_required INTEGER DEFAULT 0,
   word_editor_required INTEGER DEFAULT 0,
+  hiring_closed INTEGER NOT NULL DEFAULT 0,
   resume_required INTEGER DEFAULT 1,
   purpose VARCHAR(64) DEFAULT 'job',
   experience_required VARCHAR(64) DEFAULT '0-2 Yrs',

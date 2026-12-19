@@ -91,6 +91,7 @@ type Stage =
   | 'entry'
   | 'loading'
   | 'error'
+  | 'hiring_closed'
   | 'job_register'
   | 'consent'
   | 'preflight'
@@ -352,6 +353,15 @@ export function CandidatePortalPage() {
     }
   }, [resolvedToken, stopAiAudio, ttsMuted]);
 
+  const handleClosed = useCallback((error: unknown) => {
+    if (!(error instanceof ApiError) || error.payload.code !== 'HIRING_CLOSED') return false;
+    stopAiAudio();
+    stopPreflightMic();
+    recStreamRef.current?.getTracks().forEach(track => track.stop());
+    setStage('hiring_closed');
+    return true;
+  }, [stopAiAudio, stopPreflightMic]);
+
   const loadSession = useCallback(async (tok: string) => {
     if (!tok) {
       setStage('entry');
@@ -418,6 +428,7 @@ export function CandidatePortalPage() {
         setStage('consent');
       }
     } catch (err) {
+      if (handleClosed(err)) return;
       setErrorMsg(
         err instanceof ApiError
           ? err.message
@@ -425,7 +436,7 @@ export function CandidatePortalPage() {
       );
       setStage('error');
     }
-  }, []);
+  }, [handleClosed]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -442,8 +453,8 @@ export function CandidatePortalPage() {
         if (job.id !== publicJobId) throw new Error('Interview unavailable');
         setSession({ isJobLink: true, jobId: job.id, jobTitle: job.title, companyName: job.company_name });
         setStage('job_register');
-      }).catch(() => {
-        if (controller.signal.aborted) return;
+      }).catch(err => {
+        if (controller.signal.aborted || handleClosed(err)) return;
         setErrorMsg('This interview could not be loaded. Check the link or contact the recruiter.');
         setStage('error');
       });
@@ -458,7 +469,7 @@ export function CandidatePortalPage() {
         recStreamRef.current.getTracks().forEach((t) => t.stop());
       }
     };
-  }, [resolvedToken, publicJobId, loadSession, stopAiAudio, stopPreflightMic]);
+  }, [resolvedToken, publicJobId, handleClosed, loadSession, stopAiAudio, stopPreflightMic]);
 
   // Live countdown timer during in_progress
   useEffect(() => {
@@ -529,6 +540,7 @@ export function CandidatePortalPage() {
         navigate(`/interview/${encodeURIComponent(res.token)}`, { replace: true });
       }
     } catch (err) {
+      if (handleClosed(err)) return;
       setErrorMsg(err instanceof ApiError ? err.message : 'Unable to start session.');
     } finally {
       setRegSubmitting(false);
@@ -558,6 +570,7 @@ export function CandidatePortalPage() {
           : 'Resume attached cleanly for this screening.',
       );
     } catch (err) {
+      if (handleClosed(err)) return;
       setResumeNote(err instanceof ApiError ? err.message : 'Resume upload failed.');
     } finally {
       setResumeBusy(false);
@@ -575,6 +588,7 @@ export function CandidatePortalPage() {
       });
       setStage('preflight');
     } catch (err) {
+      if (handleClosed(err)) return;
       setErrorMsg(err instanceof ApiError ? err.message : 'Could not save consent.');
     } finally {
       setConsentSubmitting(false);
@@ -649,6 +663,7 @@ export function CandidatePortalPage() {
       }
       setStage('in_progress');
     } catch (err) {
+      if (handleClosed(err)) return;
       setErrorMsg(err instanceof ApiError ? err.message : 'Unable to start interview.');
     } finally {
       setPreflightBusy(false);
@@ -667,7 +682,8 @@ export function CandidatePortalPage() {
       });
       setFinalReport(result.finalReport);
       setStage('completed');
-    } catch {
+    } catch (err) {
+      if (handleClosed(err)) return;
       setErrorMsg('Your report could not be loaded. Select View final report to retry.');
       setStage('completed');
     } finally {
@@ -741,6 +757,7 @@ export function CandidatePortalPage() {
         void speakQuestion(res.question);
       }
     } catch (err) {
+      if (handleClosed(err)) return;
       setErrorMsg(
         err instanceof ApiError ? err.message : 'Answer submission failed. Please retry.',
       );
@@ -793,6 +810,7 @@ export function CandidatePortalPage() {
             );
           }
         } catch (err) {
+          if (handleClosed(err)) return;
           setErrorMsg(err instanceof ApiError ? err.message : 'Voice transcription failed.');
         } finally {
           setTranscribing(false);
@@ -821,7 +839,8 @@ export function CandidatePortalPage() {
         }),
       });
       setDraftNote(`Saved ${codeText.length} chars`);
-    } catch {
+    } catch (err) {
+      if (handleClosed(err)) return;
       setDraftNote('Draft save failed');
     } finally {
       setDraftSaving(false);
@@ -863,6 +882,7 @@ export function CandidatePortalPage() {
         setJudgeOutput(res.message || 'Submission recorded.');
       }
     } catch (err) {
+      if (handleClosed(err)) return;
       setJudgeOutput(err instanceof ApiError ? err.message : 'Execution failed.');
     } finally {
       setJudgeBusy(false);
@@ -1076,6 +1096,13 @@ export function CandidatePortalPage() {
                 },
               ]}
             />
+          </MagicBentoPanel>
+        )}
+
+        {stage === 'hiring_closed' && (
+          <MagicBentoPanel className="mx-auto max-w-lg text-center" bodyClassName="p-8" radius={12}>
+            <h1 className="font-display text-[30px] leading-tight">Hiring for this role is closed</h1>
+            <p className="mt-3 text-[15px] text-[var(--muted)]">Thank you for your interest. This interview is no longer accepting responses.</p>
           </MagicBentoPanel>
         )}
 
