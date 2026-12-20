@@ -2,7 +2,6 @@ import { isOwnerEmail, teamRole, teamRoster, teamRows, teamWrite, audit } from '
 import { cancelUndelivered, createInvitation } from '../adminInvitations.js';
 import { sendPlatformEmail } from '../../services/notifications/emailService.js';
 import { recordServerEvent } from '../../services/platform/serverMonitorService.js';
-import { getSupabasePublicConfig } from '../../services/supabaseService.js';
 
 export function registerTeamRoutes(adminRouter, { requireAdmin }) {
   // ─────────────────────────────────────────────────────────────────────────────
@@ -42,18 +41,29 @@ export function registerTeamRoutes(adminRouter, { requireAdmin }) {
         actor: req.admin.email,
       });
       if (emailCode) {
-        const adminUrl = new URL('/admin', getSupabasePublicConfig().publicAppUrl).href;
+        const adminUrl = new URL(
+          '/admin',
+          process.env.PUBLIC_APP_URL || process.env.APP_URL || 'https://www.flexhire.live',
+        );
+        adminUrl.hash = new URLSearchParams({ invite: inviteToken }).toString();
         const delivery = await sendPlatformEmail({
           to: email,
           recipientOnly: true,
           subject: 'Your FlexHire platform admin invitation',
           html: `<p>You have been invited to register for FlexHire admin access. Your assigned role is <strong>${permission}</strong>. The owner approves each sign-in.</p>
-          <p>Open the FlexHire admin sign-in page at <strong>${adminUrl}</strong> and choose <strong>Join with a code</strong>.</p>
+          <p><a href="${adminUrl.href}" rel="noreferrer">Accept invitation</a> to register. If needed, open ${adminUrl.origin}/admin and choose <strong>Join with a code</strong>.</p>
           <p>Your invitation code is <strong>${inviteToken}</strong>.</p>
           <p>Register using this email address within 48 hours. You will receive a separate verification code to finish signup.</p>`,
         }).catch(() => ({ sent: false }));
         if (!delivery.sent) {
           await cancelUndelivered(inviteToken);
+          if (/5\.1\.1|no such user|user unknown/i.test(delivery.error || ''))
+            return res
+              .status(422)
+              .json({
+                error:
+                  'The receiving mail server rejected this address. Check the spelling with your teammate before inviting them again.',
+              });
           return res.status(503).json({ error: 'Email delivery failed. Please try again.' });
         }
         await teamWrite([audit('INVITE_SENT', req.admin.email, email, permission)]);

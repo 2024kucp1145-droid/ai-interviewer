@@ -64,7 +64,15 @@ export async function cancelUndelivered(token) {
     ]);
 }
 
+function normalizeCode(token) {
+  if (typeof token !== 'string' || token.length > 128) return '';
+  const raw = token.trim();
+  const short = raw.replace(/[\s\u2010-\u2015-]/g, '');
+  if (/^[a-f0-9]{16}$/i.test(short)) return short.toUpperCase().match(/.{4}/g).join('-');
+  return raw;
+}
 export async function validInvitation(token, email) {
+  token = normalizeCode(token);
   if (typeof token !== 'string' || !/^(?:[a-f0-9]{64}|[A-F0-9]{4}(?:-[A-F0-9]{4}){3})$/.test(token))
     return false;
   await prepareInvites();
@@ -81,7 +89,7 @@ export async function registerInvitedAdmin(token, values) {
   await teamWrite([
     [
       'UPDATE admin_invites SET is_used=1,used_by=? WHERE ' + condition,
-      [id, digest(token), email],
+      [id, digest(normalizeCode(token)), email],
       true,
     ],
     [

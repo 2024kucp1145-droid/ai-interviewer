@@ -42,10 +42,12 @@ process.env.RESEND_API_KEY = 'test-delivery';
 const http = globalThis.fetch;
 let ownerCode;
 const notices = [];
+let inviteMail;
 process.env.SUPPORT_EMAIL = 'inbox@example.com';
 globalThis.fetch = async (url, options) => {
   if (url === 'https://api.resend.com/emails') {
     const mail = JSON.parse(options.body);
+    if (mail.subject === 'Your FlexHire platform admin invitation') inviteMail = mail;
     if (mail.subject.startsWith('FlexHire support ')) {
       notices.push(mail);
       return Response.json({ id: 'notification' });
@@ -186,7 +188,7 @@ try {
       (await post('auth/register-verify', { fullName, email, password, otp: '123456' })).status,
       403,
     );
-    const inviteToken =
+    let inviteToken =
       i === 1
         ? await createInvitation(email, 'fixture-owner')
         : (
@@ -199,11 +201,22 @@ try {
                 },
                 body: JSON.stringify({
                   email,
+                  ...(i === 2 ? { delivery: 'email' } : {}),
                   permission: i === 3 ? 'administrator' : 'developer',
                 }),
               })
             ).json()
           ).inviteToken;
+    if (i === 2) {
+      assert.equal(inviteToken, undefined);
+      assert.deepEqual(inviteMail.to, [email]);
+      const link = new URL(inviteMail.html.match(/href="([^"]+)"/)[1]);
+      assert.equal(link.pathname, '/admin');
+      assert.equal(link.search, '');
+      const code = new URLSearchParams(link.hash.slice(1)).get('invite');
+      assert.ok(await validInvitation(code, email));
+      inviteToken = code.toLowerCase().replaceAll('-', ' ');
+    }
     assert.equal(await validInvitation(inviteToken, 'other@example.test'), false);
     const reqRes = await fetch(`${baseUrl}/api/admin/auth/register-request`, {
       method: 'POST',

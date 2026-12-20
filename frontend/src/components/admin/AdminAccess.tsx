@@ -341,11 +341,23 @@ export function AdminTeam({ token, revision }: { token: string; revision: number
           className="flex flex-wrap items-end gap-3"
           onSubmit={(e) => {
             e.preventDefault();
+            if (
+              !window.confirm(
+                'Invite ' +
+                  email.trim() +
+                  ' as ' +
+                  labels[role] +
+                  '? Check the address before sending.',
+              )
+            )
+              return;
             void update(
               'invites',
               'POST',
               { email: email.trim(), permission: role, delivery: 'email' },
-              'Invitation sent to ' + email.trim() + '. The code expires in 48 hours.',
+              'Mail server accepted the invitation for ' +
+                email.trim() +
+                '. Delivery may still fail. Check for a bounce. The code expires in 48 hours.',
             );
           }}
         >
@@ -548,6 +560,31 @@ export function AdminTeam({ token, revision }: { token: string; revision: number
                   <span className={muted}>
                     {i.permission ? labels[i.permission] : 'Per-session approval'}
                   </span>
+                  {(i.permission === 'administrator' || i.permission === 'developer') && (
+                    <button
+                      className="r1-btn-secondary"
+                      disabled={busy}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            'Send a new invitation to ' +
+                              i.email +
+                              '? This invalidates the previous code.',
+                          )
+                        )
+                          void update(
+                            'invites',
+                            'POST',
+                            { email: i.email, permission: i.permission, delivery: 'email' },
+                            'Mail server accepted a new invitation for ' +
+                              i.email +
+                              '. Only the newest code works.',
+                          );
+                      }}
+                    >
+                      Resend
+                    </button>
+                  )}
                   <button
                     className="r1-btn-secondary"
                     disabled={busy}
