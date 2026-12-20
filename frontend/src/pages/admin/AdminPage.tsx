@@ -192,7 +192,9 @@ export function AdminPage() {
       </header>
 
       <main className="r1-container flex-1 py-8">
-        <h1 className="r1-operations-title">{TABS.find((item) => item.id === tab)?.label}</h1>
+        <h1 key={tab} className="r1-operations-title">
+          {TABS.find((item) => item.id === tab)?.label}
+        </h1>
         <MagicBentoGroup>
           {notice && (
             <div

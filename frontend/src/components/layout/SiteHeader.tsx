@@ -67,8 +67,8 @@ export function SiteHeader() {
       <div className="r1-container flex h-[74px] items-center justify-between gap-2">
         {/* Brand */}
         <Link
-          to="/"
-          onClick={() => setMobileOpen(false)}
+          to={location.pathname === '/' ? '/#top' : '/'}
+          onClick={() => handleLinkClick('/#top')}
           className="flex shrink-0 items-center gap-2.5 no-underline"
           style={{ color: 'var(--text)' }}
         >
@@ -79,7 +79,7 @@ export function SiteHeader() {
         <div className="hidden min-w-0 flex-1 justify-center lg:flex">
           <PillNav
             ariaLabel="Primary navigation"
-            theme="auto"
+            theme={location.pathname === '/' ? 'dark' : 'auto'}
             layout="joined"
             size="sm"
             surface="none"

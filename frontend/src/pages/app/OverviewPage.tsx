@@ -101,10 +101,12 @@ export function OverviewPage() {
     loadOverview();
   }, []);
 
-  const selectedCount = responses.filter((r) => r.category === 'selected').length;
-  const borderlineCount = responses.filter((r) => r.category === 'borderline').length;
-  const rejectedCount = responses.filter((r) => r.category === 'rejected').length;
-  const pendingCount = responses.filter((r) => r.category === 'pending').length;
+  const outcomes = [
+    { key: 'selected', label: 'Selected', color: 'var(--status-green-text)' },
+    { key: 'borderline', label: 'Borderline', color: 'var(--status-amber-text)' },
+    { key: 'pending', label: 'Pending', color: 'var(--border-strong)' },
+    { key: 'rejected', label: 'Rejected', color: 'var(--status-red-text)' },
+  ].map((item) => ({ ...item, count: responses.filter((r) => r.category === item.key).length }));
   const completedCount =
     usage?.completedInterviews ??
     responses.filter((r) => r.state === 'completed' || r.state === 'report_ready').length;
@@ -260,13 +262,14 @@ export function OverviewPage() {
 
       {/* Top KPI Ledger */}
       <MagicBento
+        className="fh-metrics"
         columns={4}
         minCellWidth={190}
         rowHeight={152}
         autoHeight
         interactive
         enableTilt
-        intro={false}
+        intro
         textAutoHide={false}
         gap={14}
         radius={14}
@@ -334,7 +337,7 @@ export function OverviewPage() {
             content: (
               <div className="flex h-full flex-col justify-between">
                 <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>AI Usage &amp; Spend</span>
+                  <span>AI usage and spend</span>
                   <Activity className="h-4 w-4 text-[var(--accent)]" />
                 </div>
                 <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
@@ -356,10 +359,14 @@ export function OverviewPage() {
             <h2 className="font-sans text-[15px] font-semibold text-[var(--text)]">
               Candidate outcomes
             </h2>
-            <p className="mt-0.5 font-mono text-[11px] text-[var(--muted)]">
-              {selectedCount} Selected · {borderlineCount} Borderline · {rejectedCount} Rejected ·{' '}
-              {pendingCount} Pending
-            </p>
+            <ul className="fh-outcomes">
+              {outcomes.map(({ key, label, count, color }) => (
+                <li key={key}>
+                  <i style={{ backgroundColor: color }} />
+                  <strong>{count}</strong> {label}
+                </li>
+              ))}
+            </ul>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
@@ -382,39 +389,13 @@ export function OverviewPage() {
         </div>
 
         {responses.length > 0 && (
-          <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-[var(--bg)]">
-            {selectedCount > 0 && (
-              <div
-                style={{
-                  width: `${(selectedCount / responses.length) * 100}%`,
-                  backgroundColor: 'var(--status-green-text)',
-                }}
+          <div className="fh-outcome-track" aria-hidden="true">
+            {outcomes.map(({ key, count, color }) => (
+              <i
+                key={key}
+                style={{ width: (count / responses.length) * 100 + '%', backgroundColor: color }}
               />
-            )}
-            {borderlineCount > 0 && (
-              <div
-                style={{
-                  width: `${(borderlineCount / responses.length) * 100}%`,
-                  backgroundColor: 'var(--status-amber-text)',
-                }}
-              />
-            )}
-            {pendingCount > 0 && (
-              <div
-                style={{
-                  width: `${(pendingCount / responses.length) * 100}%`,
-                  backgroundColor: 'var(--border-strong)',
-                }}
-              />
-            )}
-            {rejectedCount > 0 && (
-              <div
-                style={{
-                  width: `${(rejectedCount / responses.length) * 100}%`,
-                  backgroundColor: 'var(--status-red-text)',
-                }}
-              />
-            )}
+            ))}
           </div>
         )}
       </MagicBentoPanel>
@@ -449,7 +430,11 @@ export function OverviewPage() {
                 >
                   Set up an interview
                 </button>{' '}
-                or pick a role below.
+                or{' '}
+                <Link className="underline" to="/app/templates">
+                  browse templates
+                </Link>
+                .
               </div>
             ) : (
               <div className="space-y-2 p-3">
@@ -465,7 +450,7 @@ export function OverviewPage() {
                     actions={[
                       {
                         id: 'results',
-                        label: 'Merit',
+                        label: 'Results',
                         dismiss: false,
                         icon: <HugeiconsIcon icon={ChartBarLineIcon} size={18} strokeWidth={2} />,
                         onSelect: () => navigate(`/app/interviews/${job.id}/results`),

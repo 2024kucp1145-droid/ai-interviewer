@@ -29,8 +29,10 @@ export function HiringWorkshop({
     <section aria-label="Hiring workshop" className="r1-workbench">
       <MagicBentoPanel radius={18} bodyClassName="r1-workbench-layout">
         <div className="r1-workbench-role">
-          <BriefcaseBusiness size={28} aria-hidden="true" />
-          <h2>{role ? 'Interview setup' : 'Start an interview'}</h2>
+          <span className="fh-workshop-label">
+            <BriefcaseBusiness size={18} aria-hidden="true" /> Hiring workspace
+          </span>
+          <h2>{role ? 'Interview setup' : 'Create your first interview'}</h2>
           {loading ? (
             <p role="status">Loading roles…</p>
           ) : error ? (
@@ -71,14 +73,14 @@ export function HiringWorkshop({
           </button>
           <Link to="/app/templates">Browse templates</Link>
         </div>
-        <div className="r1-workbench-tasks">
+        <div className="r1-workbench-tasks" key={role?.id}>
           <h2>{role ? 'Next steps' : 'How it works'}</h2>
           <ol>
             <li>
               <SlidersHorizontal aria-hidden="true" />
               <div>
                 <h3>Prepare the interview</h3>
-                <p>Set the skills and questions.</p>
+                <p>Choose skills and edit questions.</p>
               </div>
               {role && !loading && !error && (
                 <Link to={path} className="r1-btn-secondary">
@@ -90,7 +92,7 @@ export function HiringWorkshop({
               <Send aria-hidden="true" />
               <div>
                 <h3>Invite candidates</h3>
-                <p>Share a link or send an invitation.</p>
+                <p>Send an email or share a link.</p>
               </div>
               {role && !loading && !error && (
                 <button type="button" className="r1-btn-secondary" onClick={() => onInvite(role)}>

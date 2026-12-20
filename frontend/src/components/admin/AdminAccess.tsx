@@ -39,8 +39,8 @@ export function AdminCode({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   return (
-    <main className="mx-auto max-w-lg px-5 py-16">
-      <MagicBentoPanel bodyClassName="p-6">
+    <main className="fh-admin-login grid min-h-screen place-items-center px-5 py-16">
+      <MagicBentoPanel className="r1-entry-sheet w-full max-w-lg" bodyClassName="p-6 sm:p-8">
         <h1 className="font-display text-3xl">
           {mfa
             ? mfa.secret

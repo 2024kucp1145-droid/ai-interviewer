@@ -1,6 +1,14 @@
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useLayoutEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+} from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { shouldSetUpRecruiter, workspaceDestination } from '@/lib/recruiterSetup';
 const CandidateProfilePage = lazy(() =>
@@ -75,6 +83,19 @@ const ProfilePage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('@/pages/app/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
+
+function PagePosition() {
+  const { pathname, hash } = useLocation();
+  const previous = useRef(pathname);
+  const navigation = useNavigationType();
+  useLayoutEffect(() => {
+    if (previous.current !== pathname && !hash && navigation !== 'POP') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+    previous.current = pathname;
+  }, [pathname, hash, navigation]);
+  return null;
+}
 
 function RouteFallback() {
   return (
@@ -155,6 +176,7 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <AuthProvider>
         <BrowserRouter>
+          <PagePosition />
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               {/* Public Marketing */}

@@ -1,6 +1,35 @@
-import { ArrowRight, Layers } from 'lucide-react';
+import {
+  ArrowRight,
+  Layers,
+  CodeXml,
+  ChartNoAxesCombined,
+  ShieldCheck,
+  PenTool,
+  Megaphone,
+  Handshake,
+  Users,
+  Scale,
+  Cog,
+  GraduationCap,
+  MessagesSquare,
+  type LucideIcon,
+} from 'lucide-react';
 import MagicBento from '@/components/reactbits/MagicBento';
 import { getDefaultsForRole, ROLE_CATEGORIES } from '@/data/roleCatalog';
+
+const categoryIcons: Record<string, LucideIcon> = {
+  'Software & Tech': CodeXml,
+  'Data, AI & Analytics': ChartNoAxesCombined,
+  'Security & Networking': ShieldCheck,
+  'Design & Creative': PenTool,
+  'Marketing & Content': Megaphone,
+  'Sales & Business': Handshake,
+  'HR & Management': Users,
+  'Finance & Legal': Scale,
+  'Operations & Core Engineering': Cog,
+  'Education, Healthcare & Others': GraduationCap,
+  'Non-job Interviews': MessagesSquare,
+};
 
 export type Template = { title: string; category: string };
 export const templates = ROLE_CATEGORIES.flatMap(({ category, roles }) =>
@@ -35,17 +64,18 @@ export function RoleTemplates({
       interactive
       enableTilt
       enableBorderGlow
-      intro={false}
+      intro
       textAutoHide={false}
       items={items.map((item) => {
         const { category, title } = item;
+        const Icon = categoryIcons[category] ?? Layers;
         const skills = getDefaultsForRole(title, category).skills;
         return {
           id: category + '-' + title,
           content: (
             <article className="fh-template">
               <span>
-                <Layers size={16} />
+                <Icon size={20} aria-hidden="true" />
                 {category}
               </span>
               <h3>{title}</h3>

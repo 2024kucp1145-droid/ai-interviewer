@@ -1,4 +1,4 @@
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, AudioLines } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { CandidatePortalModel } from './useCandidatePortal';
 export function Entry({ model }: { model: CandidatePortalModel }) {
@@ -6,10 +6,12 @@ export function Entry({ model }: { model: CandidatePortalModel }) {
   return (
     <>
       {stage === 'entry' && (
-        <MagicBentoPanel className="mx-auto max-w-lg" bodyClassName="p-7 sm:p-9" radius={12}>
-          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-            Your interview
-          </p>
+        <MagicBentoPanel
+          className="fh-join mx-auto max-w-lg"
+          bodyClassName="p-7 sm:p-9"
+          radius={12}
+        >
+          <AudioLines size={32} className="mb-4 text-[var(--accent)]" aria-hidden="true" />
           <h1 className="mt-2 font-display text-[36px] leading-[1.08] tracking-[-0.02em]">
             Join your interview
           </h1>

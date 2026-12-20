@@ -109,7 +109,7 @@ export function CandidateProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+    <div className="fh-candidate min-h-screen bg-[var(--bg)] text-[var(--text)]">
       <header className="border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-4">
           <Link to="/" aria-label="FlexHire home">
@@ -134,6 +134,11 @@ export function CandidateProfilePage() {
       </header>
       <main className={`mx-auto px-5 py-10 sm:py-16 ${token ? 'max-w-4xl' : 'max-w-lg'}`}>
         <h1 className="font-display text-4xl tracking-tight">My interviews</h1>
+        {!token && (
+          <p className="mt-3 text-[var(--muted)]">
+            Find your interviews, AI reports and feedback shared by the hiring team.
+          </p>
+        )}
         {error && (
           <div className="r1-card my-5 p-4" role="alert">
             {error}{' '}
@@ -150,7 +155,7 @@ export function CandidateProfilePage() {
               <Mail aria-hidden="true" className="mb-3 text-[var(--accent)]" />
               <h2 className="text-xl font-semibold">Use your invitation email</h2>
               <p className="mt-2 text-sm text-[var(--muted)]">
-                We’ll send a private sign-in link so you can see your reports and feedback.
+                We’ll send a private sign-in link to that address.
               </p>
               <form onSubmit={sendLink} className="mt-5 grid gap-3">
                 <label className="grid gap-1 text-sm">

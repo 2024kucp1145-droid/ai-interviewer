@@ -54,7 +54,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
   } = model;
   return (
     <>
-      <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
+      <div className="fh-admin-login flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
         <header
           className="border-b"
           style={{ borderColor: 'var(--border)', backgroundColor: 'var(--surface)' }}

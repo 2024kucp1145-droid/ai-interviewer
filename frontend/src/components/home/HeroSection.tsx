@@ -1,49 +1,77 @@
-import { ArrowRight, CirclePlay, AudioLines } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUpRight,
+  AudioLines,
+  CheckCheck,
+  CirclePlay,
+  Mic,
+  Send,
+} from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { RecruiterStory } from './RecruiterStory';
+import { CandidatePhoto, ScoreRing, SkillBars, VoicePrint } from './InterviewDemoSection';
 
 export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
   const { isAuthenticated } = useAuth();
   return (
-    <section id="top" aria-labelledby="hero-heading" className="fh-hero">
-      <div className="r1-container fh-intro">
-        <div>
-          <div className="fh-label">
-            <AudioLines size={21} /> First-round screening
-          </div>
-          <h1 id="hero-heading">
-            AI interviews.
-            <br />
-            Human{' '}
-            <span>
-              decisions.
-              <svg viewBox="0 0 290 18" preserveAspectRatio="none" aria-hidden="true">
-                <path
-                  d="M3 14 Q130 -4 285 10"
-                  fill="none"
-                  stroke="#ff964f"
-                  strokeWidth="6"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
-          </h1>
-          <p>
-            Share a link. FlexHire interviews candidates by voice or text and shows the answers
-            behind each score. You choose who moves forward.
-          </p>
-          <div className="fh-actions">
-            <button type="button" onClick={onStartTrial} className="r1-btn-primary">
-              {isAuthenticated ? 'Open workspace' : 'Start free trial'} <ArrowRight size={18} />
-            </button>
-            <a href="#inside-interview" className="r1-btn-secondary">
-              <CirclePlay size={18} />
-              See demo
-            </a>
+    <section aria-labelledby="hero-heading" className="fh-hero">
+      <div className="fh-orbit" aria-hidden="true">
+        <div className="fh-orbit-card fh-video">
+          <div className="fh-glass">
+            <CandidatePhoto />
+            <span className="fh-live">Interview</span>
+            <div>
+              Maya Rao <Mic size={18} />
+            </div>
           </div>
         </div>
-        <RecruiterStory />
+        <div className="fh-orbit-card fh-result">
+          <div className="fh-glass">
+            <div>
+              <ScoreRing />
+              <strong>
+                AI scorecard<small>Product designer</small>
+              </strong>
+            </div>
+            <SkillBars />
+          </div>
+        </div>
+        <div className="fh-orbit-card fh-note">
+          <div className="fh-glass">
+            <span>
+              <Send size={21} />
+            </span>
+            <strong>
+              Invite sent<small>To Maya Rao</small>
+            </strong>
+            <CheckCheck size={19} />
+          </div>
+        </div>
+        <div className="fh-orbit-card fh-sound">
+          <div className="fh-glass">
+            <div>
+              <AudioLines size={19} /> Voice answer <small>0:24</small>
+            </div>
+            <VoicePrint />
+          </div>
+        </div>
       </div>
+      <div className="fh-title">
+        <h1 id="hero-heading">FlexHire</h1>
+        <p>AI interviews. Human decisions.</p>
+        <div className="fh-actions">
+          <button type="button" onClick={onStartTrial} className="fh-start">
+            {isAuthenticated ? 'Open workspace' : 'Start free trial'} <ArrowUpRight size={18} />
+          </button>
+          <a href="#inside-interview" className="fh-watch">
+            <CirclePlay size={19} />
+            See demo
+          </a>
+        </div>
+      </div>
+      <a className="fh-explore" href="#how-it-works">
+        <ArrowDown size={18} />
+        Scroll to explore
+      </a>
     </section>
   );
 }

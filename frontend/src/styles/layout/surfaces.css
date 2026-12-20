@@ -39,18 +39,6 @@ h2 {
   letter-spacing: normal;
   font-family: var(--font-sans);
 }
-#sample-scorecard .r1-dusk-scorecard {
-  --text: var(--code-text);
-  --muted: var(--code-muted);
-  --accent: var(--periwinkle);
-  --border: color-mix(in srgb, var(--code-text) 18%, transparent);
-  color: var(--text);
-  background: var(--glass);
-  backdrop-filter: blur(22px);
-  box-shadow:
-    var(--glass-edge),
-    0 24px 60px -32px var(--code-surface);
-}
 .r1-dusk-nav .pill-nav__slot .pill-nav__face {
   transform: none;
 }
@@ -83,14 +71,6 @@ textarea {
 .fh-prices .magic-bento__cell:first-child .r1-btn-secondary {
   background: var(--accent);
   color: var(--button-ink);
-}
-.fh-auth-art {
-  background: #eae7ff;
-  border-radius: 24px;
-  margin-top: 32px;
-  max-width: 340px;
-  display: grid;
-  place-items: center;
 }
 .r1-workspace main {
   padding-bottom: 6rem;
@@ -199,11 +179,6 @@ textarea {
 .fh-report ul {
   list-style: disc;
   padding-left: 20px;
-}
-@media (max-width: 1023px) {
-  .fh-auth-art {
-    display: none;
-  }
 }
 @media (max-width: 640px) {
   .r1-public main h1 {

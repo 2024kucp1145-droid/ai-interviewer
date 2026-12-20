@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, KeyRound, Mail, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { RecruiterIllustration } from '@/components/home/RecruiterStory';
+import { ScorecardDemo } from '@/components/home/InterviewDemoSection';
 import { PageShell } from '@/components/layout/PageShell';
 import { CaptchaField } from '@/components/auth/CaptchaField';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
@@ -343,9 +343,9 @@ export function AuthPage() {
 
   return (
     <PageShell>
-      <section className="py-12 md:py-20">
+      <section className="fh-auth py-10 md:py-16">
         <div className="r1-container">
-          <div className="mx-auto grid max-w-[980px] grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="mx-auto grid max-w-[1110px] grid-cols-1 gap-8 lg:grid-cols-12">
             {/* Left Dossier Brief */}
             <div className="flex flex-col justify-between lg:col-span-5">
               <div>
@@ -361,7 +361,9 @@ export function AuthPage() {
                   I’m a candidate
                 </Link>
                 <div className="fh-auth-art hidden lg:block">
-                  <RecruiterIllustration />
+                  <div className="fh-glass">
+                    <ScorecardDemo />
+                  </div>
                 </div>
               </div>
             </div>

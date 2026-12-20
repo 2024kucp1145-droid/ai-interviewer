@@ -43,7 +43,8 @@ export function CandidatePortalPage() {
   return (
     <div
       ref={room.room}
-      className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)] [&:fullscreen]:overflow-y-auto"
+      data-stage={live ? 'live' : stage}
+      className="fh-interview flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)] [&:fullscreen]:overflow-y-auto"
     >
       {blocked && (
         <div

@@ -113,10 +113,10 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
       });
       setResults(res.results || res.candidates || []);
       setQueue([]);
-      setToast('Batch invitations dispatched cleanly.');
+      setToast('Invitations processed. Check the delivery results below.');
       onDispatched?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Batch dispatch failed');
+      setError(err instanceof Error ? err.message : 'Unable to send invitations. Try again.');
     } finally {
       setDispatching(false);
     }
@@ -128,13 +128,11 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
       aria-label="Share interview"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="max-h-[90vh] w-full max-w-[740px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
+      <div className="max-h-[90vh] w-full max-w-[740px] overflow-y-auto rounded-[22px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-7">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="font-mono text-[11px] uppercase text-[var(--accent)]">
-              Candidate Link &amp; Multi-Channel Dispatch
-            </p>
-            <h2 className="mt-1 font-display text-[28px] leading-tight text-[var(--text)]">
+            <p className="text-sm font-semibold text-[var(--accent)]">Invite candidates</p>
+            <h2 className="mt-1 break-words font-display text-[28px] leading-tight text-[var(--text)]">
               {job.title}
             </h2>
           </div>
@@ -160,13 +158,13 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
             accent
             intro={false}
             collapse="auto"
-            ariaLabel="Share and dispatch mode"
+            ariaLabel="Invitation method"
             activeValue={tab}
             items={[
-              { value: 'direct', label: 'Public Apply & Tracking Links' },
+              { value: 'direct', label: 'Share a link' },
               {
                 value: 'dispatch',
-                label: `Email & WhatsApp Dispatch Queue (${queue.length})`,
+                label: `Email or WhatsApp (${queue.length})`,
               },
             ]}
             onValueChange={(nextTab) => setTab(nextTab as typeof tab)}
@@ -194,7 +192,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
           <div className="mt-5 space-y-5">
             <div>
               <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Direct Candidate Self-Registration URL
+                Interview link
               </label>
               <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
                 <input
@@ -205,7 +203,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                 />
                 <button
                   type="button"
-                  onClick={() => copyUrl(baseDirectUrl, 'Direct candidate URL')}
+                  onClick={() => copyUrl(baseDirectUrl, 'Interview link')}
                   className="r1-btn-primary h-[40px] px-4 text-[13px]"
                 >
                   <Copy className="h-3.5 w-3.5" /> Copy
@@ -223,7 +221,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
 
             <div>
               <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                Source Tracking Links (Attribution automatically saved to Roster)
+                Copy a link to track where candidates applied
               </p>
               <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {interviewChannels.map((ch) => (
@@ -333,14 +331,14 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                 className="r1-btn-primary h-[36px] px-4 text-[13px] disabled:opacity-50"
               >
                 <Send className="h-3.5 w-3.5" />
-                {dispatching ? 'Dispatching...' : `Dispatch (${queue.length})`}
+                {dispatching ? 'Sending…' : `Send invitations (${queue.length})`}
               </button>
             </div>
 
             {results.length > 0 && (
               <div className="space-y-2 border-t border-[var(--border)] pt-3">
                 <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Dispatched Links &amp; Channels
+                  Invitation results
                 </p>
                 {results.map((r, i) => (
                   <div
