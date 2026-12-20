@@ -6,7 +6,7 @@ process.env.SQLITE_TEST_PATH = ':memory:';
 process.env.DATABASE_URL = '';
 process.env.PGPASSWORD = '';
 const { db, initDatabase } = await import('../backend/src/db/database.js');
-const { changeInterviewSession, readInterviewSession } =
+const { changeInterviewSession, readInterviewSession, candidateScorecard, savedReport } =
   await import('../backend/src/interview/sessionStore.js');
 const { processInterviewTurn } = await import('../backend/src/interview/engine.js');
 initDatabase();
@@ -80,7 +80,40 @@ assert.deepEqual(
 assert.equal(replay.overall_score, 75);
 assert.equal(replay.scoring_breakdown.skipped_or_unknown_count, 0);
 assert.equal(replay.question_evaluations[0].criteria[0].quote, 'Recorded answer 1');
-assert.equal(evaluate(assessments.slice(1)).overall_score, null);
+// Exercise both the immediate candidate response and the report loaded on refresh.
+const complete = evaluate(
+  pairs.map(({ question_turn }) => ({
+    question_turn,
+    criteria: [{ point: 'Relevant implementation', source: question_turn + '.1' }],
+  })),
+);
+assert.equal(complete.overall_score, 100);
+db.prepare('INSERT INTO reports (id, interview_id, json, model) VALUES (?, ?, ?, ?)').run(
+  'qa-report',
+  'i',
+  JSON.stringify(complete),
+  'test',
+);
+const refreshed = await savedReport(await readInterviewSession(token));
+assert.deepEqual(refreshed, candidateScorecard(complete));
+assert.equal(refreshed.score, 100);
+assert.equal(refreshed.questions.length, 6);
+for (const [i, row] of refreshed.questions.entries()) {
+  assert.deepEqual(row, {
+    question: turns[2 * i].text,
+    answer: 'Recorded answer ' + (i + 1),
+    score: 100,
+    covered: ['Relevant implementation'],
+    missing: [],
+  });
+}
+assert.deepEqual(
+  candidateScorecard(replay).questions.map((q) => q.score),
+  [100, 100, 100, 50, 0, 100],
+);
+const incomplete = evaluate(assessments.slice(1));
+assert.equal(incomplete.overall_score, null);
+assert.equal(candidateScorecard(incomplete).questions[5].score, null);
 assert.equal(evaluate([...assessments, assessments[0]]).evaluation_status, 'needs_review');
 assessments[0].criteria[0].source = '1.1';
 assert.equal(evaluate(assessments).overall_score, null);
