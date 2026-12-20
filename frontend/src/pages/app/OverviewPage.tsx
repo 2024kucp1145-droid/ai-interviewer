@@ -18,6 +18,7 @@ import {
   CandidateDossierModal,
   type LoadedDossierPayload,
 } from '@/components/app/candidates/CandidateDossierModal';
+import { RoleTemplates, templates } from '@/components/shared/RoleTemplates';
 import { HiringWorkshop } from '@/components/app/interviews/HiringWorkshop';
 import { RoleWizardModal } from '@/components/app/interviews/RoleWizardModal';
 import { ShareJobModal } from '@/components/app/interviews/ShareJobModal';
@@ -44,6 +45,10 @@ interface BillingBalanceResponse {
   plan: string;
   subscriptionExpiresAt?: string | null;
 }
+
+const starterRoles = templates.filter((t) =>
+  ['Data Analyst', 'UI/UX Designer', 'Sales Executive'].includes(t.title),
+);
 
 export function OverviewPage() {
   useDocumentHead({
@@ -153,6 +158,10 @@ export function OverviewPage() {
       const job = 'job' in created && created.job ? created.job : created;
       setNotice(`Sample role created: ${job.title}`);
       loadOverview();
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "Couldn't add the sample role. Try again.",
+      );
     } finally {
       setSampleBusy(false);
     }
@@ -223,6 +232,14 @@ export function OverviewPage() {
     URL.revokeObjectURL(url);
   };
 
+  const firstVisit =
+    !loading &&
+    !rolesLoading &&
+    !rolesError &&
+    jobs.length === 0 &&
+    responses.length === 0 &&
+    !usage?.totalJobs &&
+    !completedCount;
   const totalTokens =
     (usage?.stats?.total_input_tokens || 0) + (usage?.stats?.total_output_tokens || 0);
 
@@ -238,7 +255,7 @@ export function OverviewPage() {
             className="r1-btn-secondary h-[38px] px-3 text-[13px]"
           >
             <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-            {sampleBusy ? 'Adding...' : 'Try a sample role'}
+            {sampleBusy ? 'Adding...' : 'Add sample role'}
           </button>
         </div>
       }
@@ -253,357 +270,390 @@ export function OverviewPage() {
       />
       {notice && (
         <div
-          className="mb-5 rounded-[8px] px-4 py-2.5 font-mono text-[12px]"
-          style={{ color: 'var(--status-green-text)', backgroundColor: 'var(--status-green-bg)' }}
+          role="status"
+          className="mb-5 rounded-[12px] px-4 py-2.5 text-sm"
+          style={{ color: 'var(--text)', backgroundColor: 'var(--surface)' }}
         >
           {notice}
         </div>
       )}
 
-      {/* Top KPI Ledger */}
-      <MagicBento
-        className="fh-metrics"
-        columns={4}
-        minCellWidth={190}
-        rowHeight={152}
-        autoHeight
-        interactive
-        enableTilt
-        intro
-        textAutoHide={false}
-        gap={14}
-        radius={14}
-        items={[
-          {
-            id: 'kpi-credits',
-            title: 'Credits left',
-            content: (
-              <div className="flex h-full flex-col justify-between">
-                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>Credits left</span>
-                  <CreditCard className="h-4 w-4 text-[var(--accent)]" />
-                </div>
-                <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
-                  {typeof balance?.creditsRemaining === 'number' ? balance.creditsRemaining : '—'}
-                </p>
-                <Link
-                  to="/app/billing"
-                  className="mt-2 inline-flex items-center gap-1 font-mono text-[12px] text-[var(--muted)] no-underline hover:text-[var(--text)]"
-                >
-                  {(balance?.plan || 'free_trial').replace(/_/g, ' ')} plan · Manage billing
-                </Link>
-              </div>
-            ),
-          },
-          {
-            id: 'kpi-roles',
-            title: 'Interview roles',
-            content: (
-              <div className="flex h-full flex-col justify-between">
-                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>Interview roles</span>
-                  <Briefcase className="h-4 w-4 text-[var(--accent)]" />
-                </div>
-                <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
-                  {jobs.length || usage?.totalJobs || 0}
-                </p>
-                <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                  Roles in this workspace
-                </p>
-              </div>
-            ),
-          },
-          {
-            id: 'kpi-calls',
-            title: 'Completed interviews',
-            content: (
-              <div className="flex h-full flex-col justify-between">
-                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>Completed interviews</span>
-                  <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
-                </div>
-                <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
-                  {completedCount}
-                </p>
-                <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                  {responses.length} responses · Avg {avgScore !== null ? `${avgScore}/100` : '—'}
-                </p>
-              </div>
-            ),
-          },
-          {
-            id: 'kpi-spend',
-            title: 'AI usage',
-            content: (
-              <div className="flex h-full flex-col justify-between">
-                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>AI usage and spend</span>
-                  <Activity className="h-4 w-4 text-[var(--accent)]" />
-                </div>
-                <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
-                  ₹{(usage?.stats?.total_est_cost_inr || 0).toFixed(2)}
-                </p>
-                <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                  {totalTokens.toLocaleString()} tokens metered
-                </p>
-              </div>
-            ),
-          },
-        ]}
-      />
-
-      {/* Candidate Outcome Distribution + Summary CSV */}
-      <MagicBentoPanel className="mt-6" bodyClassName="p-5" radius={12}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-sans text-[15px] font-semibold text-[var(--text)]">
-              Candidate outcomes
-            </h2>
-            <ul className="fh-outcomes">
-              {outcomes.map(({ key, label, count, color }) => (
-                <li key={key}>
-                  <i style={{ backgroundColor: color }} />
-                  <strong>{count}</strong> {label}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={jobs.length === 0}
-              onClick={handleExportSummaryCsv}
-              className="r1-btn-secondary h-[34px] px-3 text-[12px] disabled:opacity-50"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Export CSV
-            </button>
-            <Link
-              to="/app/candidates"
-              className="r1-btn-secondary h-[34px] px-3 text-[12px] no-underline"
-            >
-              <Users className="h-3.5 w-3.5" />
-              View candidates
+      {firstVisit ? (
+        <section aria-labelledby="starter-heading" className="fh-starter">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 id="starter-heading">Start with a template</h2>
+            <Link to="/app/billing" className="r1-btn-secondary">
+              <CreditCard size={17} />
+              {typeof balance?.creditsRemaining === 'number'
+                ? balance.creditsRemaining + ' credits left'
+                : 'Billing and credits'}
+              <ArrowRight size={15} />
             </Link>
           </div>
-        </div>
-
-        {responses.length > 0 && (
-          <div className="fh-outcome-track" aria-hidden="true">
-            {outcomes.map(({ key, count, color }) => (
-              <i
-                key={key}
-                style={{ width: (count / responses.length) * 100 + '%', backgroundColor: color }}
-              />
-            ))}
-          </div>
-        )}
-      </MagicBentoPanel>
-
-      {loading || rolesLoading ? (
-        <div className="mt-8 font-mono text-[13px] text-[var(--muted)]">
-          Loading workspace records...
-        </div>
+          <RoleTemplates
+            items={starterRoles}
+            columns={3}
+            action="View template"
+            onChoose={(item) => navigate('/app/templates?role=' + encodeURIComponent(item.title))}
+          />
+          <Link className="fh-starter-link" to="/app/candidates">
+            View candidates <ArrowRight size={16} />
+          </Link>
+        </section>
       ) : (
-        <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
-          {/* Active Interview roles */}
-          <MagicBentoPanel as="section" className="xl:col-span-6" radius={12}>
-            <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
-              <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-                Recent interview roles
-              </h2>
-              <Link
-                to="/app/interviews"
-                className="inline-flex items-center gap-1 font-mono text-[12px] text-[var(--accent)] no-underline"
-              >
-                View all <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
+        <>
+          <MagicBento
+            className="fh-metrics"
+            columns={4}
+            minCellWidth={190}
+            rowHeight={152}
+            autoHeight
+            interactive
+            enableTilt
+            intro
+            textAutoHide={false}
+            gap={14}
+            radius={14}
+            items={[
+              {
+                id: 'kpi-credits',
+                title: 'Credits left',
+                content: (
+                  <div className="flex h-full flex-col justify-between">
+                    <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                      <span>Credits left</span>
+                      <CreditCard className="h-4 w-4 text-[var(--accent)]" />
+                    </div>
+                    <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
+                      {typeof balance?.creditsRemaining === 'number'
+                        ? balance.creditsRemaining
+                        : '—'}
+                    </p>
+                    <Link
+                      to="/app/billing"
+                      className="mt-2 inline-flex items-center gap-1 font-mono text-[12px] text-[var(--muted)] no-underline hover:text-[var(--text)]"
+                    >
+                      {(balance?.plan || 'free_trial').replace(/_/g, ' ')} plan · Manage billing
+                    </Link>
+                  </div>
+                ),
+              },
+              {
+                id: 'kpi-roles',
+                title: 'Interview roles',
+                content: (
+                  <div className="flex h-full flex-col justify-between">
+                    <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                      <span>Interview roles</span>
+                      <Briefcase className="h-4 w-4 text-[var(--accent)]" />
+                    </div>
+                    <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
+                      {jobs.length || usage?.totalJobs || 0}
+                    </p>
+                    <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
+                      Roles in this workspace
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                id: 'kpi-calls',
+                title: 'Completed interviews',
+                content: (
+                  <div className="flex h-full flex-col justify-between">
+                    <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                      <span>Completed interviews</span>
+                      <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
+                    </div>
+                    <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
+                      {completedCount}
+                    </p>
+                    <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
+                      {responses.length} responses · Avg{' '}
+                      {avgScore !== null ? `${avgScore}/100` : '—'}
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                id: 'kpi-spend',
+                title: 'AI usage',
+                content: (
+                  <div className="flex h-full flex-col justify-between">
+                    <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                      <span>AI usage and spend</span>
+                      <Activity className="h-4 w-4 text-[var(--accent)]" />
+                    </div>
+                    <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
+                      ₹{(usage?.stats?.total_est_cost_inr || 0).toFixed(2)}
+                    </p>
+                    <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
+                      {totalTokens.toLocaleString()} tokens metered
+                    </p>
+                  </div>
+                ),
+              },
+            ]}
+          />
 
-            {jobs.length === 0 ? (
-              <div className="p-6 text-[14px] text-[var(--muted)]">
-                No role interviews created yet.{' '}
+          {/* Candidate Outcome Distribution + Summary CSV */}
+          <MagicBentoPanel className="mt-6" bodyClassName="p-5" radius={12}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-sans text-[15px] font-semibold text-[var(--text)]">
+                  Candidate outcomes
+                </h2>
+                <ul className="fh-outcomes">
+                  {outcomes.map(({ key, label, count, color }) => (
+                    <li key={key}>
+                      <i style={{ backgroundColor: color }} />
+                      <strong>{count}</strong> {label}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => setWizardOpen(true)}
-                  className="text-[var(--accent)] underline"
+                  disabled={jobs.length === 0}
+                  onClick={handleExportSummaryCsv}
+                  className="r1-btn-secondary h-[34px] px-3 text-[12px] disabled:opacity-50"
                 >
-                  Set up an interview
-                </button>{' '}
-                or{' '}
-                <Link className="underline" to="/app/templates">
-                  browse templates
+                  <Download className="h-3.5 w-3.5" />
+                  Export CSV
+                </button>
+                <Link
+                  to="/app/candidates"
+                  className="r1-btn-secondary h-[34px] px-3 text-[12px] no-underline"
+                >
+                  <Users className="h-3.5 w-3.5" />
+                  View candidates
                 </Link>
-                .
               </div>
-            ) : (
-              <div className="space-y-2 p-3">
-                {jobs.slice(0, 6).map((job) => (
-                  <SwipeRow
-                    key={job.id}
-                    height={66}
-                    radius={9}
-                    rowColor="var(--bg)"
-                    drawerColor="var(--surface-subtle)"
-                    actionColor="var(--accent)"
-                    label={job.title}
-                    actions={[
-                      {
-                        id: 'results',
-                        label: 'Results',
-                        dismiss: false,
-                        icon: <HugeiconsIcon icon={ChartBarLineIcon} size={18} strokeWidth={2} />,
-                        onSelect: () => navigate(`/app/interviews/${job.id}/results`),
-                      },
-                      {
-                        id: 'share',
-                        label: 'Share',
-                        color: 'var(--code-surface)',
-                        icon: <HugeiconsIcon icon={Share08Icon} size={18} strokeWidth={2} />,
-                        onSelect: () => setShareJob(job),
-                      },
-                    ]}
-                    className="rounded-[9px] border border-[var(--border)]"
-                  >
-                    <div className="flex w-full min-w-0 items-center justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <Link
-                          to={`/app/interviews/${job.id}`}
-                          className="block truncate text-[15px] font-semibold text-[var(--text)] no-underline hover:underline"
-                        >
-                          {job.title}
-                        </Link>
-                        <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--muted)]">
-                          {job.category || 'Tech'} · {job.max_minutes ?? 15}m ·{' '}
-                          {job.total_candidates ?? 0} candidates
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setShareJob(job)}
-                          title="Invite candidates"
-                          aria-label={`Share ${job.title}`}
-                          className="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--muted)] hover:text-[var(--text)]"
-                        >
-                          <Share2 className="h-3.5 w-3.5" />
-                        </button>
-                        <Link
-                          to={`/app/interviews/${job.id}/results`}
-                          className="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
-                        >
-                          Results ({job.completed_candidates ?? 0})
-                        </Link>
-                      </div>
-                    </div>
-                  </SwipeRow>
-                ))}
-              </div>
-            )}
-          </MagicBentoPanel>
-
-          {/* Recent Evaluations */}
-          <MagicBentoPanel as="section" className="xl:col-span-6" radius={12}>
-            <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
-              <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-                Recent candidate reports
-              </h2>
-              <Link
-                to="/app/candidates"
-                className="inline-flex items-center gap-1 font-mono text-[12px] text-[var(--accent)] no-underline"
-              >
-                View candidates <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
             </div>
 
-            {responses.length === 0 ? (
-              <div className="p-6 text-[14px] text-[var(--muted)]">
-                Open an interview role to invite your first candidate.
-              </div>
-            ) : (
-              <div className="space-y-2 p-3">
-                {responses.slice(0, 6).map((row) => (
-                  <SwipeRow
-                    key={row.interview_id}
-                    height={66}
-                    radius={9}
-                    rowColor="var(--bg)"
-                    drawerColor="var(--surface-subtle)"
-                    actionColor="var(--accent)"
-                    label={row.candidate_name}
-                    actions={[
-                      {
-                        id: 'inspect',
-                        label: 'Dossier',
-                        dismiss: false,
-                        icon: <HugeiconsIcon icon={ViewIcon} size={18} strokeWidth={2} />,
-                        onSelect: () => openDossier(row.interview_id),
-                      },
-                      {
-                        id: 'roster',
-                        label: 'Roster',
-                        color: 'var(--code-surface)',
-                        onSelect: () => navigate('/app/candidates'),
-                      },
-                    ]}
-                    className="rounded-[9px] border border-[var(--border)]"
-                  >
-                    <div className="flex w-full min-w-0 items-center justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[14px] font-semibold text-[var(--text)]">
-                          {row.candidate_name}
-                        </p>
-                        <p className="truncate font-mono text-[11px] text-[var(--muted)]">
-                          {row.job_title || 'Screen'} · {row.state}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        {typeof row.score === 'number' && (
-                          <span className="font-mono text-[14px] font-semibold text-[var(--text)] tabular-nums">
-                            {row.score}/100
-                          </span>
-                        )}
-                        <span
-                          className="rounded-full px-2.5 py-0.5 font-mono text-[11px] uppercase"
-                          style={{
-                            color:
-                              row.category === 'selected'
-                                ? 'var(--status-green-text)'
-                                : row.category === 'borderline'
-                                  ? 'var(--status-amber-text)'
-                                  : row.category === 'rejected'
-                                    ? 'var(--status-red-text)'
-                                    : 'var(--muted)',
-                            backgroundColor:
-                              row.category === 'selected'
-                                ? 'var(--status-green-bg)'
-                                : row.category === 'borderline'
-                                  ? 'var(--status-amber-bg)'
-                                  : row.category === 'rejected'
-                                    ? 'var(--status-red-bg)'
-                                    : 'var(--surface-subtle)',
-                          }}
-                        >
-                          {row.category}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => openDossier(row.interview_id)}
-                          aria-label={`Inspect ${row.candidate_name}`}
-                          className="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--muted)] hover:text-[var(--text)]"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  </SwipeRow>
+            {responses.length > 0 && (
+              <div className="fh-outcome-track" aria-hidden="true">
+                {outcomes.map(({ key, count, color }) => (
+                  <i
+                    key={key}
+                    style={{
+                      width: (count / responses.length) * 100 + '%',
+                      backgroundColor: color,
+                    }}
+                  />
                 ))}
               </div>
             )}
           </MagicBentoPanel>
-        </div>
-      )}
 
+          {loading || rolesLoading ? (
+            <div className="mt-8 font-mono text-[13px] text-[var(--muted)]">
+              Loading workspace records...
+            </div>
+          ) : (
+            <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
+              {/* Active Interview roles */}
+              <MagicBentoPanel as="section" className="xl:col-span-6" radius={12}>
+                <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
+                  <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
+                    Recent interview roles
+                  </h2>
+                  <Link
+                    to="/app/interviews"
+                    className="inline-flex items-center gap-1 font-mono text-[12px] text-[var(--accent)] no-underline"
+                  >
+                    View all <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+
+                {jobs.length === 0 ? (
+                  <div className="p-6 text-[14px] text-[var(--muted)]">
+                    No role interviews created yet.{' '}
+                    <button
+                      type="button"
+                      onClick={() => setWizardOpen(true)}
+                      className="text-[var(--accent)] underline"
+                    >
+                      Set up an interview
+                    </button>{' '}
+                    or{' '}
+                    <Link className="underline" to="/app/templates">
+                      browse templates
+                    </Link>
+                    .
+                  </div>
+                ) : (
+                  <div className="space-y-2 p-3">
+                    {jobs.slice(0, 6).map((job) => (
+                      <SwipeRow
+                        key={job.id}
+                        height={66}
+                        radius={9}
+                        rowColor="var(--bg)"
+                        drawerColor="var(--surface-subtle)"
+                        actionColor="var(--accent)"
+                        label={job.title}
+                        actions={[
+                          {
+                            id: 'results',
+                            label: 'Results',
+                            dismiss: false,
+                            icon: (
+                              <HugeiconsIcon icon={ChartBarLineIcon} size={18} strokeWidth={2} />
+                            ),
+                            onSelect: () => navigate(`/app/interviews/${job.id}/results`),
+                          },
+                          {
+                            id: 'share',
+                            label: 'Share',
+                            color: 'var(--code-surface)',
+                            icon: <HugeiconsIcon icon={Share08Icon} size={18} strokeWidth={2} />,
+                            onSelect: () => setShareJob(job),
+                          },
+                        ]}
+                        className="rounded-[9px] border border-[var(--border)]"
+                      >
+                        <div className="flex w-full min-w-0 items-center justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <Link
+                              to={`/app/interviews/${job.id}`}
+                              className="block truncate text-[15px] font-semibold text-[var(--text)] no-underline hover:underline"
+                            >
+                              {job.title}
+                            </Link>
+                            <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--muted)]">
+                              {job.category || 'Tech'} · {job.max_minutes ?? 15}m ·{' '}
+                              {job.total_candidates ?? 0} candidates
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => setShareJob(job)}
+                              title="Invite candidates"
+                              aria-label={`Share ${job.title}`}
+                              className="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--muted)] hover:text-[var(--text)]"
+                            >
+                              <Share2 className="h-3.5 w-3.5" />
+                            </button>
+                            <Link
+                              to={`/app/interviews/${job.id}/results`}
+                              className="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
+                            >
+                              Results ({job.completed_candidates ?? 0})
+                            </Link>
+                          </div>
+                        </div>
+                      </SwipeRow>
+                    ))}
+                  </div>
+                )}
+              </MagicBentoPanel>
+
+              {/* Recent Evaluations */}
+              <MagicBentoPanel as="section" className="xl:col-span-6" radius={12}>
+                <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
+                  <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
+                    Recent candidate reports
+                  </h2>
+                  <Link
+                    to="/app/candidates"
+                    className="inline-flex items-center gap-1 font-mono text-[12px] text-[var(--accent)] no-underline"
+                  >
+                    View candidates <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+
+                {responses.length === 0 ? (
+                  <div className="p-6 text-[14px] text-[var(--muted)]">
+                    Open an interview role to invite your first candidate.
+                  </div>
+                ) : (
+                  <div className="space-y-2 p-3">
+                    {responses.slice(0, 6).map((row) => (
+                      <SwipeRow
+                        key={row.interview_id}
+                        height={66}
+                        radius={9}
+                        rowColor="var(--bg)"
+                        drawerColor="var(--surface-subtle)"
+                        actionColor="var(--accent)"
+                        label={row.candidate_name}
+                        actions={[
+                          {
+                            id: 'inspect',
+                            label: 'Dossier',
+                            dismiss: false,
+                            icon: <HugeiconsIcon icon={ViewIcon} size={18} strokeWidth={2} />,
+                            onSelect: () => openDossier(row.interview_id),
+                          },
+                          {
+                            id: 'roster',
+                            label: 'Roster',
+                            color: 'var(--code-surface)',
+                            onSelect: () => navigate('/app/candidates'),
+                          },
+                        ]}
+                        className="rounded-[9px] border border-[var(--border)]"
+                      >
+                        <div className="flex w-full min-w-0 items-center justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[14px] font-semibold text-[var(--text)]">
+                              {row.candidate_name}
+                            </p>
+                            <p className="truncate font-mono text-[11px] text-[var(--muted)]">
+                              {row.job_title || 'Screen'} · {row.state}
+                            </p>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-2">
+                            {typeof row.score === 'number' && (
+                              <span className="font-mono text-[14px] font-semibold text-[var(--text)] tabular-nums">
+                                {row.score}/100
+                              </span>
+                            )}
+                            <span
+                              className="rounded-full px-2.5 py-0.5 font-mono text-[11px] uppercase"
+                              style={{
+                                color:
+                                  row.category === 'selected'
+                                    ? 'var(--status-green-text)'
+                                    : row.category === 'borderline'
+                                      ? 'var(--status-amber-text)'
+                                      : row.category === 'rejected'
+                                        ? 'var(--status-red-text)'
+                                        : 'var(--muted)',
+                                backgroundColor:
+                                  row.category === 'selected'
+                                    ? 'var(--status-green-bg)'
+                                    : row.category === 'borderline'
+                                      ? 'var(--status-amber-bg)'
+                                      : row.category === 'rejected'
+                                        ? 'var(--status-red-bg)'
+                                        : 'var(--surface-subtle)',
+                              }}
+                            >
+                              {row.category}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => openDossier(row.interview_id)}
+                              aria-label={`Inspect ${row.candidate_name}`}
+                              className="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--muted)] hover:text-[var(--text)]"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      </SwipeRow>
+                    ))}
+                  </div>
+                )}
+              </MagicBentoPanel>
+            </div>
+          )}
+        </>
+      )}
       <RoleWizardModal
         open={wizardOpen}
         onClose={() => setWizardOpen(false)}

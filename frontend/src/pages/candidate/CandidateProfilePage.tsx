@@ -1,3 +1,5 @@
+import { AccessHeader } from '@/components/auth/AccessHeader';
+import { InterviewArt } from '@/components/shared/InterviewArt';
 import { Assistant } from '@/components/support/Support';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
@@ -110,30 +112,37 @@ export function CandidateProfilePage() {
 
   return (
     <div className="fh-candidate min-h-screen bg-[var(--bg)] text-[var(--text)]">
-      <header className="border-b border-[var(--border)] bg-[var(--surface)]">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-4">
-          <Link to="/" aria-label="FlexHire home">
-            <Brand />
-          </Link>
-          {token && (
-            <button
-              className="r1-btn-secondary"
-              onClick={() => {
-                sessionStorage.removeItem(sessionKey);
-                setToken('');
-                setData(null);
-                setError('');
-                setSentTo('');
-                setEmail('');
-              }}
-            >
-              Sign out
-            </button>
-          )}
-        </div>
-      </header>
+      {!token ? (
+        <AccessHeader candidate />
+      ) : (
+        <header className="border-b border-[var(--border)] bg-[var(--surface)]">
+          <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-4">
+            <Link to="/" aria-label="FlexHire home">
+              <Brand />
+            </Link>
+            {token && (
+              <button
+                className="r1-btn-secondary"
+                onClick={() => {
+                  sessionStorage.removeItem(sessionKey);
+                  setToken('');
+                  setData(null);
+                  setError('');
+                  setSentTo('');
+                  setEmail('');
+                }}
+              >
+                Sign out
+              </button>
+            )}
+          </div>
+        </header>
+      )}
       <main className={`mx-auto px-5 py-10 sm:py-16 ${token ? 'max-w-4xl' : 'max-w-lg'}`}>
-        <h1 className="font-display text-4xl tracking-tight">My interviews</h1>
+        <div className="fh-candidate-title">
+          <h1 className="font-display text-4xl tracking-tight">My interviews</h1>
+          {!token && <InterviewArt scene="ai" />}
+        </div>
         {!token && (
           <p className="mt-3 text-[var(--muted)]">
             Find your interviews, AI reports and feedback shared by the hiring team.
@@ -153,9 +162,9 @@ export function CandidateProfilePage() {
           <section className="mt-7 max-w-lg">
             <MagicBentoPanel bodyClassName="p-6" radius={14}>
               <Mail aria-hidden="true" className="mb-3 text-[var(--accent)]" />
-              <h2 className="text-xl font-semibold">Use your invitation email</h2>
+              <h2 className="text-xl font-semibold">Candidate sign in</h2>
               <p className="mt-2 text-sm text-[var(--muted)]">
-                We’ll send a private sign-in link to that address.
+                Use the same email address that received your invitation.
               </p>
               <form onSubmit={sendLink} className="mt-5 grid gap-3">
                 <label className="grid gap-1 text-sm">
@@ -169,10 +178,13 @@ export function CandidateProfilePage() {
                     className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2"
                   />
                 </label>
-                <button className="r1-btn-primary justify-self-start" disabled={busy}>
+                <button className="r1-btn-primary w-full" disabled={busy}>
                   {busy ? 'Sending…' : 'Email me a sign-in link'}
                 </button>
               </form>
+              <Link className="fh-join-link" to="/interview">
+                Join an interview with a code <span aria-hidden="true">→</span>
+              </Link>
               {sentTo && (
                 <p role="status" className="mt-4 text-sm">
                   Check {sentTo} for your private link. It expires in 30 minutes.

@@ -247,25 +247,6 @@
 .fh-prices strong {
   letter-spacing: -0.046em;
 }
-.fh-auth-art {
-  margin-top: 30px;
-  border-radius: 25px;
-  background: url('../../assets/twilight.webp') center/cover;
-  padding: 22px;
-  color: white;
-  max-width: 410px;
-  font-size: 15px;
-}
-.fh-auth-art .fh-glass {
-  padding: 20px;
-  background-color: #0c195fb5;
-}
-.fh-auth-art .fh-evidence {
-  display: none;
-}
-.fh-auth-art .fh-window-label {
-  margin-bottom: 1.1em;
-}
 .fh-auth .magic-bento__card,
 .fh-join .magic-bento__card,
 .fh-candidate .magic-bento__card,

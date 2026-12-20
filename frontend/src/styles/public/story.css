@@ -232,19 +232,24 @@
   padding: 0.45em;
   animation-delay: -3s;
 }
-.fh-maya,
-.fh-recruiter {
-  display: block;
+.fh-initials {
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
   aspect-ratio: 1;
-  background: url('../../assets/people.webp') left center/200% auto no-repeat;
   border-radius: 50%;
   width: 3.25em;
+  background: linear-gradient(135deg, #ffd4bf, #cfbeff);
+  color: #26204c;
+  font-weight: 700;
 }
-.fh-video .fh-maya {
-  width: 100%;
-  border-radius: 1.17em;
-  box-shadow: inset 0 -5em 3em -2em #091536ba;
+.fh-video .fh-illustration {
+  aspect-ratio: 1;
+  padding: 5% 0 13%;
+  box-shadow: inset 0 -4em 2.5em -2em #091536ba;
+}
+.fh-video .fh-glass > div {
+  font-size: 0.86em;
 }
 .fh-video .fh-glass > div {
   position: absolute;
@@ -530,11 +535,6 @@
   gap: 1em;
   align-items: center;
 }
-.fh-recruiter {
-  background-position: right center;
-  border-radius: 16px;
-  width: 100%;
-}
 .fh-calendar > div {
   display: grid;
   gap: 0.55em;
@@ -580,7 +580,7 @@
   background: #95ebce40;
   color: white;
 }
-.fh-reply .fh-maya {
+.fh-reply .fh-initials {
   width: 2.3em;
 }
 .fh-reply .fh-voiceprint {
@@ -736,7 +736,7 @@
   .fh-calendar {
     grid-template-columns: 0.86fr 1.2fr;
   }
-  .fh-calendar svg {
+  .fh-calendar > div svg {
     display: none;
   }
 }

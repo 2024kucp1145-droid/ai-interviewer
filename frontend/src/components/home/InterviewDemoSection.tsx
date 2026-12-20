@@ -1,3 +1,4 @@
+import { InterviewArt } from '@/components/shared/InterviewArt';
 import {
   AudioLines,
   CalendarDays,
@@ -23,8 +24,12 @@ export function VoicePrint() {
   );
 }
 
-export function CandidatePhoto() {
-  return <span className="fh-maya" aria-hidden="true" />;
+export function CandidateAvatar() {
+  return (
+    <span className="fh-initials" aria-hidden="true">
+      MR
+    </span>
+  );
 }
 
 export function ScoreRing() {
@@ -67,7 +72,7 @@ export function InterviewDemoSection() {
       <p className="fh-prompt">How did user research change a design you shipped?</p>
       <div className="fh-reply">
         <div className="fh-person">
-          <CandidatePhoto />
+          <CandidateAvatar />
           <strong>Maya Rao</strong>
           <VoicePrint />
         </div>
@@ -87,11 +92,7 @@ export function CalendarDemo() {
         <CalendarDays /> Monday <small>Recruiter calendar</small>
       </div>
       <div className="fh-calendar">
-        <span
-          className="fh-recruiter"
-          role="img"
-          aria-label="A recruiter juggling a busy day of interviews"
-        />
+        <InterviewArt scene="busy" />
         <div>
           {['Screening call', 'Reschedule', 'Screening call', 'Write up notes'].map(
             (item, index) => (
@@ -116,7 +117,7 @@ export function InviteDemo() {
         </small>
       </div>
       <div className="fh-person">
-        <CandidatePhoto />
+        <CandidateAvatar />
         <div>
           <strong>Maya Rao</strong>
           <p>Product designer</p>
@@ -143,7 +144,7 @@ export function ScorecardDemo() {
         <Sparkles /> Sample scorecard <small>6 answers</small>
       </div>
       <div className="fh-person">
-        <CandidatePhoto />
+        <CandidateAvatar />
         <div>
           <strong>Maya Rao</strong>
           <p>Product designer</p>

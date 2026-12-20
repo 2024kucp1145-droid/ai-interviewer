@@ -16,3 +16,5 @@
 @import './admin/content.css';
 @import './public/story.css';
 @import './layout/scenery.css';
+@import './components/interview-art.css';
+@import './layout/access.css';

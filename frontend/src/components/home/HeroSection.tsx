@@ -1,3 +1,4 @@
+import { InterviewArt } from '@/components/shared/InterviewArt';
 import {
   ArrowDown,
   ArrowUpRight,
@@ -8,7 +9,7 @@ import {
   Send,
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { CandidatePhoto, ScoreRing, SkillBars, VoicePrint } from './InterviewDemoSection';
+import { ScoreRing, SkillBars, VoicePrint } from './InterviewDemoSection';
 
 export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
   const { isAuthenticated } = useAuth();
@@ -17,10 +18,10 @@ export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
       <div className="fh-orbit" aria-hidden="true">
         <div className="fh-orbit-card fh-video">
           <div className="fh-glass">
-            <CandidatePhoto />
+            <InterviewArt scene="ai" />
             <span className="fh-live">Interview</span>
             <div>
-              Maya Rao <Mic size={18} />
+              AI interviewer <Mic size={18} />
             </div>
           </div>
         </div>

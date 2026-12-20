@@ -11,7 +11,7 @@ import {
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { RevealBlock } from './RevealBlock';
-import { CandidatePhoto, SkillBars, ScoreRing } from './InterviewDemoSection';
+import { CandidateAvatar, SkillBars, ScoreRing } from './InterviewDemoSection';
 
 const views = [
   {
@@ -39,7 +39,7 @@ function Example({ view }: { view: string }) {
     return (
       <div className="fh-tour-report">
         <div className="fh-person">
-          <CandidatePhoto />
+          <CandidateAvatar />
           <div>
             <strong>Maya Rao</strong>
             <p>Product designer</p>
@@ -70,7 +70,7 @@ function Example({ view }: { view: string }) {
               <BriefcaseBusiness size={20} />
             </span>
           ) : index === 0 ? (
-            <CandidatePhoto />
+            <CandidateAvatar />
           ) : (
             <span className="fh-tour-icon">{name.charAt(0)}</span>
           )}

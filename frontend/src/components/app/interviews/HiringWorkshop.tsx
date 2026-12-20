@@ -1,6 +1,14 @@
+import { InterviewArt } from '@/components/shared/InterviewArt';
 import { questionCount } from '@/components/shared/QuestionCount';
 import { useState } from 'react';
-import { BriefcaseBusiness, FileCheck2, Send, SlidersHorizontal } from 'lucide-react';
+import {
+  BriefcaseBusiness,
+  Plus,
+  ArrowUpRight,
+  FileCheck2,
+  Send,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { JobRecord } from '@/types/app';
@@ -22,6 +30,7 @@ export function HiringWorkshop({
   onCreate,
   onInvite,
 }: WorkshopProps) {
+  const [step, setStep] = useState(0);
   const [roleId, setRoleId] = useState('');
   const role = jobs.find((job) => job.id === roleId) ?? jobs[0];
   const path = role ? `/app/interviews/${encodeURIComponent(role.id)}` : '';
@@ -32,7 +41,13 @@ export function HiringWorkshop({
           <span className="fh-workshop-label">
             <BriefcaseBusiness size={18} aria-hidden="true" /> Hiring workspace
           </span>
-          <h2>{role ? 'Interview setup' : 'Create your first interview'}</h2>
+          <h2>
+            {loading || error
+              ? 'Interview setup'
+              : role
+                ? 'Interview setup'
+                : 'Create your first interview'}
+          </h2>
           {loading ? (
             <p role="status">Loading roles…</p>
           ) : error ? (
@@ -68,52 +83,84 @@ export function HiringWorkshop({
           ) : (
             <p>Choose a role template or write your own questions.</p>
           )}
-          <button type="button" className="r1-btn-primary" onClick={onCreate}>
-            {role ? 'New interview' : 'Create interview'}
-          </button>
-          <Link to="/app/templates">Browse templates</Link>
+          <div className="fh-workshop-actions">
+            <button type="button" className="r1-btn-primary" onClick={onCreate}>
+              <Plus size={18} />
+              {role ? 'New interview' : 'Create interview'}
+            </button>
+            <Link to="/app/templates">
+              Browse templates <ArrowUpRight size={17} />
+            </Link>
+          </div>
         </div>
-        <div className="r1-workbench-tasks" key={role?.id}>
-          <h2>{role ? 'Next steps' : 'How it works'}</h2>
-          <ol>
-            <li>
-              <SlidersHorizontal aria-hidden="true" />
-              <div>
-                <h3>Prepare the interview</h3>
-                <p>Choose skills and edit questions.</p>
-              </div>
-              {role && !loading && !error && (
-                <Link to={path} className="r1-btn-secondary">
-                  Edit interview
-                </Link>
-              )}
-            </li>
-            <li>
-              <Send aria-hidden="true" />
-              <div>
-                <h3>Invite candidates</h3>
-                <p>Send an email or share a link.</p>
-              </div>
-              {role && !loading && !error && (
-                <button type="button" className="r1-btn-secondary" onClick={() => onInvite(role)}>
-                  Invite
+        {!role ? (
+          <div className="fh-workshop-guide">
+            <InterviewArt />
+            <div role="group" aria-label="How interviews work">
+              {['Set up', 'Invite', 'Review'].map((label, i) => (
+                <button
+                  type="button"
+                  key={label}
+                  onClick={() => setStep(i)}
+                  aria-pressed={step === i}
+                >
+                  {i + 1}. {label}
                 </button>
-              )}
-            </li>
-            <li>
-              <FileCheck2 aria-hidden="true" />
-              <div>
-                <h3>Review results</h3>
-                <p>Compare scores and read interview answers.</p>
-              </div>
-              {role && !loading && !error && (
-                <Link to={`${path}/results`} className="r1-btn-secondary">
-                  View results
-                </Link>
-              )}
-            </li>
-          </ol>
-        </div>
+              ))}
+            </div>
+            <p aria-live="polite" key={step}>
+              {
+                [
+                  'Choose the skills, questions and time limit for your role.',
+                  'Share one link. Candidates can answer by voice or text.',
+                  'Read the answers behind each AI score, then choose whom to invite back.',
+                ][step]
+              }
+            </p>
+          </div>
+        ) : (
+          <div className="r1-workbench-tasks" key={role.id}>
+            <h2>{loading || error ? 'Interview setup' : role ? 'Next steps' : 'How it works'}</h2>
+            <ol>
+              <li>
+                <SlidersHorizontal aria-hidden="true" />
+                <div>
+                  <h3>Prepare the interview</h3>
+                  <p>Choose skills and edit questions.</p>
+                </div>
+                {!loading && !error && (
+                  <Link to={path} className="r1-btn-secondary">
+                    Edit interview
+                  </Link>
+                )}
+              </li>
+              <li>
+                <Send aria-hidden="true" />
+                <div>
+                  <h3>Invite candidates</h3>
+                  <p>Send an email or share a link.</p>
+                </div>
+                {!loading && !error && (
+                  <button type="button" className="r1-btn-secondary" onClick={() => onInvite(role)}>
+                    Invite
+                  </button>
+                )}
+              </li>
+              <li>
+                <FileCheck2 aria-hidden="true" />
+                <div>
+                  <h3>Review results</h3>
+                  <p>Compare scores and read interview answers.</p>
+                </div>
+                {!loading && !error && (
+                  <Link to={`${path}/results`} className="r1-btn-secondary">
+                    View results
+                  </Link>
+                )}
+              </li>
+            </ol>
+          </div>
+        )}
       </MagicBentoPanel>
     </section>
   );

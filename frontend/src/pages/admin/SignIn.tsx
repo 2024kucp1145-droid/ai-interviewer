@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, KeyRound, Loader2, Mail, Moon, Sun } from 'lucide-react';
+import { ArrowLeft, KeyRound, Loader2, Mail, Moon, Sun, ShieldCheck } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { AUTH_MODE_LABELS } from './session';
-import { GoogleMark, GitHubMark } from './ProviderMarks';
+import { GoogleMark, GitHubMark } from '@/components/auth/ProviderMarks';
 import type { AdminConsoleModel } from './useAdminConsole';
 export function SignIn({ model }: { model: AdminConsoleModel }) {
   const {
@@ -85,8 +85,8 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
             bodyClassName="p-7 sm:p-8"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
-                FlexHire · Team access
+              <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)]">
+                <ShieldCheck size={18} aria-hidden="true" /> FlexHire team access
               </span>
             </div>
             <h1 className="mt-2 font-display text-[36px] leading-[1.08] tracking-[-0.02em]">
@@ -98,7 +98,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
             </h1>
             <p className="mt-2 text-[14px] text-[var(--muted)]">
               {authMode === 'provider'
-                ? 'Sign in with your registered account, then verify a one-time access code.'
+                ? 'Use your team account. We’ll verify your access before opening the admin panel.'
                 : authMode === 'login'
                   ? 'Verify your email, then enter your access code and authenticator code.'
                   : authMode === 'register'
@@ -107,33 +107,36 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
             </p>
 
             {/* Mode Switch */}
-            <div className="mt-5 grid grid-cols-2 gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-1 sm:grid-cols-4">
-              {(['provider', 'login', 'register', 'reset'] as const).map((m) => (
-                <button
-                  key={m}
-                  aria-pressed={authMode === m}
-                  type="button"
-                  onClick={() => {
-                    setAuthMode(m);
-                    setAuthStep('request');
-                    setAuthError('');
-                    setAuthHint('');
-                    setProviderError('');
-                    setProviderNotice('');
-                  }}
-                  className="rounded-[6px] py-2 font-sans text-[13px] uppercase tracking-[0.06em] transition-colors"
-                  style={{
-                    backgroundColor: authMode === m ? 'var(--surface)' : 'transparent',
-                    color: authMode === m ? 'var(--text)' : 'var(--muted)',
-                  }}
-                >
-                  {AUTH_MODE_LABELS[m]}
-                </button>
-              ))}
+            <div className="fh-admin-modes mt-5 grid grid-cols-2 gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-1 sm:grid-cols-4">
+              {(['provider', 'login', 'register', 'reset'] as const)
+                .filter((m) => m !== 'provider' || supabaseRuntime?.isConfigured !== false)
+                .map((m) => (
+                  <button
+                    key={m}
+                    aria-pressed={authMode === m}
+                    type="button"
+                    onClick={() => {
+                      setAuthMode(m);
+                      setAuthStep('request');
+                      setAuthError('');
+                      setAuthHint('');
+                      setProviderError('');
+                      setProviderNotice('');
+                    }}
+                    className="rounded-[6px] py-2 font-sans text-[13px] uppercase tracking-[0.06em] transition-colors"
+                    style={{
+                      backgroundColor: authMode === m ? 'var(--surface)' : 'transparent',
+                      color: authMode === m ? 'var(--text)' : 'var(--muted)',
+                    }}
+                  >
+                    {AUTH_MODE_LABELS[m]}
+                  </button>
+                ))}
             </div>
 
             {authHint && (
               <div
+                role="status"
                 className="mt-4 rounded-[8px] border px-3.5 py-2.5 text-[13px]"
                 style={{
                   borderColor: 'var(--status-green-text)',
@@ -147,6 +150,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
 
             {authError && (
               <div
+                role="alert"
                 className="mt-4 rounded-[8px] border px-3.5 py-2.5 text-[13px]"
                 style={{
                   borderColor: 'var(--status-red-text)',
@@ -222,8 +226,14 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
 
                 <form onSubmit={handleProviderPasswordLogin} className="space-y-3">
                   <div>
-                    <label className="mb-1.5 block text-[13px] font-medium">Admin email</label>
+                    <label
+                      htmlFor="admin-providerEmail"
+                      className="mb-1.5 block text-[13px] font-medium"
+                    >
+                      Admin email
+                    </label>
                     <input
+                      id="admin-providerEmail"
                       type="email"
                       required
                       value={providerEmail}
@@ -233,14 +243,18 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-[13px] font-medium">
-                      Provider password
+                    <label
+                      htmlFor="admin-providerPassword"
+                      className="mb-1.5 block text-[13px] font-medium"
+                    >
+                      Password
                     </label>
                     <input
+                      id="admin-providerPassword"
                       type="password"
                       value={providerPassword}
                       onChange={(e) => setProviderPassword(e.target.value)}
-                      placeholder="Supabase account password"
+                      placeholder="Your password"
                       className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px]"
                     />
                   </div>
@@ -270,8 +284,11 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
             {authMode === 'login' && authStep === 'request' && (
               <form onSubmit={handleLoginRequest} className="mt-5 space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium">Admin full name</label>
+                  <label htmlFor="admin-authName" className="mb-1.5 block text-[13px] font-medium">
+                    Admin full name
+                  </label>
                   <input
+                    id="admin-authName"
                     type="text"
                     required
                     value={authName}
@@ -281,8 +298,14 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium">Unique Admin ID</label>
+                  <label
+                    htmlFor="admin-authAdminId"
+                    className="mb-1.5 block text-[13px] font-medium"
+                  >
+                    Unique Admin ID
+                  </label>
                   <input
+                    id="admin-authAdminId"
                     type="text"
                     required
                     value={authAdminId}
@@ -305,8 +328,12 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
             {authMode === 'login' && authStep === 'verify' && (
               <form onSubmit={handleLoginVerify} className="mt-5 space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium">6-digit email OTP</label>
+                  <label htmlFor="admin-authOtp" className="mb-1.5 block text-[13px] font-medium">
+                    6-digit email OTP
+                  </label>
                   <input
+                    id="admin-authOtp"
+                    autoComplete="one-time-code"
                     type="text"
                     required
                     value={authOtp}
@@ -354,8 +381,11 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   />
                 </label>
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium">Full name</label>
+                  <label htmlFor="admin-authName" className="mb-1.5 block text-[13px] font-medium">
+                    Full name
+                  </label>
                   <input
+                    id="admin-authName"
                     type="text"
                     required
                     value={authName}
@@ -364,8 +394,11 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium">Admin email</label>
+                  <label htmlFor="admin-authEmail" className="mb-1.5 block text-[13px] font-medium">
+                    Admin email
+                  </label>
                   <input
+                    id="admin-authEmail"
                     type="email"
                     required
                     value={authEmail}
@@ -374,10 +407,14 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium">
+                  <label
+                    htmlFor="admin-authPassword"
+                    className="mb-1.5 block text-[13px] font-medium"
+                  >
                     Password (min 8 chars)
                   </label>
                   <input
+                    id="admin-authPassword"
                     type="password"
                     required
                     minLength={8}
@@ -395,8 +432,12 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
             {authMode === 'register' && authStep === 'verify' && (
               <form onSubmit={handleRegisterVerify} className="mt-5 space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium">6-digit email OTP</label>
+                  <label htmlFor="admin-authOtp" className="mb-1.5 block text-[13px] font-medium">
+                    6-digit email OTP
+                  </label>
                   <input
+                    id="admin-authOtp"
+                    autoComplete="one-time-code"
                     type="text"
                     required
                     value={authOtp}
@@ -413,8 +454,11 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
             {authMode === 'reset' && authStep === 'request' && (
               <form onSubmit={handleResetRequest} className="mt-5 space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium">Admin email</label>
+                  <label htmlFor="admin-authEmail" className="mb-1.5 block text-[13px] font-medium">
+                    Admin email
+                  </label>
                   <input
+                    id="admin-authEmail"
                     type="email"
                     required
                     value={authEmail}
@@ -431,8 +475,12 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
             {authMode === 'reset' && authStep === 'verify' && (
               <form onSubmit={handleResetVerify} className="mt-5 space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium">6-digit reset OTP</label>
+                  <label htmlFor="admin-authOtp" className="mb-1.5 block text-[13px] font-medium">
+                    6-digit reset OTP
+                  </label>
                   <input
+                    id="admin-authOtp"
+                    autoComplete="one-time-code"
                     type="text"
                     required
                     value={authOtp}
@@ -441,8 +489,14 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   />
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium">New password</label>
+                  <label
+                    htmlFor="admin-authPassword"
+                    className="mb-1.5 block text-[13px] font-medium"
+                  >
+                    New password
+                  </label>
                   <input
+                    id="admin-authPassword"
                     type="password"
                     required
                     minLength={8}
