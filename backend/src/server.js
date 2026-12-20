@@ -127,7 +127,8 @@ app.use(
 );
 
 registerBrowserReports(app);
-app.use(['/api', '/auth', '/billing', '/p'], async (req, res, next) => {
+app.use(async (req, res, next) => {
+  if (req.path === '/health') return next();
   try {
     await refreshSettings(req.originalUrl.startsWith('/api/admin/settings'));
     next();

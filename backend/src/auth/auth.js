@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
+import { getPlatformSettingsMap } from '../services/platform/platformConfigService.js';
 import bcrypt from 'bcryptjs';
 import { db } from '../db/database.js';
 import {
@@ -46,9 +47,24 @@ export function roundTwoToken(interviewId) {
     .digest('hex');
 }
 
+// A data reset invalidates portable interview links, OTPs and workspace sessions.
+export function issuedAfterReset(claims) {
+  const cutoff = Number(getPlatformSettingsMap().session_reset_epoch);
+  if (!cutoff) return true;
+  if (
+    claims?.type === 'admin_session' &&
+    claims.mfa === true &&
+    claims.role === 'superadmin' &&
+    claims.email &&
+    claims.email === process.env.ADMIN_EMAIL?.trim().toLowerCase()
+  )
+    return true;
+  return Number.isSafeInteger(claims?.iat) && claims.iat >= cutoff;
+}
 export function verifyToken(token) {
   try {
-    return jwt.verify(token, JWT_SECRET);
+    const claims = jwt.verify(token, JWT_SECRET);
+    return issuedAfterReset(claims) ? claims : null;
   } catch (err) {
     return null;
   }

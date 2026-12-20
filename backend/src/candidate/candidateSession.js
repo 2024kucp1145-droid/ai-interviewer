@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import { validateJwtSecret } from '../auth/auth.js';
+import { issuedAfterReset, validateJwtSecret } from '../auth/auth.js';
 
 const developmentKey = crypto.randomBytes(32);
 function candidateSigningKey() {
@@ -24,7 +24,7 @@ export function readCandidateSession(token) {
       algorithms: ['HS256'],
       audience: 'candidate-profile',
     });
-    return typeof claims.email === 'string' ? claims.email : null;
+    return issuedAfterReset(claims) && typeof claims.email === 'string' ? claims.email : null;
   } catch {
     return null;
   }

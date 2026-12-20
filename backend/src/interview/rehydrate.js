@@ -93,6 +93,8 @@ function hydrateInterviewFromToken(decoded, rawToken) {
 // Universal Helper: Always find or automatically rehydrate interview from rawToken across any Vercel container
 export function getOrHydrateInterview(rawToken) {
   if (!rawToken) return null;
+  if (typeof rawToken === 'string' && rawToken.split('.').length === 3 && !verifyToken(rawToken))
+    return null;
   const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
 
   let interview = db

@@ -241,6 +241,7 @@ async function upsertPlatformSettings(settings) {
   const updatedKeys = [];
   const steps = [];
   for (const [key, val] of Object.entries(settings)) {
+    if (key === 'session_reset_epoch') continue;
     if (maskedSecretKeys.has(key) && (String(val).includes('••••') || val === '')) {
       continue;
     }
