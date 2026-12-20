@@ -11,10 +11,30 @@ async function create() {
  actor TEXT, release_id TEXT, email TEXT NOT NULL, whatsapp TEXT NOT NULL
  );
  CREATE INDEX IF NOT EXISTS incidents_opened_idx ON ${table}(opened DESC,id DESC);`;
+  const binding = `CREATE TABLE IF NOT EXISTS flexhire_telegram (
+    bot TEXT PRIMARY KEY, chat TEXT NOT NULL, title TEXT NOT NULL
+  );`;
   if (isPostgresConfigured()) {
-    await getPostgresPool().query(ddl + ' ALTER TABLE ' + table + ' ENABLE ROW LEVEL SECURITY;');
-  } else if (!process.env.VERCEL) db.exec(ddl);
-  else throw new Error('Durable incident storage required');
+    await getPostgresPool().query(
+      ddl +
+        binding +
+        `
+ ALTER TABLE flexhire_telegram ENABLE ROW LEVEL SECURITY;
+ ALTER TABLE flexhire_incidents ENABLE ROW LEVEL SECURITY;
+ ALTER TABLE flexhire_incidents ADD COLUMN IF NOT EXISTS telegram TEXT NOT NULL DEFAULT 'unconfigured';`,
+    );
+  } else if (!process.env.VERCEL) {
+    db.exec(ddl + binding);
+    if (
+      !db
+        .prepare('PRAGMA table_info(flexhire_incidents)')
+        .all()
+        .some((c) => c.name === 'telegram')
+    )
+      db.exec(
+        "ALTER TABLE flexhire_incidents ADD COLUMN telegram TEXT NOT NULL DEFAULT 'unconfigured'",
+      );
+  } else throw new Error('Durable incident storage required');
 }
 export async function init() {
   ready ??= create().catch((e) => {
@@ -41,6 +61,7 @@ export async function save(row) {
     'release_id',
     'email',
     'whatsapp',
+    'telegram',
   ];
   await sql.run(
     'INSERT INTO ' +
@@ -50,12 +71,12 @@ export async function save(row) {
       ') VALUES (' +
       keys.map(() => '?').join(',') +
       ') ON CONFLICT(id) DO NOTHING',
-    ...keys.map((k) => row[k] ?? null),
+    ...keys.map((k) => (k === 'whatsapp' ? 'unconfigured' : (row[k] ?? null))),
   );
 }
 function display(row) {
   if (!row) return null;
-  const { scope, location, ...info } = row;
+  const { scope, location, whatsapp, ...info } = row;
   return { ...info, ...describe(row.kind), location: location ? JSON.parse(location) : null };
 }
 const select =
@@ -120,7 +141,7 @@ export async function change(id, state, actor, action) {
   );
 }
 export async function delivery(id, channel, status, previous) {
-  if (!['email', 'whatsapp'].includes(channel)) throw new Error('Invalid channel');
+  if (!['email', 'telegram'].includes(channel)) throw new Error('Invalid channel');
   return sql.run(
     'UPDATE ' + table + ' SET ' + channel + '=? WHERE id=? AND ' + channel + '=?',
     status,

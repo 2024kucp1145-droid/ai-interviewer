@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { apiFetch } from '@/lib/api';
-export type Channels = { email: boolean; whatsapp: boolean };
+export type Channels = { email: boolean; telegram: boolean };
 export interface Incident {
   id: string;
   kind: string;
@@ -18,7 +18,7 @@ export interface Incident {
   route: string;
   action: string | null;
   email: string;
-  whatsapp: string;
+  telegram: string;
   release_id: string | null;
   actor: string | null;
   location: {
@@ -45,7 +45,7 @@ export function IncidentDetail({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const loc = item.location;
-  const canRetry = (['email', 'whatsapp'] as const).some(
+  const canRetry = (['email', 'telegram'] as const).some(
     (c) => channels[c] && ['failed', 'unconfigured', 'pending'].includes(item[c]),
   );
   async function update(state: string) {
@@ -110,7 +110,7 @@ export function IncidentDetail({
       </p>
       <p>
         {' '}
-        Email · {item.email} &nbsp; WhatsApp · {item.whatsapp}{' '}
+        Email · {item.email} &nbsp; Telegram · {item.telegram}{' '}
         {canRetry && (
           <button disabled={busy} onClick={() => void update('notify')}>
             Retry unsent alerts

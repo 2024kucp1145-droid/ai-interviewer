@@ -6,8 +6,10 @@ Sign in as the platform owner and open `/admin#incidents`. The panel refreshes e
 
 1. Configure the existing admin PostgreSQL connection via `DATABASE_URL`. The app creates `flexhire_incidents` on first use. Verify the server role can create and access the table with row-level security enabled.
 2. Set `INCIDENT_ALERT_EMAIL` and configure the existing SMTP or Resend sender.
-3. For an eligible [Meta Groups API](https://developers.facebook.com/documentation/business-messaging/whatsapp/groups) sender, set `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TOKEN` and `INCIDENT_WHATSAPP_GROUP_ID`. Confirm the group ID belongs to the intended FlexHire group. A display name cannot identify a recipient.
+3. Create a dedicated Telegram bot using /newbot in [BotFather](https://t.me/BotFather). Save TELEGRAM_BOT_TOKEN as a production secret. Use a bot without a webhook or polling service. Pairing reads its latest 100 updates and can discard older updates. Keep group privacy enabled.
 4. Set `INCIDENT_ALERTS_ENABLED=true` on the production server and redeploy. Keep all settings out of client variables. Delivery is disabled in tests and Vercel previews. Check both channel indicators and verify actual receipt with the recipients. Accepted means the provider acknowledged the request. Retry failed or unconfigured deliveries from the incident after setup. A worker interrupted while sending may leave a sending status. Check provider logs before resending.
+
+Once deployed, add the bot to a private group with permission to send messages. In Incident Center open Telegram alerts, generate the command, post it within 10 minutes, check the returned group name and ID, then choose Send test and connect. Confirm receipt in Telegram. Pairing stores only the group title, group ID and bot ID. If a group is upgraded to a supergroup with a different ID, disconnect and pair again. Database downtime can prevent Telegram delivery because the destination is stored there. Email remains independently configured.
 
 ## Coverage and limits
 

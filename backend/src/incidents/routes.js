@@ -1,3 +1,4 @@
+import { telegramStatus, pairTelegram } from './telegram.js';
 import { runbook } from './catalog.js';
 import { z } from 'zod';
 import { createRateLimiter } from '../middleware/rateLimit.js';
@@ -65,6 +66,7 @@ export function registerIncidents(router, requireAdmin) {
       next();
     },
   ];
+  router.post('/incidents/telegram', ...guard, pairTelegram);
   router.get('/incidents', ...guard, async (req, res) => {
     const q = z
       .object({
@@ -79,7 +81,8 @@ export function registerIncidents(router, requireAdmin) {
     const [opened, id] = q.data.cursor?.split('|') || [];
     res.json({
       ...(await list(opened ? { opened, id } : null, q.data.filter)),
-      channels: channels(),
+      channels: await channels(),
+      telegram: await telegramStatus(),
       runbook,
     });
   });

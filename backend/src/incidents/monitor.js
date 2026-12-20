@@ -15,25 +15,26 @@ export function background(task) {
 }
 export function createIncident(data) {
   const now = new Date().toISOString();
-  const enabled = channels();
   return {
     id: randomUUID(),
     opened: now,
     updated: now,
     state: 'open',
     release_id: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || null,
-    email: enabled.email ? 'pending' : 'unconfigured',
-    whatsapp: enabled.whatsapp ? 'pending' : 'unconfigured',
+    email: 'unconfigured',
+    telegram: 'unconfigured',
     ...data,
   };
 }
 export async function persist(row) {
+  const enabled = await channels();
   try {
+    if (enabled.email) row.email = 'pending';
+    if (enabled.telegram) row.telegram = 'pending';
     await save(row);
   } catch {
     // A database outage must not prevent an out-of-band warning.
     console.error('[Incident Center] Storage unavailable', row.id, row.kind);
-    const enabled = channels();
     await Promise.allSettled(
       Object.keys(enabled)
         .filter((c) => enabled[c])
@@ -41,7 +42,7 @@ export async function persist(row) {
     );
     return false;
   }
-  await notify(row);
+  await notify(row, enabled);
   return true;
 }
 async function organization(req) {

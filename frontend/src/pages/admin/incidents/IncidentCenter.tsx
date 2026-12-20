@@ -1,3 +1,4 @@
+import { TelegramSetup, type TelegramStatus } from './TelegramSetup';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   ChevronDown,
@@ -17,6 +18,7 @@ type Result = {
   items: Incident[];
   active: number;
   channels: Channels;
+  telegram?: TelegramStatus;
   cursor: string | null;
 };
 const filters = [
@@ -131,23 +133,24 @@ export function IncidentCenter({ token, revision }: { token: string; revision: n
         </div>
         {data && (
           <div className="ic-channels">
-            {(['email', 'whatsapp'] as const).map((k) => (
+            {(['email', 'telegram'] as const).map((k) => (
               <span key={k} data-ready={data.channels[k]}>
                 <i />
-                {k === 'email' ? 'Email' : 'FlexHire WhatsApp'} ·{' '}
+                {k === 'email' ? 'Email' : 'FlexHire Telegram'} ·{' '}
                 {data.channels[k] ? 'Configured' : 'Setup needed'}
               </span>
             ))}
           </div>
         )}
       </div>
-      {data && (!data.channels.email || !data.channels.whatsapp) && (
+      {data?.telegram && <TelegramSetup status={data.telegram} token={token} refresh={load} />}
+      {data && !data.channels.email && (
         <details className="ic-setup">
           <summary>Alert setup</summary>
           <p>
             Enable server alerts with INCIDENT_ALERTS_ENABLED. Email requires INCIDENT_ALERT_EMAIL
-            and SMTP or Resend. WhatsApp requires the group ID, phone number ID and a sender token.
-            Keep credentials in server settings. Delivery is disabled on Vercel previews.
+            and SMTP or Resend. Keep credentials in server settings. Delivery is disabled on Vercel
+            previews.
           </p>
         </details>
       )}

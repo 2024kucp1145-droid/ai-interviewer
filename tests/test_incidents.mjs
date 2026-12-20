@@ -131,33 +131,122 @@ test('voice fallback recorded and failed alerts can be retried without double se
     calls.push(c);
     return c === 'email';
   };
-  const enabled = { email: true, whatsapp: true };
+  const enabled = { email: true, telegram: true };
   await Promise.all([notify(row, enabled, send), notify(row, enabled, send)]);
   assert.equal(calls.length, 2);
   const latest = await get(row.id);
   assert.equal(latest.email, 'accepted');
-  assert.equal(latest.whatsapp, 'failed');
+  assert.equal(latest.telegram, 'failed');
   await notify(latest, enabled, async (c) => {
-    assert.equal(c, 'whatsapp');
+    assert.equal(c, 'telegram');
     return true;
   });
-  assert.equal((await get(row.id)).whatsapp, 'accepted');
+  assert.equal((await get(row.id)).telegram, 'accepted');
   assert.doesNotMatch(alertText(row), /private|backend\/src/);
 });
-test('WhatsApp uses the configured group ID and requires provider acceptance', async (t) => {
-  Object.assign(process.env, {
-    WHATSAPP_TOKEN: 'mock',
-    WHATSAPP_PHONE_NUMBER_ID: '1234',
-    INCIDENT_WHATSAPP_GROUP_ID: 'group-test',
+test('Telegram accepts only recent commands in one private group and validates delivery', async (t) => {
+  const { sendTelegram, findGroup, telegramTarget } =
+    await import('../backend/src/incidents/telegram.js');
+  const original = process.env.TELEGRAM_BOT_TOKEN;
+  t.after(() => {
+    if (original) process.env.TELEGRAM_BOT_TOKEN = original;
+    else delete process.env.TELEGRAM_BOT_TOKEN;
   });
-  const stub = t.mock.method(globalThis, 'fetch', async () =>
-    Response.json({ messages: [{ id: 'ok' }] }),
+  process.env.TELEGRAM_BOT_TOKEN = '1234567:' + 'x'.repeat(35);
+  const command = '/flexhire@testbot ' + 'a'.repeat(32);
+  const chat = { id: -12345, type: 'supergroup', title: 'FlexHire' };
+  const message = { chat, text: command, date: Math.floor(Date.now() / 1000) };
+  let updates = [{ message }];
+  let accepted = true;
+  const stub = t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    if (url.endsWith('/getUpdates')) return Response.json({ ok: true, result: updates });
+    return Response.json({ ok: accepted, result: { message_id: 5, chat } });
+  });
+  assert.equal(await telegramTarget(), null);
+  assert.deepEqual(await findGroup(command), { id: '-12345', title: 'FlexHire' });
+  for (const change of [
+    { date: 1 },
+    { text: 'wrong' },
+    { chat: { ...chat, type: 'private' } },
+    { chat: { ...chat, username: 'public' } },
+  ]) {
+    updates = [{ message: { ...message, ...change } }];
+    assert.equal(await findGroup(command), null);
+  }
+  updates = [{ message }, { message: { ...message, chat: { ...chat, id: -9999 } } }];
+  assert.equal(await findGroup(command), null);
+  assert.equal(await sendTelegram('12345', 'test'), false);
+  assert.equal(await sendTelegram('-12346', 'test'), false);
+  db.prepare('INSERT INTO flexhire_telegram(bot,chat,title) VALUES(?,?,?)').run(
+    '1234567',
+    '-12345',
+    'FlexHire',
   );
   const row = (await list(null, 'auto')).items[0];
-  assert.equal(await sendChannel('whatsapp', row), true);
-  const body = JSON.parse(stub.mock.calls[0].arguments[1].body);
-  assert.equal(body.recipient_type, 'group');
-  assert.equal(body.to, 'group-test');
+  assert.equal(await sendChannel('telegram', row), true);
+  const body = JSON.parse(stub.mock.calls.at(-1).arguments[1].body);
+  assert.equal(body.chat_id, '-12345');
+  assert.doesNotMatch(body.text, /backend\/src|private/);
+  accepted = false;
+  assert.equal(await sendChannel('telegram', row), false);
+});
+test('owner pairing checks the group, tests before saving and supports disconnect', async (t) => {
+  const { pairTelegram, telegramTarget } = await import('../backend/src/incidents/telegram.js');
+  const before = { ...process.env };
+  t.after(() => {
+    process.env.NODE_ENV = before.NODE_ENV;
+    process.env.INCIDENT_ALERTS_ENABLED = before.INCIDENT_ALERTS_ENABLED;
+    if (before.TELEGRAM_BOT_TOKEN) process.env.TELEGRAM_BOT_TOKEN = before.TELEGRAM_BOT_TOKEN;
+    else delete process.env.TELEGRAM_BOT_TOKEN;
+  });
+  Object.assign(process.env, {
+    NODE_ENV: 'production',
+    INCIDENT_ALERTS_ENABLED: 'true',
+    TELEGRAM_BOT_TOKEN: '999999:' + 'x'.repeat(35),
+  });
+  const command = '/flexhire@samplebot ' + 'b'.repeat(32);
+  const chat = { id: -901, type: 'group', title: 'FlexHire' };
+  let allow = false;
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url.endsWith('/getMe'))
+      return Response.json({
+        ok: true,
+        result: { id: 999999, username: 'samplebot', can_join_groups: true },
+      });
+    if (url.endsWith('/getUpdates'))
+      return Response.json({
+        ok: true,
+        result: [{ message: { date: Math.floor(Date.now() / 1000), text: command, chat } }],
+      });
+    return Response.json({ ok: allow, result: { chat, message_id: 42 } });
+  });
+  const run = (body) =>
+    pairTelegram(
+      { body },
+      {
+        status() {
+          return this;
+        },
+        json(x) {
+          return x;
+        },
+      },
+    );
+  assert.equal((await run({ action: 'start' })).username, 'samplebot');
+  const group = await run({ action: 'find', command });
+  const connect = { action: 'connect', command, ...group };
+  assert.ok((await run({ ...connect, id: '-11' })).error);
+  assert.ok((await run(connect)).error);
+  assert.equal(await telegramTarget(), null);
+  allow = true;
+  assert.ok((await run(connect)).ok);
+  assert.deepEqual(await telegramTarget(), group);
+  assert.ok((await run({ action: 'disconnect', id: group.id })).ok);
+  assert.equal(await telegramTarget(), null);
+});
+test('Telegram setup is owner only', async () => {
+  const res = await request('/incidents/telegram', { method: 'POST', headers: { role: 'viewer' } });
+  assert.equal(res.status, 403);
 });
 test('only safe reads retry, exactly once, with recovery correlation', async (t) => {
   for (const method of ['POST', 'PATCH', 'PUT', 'DELETE'])
