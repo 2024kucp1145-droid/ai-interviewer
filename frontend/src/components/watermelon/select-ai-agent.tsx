@@ -4,11 +4,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence, LayoutGroup } from 'motion/react';
 import { ArrowRight, ChevronUp, ChevronDown } from 'lucide-react';
 import { HugeiconsIcon } from '@hugeicons/react';
-import {
-  ChatGptIcon,
-  ClaudeIcon,
-  GoogleGeminiIcon,
-} from '@hugeicons/core-free-icons';
+import { ChatGptIcon, ClaudeIcon, GoogleGeminiIcon } from '@hugeicons/core-free-icons';
 
 export interface AIAgent {
   id: string;
@@ -29,37 +25,18 @@ const AGENTS: AIAgent[] = [
     id: 'gemini-3-flash-preview',
     name: 'Gemini 3 Flash',
     icon: (
-      <HugeiconsIcon
-        icon={GoogleGeminiIcon}
-        size={22}
-        color="currentColor"
-        strokeWidth={1.6}
-      />
+      <HugeiconsIcon icon={GoogleGeminiIcon} size={22} color="currentColor" strokeWidth={1.6} />
     ),
   },
   {
     id: 'gemini-3.5-flash-lite',
     name: 'Gemini 3.5 Lite',
-    icon: (
-      <HugeiconsIcon
-        icon={ChatGptIcon}
-        size={22}
-        color="currentColor"
-        strokeWidth={1.6}
-      />
-    ),
+    icon: <HugeiconsIcon icon={ChatGptIcon} size={22} color="currentColor" strokeWidth={1.6} />,
   },
   {
     id: 'gemini-2.5-flash',
     name: 'Gemini 2.5 Flash',
-    icon: (
-      <HugeiconsIcon
-        icon={ClaudeIcon}
-        size={22}
-        color="currentColor"
-        strokeWidth={1.6}
-      />
-    ),
+    icon: <HugeiconsIcon icon={ClaudeIcon} size={22} color="currentColor" strokeWidth={1.6} />,
   },
 ];
 

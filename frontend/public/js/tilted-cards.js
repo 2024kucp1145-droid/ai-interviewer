@@ -31,14 +31,14 @@
     '.job-card',
     '#register-screen',
     '#selection-screen',
-    '.auth-card'
+    '.auth-card',
   ].join(', ');
 
   const CONFIG = {
     amplitude: 10,
     scaleOnHover: 1.03,
     glareStrength: 0.45,
-    shadowStrength: 0.2
+    shadowStrength: 0.2,
   };
 
   function injectStyles() {
@@ -49,7 +49,7 @@
       '.tc-vanilla-host { position: relative !important; transform-style: preserve-3d; transition: border-color 0.2s ease, box-shadow 0.2s ease !important; will-change: transform; }',
       '.tc-vanilla-glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 4; opacity: 0; transition: opacity 0.22s ease; mix-blend-mode: screen; background: radial-gradient(farthest-corner circle at var(--tc-vx, 50%) var(--tc-vy, 50%), rgba(255, 195, 110, 0.28) 0%, rgba(255, 106, 43, 0.12) 34%, rgba(255, 255, 255, 0) 64%); }',
       '.tc-vanilla-host[data-tc-hover="1"] .tc-vanilla-glare { opacity: 1; }',
-      '[data-theme="light"] .tc-vanilla-glare { mix-blend-mode: normal; background: radial-gradient(farthest-corner circle at var(--tc-vx, 50%) var(--tc-vy, 50%), rgba(255, 255, 255, 0.48) 0%, rgba(255, 179, 71, 0.14) 36%, rgba(255, 255, 255, 0) 64%); }'
+      '[data-theme="light"] .tc-vanilla-glare { mix-blend-mode: normal; background: radial-gradient(farthest-corner circle at var(--tc-vx, 50%) var(--tc-vy, 50%), rgba(255, 255, 255, 0.48) 0%, rgba(255, 179, 71, 0.14) 36%, rgba(255, 255, 255, 0) 64%); }',
     ].join('\n');
     document.head.appendChild(style);
   }

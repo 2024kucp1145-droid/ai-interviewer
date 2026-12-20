@@ -1,0 +1,55 @@
+.r1-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+  font: 400 1.5rem/1 var(--font-display);
+  letter-spacing: -0.035em;
+}
+
+.r1-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 1.75rem;
+  background: var(--text);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: 2px;
+  color: var(--surface);
+  font: 600 0.7rem/1 var(--font-mono);
+  letter-spacing: 0;
+}
+
+.r1-public main h1,
+.r1-workspace h1,
+.r1-operations-title {
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+.r1-public main h1 {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline-start: clamp(0.7rem, 2vw, 1.25rem);
+}
+
+.r1-workspace-bar {
+  padding-block: clamp(1rem, 2.5vw, 2rem);
+  border-top: 3px solid var(--accent);
+}
+
+.r1-workspace-body {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+}
+
+.r1-entry-sheet {
+  border-top: 3px solid var(--accent);
+}
+.r1-operations-title {
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--border-strong);
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 1.1;
+}

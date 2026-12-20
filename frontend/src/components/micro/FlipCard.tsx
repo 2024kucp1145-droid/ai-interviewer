@@ -8,7 +8,7 @@ import React, {
   type KeyboardEvent,
   type MouseEvent,
   type PointerEvent,
-  type ReactNode
+  type ReactNode,
 } from 'react';
 import {
   animate,
@@ -19,7 +19,7 @@ import {
   useSpring,
   useTransform,
   type AnimationPlaybackControls,
-  type MotionStyle
+  type MotionStyle,
 } from 'motion/react';
 
 export type FlipCardAxis = 'x' | 'y';
@@ -103,7 +103,7 @@ const FlipCard: React.FC<FlipCardProps> = ({
   shadowOpacity = 0.45,
   disabled = false,
   ariaLabel = 'Flip card',
-  className = ''
+  className = '',
 }) => {
   const reduce = useReducedMotion();
   const controlled = flipped !== undefined;
@@ -129,9 +129,9 @@ const FlipCard: React.FC<FlipCardProps> = ({
   const sumY = useTransform([turn, tiltY], ([t, y]: number[]) => t + y);
   const turnY = useMotionTemplate`perspective(${perspective}px) scale(${lift}) rotateX(${tiltX}deg) rotateY(${sumY}deg)`;
   const turnX = useMotionTemplate`perspective(${perspective}px) scale(${lift}) rotateY(${tiltY}deg) rotateX(${sumX}deg)`;
-  const facing = useTransform(turn, t => Math.abs(Math.cos((t * Math.PI) / 180)));
-  const spread = useTransform(facing, f => 0.08 + 0.92 * f);
-  const shade = useTransform(facing, f => 0.1 + 0.9 * f * f);
+  const facing = useTransform(turn, (t) => Math.abs(Math.cos((t * Math.PI) / 180)));
+  const spread = useTransform(facing, (f) => 0.08 + 0.92 * f);
+  const shade = useTransform(facing, (f) => 0.1 + 0.9 * f * f);
   const gxPct = useMotionTemplate`${gx}%`;
   const gyPct = useMotionTemplate`${gy}%`;
 
@@ -139,7 +139,14 @@ const FlipCard: React.FC<FlipCardProps> = ({
     spin.current?.stop();
     target.current = to;
     if (instant || reduce) turn.jump(to);
-    else spin.current = animate(turn, to, { type: 'spring', stiffness, damping, velocity, restDelta: 0.05 });
+    else
+      spin.current = animate(turn, to, {
+        type: 'spring',
+        stiffness,
+        damping,
+        velocity,
+        restDelta: 0.05,
+      });
     const next = isBack(to);
     if (next === shownRef.current) return;
     shownRef.current = next;
@@ -163,7 +170,13 @@ const FlipCard: React.FC<FlipCardProps> = ({
     spin.current?.stop();
     target.current = isBack(base) ? base - 180 : base + 180;
     if (reduce) turn.jump(target.current);
-    else spin.current = animate(turn, target.current, { type: 'spring', stiffness, damping, restDelta: 0.05 });
+    else
+      spin.current = animate(turn, target.current, {
+        type: 'spring',
+        stiffness,
+        damping,
+        restDelta: 0.05,
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flipped]);
   useEffect(() => () => spin.current?.stop(), []);
@@ -185,7 +198,7 @@ const FlipCard: React.FC<FlipCardProps> = ({
       base: turn.get(),
       moved: false,
       slop: e.pointerType === 'touch' ? SLOP.coarse : SLOP.fine,
-      hist: []
+      hist: [],
     };
     if (!reduce) lift.set(hoverScale);
   };
@@ -224,7 +237,8 @@ const FlipCard: React.FC<FlipCardProps> = ({
     if (!g || g.id !== e.pointerId) return;
     grip.current = null;
     try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+      if (e.currentTarget.hasPointerCapture(e.pointerId))
+        e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {}
     setDragging(false);
     if (e.pointerType === 'touch' || !rootRef.current?.matches(':hover')) rest();
@@ -239,7 +253,9 @@ const FlipCard: React.FC<FlipCardProps> = ({
     const b = g.hist[g.hist.length - 1];
     if (!cancelled && a && b && b.t > a.t && performance.now() - b.t < 60)
       velocity = ((b.v - a.v) / (b.t - a.t)) * 1000;
-    const to = cancelled ? snap(g.base) : clamp(snap(here + velocity * FLING), snap(here) - 180, snap(here) + 180);
+    const to = cancelled
+      ? snap(g.base)
+      : clamp(snap(here + velocity * FLING), snap(here) - 180, snap(here) + 180);
     settle(to, velocity, false);
   };
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -255,7 +271,7 @@ const FlipCard: React.FC<FlipCardProps> = ({
     transform: axis === 'x' ? turnX : turnY,
     '--fc-gx': gxPct,
     '--fc-gy': gyPct,
-    '--fc-sheen': sheen
+    '--fc-sheen': sheen,
   } as MotionStyle;
 
   return (
@@ -274,10 +290,10 @@ const FlipCard: React.FC<FlipCardProps> = ({
       data-fade={reduce ? (shown ? 'back' : 'front') : undefined}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
-      onPointerUp={e => release(e, false)}
-      onPointerCancel={e => release(e, true)}
-      onLostPointerCapture={e => release(e, true)}
-      onPointerEnter={e => {
+      onPointerUp={(e) => release(e, false)}
+      onPointerCancel={(e) => release(e, true)}
+      onLostPointerCapture={(e) => release(e, true)}
+      onPointerEnter={(e) => {
         if (!reduce && !disabled && e.pointerType !== 'touch') lift.set(hoverScale);
       }}
       onPointerLeave={() => {
@@ -285,7 +301,7 @@ const FlipCard: React.FC<FlipCardProps> = ({
       }}
       onKeyDown={onKeyDown}
       onClick={onClick}
-      onDragStart={e => e.preventDefault()}
+      onDragStart={(e) => e.preventDefault()}
       style={
         {
           '--fc-w': `${width}px`,
@@ -295,7 +311,7 @@ const FlipCard: React.FC<FlipCardProps> = ({
           '--fc-ink': color,
           '--fc-shadow': shadowColor,
           '--fc-shadow-o': shadowOpacity,
-          '--fc-glare': glareOpacity
+          '--fc-glare': glareOpacity,
         } as CSSProperties
       }
     >
@@ -303,10 +319,15 @@ const FlipCard: React.FC<FlipCardProps> = ({
         <motion.span
           className="pointer-events-none absolute [inset:12%_9%_-5%] [border-radius:var(--fc-radius)] [background:color-mix(in_srgb,var(--fc-shadow)_calc(var(--fc-shadow-o)*100%),transparent)] [filter:blur(22px)]"
           aria-hidden="true"
-          style={axis === 'x' ? { scaleY: spread, opacity: shade } : { scaleX: spread, opacity: shade }}
+          style={
+            axis === 'x' ? { scaleY: spread, opacity: shade } : { scaleX: spread, opacity: shade }
+          }
         />
       ) : null}
-      <motion.div className="absolute inset-0 [transform-style:preserve-3d]" style={reduce ? undefined : rotorStyle}>
+      <motion.div
+        className="absolute inset-0 [transform-style:preserve-3d]"
+        style={reduce ? undefined : rotorStyle}
+      >
         <div
           className="absolute inset-0 overflow-hidden [border-radius:var(--fc-radius)] [background:var(--fc-bg)] [color:var(--fc-ink)] [backface-visibility:hidden] [-webkit-backface-visibility:hidden] [&_img]:[-webkit-user-drag:none] group-data-[fade]:opacity-0 group-data-[fade]:[backface-visibility:visible] group-data-[fade]:[-webkit-backface-visibility:visible] group-data-[fade]:[transition:opacity_200ms_ease] group-data-[fade=front]:opacity-100!"
           aria-hidden={shown}

@@ -45,24 +45,16 @@ function isHugeIconData(value: unknown): value is IconSvgElement {
   return Array.isArray(value);
 }
 
-function renderMenuIcon(
-  icon: IconSvgElement | ReactNode | undefined,
-  color: string,
-  size: number,
-) {
+function renderMenuIcon(icon: IconSvgElement | ReactNode | undefined, color: string, size: number) {
   if (!icon) return null;
   if (isHugeIconData(icon)) {
     return (
-      <HugeiconsIcon
-        icon={icon}
-        size={size}
-        strokeWidth={1.8}
-        color={color}
-        aria-hidden="true"
-      />
+      <HugeiconsIcon icon={icon} size={size} strokeWidth={1.8} color={color} aria-hidden="true" />
     );
   }
-  return <span className="inline-flex shrink-0 items-center justify-center">{icon as ReactNode}</span>;
+  return (
+    <span className="inline-flex shrink-0 items-center justify-center">{icon as ReactNode}</span>
+  );
 }
 
 export function BranchedMenu({
@@ -193,8 +185,7 @@ export function BranchedMenu({
 
           const totalHeight = children.length * rowHeight;
           const trunkStopY = Math.max(0, (children.length - 0.5) * rowHeight - effectiveRadius);
-          const activeCenterY =
-            activeChildIndex >= 0 ? (activeChildIndex + 0.5) * rowHeight : 0;
+          const activeCenterY = activeChildIndex >= 0 ? (activeChildIndex + 0.5) * rowHeight : 0;
           const activePathD =
             activeChildIndex >= 0
               ? `M ${trunk} 0 L ${trunk} ${Math.max(0, activeCenterY - effectiveRadius)} Q ${trunk} ${activeCenterY}, ${trunk + effectiveRadius} ${activeCenterY} L ${endX} ${activeCenterY}`
@@ -224,9 +215,7 @@ export function BranchedMenu({
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {group.badge !== undefined && (
-                    <span className="font-mono text-[10px] text-[var(--muted)]">
-                      {group.badge}
-                    </span>
+                    <span className="font-mono text-[10px] text-[var(--muted)]">{group.badge}</span>
                   )}
                   <svg
                     width="14"

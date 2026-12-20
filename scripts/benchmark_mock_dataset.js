@@ -17,7 +17,9 @@ try {
   process.exit(1);
 }
 
-console.log(`Loaded ${dataset.length} mock candidate scenario(s). Running automated quote and scoring audit...\n`);
+console.log(
+  `Loaded ${dataset.length} mock candidate scenario(s). Running automated quote and scoring audit...\n`,
+);
 
 for (const item of dataset) {
   console.log(`Auditing Candidate: "${item.candidate_name}" (${item.role})`);
@@ -25,25 +27,30 @@ for (const item of dataset) {
   console.log(`  Recorded Turns: ${item.turns.length}`);
 
   // Simulate an AI report with candidate's actual quotes
-  const candidateTurns = item.turns.filter(t => t.role === 'candidate');
+  const candidateTurns = item.turns.filter((t) => t.role === 'candidate');
   const sampleQuote = candidateTurns[1]?.text || 'No quote';
 
   const testReport = {
-    overall_summary: "Candidate provided clean responses on data structures and SQL syntax.",
+    overall_summary: 'Candidate provided clean responses on data structures and SQL syntax.',
     skills: [
       {
-        skill: "Python",
+        skill: 'Python',
         score: 4,
-        confidence: "high",
-        evidence: [{ quote: sampleQuote.slice(0, 40), turn: candidateTurns[1]?.turn }]
-      }
-    ]
+        confidence: 'high',
+        evidence: [{ quote: sampleQuote.slice(0, 40), turn: candidateTurns[1]?.turn }],
+      },
+    ],
   };
 
-  const validated = validateEvidenceQuotes(testReport, item.turns.map(t => ({ idx: t.turn, role: t.role, text: t.text })));
+  const validated = validateEvidenceQuotes(
+    testReport,
+    item.turns.map((t) => ({ idx: t.turn, role: t.role, text: t.text })),
+  );
   const evResult = validated.skills[0].evidence[0];
 
-  console.log(`  -> Quote Verification: ${evResult.verified_in_transcript ? 'PASSED (Verified in Transcript)' : 'FAILED'}`);
+  console.log(
+    `  -> Quote Verification: ${evResult.verified_in_transcript ? 'PASSED (Verified in Transcript)' : 'FAILED'}`,
+  );
   console.log(`  -> Verified Turn: ${evResult.turn}`);
   console.log(`  -> Confidence Level: ${validated.skills[0].confidence.toUpperCase()}`);
   console.log('');

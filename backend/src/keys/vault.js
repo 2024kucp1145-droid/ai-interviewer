@@ -12,14 +12,19 @@ const MASTER_KEY = Buffer.from(MASTER_KEY_HEX, 'hex');
  */
 export function validateVaultSecret() {
   const key = process.env.ENCRYPTION_MASTER_KEY;
-  if (process.env.NODE_ENV === 'production' && (!key || key === DEV_MASTER_KEY_HEX || !/^[0-9a-fA-F]{64}$/.test(key))) {
-    throw new Error('SECURITY: ENCRYPTION_MASTER_KEY must be a non-default 64-char hex string in production.');
+  if (
+    process.env.NODE_ENV === 'production' &&
+    (!key || key === DEV_MASTER_KEY_HEX || !/^[0-9a-fA-F]{64}$/.test(key))
+  ) {
+    throw new Error(
+      'SECURITY: ENCRYPTION_MASTER_KEY must be a non-default 64-char hex string in production.',
+    );
   }
 }
 
 /**
  * Encrypt API key using AES-256-GCM
- * @param {string} plainKey 
+ * @param {string} plainKey
  * @returns {string} iv:authTag:encryptedText in hex
  */
 export function encryptApiKey(plainKey) {
@@ -29,7 +34,7 @@ export function encryptApiKey(plainKey) {
   }
   const iv = crypto.randomBytes(16);
   const cipher = crypto.createCipheriv(ALGORITHM, MASTER_KEY, iv);
-  
+
   let encrypted = cipher.update(plainKey, 'utf8', 'hex');
   encrypted += cipher.final('hex');
   const authTag = cipher.getAuthTag().toString('hex');
@@ -39,7 +44,7 @@ export function encryptApiKey(plainKey) {
 
 /**
  * Decrypt API key using AES-256-GCM
- * @param {string} encryptedPayload 
+ * @param {string} encryptedPayload
  * @returns {string} plainKey
  */
 export function decryptApiKey(encryptedPayload) {

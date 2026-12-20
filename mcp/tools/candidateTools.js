@@ -1,6 +1,6 @@
 /**
  * MCP Tools: Candidate Management, Invitations & Evaluation Reports
- * 
+ *
  * Enables LLMs to list candidates, view detailed scorecards & transcripts,
  * check anti-cheat integrity telemetry, and generate interview invitation links.
  */
@@ -16,8 +16,18 @@ export function registerCandidateTools(server) {
     'List candidates across all or specific interview rounds with completion status, overall 0-100 scores, hiring recommendations, and proctoring flags.',
     {
       job_id: z.string().optional().describe('Filter by interview job ID'),
-      status: z.enum(['all', 'completed', 'in_progress', 'created']).optional().default('all').describe('Filter by candidate interview state'),
-      limit: z.number().int().min(1).max(50).default(25).describe('Max results to return (default 25)')
+      status: z
+        .enum(['all', 'completed', 'in_progress', 'created'])
+        .optional()
+        .default('all')
+        .describe('Filter by candidate interview state'),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(50)
+        .default(25)
+        .describe('Max results to return (default 25)'),
     },
     async ({ job_id, status = 'all', limit = 25 }) => {
       try {
@@ -95,14 +105,16 @@ export function registerCandidateTools(server) {
         return { content: [{ type: 'text', text: output }] };
       } catch (err) {
         return {
-          content: [{
-            type: 'text',
-            text: `❌ Error listing candidates: ${err.message}`
-          }],
-          isError: true
+          content: [
+            {
+              type: 'text',
+              text: `❌ Error listing candidates: ${err.message}`,
+            },
+          ],
+          isError: true,
         };
       }
-    }
+    },
   );
 
   // 2. get_candidate_report
@@ -110,15 +122,34 @@ export function registerCandidateTools(server) {
     'get_candidate_report',
     'Retrieve the comprehensive evaluation dossier for a candidate session: 0-100 score, rubric breakdown, question-by-question dialogue transcript with latency, code test submissions, and anti-cheating telemetry.',
     {
-      candidate_id_or_interview_id: z.string().describe('Candidate ID, Interview Session ID, or session token'),
-      include_transcript: z.boolean().optional().default(true).describe('Include question-by-question candidate dialogue turns (default: true)'),
-      include_proctor_telemetry: z.boolean().optional().default(true).describe('Include anti-cheat integrity flags and tab switch logs (default: true)')
+      candidate_id_or_interview_id: z
+        .string()
+        .describe('Candidate ID, Interview Session ID, or session token'),
+      include_transcript: z
+        .boolean()
+        .optional()
+        .default(true)
+        .describe('Include question-by-question candidate dialogue turns (default: true)'),
+      include_proctor_telemetry: z
+        .boolean()
+        .optional()
+        .default(true)
+        .describe('Include anti-cheat integrity flags and tab switch logs (default: true)'),
     },
-    async ({ candidate_id_or_interview_id, include_transcript = true, include_proctor_telemetry = true }) => {
+    async ({
+      candidate_id_or_interview_id,
+      include_transcript = true,
+      include_proctor_telemetry = true,
+    }) => {
       try {
-        const tokenHash = crypto.createHash('sha256').update(candidate_id_or_interview_id).digest('hex');
+        const tokenHash = crypto
+          .createHash('sha256')
+          .update(candidate_id_or_interview_id)
+          .digest('hex');
 
-        const interview = db.prepare(`
+        const interview = db
+          .prepare(
+            `
           SELECT 
             i.*,
             c.name as candidate_name,
@@ -137,21 +168,27 @@ export function registerCandidateTools(server) {
           LEFT JOIN jobs j ON i.job_id = j.id
           LEFT JOIN reports r ON r.interview_id = i.id
           WHERE i.id = ? OR i.candidate_id = ? OR i.token_hash = ?
-        `).get(candidate_id_or_interview_id, candidate_id_or_interview_id, tokenHash);
+        `,
+          )
+          .get(candidate_id_or_interview_id, candidate_id_or_interview_id, tokenHash);
 
         if (!interview) {
           return {
-            content: [{
-              type: 'text',
-              text: `❌ Candidate or interview session "${candidate_id_or_interview_id}" not found. Tip: Check ID using \`list_candidates\`.`
-            }],
-            isError: true
+            content: [
+              {
+                type: 'text',
+                text: `❌ Candidate or interview session "${candidate_id_or_interview_id}" not found. Tip: Check ID using \`list_candidates\`.`,
+              },
+            ],
+            isError: true,
           };
         }
 
         let reportData = null;
         if (interview.report_json) {
-          try { reportData = JSON.parse(interview.report_json); } catch {}
+          try {
+            reportData = JSON.parse(interview.report_json);
+          } catch {}
         }
 
         let output = `## 📄 Candidate Evaluation Dossier: ${interview.candidate_name || 'Anonymous Candidate'}\n\n`;
@@ -182,7 +219,7 @@ export function registerCandidateTools(server) {
 
           if (reportData.evidence_quotes && reportData.evidence_quotes.length > 0) {
             output += `### 💬 Key Evidence Quotes (Verbatim From Candidate)\n`;
-            reportData.evidence_quotes.forEach(q => {
+            reportData.evidence_quotes.forEach((q) => {
               output += `> "${q.quote || q}" _— ${q.skill || 'Response'}: ${q.assessment || 'verified'}_\n\n`;
             });
           }
@@ -193,7 +230,10 @@ export function registerCandidateTools(server) {
         // DSA Code Submission details
         if (interview.dsa_result) {
           try {
-            const dsa = typeof interview.dsa_result === 'string' ? JSON.parse(interview.dsa_result) : interview.dsa_result;
+            const dsa =
+              typeof interview.dsa_result === 'string'
+                ? JSON.parse(interview.dsa_result)
+                : interview.dsa_result;
             output += `### 💻 Live Coding Assessment (LeetCode #${interview.leetcode_problem || '1'})\n`;
             output += `* **Judge Verdict:** \`${dsa.verdict || 'PENDING'}\` (${dsa.passedCount || 0}/${dsa.totalCount || 0} test cases passed)\n`;
             output += `* **Runtime Latency:** ${dsa.runtimeMs || 0}ms\n`;
@@ -209,10 +249,14 @@ export function registerCandidateTools(server) {
           output += `### 🛡️ Anti-Cheating & Integrity Telemetry\n`;
           output += `* **Proctor Warnings Count:** ${interview.proctor_warnings || 0}\n`;
 
-          const snapshots = db.prepare('SELECT reason, created_at FROM proctor_snapshots WHERE interview_id = ? ORDER BY created_at ASC').all(interview.id);
+          const snapshots = db
+            .prepare(
+              'SELECT reason, created_at FROM proctor_snapshots WHERE interview_id = ? ORDER BY created_at ASC',
+            )
+            .all(interview.id);
           if (snapshots.length > 0) {
             output += `* **Integrity Events Recorded:**\n`;
-            snapshots.forEach(s => {
+            snapshots.forEach((s) => {
               output += `  - ⚠️ \`${s.created_at}\`: ${s.reason}\n`;
             });
           } else {
@@ -223,7 +267,11 @@ export function registerCandidateTools(server) {
 
         // Conversational Transcript Turns
         if (include_transcript) {
-          const turns = db.prepare('SELECT idx, role, text, skill, created_at FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interview.id);
+          const turns = db
+            .prepare(
+              'SELECT idx, role, text, skill, created_at FROM turns WHERE interview_id = ? ORDER BY idx ASC',
+            )
+            .all(interview.id);
           if (turns.length > 0) {
             output += `### 🎙️ Conversational Interview Transcript (${turns.length} dialog turns)\n\n`;
             for (const t of turns) {
@@ -236,14 +284,16 @@ export function registerCandidateTools(server) {
         return { content: [{ type: 'text', text: output }] };
       } catch (err) {
         return {
-          content: [{
-            type: 'text',
-            text: `❌ Error generating candidate report: ${err.message}`
-          }],
-          isError: true
+          content: [
+            {
+              type: 'text',
+              text: `❌ Error generating candidate report: ${err.message}`,
+            },
+          ],
+          isError: true,
         };
       }
-    }
+    },
   );
 
   // 3. invite_candidate
@@ -251,21 +301,25 @@ export function registerCandidateTools(server) {
     'invite_candidate',
     'Generate an AI technical interview session link for a candidate and optionally dispatch an invitation email.',
     {
-      job_id: z.string().describe('Interview Job ID to invite the candidate for (e.g. "job_fullstack_starter")'),
+      job_id: z
+        .string()
+        .describe('Interview Job ID to invite the candidate for (e.g. "job_fullstack_starter")'),
       candidate_name: z.string().describe('Full name of the candidate'),
       candidate_email: z.string().describe('Email address of the candidate'),
-      candidate_phone: z.string().optional().describe('Optional contact phone number')
+      candidate_phone: z.string().optional().describe('Optional contact phone number'),
     },
     async ({ job_id, candidate_name, candidate_email, candidate_phone }) => {
       try {
         const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(job_id);
         if (!job) {
           return {
-            content: [{
-              type: 'text',
-              text: `❌ Interview round "${job_id}" not found. Please verify the Job ID using \`list_interviews\`.`
-            }],
-            isError: true
+            content: [
+              {
+                type: 'text',
+                text: `❌ Interview round "${job_id}" not found. Please verify the Job ID using \`list_interviews\`.`,
+              },
+            ],
+            isError: true,
           };
         }
 
@@ -278,15 +332,25 @@ export function registerCandidateTools(server) {
 
         // Transactional insert
         const tx = db.transaction(() => {
-          db.prepare(`
+          db.prepare(
+            `
             INSERT INTO candidates (id, org_id, name, email, phone, resume_text, source)
             VALUES (?, ?, ?, ?, ?, '', 'mcp_agent_invite')
-          `).run(candidateId, job.org_id || 'org_default', candidate_name.trim(), candidate_email.trim().toLowerCase(), candidate_phone || null);
+          `,
+          ).run(
+            candidateId,
+            job.org_id || 'org_default',
+            candidate_name.trim(),
+            candidate_email.trim().toLowerCase(),
+            candidate_phone || null,
+          );
 
-          db.prepare(`
+          db.prepare(
+            `
             INSERT INTO interviews (id, job_id, candidate_id, token_hash, state, link_timer_minutes, expires_at, dispatch_status, dispatch_channel, source)
             VALUES (?, ?, ?, ?, 'created', ?, ?, 'created', 'mcp_direct', 'mcp_agent_invite')
-          `).run(interviewId, job.id, candidateId, tokenHash, timerMins, expiresAt);
+          `,
+          ).run(interviewId, job.id, candidateId, tokenHash, timerMins, expiresAt);
         });
 
         tx();
@@ -309,13 +373,15 @@ export function registerCandidateTools(server) {
         return { content: [{ type: 'text', text: output }] };
       } catch (err) {
         return {
-          content: [{
-            type: 'text',
-            text: `❌ Error creating candidate invitation: ${err.message}`
-          }],
-          isError: true
+          content: [
+            {
+              type: 'text',
+              text: `❌ Error creating candidate invitation: ${err.message}`,
+            },
+          ],
+          isError: true,
         };
       }
-    }
+    },
   );
 }

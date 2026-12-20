@@ -32,12 +32,36 @@ export interface SubscriptionPlan {
 }
 
 export const PURPOSE_OPTIONS = [
-  { key: 'job', label: 'Full-Time Job Hiring', desc: 'Screen candidates for permanent engineering or domain roles.' },
-  { key: 'internship', label: 'Internship Assessment', desc: 'Evaluate foundational skills and learning agility for interns.' },
-  { key: 'campus', label: 'Campus Placement Drive', desc: 'High-volume batch screening for college placement seasons.' },
-  { key: 'freelance', label: 'Freelance / Contractor', desc: 'Validate domain readiness before contractor onboarding.' },
-  { key: 'trainee', label: 'Apprenticeship / Trainee', desc: 'Assess entry-level aptitude, communication, and core concepts.' },
-  { key: 'promotion', label: 'Internal Promotion', desc: 'Objective benchmark for senior advancement or role moves.' },
+  {
+    key: 'job',
+    label: 'Full-Time Job Hiring',
+    desc: 'Screen candidates for permanent engineering or domain roles.',
+  },
+  {
+    key: 'internship',
+    label: 'Internship Assessment',
+    desc: 'Evaluate foundational skills and learning agility for interns.',
+  },
+  {
+    key: 'campus',
+    label: 'Campus Placement Drive',
+    desc: 'High-volume batch screening for college placement seasons.',
+  },
+  {
+    key: 'freelance',
+    label: 'Freelance / Contractor',
+    desc: 'Validate domain readiness before contractor onboarding.',
+  },
+  {
+    key: 'trainee',
+    label: 'Apprenticeship / Trainee',
+    desc: 'Assess entry-level aptitude, communication, and core concepts.',
+  },
+  {
+    key: 'promotion',
+    label: 'Internal Promotion',
+    desc: 'Objective benchmark for senior advancement or role moves.',
+  },
 ] as const;
 
 export const EXPERIENCE_OPTIONS = ['0-1 Yrs', '1-3 Yrs', '3-5 Yrs', '5+ Yrs'] as const;
@@ -70,12 +94,20 @@ export const COMPILER_LANGUAGE_OPTIONS = [
 ] as const;
 
 export function compilerLanguages(raw?: string | null): string[] {
-  const values = (raw || '').toLowerCase().split(',').map(s => s.trim());
-  const allowed = COMPILER_LANGUAGE_OPTIONS.filter(lang => values.includes(lang.id)).map(lang => lang.id);
+  const values = (raw || '')
+    .toLowerCase()
+    .split(',')
+    .map((s) => s.trim());
+  const allowed = COMPILER_LANGUAGE_OPTIONS.filter((lang) => values.includes(lang.id)).map(
+    (lang) => lang.id,
+  );
   return allowed.length ? allowed : ['javascript', 'python', 'sql'];
 }
 
-export const ROLE_PRESETS: Record<string, { label: string; title: string; skills: string; jd: string }> = {
+export const ROLE_PRESETS: Record<
+  string,
+  { label: string; title: string; skills: string; jd: string }
+> = {
   backend_python: {
     label: 'Backend Python & SQL',
     title: 'Junior Python / Backend Engineer',
@@ -315,7 +347,8 @@ export const CATEGORY_ROLE_DEFAULTS: Record<string, RoleDefaultSpec> = {
     dsa: true,
   },
   'System Design Round': {
-    skills: 'High-Level Design, Distributed Systems, Microservices, Caching, Load Balancing, SQL/NoSQL',
+    skills:
+      'High-Level Design, Distributed Systems, Microservices, Caching, Load Balancing, SQL/NoSQL',
     jd: 'Technical architecture round evaluating scalability, data partitioning, trade-offs between consistency and availability (CAP theorem), and API specifications.',
     tools: { terminal: 0, word: 1, resume: 1 },
   },
@@ -332,24 +365,34 @@ export const CATEGORY_ROLE_DEFAULTS: Record<string, RoleDefaultSpec> = {
     langs: 'python,sql',
   },
   'Product Manager': {
-    skills: 'Product Roadmapping, User Stories, PRD Documentation, Feature Prioritization, Agile Methodologies',
+    skills:
+      'Product Roadmapping, User Stories, PRD Documentation, Feature Prioritization, Agile Methodologies',
     jd: 'Define product vision and roadmap, write comprehensive PRDs, prioritize feature backlogs, and collaborate with engineering and design to deliver high-impact products.',
     tools: { terminal: 0, word: 1, resume: 1 },
   },
 };
 
 export const CATEGORY_DEFAULT_SKILLS: Record<string, string> = {
-  'Software & Tech': 'Problem Solving, Algorithms, Clean Code, Git, Software Architecture, Debugging',
+  'Software & Tech':
+    'Problem Solving, Algorithms, Clean Code, Git, Software Architecture, Debugging',
   'Data, AI & Analytics': 'Python, SQL, Data Analysis, Machine Learning, Statistics, Data Modeling',
   'Security & Networking': 'Network Protocols, Cybersecurity, Firewalls, Threat Analysis, Linux',
-  'Design & Creative': 'UI/UX Principles, Figma, Adobe Suite, Visual Design, User Research, Prototyping',
-  'Marketing & Content': 'SEO, Content Strategy, Social Media Marketing, Copywriting, Campaign Analytics',
-  'Sales & Business': 'Client Communication, Negotiation, Lead Generation, CRM, Presentation, Closing',
-  'HR & Management': 'Talent Sourcing, Behavioral Screening, Employee Relations, Communication, HR Policy',
-  'Finance & Legal': 'Financial Modeling, Accounting, Auditing, Compliance, Taxation, Excel & Reporting',
-  'Operations & Core Engineering': 'Engineering Principles, Process Optimization, Quality Control, CAD, Safety Standards',
-  'Education, Healthcare & Others': 'Subject Knowledge, Clinical/Pedagogical Skills, Communication, Documentation',
-  'Non-job Interviews': 'Personal Background, Problem Solving, Motivation & Goals, Communication, Situational Judgment',
+  'Design & Creative':
+    'UI/UX Principles, Figma, Adobe Suite, Visual Design, User Research, Prototyping',
+  'Marketing & Content':
+    'SEO, Content Strategy, Social Media Marketing, Copywriting, Campaign Analytics',
+  'Sales & Business':
+    'Client Communication, Negotiation, Lead Generation, CRM, Presentation, Closing',
+  'HR & Management':
+    'Talent Sourcing, Behavioral Screening, Employee Relations, Communication, HR Policy',
+  'Finance & Legal':
+    'Financial Modeling, Accounting, Auditing, Compliance, Taxation, Excel & Reporting',
+  'Operations & Core Engineering':
+    'Engineering Principles, Process Optimization, Quality Control, CAD, Safety Standards',
+  'Education, Healthcare & Others':
+    'Subject Knowledge, Clinical/Pedagogical Skills, Communication, Documentation',
+  'Non-job Interviews':
+    'Personal Background, Problem Solving, Motivation & Goals, Communication, Situational Judgment',
 };
 
 export function getDefaultsForRole(roleTitle: string, category: string): RoleDefaultSpec {
@@ -366,18 +409,99 @@ export function getDefaultsForRole(roleTitle: string, category: string): RoleDef
 }
 
 export const DEFAULT_DURATION_TIERS: DurationTier[] = [
-  { minutes: 10, priceUsd: 0.5, label: '10 Min', subtitle: 'Rapid Screening', desc: 'Short initial filter round' },
-  { minutes: 20, priceUsd: 0.75, label: '20 Min', subtitle: 'Core Technical', desc: 'Standard technical filter' },
-  { minutes: 30, priceUsd: 1.0, label: '30 Min', subtitle: 'Standard Full Round', desc: 'Balanced Q&A + Coding' },
-  { minutes: 40, priceUsd: 1.25, label: '40 Min', subtitle: 'Architecture & System', desc: 'Deep dive + System concepts' },
-  { minutes: 50, priceUsd: 1.5, label: '50 Min', subtitle: 'Staff / Senior', desc: 'Advanced engineering assessment' },
-  { minutes: 60, priceUsd: 1.75, label: '60 Min', subtitle: 'Master 1-Hour', desc: 'Full length evaluation round' },
+  {
+    minutes: 10,
+    priceUsd: 0.5,
+    label: '10 Min',
+    subtitle: 'Rapid Screening',
+    desc: 'Short initial filter round',
+  },
+  {
+    minutes: 20,
+    priceUsd: 0.75,
+    label: '20 Min',
+    subtitle: 'Core Technical',
+    desc: 'Standard technical filter',
+  },
+  {
+    minutes: 30,
+    priceUsd: 1.0,
+    label: '30 Min',
+    subtitle: 'Standard Full Round',
+    desc: 'Balanced Q&A + Coding',
+  },
+  {
+    minutes: 40,
+    priceUsd: 1.25,
+    label: '40 Min',
+    subtitle: 'Architecture & System',
+    desc: 'Deep dive + System concepts',
+  },
+  {
+    minutes: 50,
+    priceUsd: 1.5,
+    label: '50 Min',
+    subtitle: 'Staff / Senior',
+    desc: 'Advanced engineering assessment',
+  },
+  {
+    minutes: 60,
+    priceUsd: 1.75,
+    label: '60 Min',
+    subtitle: 'Master 1-Hour',
+    desc: 'Full length evaluation round',
+  },
 ];
 
 export const DEFAULT_SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
-  { id: 'monthly_1', label: 'Plus', months: 1, priceUsd: 49, includedInterviews: 150, popular: false, savingsLabel: null, subtitle: 'Individual hiring' },
-  { id: 'monthly_2', label: '2 Months', months: 2, priceUsd: 79, includedInterviews: 280, popular: false, savingsLabel: 'Save $19', subtitle: 'Growing startup' },
-  { id: 'quarterly', label: 'Pro', months: 3, priceUsd: 109, includedInterviews: 420, popular: false, savingsLabel: 'Save $38', subtitle: 'Quarterly hiring' },
-  { id: 'biannual', label: '6 Months', months: 6, priceUsd: 219, includedInterviews: 900, popular: true, savingsLabel: 'Save $75 (Popular)', subtitle: 'Recruiting agency' },
-  { id: 'annual', label: '1 Year', months: 12, priceUsd: 399, includedInterviews: 1800, popular: false, savingsLabel: 'Save $189 (Best Value)', subtitle: 'Enterprise scale' },
+  {
+    id: 'monthly_1',
+    label: 'Plus',
+    months: 1,
+    priceUsd: 49,
+    includedInterviews: 150,
+    popular: false,
+    savingsLabel: null,
+    subtitle: 'Individual hiring',
+  },
+  {
+    id: 'monthly_2',
+    label: '2 Months',
+    months: 2,
+    priceUsd: 79,
+    includedInterviews: 280,
+    popular: false,
+    savingsLabel: 'Save $19',
+    subtitle: 'Growing startup',
+  },
+  {
+    id: 'quarterly',
+    label: 'Pro',
+    months: 3,
+    priceUsd: 109,
+    includedInterviews: 420,
+    popular: false,
+    savingsLabel: 'Save $38',
+    subtitle: 'Quarterly hiring',
+  },
+  {
+    id: 'biannual',
+    label: '6 Months',
+    months: 6,
+    priceUsd: 219,
+    includedInterviews: 900,
+    popular: true,
+    savingsLabel: 'Save $75 (Popular)',
+    subtitle: 'Recruiting agency',
+  },
+  {
+    id: 'annual',
+    label: '1 Year',
+    months: 12,
+    priceUsd: 399,
+    includedInterviews: 1800,
+    popular: false,
+    savingsLabel: 'Save $189 (Best Value)',
+    subtitle: 'Enterprise scale',
+  },
 ];

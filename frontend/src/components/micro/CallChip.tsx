@@ -1,6 +1,13 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   CommandLineIcon,
@@ -8,7 +15,7 @@ import {
   PencilEdit01Icon,
   RefreshIcon,
   Search01Icon,
-  Tick02Icon
+  Tick02Icon,
 } from '@hugeicons/core-free-icons';
 
 export type CallChipStatus = 'idle' | 'running' | 'done' | 'error';
@@ -44,13 +51,19 @@ const ICONS: Record<CallChipIcon, typeof CommandLineIcon> = {
   terminal: CommandLineIcon,
   file: File02Icon,
   search: Search01Icon,
-  edit: PencilEdit01Icon
+  edit: PencilEdit01Icon,
 };
-const WORDS: Record<CallChipStatus, string> = { running: 'running', done: 'done', error: 'failed', idle: 'queued' };
+const WORDS: Record<CallChipStatus, string> = {
+  running: 'running',
+  done: 'done',
+  error: 'failed',
+  idle: 'queued',
+};
 
 const fmt = (ms: number) => (ms < 10000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`);
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-const glyphOf = (s: CallChipStatus): Glyph => (s === 'done' ? 'check' : s === 'error' ? 'retry' : 'tool');
+const glyphOf = (s: CallChipStatus): Glyph =>
+  s === 'done' ? 'check' : s === 'error' ? 'retry' : 'tool';
 
 const CallChip: React.FC<CallChipProps> = ({
   icon = 'terminal',
@@ -71,7 +84,7 @@ const CallChip: React.FC<CallChipProps> = ({
   showTimer = true,
   onRetry,
   className = '',
-  style
+  style,
 }) => {
   const rootRef = useRef<HTMLSpanElement>(null);
   const fillRef = useRef<HTMLSpanElement>(null);
@@ -86,7 +99,8 @@ const CallChip: React.FC<CallChipProps> = ({
   const [pressed, setPressed] = useState(false);
   const [announce, setAnnounce] = useState('');
   const roll = useRef<{ cur: Glyph; prev: Glyph | null }>({ cur: glyphOf(status), prev: null });
-  if (glyphOf(status) !== roll.current.cur) roll.current = { cur: glyphOf(status), prev: roll.current.cur };
+  if (glyphOf(status) !== roll.current.cur)
+    roll.current = { cur: glyphOf(status), prev: roll.current.cur };
 
   const setFraction = (f: number, instant: boolean) => {
     const fill = fillRef.current;
@@ -112,8 +126,11 @@ const CallChip: React.FC<CallChipProps> = ({
       setFraction(Math.min(1, Math.max(0, live)), true);
       if (animate && shake > 0 && !reduceMotion() && rootRef.current) {
         shakeAnim.current = rootRef.current.animate(
-          SHAKE.map(k => ({ transform: `translateX(${k * shake}px)`, easing: 'cubic-bezier(0.77, 0, 0.175, 1)' })),
-          { duration: 450, composite: 'add' }
+          SHAKE.map((k) => ({
+            transform: `translateX(${k * shake}px)`,
+            easing: 'cubic-bezier(0.77, 0, 0.175, 1)',
+          })),
+          { duration: 450, composite: 'add' },
         );
       }
     } else setFraction(0, true);
@@ -140,7 +157,8 @@ const CallChip: React.FC<CallChipProps> = ({
       if (timerRef.current) timerRef.current.textContent = fmt(ms);
     };
     if (status !== 'running') {
-      if ((status === 'idle' || !clock.current.ms) && timerRef.current) timerRef.current.textContent = '—';
+      if ((status === 'idle' || !clock.current.ms) && timerRef.current)
+        timerRef.current.textContent = '—';
       return undefined;
     }
     const startedAt = performance.now();
@@ -165,14 +183,17 @@ const CallChip: React.FC<CallChipProps> = ({
   }, [status]);
   useEffect(() => {
     const ms = showTimer && clock.current.ms ? Math.round(clock.current.ms) : 0;
-    const when = status === 'done' && ms ? ` in ${ms} ms` : status === 'error' && ms ? ` after ${ms} ms` : '';
+    const when =
+      status === 'done' && ms ? ` in ${ms} ms` : status === 'error' && ms ? ` after ${ms} ms` : '';
     setAnnounce(`${name} ${argument}, ${WORDS[status] ?? status}${when}`);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
   const font = Math.max(11, Math.round(size * 0.38));
-  const glyphState = (g: Glyph) => (g === roll.current.cur ? 'in' : g === roll.current.prev ? 'out' : undefined);
-  const toolIcon = typeof icon === 'string' ? (ICONS[icon as CallChipIcon] ?? ICONS.terminal) : null;
+  const glyphState = (g: Glyph) =>
+    g === roll.current.cur ? 'in' : g === roll.current.prev ? 'out' : undefined;
+  const toolIcon =
+    typeof icon === 'string' ? (ICONS[icon as CallChipIcon] ?? ICONS.terminal) : null;
   const iconSize = font + 2;
 
   return (
@@ -199,7 +220,7 @@ const CallChip: React.FC<CallChipProps> = ({
           '--cc-error': errorColor,
           '--cc-wash-pct': `${washOpacity * 100}%`,
           '--cc-expected': `${expectedMs}ms`,
-          ...style
+          ...style,
         } as CSSProperties
       }
     >
@@ -238,7 +259,11 @@ const CallChip: React.FC<CallChipProps> = ({
         {argument}
       </span>
       {showTimer ? (
-        <span ref={timerRef} className="relative min-w-[6ch] text-right tabular-nums opacity-50" aria-hidden="true">
+        <span
+          ref={timerRef}
+          className="relative min-w-[6ch] text-right tabular-nums opacity-50"
+          aria-hidden="true"
+        >
           0 ms
         </span>
       ) : null}

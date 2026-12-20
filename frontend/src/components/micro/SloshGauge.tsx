@@ -7,7 +7,7 @@ import React, {
   useState,
   type CSSProperties,
   type KeyboardEvent,
-  type PointerEvent
+  type PointerEvent,
 } from 'react';
 export interface SloshGaugeProps {
   value?: number;
@@ -72,10 +72,12 @@ const BAND = 10;
 
 const onColor = (hex: string) => {
   const raw = hex.replace('#', '');
-  const full = raw.length === 3 ? [...raw].map(c => c + c).join('') : raw;
+  const full = raw.length === 3 ? [...raw].map((c) => c + c).join('') : raw;
   const n = parseInt(full, 16);
   if (Number.isNaN(n)) return '#ffffff';
-  return (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 >= 150 ? '#111111' : '#ffffff';
+  return (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 >= 150
+    ? '#111111'
+    : '#ffffff';
 };
 
 const SloshGauge: React.FC<SloshGaugeProps> = ({
@@ -96,7 +98,7 @@ const SloshGauge: React.FC<SloshGaugeProps> = ({
   splash = 0.42,
   unit = '%',
   ariaLabel = 'Level',
-  className = ''
+  className = '',
 }) => {
   const root = useRef<HTMLDivElement>(null);
   const liquid = useRef<HTMLDivElement>(null);
@@ -213,7 +215,11 @@ const SloshGauge: React.FC<SloshGaugeProps> = ({
   }, [width, height, tilt, showValue, interactive, disabled]);
 
   const levelAt = (clientY: number, g: Grip) =>
-    clamp(((g.rect.bottom - clientY) / g.scale / (root.current?.offsetHeight || g.rect.height)) * 100, 0, 100);
+    clamp(
+      ((g.rect.bottom - clientY) / g.scale / (root.current?.offsetHeight || g.rect.height)) * 100,
+      0,
+      100,
+    );
   const report = () => {
     const g = grip.current;
     const n = Math.round(sim.current.L);
@@ -237,7 +243,7 @@ const SloshGauge: React.FC<SloshGaugeProps> = ({
       band: Math.abs(e.clientY - markerY) <= BAND * scale,
       grab: null,
       at: sim.current.L,
-      sent: NaN
+      sent: NaN,
     };
     grip.current = g;
     try {
@@ -273,7 +279,10 @@ const SloshGauge: React.FC<SloshGaugeProps> = ({
     if (reason === 'escape') {
       setLevel(g.at);
       live.current.onChange?.(Math.round(g.at));
-    } else if (live.current.value !== undefined && Math.round(sim.current.L) !== live.current.value) {
+    } else if (
+      live.current.value !== undefined &&
+      Math.round(sim.current.L) !== live.current.value
+    ) {
       setLevel(live.current.value);
     }
     wake();
@@ -295,7 +304,7 @@ const SloshGauge: React.FC<SloshGaugeProps> = ({
         PageUp: L + BIG,
         PageDown: L - BIG,
         Home: 0,
-        End: 100
+        End: 100,
       } as Record<string, number>
     )[e.key];
     if (next === undefined) return;
@@ -331,14 +340,14 @@ const SloshGauge: React.FC<SloshGaugeProps> = ({
           '--sg-liquid': liquidColor,
           '--sg-on-liquid': onColor(liquidColor),
           '--sg-ticks': ticks,
-          '--sg-font': `${clamp(Math.round(width * 0.16), 12, 20)}px`
+          '--sg-font': `${clamp(Math.round(width * 0.16), 12, 20)}px`,
         } as CSSProperties
       }
       onPointerDown={down}
       onPointerMove={move}
-      onPointerUp={e => up(e)}
-      onPointerCancel={e => up(e, 'cancel')}
-      onLostPointerCapture={e => up(e, 'cancel')}
+      onPointerUp={(e) => up(e)}
+      onPointerCancel={(e) => up(e, 'cancel')}
+      onLostPointerCapture={(e) => up(e, 'cancel')}
       onKeyDown={key}
     >
       {showValue ? (

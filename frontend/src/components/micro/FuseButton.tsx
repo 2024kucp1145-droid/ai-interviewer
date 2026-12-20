@@ -1,6 +1,13 @@
 'use client';
 
-import React, { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Archive02Icon, Tick02Icon, Undo02Icon } from '@hugeicons/core-free-icons';
 
@@ -50,7 +57,7 @@ const OUTLINE: Keyframe[] = [{ strokeDashoffset: 0 }, { strokeDashoffset: -1 }];
 const SIZES: Record<FuseSize, { height: number; font: number; icon: number; px: number }> = {
   sm: { height: 36, font: 13, icon: 14, px: 16 },
   md: { height: 44, font: 14, icon: 15, px: 20 },
-  lg: { height: 52, font: 15, icon: 17, px: 24 }
+  lg: { height: 52, font: 15, icon: 17, px: 24 },
 };
 
 const FuseButton: React.FC<FuseButtonProps> = ({
@@ -76,7 +83,7 @@ const FuseButton: React.FC<FuseButtonProps> = ({
   onFuseEnd,
   onPhaseChange,
   className = '',
-  type = 'button'
+  type = 'button',
 }) => {
   const [phase, setPhase] = useState<FusePhase>('idle');
   const [instant, setInstant] = useState(false);
@@ -118,7 +125,7 @@ const FuseButton: React.FC<FuseButtonProps> = ({
     const a = el.animate(fuse === 'outline' ? OUTLINE : LINE, {
       duration: windowRef.current,
       easing: 'linear',
-      fill: 'forwards'
+      fill: 'forwards',
     });
     if (from) a.currentTime = from;
     a.onfinish = () => {
@@ -156,7 +163,8 @@ const FuseButton: React.FC<FuseButtonProps> = ({
   useEffect(() => {
     const inside = rootRef.current?.contains(document.activeElement);
     if (phase === 'armed') undoRef.current?.focus({ preventScroll: true });
-    else if (inside) (phase === 'idle' ? idleRef.current : rootRef.current)?.focus({ preventScroll: true });
+    else if (inside)
+      (phase === 'idle' ? idleRef.current : rootRef.current)?.focus({ preventScroll: true });
   }, [phase]);
 
   useEffect(() => {
@@ -216,7 +224,9 @@ const FuseButton: React.FC<FuseButtonProps> = ({
     }
   };
 
-  const actionIcon = icon ?? <HugeiconsIcon icon={Archive02Icon} size={preset.icon} strokeWidth={1.8} />;
+  const actionIcon = icon ?? (
+    <HugeiconsIcon icon={Archive02Icon} size={preset.icon} strokeWidth={1.8} />
+  );
   const line = (
     <i
       ref={lineRef}
@@ -247,7 +257,7 @@ const FuseButton: React.FC<FuseButtonProps> = ({
           '--fb-icon': `${preset.icon}px`,
           '--fb-px': `${preset.px}px`,
           '--fb-press': 0.97,
-          '--fb-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)'
+          '--fb-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
         } as CSSProperties
       }
       onPointerDown={handlePointerDown}

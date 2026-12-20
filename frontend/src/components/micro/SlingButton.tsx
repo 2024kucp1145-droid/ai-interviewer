@@ -1,6 +1,13 @@
 'use client';
 
-import React, { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import {
   animate,
   motion,
@@ -8,7 +15,7 @@ import {
   useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
-  type AnimationPlaybackControls
+  type AnimationPlaybackControls,
 } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowUp02Icon } from '@hugeicons/core-free-icons';
@@ -89,7 +96,7 @@ const SlingButton: React.FC<SlingButtonProps> = ({
   tapSends = true,
   disabled = false,
   ariaLabel = 'Send',
-  className = ''
+  className = '',
 }) => {
   const reduce = useReducedMotion();
   const R = maxPull;
@@ -151,17 +158,19 @@ const SlingButton: React.FC<SlingButtonProps> = ({
       dot.animate(
         [
           { transform: `translate(${cx * wellR}px, ${cy * wellR}px) scale(${scale})` },
-          { transform: `translate(${cx * to - cy * drift}px, ${cy * to + cx * drift}px) scale(${shrink})` }
+          {
+            transform: `translate(${cx * to - cy * drift}px, ${cy * to + cx * drift}px) scale(${shrink})`,
+          },
         ],
-        { duration, delay, easing: EASE_OUT, fill: 'none' }
+        { duration, delay, easing: EASE_OUT, fill: 'none' },
       );
       dot.animate(
         [
           { opacity: 1, offset: 0 },
           { opacity: 1, offset: 0.55 },
-          { opacity: 0, offset: 1 }
+          { opacity: 0, offset: 1 },
         ],
-        { duration, delay, easing: 'linear', fill: 'none' }
+        { duration, delay, easing: 'linear', fill: 'none' },
       );
     });
   };
@@ -198,7 +207,7 @@ const SlingButton: React.FC<SlingButtonProps> = ({
       const a = Math.atan2(y, x);
       const b = Math.acos(clamp((wellR - padR) / dist, -1, 1));
       d = [a + b, a - b]
-        .map(t => {
+        .map((t) => {
           const cx = Math.cos(t);
           const cy = Math.sin(t);
           return `M${(wellR * cx).toFixed(2)},${(wellR * cy).toFixed(2)}L${(x + padR * cx).toFixed(2)},${(y + padR * cy).toFixed(2)}`;
@@ -246,8 +255,18 @@ const SlingButton: React.FC<SlingButtonProps> = ({
       }, 200);
       return;
     }
-    animX.current = animate(px, 0, { type: 'spring', duration: 0.4, bounce: recoil, velocity: v0.x });
-    animY.current = animate(py, 0, { type: 'spring', duration: 0.4, bounce: recoil, velocity: v0.y });
+    animX.current = animate(px, 0, {
+      type: 'spring',
+      duration: 0.4,
+      bounce: recoil,
+      velocity: v0.x,
+    });
+    animY.current = animate(py, 0, {
+      type: 'spring',
+      duration: 0.4,
+      bounce: recoil,
+      velocity: v0.y,
+    });
   };
 
   const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -271,7 +290,7 @@ const SlingButton: React.FC<SlingButtonProps> = ({
       moved: false,
       hist: [],
       rawOrigin: dNow > 0.5 ? { x: (rawNow * x) / dNow, y: (rawNow * y) / dNow } : { x: 0, y: 0 },
-      slop: e.pointerType === 'touch' ? SLOP.coarse : SLOP.fine
+      slop: e.pointerType === 'touch' ? SLOP.coarse : SLOP.fine,
     };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -337,7 +356,9 @@ const SlingButton: React.FC<SlingButtonProps> = ({
       if (tapSends && !cancelled) onSend?.();
     } else {
       const fire = armedRef.current && !cancelled;
-      const launch = fire ? launchSpeed * Math.min(p, POWER_CAP) : CANCEL * launchSpeed * Math.min(p, 1);
+      const launch = fire
+        ? launchSpeed * Math.min(p, POWER_CAP)
+        : CANCEL * launchSpeed * Math.min(p, 1);
       let v0x = vx - ux * launch;
       let v0y = vy - uy * launch;
       const m = Math.hypot(v0x, v0y);
@@ -369,7 +390,7 @@ const SlingButton: React.FC<SlingButtonProps> = ({
       animY.current?.stop();
       clearTimeout(dotTimer.current);
     },
-    []
+    [],
   );
 
   return (
@@ -388,7 +409,7 @@ const SlingButton: React.FC<SlingButtonProps> = ({
           '--sl-well': wellColor,
           '--sl-band': bandColor,
           '--sl-stroke': `${strokeWidth}px`,
-          '--sl-dot': `${DOT}px`
+          '--sl-dot': `${DOT}px`,
         } as CSSProperties
       }
     >
@@ -423,7 +444,7 @@ const SlingButton: React.FC<SlingButtonProps> = ({
       {Array.from({ length: count }, (_, i) => (
         <span
           key={i}
-          ref={el => {
+          ref={(el) => {
             dotRefs.current[i] = el;
           }}
           className="pointer-events-none absolute top-1/2 left-1/2 rounded-full opacity-0 [width:var(--sl-dot)] [height:var(--sl-dot)] [margin:calc(var(--sl-dot)/-2)_0_0_calc(var(--sl-dot)/-2)] [background:var(--sl-accent)]"
@@ -442,10 +463,10 @@ const SlingButton: React.FC<SlingButtonProps> = ({
           data-armed={armed ? '' : undefined}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
-          onPointerUp={e => release(e.pointerId, false)}
-          onPointerCancel={e => release(e.pointerId, true)}
-          onLostPointerCapture={e => release(e.pointerId, true)}
-          onKeyDown={e => {
+          onPointerUp={(e) => release(e.pointerId, false)}
+          onPointerCancel={(e) => release(e.pointerId, true)}
+          onLostPointerCapture={(e) => release(e.pointerId, true)}
+          onKeyDown={(e) => {
             if (e.key === 'Escape' && grip.current) release(grip.current.id, true);
           }}
           onClick={() => {
@@ -458,7 +479,13 @@ const SlingButton: React.FC<SlingButtonProps> = ({
         >
           <span className="flex h-full w-full items-center justify-center rounded-full [background:var(--sl-pad)] [color:var(--sl-icon)] [transition:transform_160ms_cubic-bezier(0.23,1,0.32,1)] group-data-[held]/pad:scale-[0.97] group-data-[armed]/pad:scale-[1.04] [@media(hover:hover)_and_(pointer:fine)]:group-hover/pad:group-not-data-[held]/pad:group-not-aria-disabled/pad:scale-[1.02] motion-reduce:transition-none motion-reduce:transform-none!">
             <span ref={iconRef} className="inline-flex will-change-transform">
-              {children ?? <HugeiconsIcon icon={ArrowUp02Icon} size={Math.round(size * 0.4)} strokeWidth={2.2} />}
+              {children ?? (
+                <HugeiconsIcon
+                  icon={ArrowUp02Icon}
+                  size={Math.round(size * 0.4)}
+                  strokeWidth={2.2}
+                />
+              )}
             </span>
           </span>
         </button>

@@ -1,4 +1,4 @@
-import type { SVGProps } from "react";
+import type { SVGProps } from 'react';
 
 type IconProps = SVGProps<SVGSVGElement>;
 
@@ -317,12 +317,7 @@ export function EditIcon(props: IconProps) {
         strokeWidth="1.5"
         strokeLinejoin="round"
       />
-      <path
-        d="M13 4L20 11"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
+      <path d="M13 4L20 11" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
       <path
         d="M14 22H22"
         stroke="currentColor"
@@ -356,18 +351,8 @@ export function DeleteIcon(props: IconProps) {
         strokeWidth="1.5"
         strokeLinecap="round"
       />
-      <path
-        d="M9.5 16.5V10.5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M14.5 16.5V10.5"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
+      <path d="M9.5 16.5V10.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M14.5 16.5V10.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -389,12 +374,7 @@ export function JobDraftIcon(props: IconProps) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path
-        d="M5.5 10H8.5"
-        stroke="currentColor"
-        strokeWidth="0.75"
-        strokeLinecap="round"
-      />
+      <path d="M5.5 10H8.5" stroke="currentColor" strokeWidth="0.75" strokeLinecap="round" />
     </svg>
   );
 }

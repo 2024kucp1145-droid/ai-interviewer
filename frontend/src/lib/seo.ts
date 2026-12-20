@@ -75,7 +75,8 @@ export function useDocumentHead({ title, description, canonicalPath, noIndex }: 
     const isPrivate =
       noIndex ??
       PRIVATE_ROUTE_PREFIXES.some(
-        (prefix) => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}.`),
+        (prefix) =>
+          path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}.`),
       );
     upsertMeta(
       'meta[name="robots"]',

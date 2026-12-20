@@ -1,0 +1,46 @@
+.r1-reading-column {
+  max-width: 78ch;
+  margin-inline: auto;
+}
+.r1-first-interview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--accent);
+  background: var(--surface);
+}
+.r1-first-interview h2 {
+  font-size: 2rem;
+  line-height: 1.15;
+}
+.r1-first-interview p {
+  max-width: 54ch;
+  margin-top: 0.4rem;
+  color: var(--muted);
+}
+
+/* Keep tab measurement independent of the visible viewport and menu popover. */
+.pill-nav__measure {
+  width: 0;
+  overflow: clip;
+}
+.pill-nav__measure > .pill-nav__list {
+  flex: none;
+  width: max-content;
+}
+
+#root
+  :where(input, select, textarea):where(
+    :not([type='range'], [type='checkbox'], [type='radio'], [type='hidden'])
+  ):not(:disabled) {
+  border-color: var(--muted);
+}
+#root :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

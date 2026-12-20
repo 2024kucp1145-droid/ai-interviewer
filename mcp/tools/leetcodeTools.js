@@ -1,6 +1,6 @@
 /**
  * MCP Tools: LeetCode DSA Question Bank (4,111+ Problems)
- * 
+ *
  * Enables LLMs (Claude, ChatGPT, etc.) to search, explore, and retrieve coding problems
  * with starter templates, time & memory limits, and topic tags.
  */
@@ -10,7 +10,7 @@ import {
   listLeetCodeProblems,
   getLeetCodeProblem,
   getLeetCodeTopics,
-  getTotalProblemCount
+  getTotalProblemCount,
 } from '../../backend/src/services/leetcodeCatalogService.js';
 
 export function registerLeetCodeTools(server) {
@@ -19,11 +19,27 @@ export function registerLeetCodeTools(server) {
     'search_leetcode_problems',
     'Search the 4,111+ LeetCode DSA coding question bank by keyword, topic, or difficulty. Returns matched problems with ID, difficulty, and topic tags.',
     {
-      query: z.string().optional().describe('Keyword to search in problem title or description (e.g. "two sum", "lru cache", "binary tree", "knapsack")'),
-      topic: z.string().optional().describe('Specific DSA topic filter (e.g. "Array", "Dynamic Programming", "Graph", "Tree", "String", "Binary Search", "Hash Table", "Backtracking", "Linked List")'),
+      query: z
+        .string()
+        .optional()
+        .describe(
+          'Keyword to search in problem title or description (e.g. "two sum", "lru cache", "binary tree", "knapsack")',
+        ),
+      topic: z
+        .string()
+        .optional()
+        .describe(
+          'Specific DSA topic filter (e.g. "Array", "Dynamic Programming", "Graph", "Tree", "String", "Binary Search", "Hash Table", "Backtracking", "Linked List")',
+        ),
       difficulty: z.enum(['Easy', 'Medium', 'Hard']).optional().describe('Difficulty level filter'),
-      limit: z.number().int().min(1).max(50).default(10).describe('Number of results to return (default 10, max 50)'),
-      page: z.number().int().min(1).default(1).describe('Page number for pagination (default 1)')
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(50)
+        .default(10)
+        .describe('Number of results to return (default 10, max 50)'),
+      page: z.number().int().min(1).default(1).describe('Page number for pagination (default 1)'),
     },
     async ({ query, topic, difficulty, limit = 10, page = 1 }) => {
       try {
@@ -32,7 +48,7 @@ export function registerLeetCodeTools(server) {
           limit,
           search: query || '',
           topic: topic || '',
-          difficulty: difficulty || ''
+          difficulty: difficulty || '',
         });
 
         const totalBank = getTotalProblemCount();
@@ -52,7 +68,9 @@ export function registerLeetCodeTools(server) {
         output += `|---|---|---|---|---|\n`;
 
         for (const item of items) {
-          const tags = (item.topics || []).slice(0, 3).join(', ') + ((item.topics || []).length > 3 ? '...' : '');
+          const tags =
+            (item.topics || []).slice(0, 3).join(', ') +
+            ((item.topics || []).length > 3 ? '...' : '');
           output += `| \`${item.id}\` | #${item.frontend_id} | **${item.title}** | \`${item.difficulty}\` | ${tags || 'General'} |\n`;
         }
 
@@ -61,14 +79,16 @@ export function registerLeetCodeTools(server) {
         return { content: [{ type: 'text', text: output }] };
       } catch (err) {
         return {
-          content: [{
-            type: 'text',
-            text: `❌ Error searching LeetCode problems: ${err.message}`
-          }],
-          isError: true
+          content: [
+            {
+              type: 'text',
+              text: `❌ Error searching LeetCode problems: ${err.message}`,
+            },
+          ],
+          isError: true,
         };
       }
-    }
+    },
   );
 
   // 2. get_leetcode_problem
@@ -76,20 +96,34 @@ export function registerLeetCodeTools(server) {
     'get_leetcode_problem',
     'Get full problem details for a LeetCode DSA problem including problem statement, examples, constraints, execution time/memory limits, and starter code snippets.',
     {
-      problem_id_or_slug: z.string().describe('LeetCode problem ID (e.g. "1"), frontend number ("#1" or 1), or title slug (e.g. "two-sum")'),
-      language: z.enum(['javascript', 'python', 'cpp', 'java', 'sql']).default('javascript').describe('Language for starter code snippet (default: javascript)'),
-      mode: z.enum(['solve', 'buggy']).default('solve').describe('Mode: "solve" provides standard clean starter code, "buggy" provides starter code with intentional bugs for debugging rounds')
+      problem_id_or_slug: z
+        .string()
+        .describe(
+          'LeetCode problem ID (e.g. "1"), frontend number ("#1" or 1), or title slug (e.g. "two-sum")',
+        ),
+      language: z
+        .enum(['javascript', 'python', 'cpp', 'java', 'sql'])
+        .default('javascript')
+        .describe('Language for starter code snippet (default: javascript)'),
+      mode: z
+        .enum(['solve', 'buggy'])
+        .default('solve')
+        .describe(
+          'Mode: "solve" provides standard clean starter code, "buggy" provides starter code with intentional bugs for debugging rounds',
+        ),
     },
     async ({ problem_id_or_slug, language = 'javascript', mode = 'solve' }) => {
       try {
         const problem = getLeetCodeProblem(problem_id_or_slug);
         if (!problem) {
           return {
-            content: [{
-              type: 'text',
-              text: `❌ Problem "${problem_id_or_slug}" not found in LeetCode catalog. Tip: Use \`search_leetcode_problems\` to find the exact problem ID.`
-            }],
-            isError: true
+            content: [
+              {
+                type: 'text',
+                text: `❌ Problem "${problem_id_or_slug}" not found in LeetCode catalog. Tip: Use \`search_leetcode_problems\` to find the exact problem ID.`,
+              },
+            ],
+            isError: true,
           };
         }
 
@@ -108,7 +142,7 @@ export function registerLeetCodeTools(server) {
         output += `* **Problem ID:** \`${problem.id}\`\n`;
         output += `* **Difficulty:** \`${problem.difficulty}\`\n`;
         output += `* **Category:** ${problem.category || 'Algorithms'}\n`;
-        output += `* **Topics:** ${(problem.topics || []).map(t => `\`${t}\``).join(', ') || 'None'}\n`;
+        output += `* **Topics:** ${(problem.topics || []).map((t) => `\`${t}\``).join(', ') || 'None'}\n`;
         output += `* **Execution Limits:** Time: ${problem.time_limit_ms}ms | Memory: ${problem.memory_limit_mb}MB\n`;
         output += `* **Function Name:** \`${problem.function_name?.[language] || problem.function_name?.js || 'solution'}\`\n\n`;
 
@@ -137,14 +171,16 @@ export function registerLeetCodeTools(server) {
         return { content: [{ type: 'text', text: output }] };
       } catch (err) {
         return {
-          content: [{
-            type: 'text',
-            text: `❌ Error fetching problem details: ${err.message}`
-          }],
-          isError: true
+          content: [
+            {
+              type: 'text',
+              text: `❌ Error fetching problem details: ${err.message}`,
+            },
+          ],
+          isError: true,
         };
       }
-    }
+    },
   );
 
   // 3. list_leetcode_topics
@@ -155,7 +191,7 @@ export function registerLeetCodeTools(server) {
     async () => {
       try {
         const data = getLeetCodeTopics();
-        const topicList = Array.isArray(data) ? data : (data.topics || []);
+        const topicList = Array.isArray(data) ? data : data.topics || [];
         const total = data.total || getTotalProblemCount();
         const diffs = data.difficulties || {};
 
@@ -164,7 +200,7 @@ export function registerLeetCodeTools(server) {
         output += `| Topic Name | Available Questions |\n`;
         output += `|---|---|\n`;
 
-        topicList.slice(0, 35).forEach(t => {
+        topicList.slice(0, 35).forEach((t) => {
           output += `| **${t.name || t.topic}** | ${t.count} problems |\n`;
         });
 
@@ -173,13 +209,15 @@ export function registerLeetCodeTools(server) {
         return { content: [{ type: 'text', text: output }] };
       } catch (err) {
         return {
-          content: [{
-            type: 'text',
-            text: `❌ Error fetching LeetCode topics: ${err.message}`
-          }],
-          isError: true
+          content: [
+            {
+              type: 'text',
+              text: `❌ Error fetching LeetCode topics: ${err.message}`,
+            },
+          ],
+          isError: true,
         };
       }
-    }
+    },
   );
 }

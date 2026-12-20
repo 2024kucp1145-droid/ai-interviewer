@@ -39,11 +39,15 @@ export async function runMigration(explicitUrl) {
     console.log('   - Supabase (https://supabase.com) - free PostgreSQL with JSONB & pgvector');
     console.log('   - Neon (https://neon.tech) - free serverless PostgreSQL');
     console.log('\n   If using local Docker, start PostgreSQL with:');
-    console.log('   docker run --name ai-postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ai_interviewer -p 5432:5432 -d postgres:16-alpine\n');
+    console.log(
+      '   docker run --name ai-postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ai_interviewer -p 5432:5432 -d postgres:16-alpine\n',
+    );
     throw new Error(msg);
   }
 
-  console.log(`✓ Connected to PostgreSQL (${health.version.split(' ')[0]} ${health.version.split(' ')[1]}) in ${health.latencyMs}ms\n`);
+  console.log(
+    `✓ Connected to PostgreSQL (${health.version.split(' ')[0]} ${health.version.split(' ')[1]}) in ${health.latencyMs}ms\n`,
+  );
 
   // 2. Initialize PostgreSQL tables and indexes
   console.log('2. Bootstrapping PostgreSQL schema from schema.postgres.sql...');
@@ -85,7 +89,23 @@ export async function runMigration(explicitUrl) {
           stripe_subscription_id = EXCLUDED.stripe_subscription_id,
           stripe_subscription_status = EXCLUDED.stripe_subscription_status
       `,
-      mapRow: (r) => [r.id, r.name, r.website, r.industry, r.company_size, r.country, r.plan, r.included_interviews, r.subscription_plan_id, r.subscription_expires_at, r.stripe_customer_id || null, r.stripe_subscription_id || null, r.stripe_subscription_status || null, r.created_at, r.discovery_source || null]
+      mapRow: (r) => [
+        r.id,
+        r.name,
+        r.website,
+        r.industry,
+        r.company_size,
+        r.country,
+        r.plan,
+        r.included_interviews,
+        r.subscription_plan_id,
+        r.subscription_expires_at,
+        r.stripe_customer_id || null,
+        r.stripe_subscription_id || null,
+        r.stripe_subscription_status || null,
+        r.created_at,
+        r.discovery_source || null,
+      ],
     },
     {
       name: 'users',
@@ -102,7 +122,23 @@ export async function runMigration(explicitUrl) {
           is_verified = EXCLUDED.is_verified,
           approval_status = EXCLUDED.approval_status
       `,
-      mapRow: (r) => [r.id, r.org_id, r.full_name, r.phone, r.job_title, r.email, r.password_hash, r.role, r.admin_uid || null, r.is_verified, r.verification_code, r.approval_status, r.last_login_at, r.admin_notes, r.created_at]
+      mapRow: (r) => [
+        r.id,
+        r.org_id,
+        r.full_name,
+        r.phone,
+        r.job_title,
+        r.email,
+        r.password_hash,
+        r.role,
+        r.admin_uid || null,
+        r.is_verified,
+        r.verification_code,
+        r.approval_status,
+        r.last_login_at,
+        r.admin_notes,
+        r.created_at,
+      ],
     },
     {
       name: 'provider_keys',
@@ -112,7 +148,15 @@ export async function runMigration(explicitUrl) {
         VALUES ($1, $2, $3, $4, $5, $6, $7)
         ON CONFLICT (id) DO NOTHING
       `,
-      mapRow: (r) => [r.id, r.org_id, r.provider, r.key_encrypted, r.key_last4, r.status, r.created_at]
+      mapRow: (r) => [
+        r.id,
+        r.org_id,
+        r.provider,
+        r.key_encrypted,
+        r.key_last4,
+        r.status,
+        r.created_at,
+      ],
     },
     {
       name: 'jobs',
@@ -126,14 +170,36 @@ export async function runMigration(explicitUrl) {
           skills = EXCLUDED.skills
       `,
       mapRow: (r) => [
-        r.id, r.org_id, r.title, r.jd_text, r.skills, r.level, r.max_minutes, r.max_questions,
-        r.qualifications, r.interview_type, r.question_mode, safeJson(r.custom_questions),
-        r.terminal_required, r.word_editor_required, r.resume_required, r.purpose,
-        r.experience_required, safeJson(r.assessment_rules), r.leetcode_problem,
-        r.compiler_languages, r.category, r.show_timer, r.auto_submit_timer,
-        r.dsa_time_limit_ms || 2000, r.dsa_memory_limit_mb || 256, r.dsa_question_mode || 'solve',
-        r.dsa_questions_count || 1, r.dsa_blind_mode ?? 1, r.created_at
-      ]
+        r.id,
+        r.org_id,
+        r.title,
+        r.jd_text,
+        r.skills,
+        r.level,
+        r.max_minutes,
+        r.max_questions,
+        r.qualifications,
+        r.interview_type,
+        r.question_mode,
+        safeJson(r.custom_questions),
+        r.terminal_required,
+        r.word_editor_required,
+        r.resume_required,
+        r.purpose,
+        r.experience_required,
+        safeJson(r.assessment_rules),
+        r.leetcode_problem,
+        r.compiler_languages,
+        r.category,
+        r.show_timer,
+        r.auto_submit_timer,
+        r.dsa_time_limit_ms || 2000,
+        r.dsa_memory_limit_mb || 256,
+        r.dsa_question_mode || 'solve',
+        r.dsa_questions_count || 1,
+        r.dsa_blind_mode ?? 1,
+        r.created_at,
+      ],
     },
     {
       name: 'candidates',
@@ -146,7 +212,19 @@ export async function runMigration(explicitUrl) {
           email = EXCLUDED.email,
           resume_text = EXCLUDED.resume_text
       `,
-      mapRow: (r) => [r.id, r.org_id, r.name, r.email, r.phone, r.source, r.resume_text, r.consent_at, r.consent_version, r.deleted_at, r.created_at]
+      mapRow: (r) => [
+        r.id,
+        r.org_id,
+        r.name,
+        r.email,
+        r.phone,
+        r.source,
+        r.resume_text,
+        r.consent_at,
+        r.consent_version,
+        r.deleted_at,
+        r.created_at,
+      ],
     },
     {
       name: 'interviews',
@@ -162,11 +240,25 @@ export async function runMigration(explicitUrl) {
           proctor_logs = EXCLUDED.proctor_logs
       `,
       mapRow: (r) => [
-        r.id, r.job_id, r.candidate_id, r.token_hash, r.state, r.started_at, r.ended_at, r.expires_at,
-        r.link_timer_minutes, r.show_timer, r.auto_submit_timer, r.proctor_warnings,
-        r.disqualified_reason, safeJson(r.proctor_logs), r.dispatch_status, r.dispatch_channel,
-        r.source, safeJson(r.dsa_result)
-      ]
+        r.id,
+        r.job_id,
+        r.candidate_id,
+        r.token_hash,
+        r.state,
+        r.started_at,
+        r.ended_at,
+        r.expires_at,
+        r.link_timer_minutes,
+        r.show_timer,
+        r.auto_submit_timer,
+        r.proctor_warnings,
+        r.disqualified_reason,
+        safeJson(r.proctor_logs),
+        r.dispatch_status,
+        r.dispatch_channel,
+        r.source,
+        safeJson(r.dsa_result),
+      ],
     },
     {
       name: 'turns',
@@ -176,7 +268,7 @@ export async function runMigration(explicitUrl) {
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
         ON CONFLICT (id) DO NOTHING
       `,
-      mapRow: (r) => [r.id, r.interview_id, r.idx, r.role, r.text, r.skill, r.level, r.created_at]
+      mapRow: (r) => [r.id, r.interview_id, r.idx, r.role, r.text, r.skill, r.level, r.created_at],
     },
     {
       name: 'reports',
@@ -190,7 +282,16 @@ export async function runMigration(explicitUrl) {
           reviewer_note = EXCLUDED.reviewer_note,
           manual_decision = EXCLUDED.manual_decision
       `,
-      mapRow: (r) => [r.id, r.interview_id, safeJson(r.json), r.model, r.reviewed_by, r.reviewer_note, r.created_at, r.manual_decision ?? null]
+      mapRow: (r) => [
+        r.id,
+        r.interview_id,
+        safeJson(r.json),
+        r.model,
+        r.reviewed_by,
+        r.reviewer_note,
+        r.created_at,
+        r.manual_decision ?? null,
+      ],
     },
     {
       name: 'candidate_reports',
@@ -199,7 +300,7 @@ export async function runMigration(explicitUrl) {
         VALUES ($1,$2,$3,$4,$5) ON CONFLICT (interview_id) DO UPDATE SET outcome = excluded.outcome,
         feedback = excluded.feedback, ai_score = excluded.ai_score, published_at = excluded.published_at
         WHERE candidate_reports.published_at < excluded.published_at`,
-      mapRow: (r) => [r.interview_id, r.outcome, r.feedback, r.ai_score, r.published_at]
+      mapRow: (r) => [r.interview_id, r.outcome, r.feedback, r.ai_score, r.published_at],
     },
     {
       name: 'billing_orders',
@@ -219,7 +320,27 @@ export async function runMigration(explicitUrl) {
           payment_method = EXCLUDED.payment_method,
           utr_number = EXCLUDED.utr_number
       `,
-      mapRow: (r) => [r.id, r.org_id, r.type, r.plan_id, r.quantity, r.duration_minutes, r.amount_usd, r.status, r.paid_at, safeJson(r.quote_json), r.stripe_session_id || null, r.stripe_invoice_id || null, r.invoice_pdf_url || null, r.hosted_invoice_url || null, r.coupon_code || null, r.discount_usd || 0, r.payment_method || null, r.utr_number || null, r.created_at]
+      mapRow: (r) => [
+        r.id,
+        r.org_id,
+        r.type,
+        r.plan_id,
+        r.quantity,
+        r.duration_minutes,
+        r.amount_usd,
+        r.status,
+        r.paid_at,
+        safeJson(r.quote_json),
+        r.stripe_session_id || null,
+        r.stripe_invoice_id || null,
+        r.invoice_pdf_url || null,
+        r.hosted_invoice_url || null,
+        r.coupon_code || null,
+        r.discount_usd || 0,
+        r.payment_method || null,
+        r.utr_number || null,
+        r.created_at,
+      ],
     },
     {
       name: 'billing_coupons',
@@ -231,7 +352,16 @@ export async function runMigration(explicitUrl) {
           used_count = EXCLUDED.used_count,
           active = EXCLUDED.active
       `,
-      mapRow: (r) => [r.code, r.discount_percent || 0, r.discount_usd || 0, r.max_uses || 100, r.used_count || 0, r.active ?? 1, r.expires_at || null, r.created_at]
+      mapRow: (r) => [
+        r.code,
+        r.discount_percent || 0,
+        r.discount_usd || 0,
+        r.max_uses || 100,
+        r.used_count || 0,
+        r.active ?? 1,
+        r.expires_at || null,
+        r.created_at,
+      ],
     },
     {
       name: 'site_pages',
@@ -249,7 +379,18 @@ export async function runMigration(explicitUrl) {
           sort_order = EXCLUDED.sort_order,
           updated_at = EXCLUDED.updated_at
       `,
-      mapRow: (r) => [r.id, r.slug, r.title, r.content || '', r.link_url || '', r.placement || 'header', r.is_published ?? 1, r.sort_order || 0, r.created_at, r.updated_at]
+      mapRow: (r) => [
+        r.id,
+        r.slug,
+        r.title,
+        r.content || '',
+        r.link_url || '',
+        r.placement || 'header',
+        r.is_published ?? 1,
+        r.sort_order || 0,
+        r.created_at,
+        r.updated_at,
+      ],
     },
     {
       name: 'billing_events',
@@ -259,7 +400,7 @@ export async function runMigration(explicitUrl) {
         VALUES ($1, $2, $3, $4, $5, $6)
         ON CONFLICT (id) DO NOTHING
       `,
-      mapRow: (r) => [r.id, r.org_id, r.order_id, r.event, r.amount_usd, r.created_at]
+      mapRow: (r) => [r.id, r.org_id, r.order_id, r.event, r.amount_usd, r.created_at],
     },
     {
       name: 'org_question_bank',
@@ -269,13 +410,24 @@ export async function runMigration(explicitUrl) {
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         ON CONFLICT (id) DO NOTHING
       `,
-      mapRow: (r) => [r.id, r.org_id, r.question, r.skill, r.category, r.difficulty, r.expected_answer, r.company_tag, r.created_at]
+      mapRow: (r) => [
+        r.id,
+        r.org_id,
+        r.question,
+        r.skill,
+        r.category,
+        r.difficulty,
+        r.expected_answer,
+        r.company_tag,
+        r.created_at,
+      ],
     },
     {
       name: 'admin_team',
       sqliteSql: 'SELECT email,permission FROM admin_team',
-      insertSql: 'INSERT INTO admin_team(email,permission) VALUES ($1,$2) ON CONFLICT(email) DO NOTHING',
-      mapRow: r => [r.email,r.permission]
+      insertSql:
+        'INSERT INTO admin_team(email,permission) VALUES ($1,$2) ON CONFLICT(email) DO NOTHING',
+      mapRow: (r) => [r.email, r.permission],
     },
     {
       // admin_access contains ephemeral login challenges and sessions. Never import them.
@@ -288,14 +440,15 @@ export async function runMigration(explicitUrl) {
           is_used = GREATEST(admin_invites.is_used, EXCLUDED.is_used),
           used_by = COALESCE(admin_invites.used_by, EXCLUDED.used_by)
       `,
-      mapRow: (r) => [r.id, r.code_hash, r.label, r.created_by, r.used_by, r.is_used, r.created_at]
+      mapRow: (r) => [r.id, r.code_hash, r.label, r.created_by, r.used_by, r.is_used, r.created_at],
     },
     {
       // Never import email challenges. Encrypted MFA requires the same vault key.
       name: 'admin_mfa',
       sqliteSql: 'SELECT email,secret,last_step FROM admin_mfa',
-      insertSql: 'INSERT INTO admin_mfa(email,secret,last_step) VALUES ($1,$2,$3) ON CONFLICT(email) DO NOTHING',
-      mapRow: r => [r.email,r.secret,r.last_step]
+      insertSql:
+        'INSERT INTO admin_mfa(email,secret,last_step) VALUES ($1,$2,$3) ON CONFLICT(email) DO NOTHING',
+      mapRow: (r) => [r.email, r.secret, r.last_step],
     },
     {
       name: 'platform_activities',
@@ -305,7 +458,20 @@ export async function runMigration(explicitUrl) {
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
         ON CONFLICT (id) DO NOTHING
       `,
-      mapRow: (r) => [r.id, r.action, r.actor_type, r.actor_id, r.actor_email, r.actor_name, r.org_id, r.entity_type, r.entity_id, safeJson(r.details), r.ip_address, r.created_at]
+      mapRow: (r) => [
+        r.id,
+        r.action,
+        r.actor_type,
+        r.actor_id,
+        r.actor_email,
+        r.actor_name,
+        r.org_id,
+        r.entity_type,
+        r.entity_id,
+        safeJson(r.details),
+        r.ip_address,
+        r.created_at,
+      ],
     },
     {
       name: 'platform_settings',
@@ -317,7 +483,7 @@ export async function runMigration(explicitUrl) {
           value = EXCLUDED.value,
           updated_at = EXCLUDED.updated_at
       `,
-      mapRow: (r) => [r.key, r.value, r.updated_at]
+      mapRow: (r) => [r.key, r.value, r.updated_at],
     },
     {
       name: 'feedbacks',
@@ -327,7 +493,17 @@ export async function runMigration(explicitUrl) {
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         ON CONFLICT (id) DO NOTHING
       `,
-      mapRow: (r) => [r.id, r.user_name, r.user_email, r.rating, r.category, r.message, r.source_page, r.email_sent, r.created_at]
+      mapRow: (r) => [
+        r.id,
+        r.user_name,
+        r.user_email,
+        r.rating,
+        r.category,
+        r.message,
+        r.source_page,
+        r.email_sent,
+        r.created_at,
+      ],
     },
     {
       name: 'org_team_invites',
@@ -337,7 +513,17 @@ export async function runMigration(explicitUrl) {
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status
       `,
-      mapRow: (r) => [r.id, r.org_id, r.email, r.org_role, r.token_hash, r.invited_by, r.status, r.expires_at, r.created_at]
+      mapRow: (r) => [
+        r.id,
+        r.org_id,
+        r.email,
+        r.org_role,
+        r.token_hash,
+        r.invited_by,
+        r.status,
+        r.expires_at,
+        r.created_at,
+      ],
     },
     {
       name: 'org_webhooks',
@@ -347,7 +533,18 @@ export async function runMigration(explicitUrl) {
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
         ON CONFLICT (id) DO UPDATE SET is_active = EXCLUDED.is_active, last_triggered_at = EXCLUDED.last_triggered_at, last_status = EXCLUDED.last_status
       `,
-      mapRow: (r) => [r.id, r.org_id, r.name, r.url, r.secret, r.events, r.is_active, r.last_triggered_at, r.last_status, r.created_at]
+      mapRow: (r) => [
+        r.id,
+        r.org_id,
+        r.name,
+        r.url,
+        r.secret,
+        r.events,
+        r.is_active,
+        r.last_triggered_at,
+        r.last_status,
+        r.created_at,
+      ],
     },
     {
       name: 'webhook_deliveries',
@@ -357,7 +554,18 @@ export async function runMigration(explicitUrl) {
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
         ON CONFLICT (id) DO NOTHING
       `,
-      mapRow: (r) => [r.id, r.webhook_id, r.org_id, r.event, safeJson(r.payload), r.status_code, r.response_body, r.success, r.duration_ms, r.created_at]
+      mapRow: (r) => [
+        r.id,
+        r.webhook_id,
+        r.org_id,
+        r.event,
+        safeJson(r.payload),
+        r.status_code,
+        r.response_body,
+        r.success,
+        r.duration_ms,
+        r.created_at,
+      ],
     },
     {
       name: 'proctor_snapshots',
@@ -367,7 +575,7 @@ export async function runMigration(explicitUrl) {
         VALUES ($1, $2, $3, $4, $5)
         ON CONFLICT (id) DO NOTHING
       `,
-      mapRow: (r) => [r.id, r.interview_id, r.reason, r.image_data, r.created_at]
+      mapRow: (r) => [r.id, r.interview_id, r.reason, r.image_data, r.created_at],
     },
     {
       name: 'report_shares',
@@ -377,7 +585,17 @@ export async function runMigration(explicitUrl) {
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
         ON CONFLICT (id) DO UPDATE SET view_count = EXCLUDED.view_count
       `,
-      mapRow: (r) => [r.id, r.interview_id, r.org_id, r.token_hash, r.hide_pii, r.expires_at, r.created_by, r.view_count, r.created_at]
+      mapRow: (r) => [
+        r.id,
+        r.interview_id,
+        r.org_id,
+        r.token_hash,
+        r.hide_pii,
+        r.expires_at,
+        r.created_by,
+        r.view_count,
+        r.created_at,
+      ],
     },
     {
       name: 'org_custom_problems',
@@ -387,8 +605,21 @@ export async function runMigration(explicitUrl) {
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
         ON CONFLICT (id) DO NOTHING
       `,
-      mapRow: (r) => [r.id, r.org_id, r.title, r.difficulty, r.description, r.function_name_js, r.function_name_py, r.starter_js, r.starter_py, r.starter_sql, safeJson(r.test_cases_json), r.created_at]
-    }
+      mapRow: (r) => [
+        r.id,
+        r.org_id,
+        r.title,
+        r.difficulty,
+        r.description,
+        r.function_name_js,
+        r.function_name_py,
+        r.starter_js,
+        r.starter_py,
+        r.starter_sql,
+        safeJson(r.test_cases_json),
+        r.created_at,
+      ],
+    },
   ];
 
   console.log('4. Transferring records from SQLite into PostgreSQL...');
@@ -403,24 +634,26 @@ export async function runMigration(explicitUrl) {
           if (row.org_id) {
             await pool.query(
               `INSERT INTO organizations (id, name) VALUES ($1, 'Migrated Organization') ON CONFLICT (id) DO NOTHING`,
-              [row.org_id]
+              [row.org_id],
             );
           }
           if (row.job_id) {
             await pool.query(
               `INSERT INTO jobs (id, org_id, title) VALUES ($1, $2, 'Archived Position') ON CONFLICT (id) DO NOTHING`,
-              [row.job_id, row.org_id || 'org_default']
+              [row.job_id, row.org_id || 'org_default'],
             );
           }
           if (row.candidate_id) {
             await pool.query(
               `INSERT INTO candidates (id, org_id, name, email) VALUES ($1, $2, 'Candidate', 'candidate@auto.internal') ON CONFLICT (id) DO NOTHING`,
-              [row.candidate_id, row.org_id || 'org_default']
+              [row.candidate_id, row.org_id || 'org_default'],
             );
           }
           if (t.name === 'reports' && row.interview_id) {
             // Check if referenced interview exists
-            const ivCheck = await pool.query(`SELECT id FROM interviews WHERE id = $1`, [row.interview_id]);
+            const ivCheck = await pool.query(`SELECT id FROM interviews WHERE id = $1`, [
+              row.interview_id,
+            ]);
             if (ivCheck.rows.length === 0) {
               skipped++;
               continue;

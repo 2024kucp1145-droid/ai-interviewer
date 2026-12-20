@@ -1,16 +1,16 @@
-import { useState } from "react";
-import { EllipsisVertical, Pencil, Trash2 } from "lucide-react";
+import { useState } from 'react';
+import { EllipsisVertical, Pencil, Trash2 } from 'lucide-react';
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { buttonVariants, Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { buttonVariants, Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -18,20 +18,18 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { cn } from "@/lib/utils";
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
-import { AddIcon, SearchIcon } from "../../assets/icons";
-import { customers } from "../../data";
+import { AddIcon, SearchIcon } from '../../assets/icons';
+import { customers } from '../../data';
 
 export function CustomersContent() {
   return (
     <section className="@container min-w-0 px-4 pt-4 pb-4 sm:px-6 sm:pt-7 sm:pb-6 lg:px-10 lg:pb-10">
       <div className="flex flex-col gap-4 sm:gap-6 @4xl:flex-row @4xl:items-center @4xl:justify-between">
         <div className="flex items-center justify-between gap-3 @4xl:shrink-0">
-          <h1 className="text-xl font-semibold tracking-tight sm:text-3xl">
-            Customers
-          </h1>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-3xl">Customers</h1>
           <Button className="h-10 rounded-lg px-3 sm:hidden">
             Add
             <AddIcon className="size-4" />
@@ -46,10 +44,7 @@ export function CustomersContent() {
               aria-label="Search customers"
             />
           </div>
-          <Button
-            size="lg"
-            className="hidden h-11 rounded-xl px-4 text-base sm:inline-flex"
-          >
+          <Button size="lg" className="hidden h-11 rounded-xl px-4 text-base sm:inline-flex">
             Add Customer
             <AddIcon className="size-5" />
           </Button>
@@ -64,22 +59,16 @@ export function CustomersContent() {
 }
 
 const headerClassName =
-  "h-12 px-4 text-sm font-normal text-muted-foreground first:rounded-l-xl last:rounded-r-xl";
-const cellClassName = "px-4 py-0";
+  'h-12 px-4 text-sm font-normal text-muted-foreground first:rounded-l-xl last:rounded-r-xl';
+const cellClassName = 'px-4 py-0';
 
-function CustomerActions({
-  name,
-  onDelete,
-}: {
-  name: string;
-  onDelete: () => void;
-}) {
+function CustomerActions({ name, onDelete }: { name: string; onDelete: () => void }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          buttonVariants({ variant: "ghost", size: "icon-lg" }),
-          "rounded-full text-muted-foreground",
+          buttonVariants({ variant: 'ghost', size: 'icon-lg' }),
+          'rounded-full text-muted-foreground',
         )}
         aria-label={`Actions for ${name}`}
       >
@@ -116,9 +105,7 @@ function CustomerTable() {
           <TableHead className={headerClassName}>Name</TableHead>
           <TableHead className={headerClassName}>Email</TableHead>
           <TableHead className={headerClassName}>Phone</TableHead>
-          <TableHead className={`${headerClassName} text-center`}>
-            Action
-          </TableHead>
+          <TableHead className={`${headerClassName} text-center`}>Action</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -144,12 +131,10 @@ function CustomerTable() {
                 {customer.email}
               </a>
             </TableCell>
-            <TableCell
-              className={`${cellClassName} text-muted-foreground tabular-nums`}
-            >
+            <TableCell className={`${cellClassName} text-muted-foreground tabular-nums`}>
               <a
                 className="hover:text-foreground"
-                href={`tel:${customer.phone.replace(/\s/g, "")}`}
+                href={`tel:${customer.phone.replace(/\s/g, '')}`}
               >
                 {customer.phone}
               </a>
@@ -168,10 +153,7 @@ function CustomerTable() {
         ))}
         {customerRows.length === 0 && (
           <TableRow className="hover:bg-transparent!">
-            <TableCell
-              colSpan={4}
-              className="h-32 px-4 text-center text-muted-foreground"
-            >
+            <TableCell colSpan={4} className="h-32 px-4 text-center text-muted-foreground">
               No customers found.
             </TableCell>
           </TableRow>

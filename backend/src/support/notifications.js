@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { sendPlatformEmail } from '../services/emailService.js';
+import { sendPlatformEmail } from '../services/notifications/emailService.js';
 import { getSupabaseCredentials } from '../services/supabaseService.js';
 
 // Broadcast only a change signal. All messages still require a receipt or an authorized admin session.
@@ -22,7 +22,9 @@ async function broadcast(ticket) {
     method: 'POST',
     headers: { apikey: anonKey, 'Content-Type': 'application/json' },
     signal: AbortSignal.timeout(2500),
-    body: JSON.stringify({ messages: topics.map((topic) => ({ topic, event: 'changed', payload: {} })) }),
+    body: JSON.stringify({
+      messages: topics.map((topic) => ({ topic, event: 'changed', payload: {} })),
+    }),
   });
   if (!result.ok) throw new Error('Broadcast unavailable');
 }
@@ -75,7 +77,9 @@ export async function notify(ticket, staff, subscriber, hasText = true) {
     ? '<p>On <a href="' +
       host +
       '">FlexHire</a>, open Help → Check ticket and enter your private ticket code. You can turn off email alerts there.</p>'
-    : '<p>Open <a href="' + host + '/admin">Customer support in the admin panel</a> to read and respond.</p>';
+    : '<p>Open <a href="' +
+      host +
+      '/admin">Customer support in the admin panel</a> to read and respond.</p>';
   const [, sent] = await Promise.all([
     broadcast(ticket).catch(() => console.warn('Support live update delayed')),
     mail(to, ticket.id, title, body),

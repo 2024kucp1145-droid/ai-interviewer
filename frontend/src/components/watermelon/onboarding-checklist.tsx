@@ -17,10 +17,30 @@ interface OnboardingChecklistProps {
 }
 
 const DEFAULT_STEPS: ChecklistStep[] = [
-  { id: 1, title: 'Match JD to 4,111+ DSA & System Rubrics', detail: 'Zero prompt tuning', isCompleted: true },
-  { id: 2, title: 'Conduct 380ms AI Voice Follow-Up Probe', detail: 'Adaptive depth', isCompleted: true },
-  { id: 3, title: 'Grade Runtime & Hidden Edge Cases Live', detail: 'Multi-language IDE', isCompleted: true },
-  { id: 4, title: 'Deliver 30s Quote-Backed Hiring Dossier', detail: 'PDF + HMAC Webhook', isCompleted: false },
+  {
+    id: 1,
+    title: 'Match JD to 4,111+ DSA & System Rubrics',
+    detail: 'Zero prompt tuning',
+    isCompleted: true,
+  },
+  {
+    id: 2,
+    title: 'Conduct 380ms AI Voice Follow-Up Probe',
+    detail: 'Adaptive depth',
+    isCompleted: true,
+  },
+  {
+    id: 3,
+    title: 'Grade Runtime & Hidden Edge Cases Live',
+    detail: 'Multi-language IDE',
+    isCompleted: true,
+  },
+  {
+    id: 4,
+    title: 'Deliver 30s Quote-Backed Hiring Dossier',
+    detail: 'PDF + HMAC Webhook',
+    isCompleted: false,
+  },
 ];
 
 export const OnboardingChecklist: React.FC<OnboardingChecklistProps> = ({

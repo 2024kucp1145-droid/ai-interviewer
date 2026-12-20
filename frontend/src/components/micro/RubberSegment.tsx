@@ -1,7 +1,21 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from 'motion/react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import {
+  animate,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+  type MotionValue,
+} from 'motion/react';
 
 export type RubberSegmentSize = 'sm' | 'md' | 'lg';
 export type RubberSegmentItem = string | { value: string; label: ReactNode; icon?: ReactNode };
@@ -53,14 +67,16 @@ const MAX_VELOCITY = 2000;
 const DEADZONE = 4;
 const SLOP = 10;
 const RUBBER = 0.55;
-const SIZES: Record<RubberSegmentSize, { height: number; font: number; pad: number; min: number }> = {
-  sm: { height: 28, font: 12, pad: 10, min: 36 },
-  md: { height: 36, font: 13, pad: 14, min: 44 },
-  lg: { height: 44, font: 14, pad: 18, min: 48 }
-};
+const SIZES: Record<RubberSegmentSize, { height: number; font: number; pad: number; min: number }> =
+  {
+    sm: { height: 28, font: 12, pad: 10, min: 36 },
+    md: { height: 36, font: 13, pad: 14, min: 44 },
+    lg: { height: 44, font: 14, pad: 18, min: 48 },
+  };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-const rubber = (over: number, dim: number) => (over * dim * RUBBER) / (dim + RUBBER * Math.abs(over));
+const rubber = (over: number, dim: number) =>
+  (over * dim * RUBBER) / (dim + RUBBER * Math.abs(over));
 const project = (v: number, glide: number) => {
   const d = 1 - 0.1 * Math.pow(0.05, glide / 100);
   return ((v / 1000) * d) / (1 - d);
@@ -75,7 +91,11 @@ const velocityOf = (hist: Sample[], now: number) => {
 const nearestSlot = (slots: Slot[], x: number) => {
   let best = 0;
   for (let i = 1; i < slots.length; i++) {
-    if (Math.abs((slots[i].l + slots[i].r) / 2 - x) < Math.abs((slots[best].l + slots[best].r) / 2 - x)) best = i;
+    if (
+      Math.abs((slots[i].l + slots[i].r) / 2 - x) <
+      Math.abs((slots[best].l + slots[best].r) / 2 - x)
+    )
+      best = i;
   }
   return best;
 };
@@ -100,14 +120,16 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
   draggable = true,
   disabled = false,
   className = '',
-  'aria-label': ariaLabel = 'Segmented control'
+  'aria-label': ariaLabel = 'Segmented control',
 }) => {
-  const list = items.map(item => (typeof item === 'string' ? { value: item, label: item } : item));
+  const list = items.map((item) =>
+    typeof item === 'string' ? { value: item, label: item } : item,
+  );
   const [inner, setInner] = useState<string | undefined>(defaultValue ?? list[0]?.value);
   const current = value !== undefined ? value : inner;
   const index = Math.max(
     0,
-    list.findIndex(item => item.value === current)
+    list.findIndex((item) => item.value === current),
   );
   const reduce = useReducedMotion();
 
@@ -125,7 +147,8 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
   const innerW = useMotionValue(0);
   const thumbRadius = Math.max(0, radius - inset);
   const clipPath = useTransform(
-    () => `inset(0 ${Math.max(0, innerW.get() - edgeR.get())}px 0 ${Math.max(0, edgeL.get())}px round ${thumbRadius}px)`
+    () =>
+      `inset(0 ${Math.max(0, innerW.get() - edgeR.get())}px 0 ${Math.max(0, edgeL.get())}px round ${thumbRadius}px)`,
   );
 
   const t = (seconds: number) => seconds / speed;
@@ -154,7 +177,7 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
     jumpTo(committed.current);
   };
 
-  const listKey = list.map(item => item.value).join('|');
+  const listKey = list.map((item) => item.value).join('|');
   useLayoutEffect(() => {
     measure();
     const observer = new ResizeObserver(measure);
@@ -177,7 +200,7 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
       edgeL.stop();
       edgeR.stop();
     },
-    [edgeL, edgeR]
+    [edgeL, edgeR],
   );
 
   const commit = (i: number) => {
@@ -192,20 +215,25 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
     if (!b) return;
     const g = ++gen.current;
     const dir = Math.sign((b.l + b.r) / 2 - (edgeL.get() + edgeR.get()) / 2) || 1;
-    const [lead, leadTo, trail, trailTo] = dir > 0 ? [edgeR, b.r, edgeL, b.l] : [edgeL, b.l, edgeR, b.r];
+    const [lead, leadTo, trail, trailTo] =
+      dir > 0 ? [edgeR, b.r, edgeL, b.l] : [edgeL, b.l, edgeR, b.r];
     const velocityFor = (mv: MotionValue<number>) =>
       clamp(v === null ? mv.getVelocity() : v, -MAX_VELOCITY, MAX_VELOCITY);
     animate(lead, leadTo, {
       ...(flick ? SPRING_MOMENTUM : SPRING_UI),
       duration: t(flick ? 0.4 : 0.3),
-      velocity: velocityFor(lead)
+      velocity: velocityFor(lead),
     });
     const trailVelocity = velocityFor(trail);
     if (!withSquash || squash <= 0) {
       animate(trail, trailTo, { ...SPRING_UI, duration: t(0.3), velocity: trailVelocity });
       return;
     }
-    animate(trail, trailTo + dir * squash, { ...SPRING_UI, duration: t(0.3), velocity: trailVelocity }).then(() => {
+    animate(trail, trailTo + dir * squash, {
+      ...SPRING_UI,
+      duration: t(0.3),
+      velocity: trailVelocity,
+    }).then(() => {
       if (gen.current === g) animate(trail, trailTo, { ...SPRING_RELAX, duration: t(0.16) });
     });
   };
@@ -228,7 +256,8 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
     handoff.current = setTimeout(() => land(to, null, false, true), t(HANDOFF) * 1000);
   };
 
-  const localX = (e: { clientX: number }) => e.clientX - (box.current ? box.current.left : 0) - inset;
+  const localX = (e: { clientX: number }) =>
+    e.clientX - (box.current ? box.current.left : 0) - inset;
 
   const handlePointerDown = (e: React.PointerEvent<HTMLButtonElement>, i: number) => {
     if (disabled || drag.current || e.button !== 0) return;
@@ -238,7 +267,16 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
     } catch {}
     const x = localX(e);
     const onThumb = draggable && x >= edgeL.get() && x <= edgeR.get();
-    drag.current = { id: e.pointerId, x0: x, slot: i, onThumb, live: false, offset: 0, w: 0, hist: [[e.timeStamp, x]] };
+    drag.current = {
+      id: e.pointerId,
+      x0: x,
+      slot: i,
+      onThumb,
+      live: false,
+      offset: 0,
+      w: 0,
+      hist: [[e.timeStamp, x]],
+    };
     if (onThumb) {
       clearTimeout(handoff.current);
       gen.current += 1;
@@ -361,7 +399,7 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
           '--rs-font': `${preset.font}px`,
           '--rs-pad': `${preset.pad}px`,
           '--rs-min': `${preset.min}px`,
-          '--rs-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)'
+          '--rs-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
         } as CSSProperties
       }
       onPointerMove={handlePointerMove}
@@ -372,7 +410,7 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
       {list.map((item, i) => (
         <button
           key={item.value}
-          ref={el => {
+          ref={(el) => {
             itemRefs.current[i] = el;
           }}
           type="button"
@@ -381,7 +419,7 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
           tabIndex={i === index ? 0 : -1}
           disabled={disabled}
           className="inline-flex h-[calc(var(--rs-h)-var(--rs-inset)*2)] min-w-[var(--rs-min)] items-center justify-center gap-1.5 m-0 border-0 bg-transparent px-[var(--rs-pad)] py-0 rounded-[var(--rs-thumb-radius)] [font:inherit] text-[length:var(--rs-font)] font-medium leading-none whitespace-nowrap outline-none [transition:opacity_160ms_ease,transform_160ms_var(--rs-ease-out)] motion-reduce:[transition:opacity_160ms_ease] cursor-pointer [color:var(--rs-ink)] opacity-70 aria-checked:cursor-default group-data-[draggable]:aria-checked:cursor-grab group-data-[held]:cursor-grabbing data-[pressed]:[transform:scale(0.96)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:[outline-color:var(--rs-thumb)] [@media(hover:hover)_and_(pointer:fine)]:[&[aria-checked=false]:hover]:opacity-90"
-          onPointerDown={e => handlePointerDown(e, i)}
+          onPointerDown={(e) => handlePointerDown(e, i)}
           onKeyDown={handleKeyDown}
         >
           {item.icon}
@@ -393,7 +431,7 @@ const RubberSegment: React.FC<RubberSegmentProps> = ({
         aria-hidden="true"
         style={{ clipPath }}
       >
-        {list.map(item => (
+        {list.map((item) => (
           <span
             key={item.value}
             className="inline-flex h-[calc(var(--rs-h)-var(--rs-inset)*2)] min-w-[var(--rs-min)] items-center justify-center gap-1.5 m-0 border-0 bg-transparent px-[var(--rs-pad)] py-0 rounded-[var(--rs-thumb-radius)] [font:inherit] text-[length:var(--rs-font)] font-medium leading-none whitespace-nowrap outline-none [transition:opacity_160ms_ease,transform_160ms_var(--rs-ease-out)] motion-reduce:[transition:opacity_160ms_ease] cursor-default [color:inherit]"

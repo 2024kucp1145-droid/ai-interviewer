@@ -8,7 +8,12 @@ export function pairQuestions(turns) {
   const pairs = [];
   for (const turn of turns) {
     if (turn.role === 'ai') {
-      pairs.push({ question_turn: turn.idx, question: turn.text, skill: turn.skill, candidate_answer: null });
+      pairs.push({
+        question_turn: turn.idx,
+        question: turn.text,
+        skill: turn.skill,
+        candidate_answer: null,
+      });
     } else if (turn.role === 'candidate' && pairs.at(-1)?.candidate_answer === null) {
       pairs.at(-1).candidate_answer = turn.text;
       pairs.at(-1).answer_turn = turn.idx;
@@ -19,8 +24,12 @@ export function pairQuestions(turns) {
 
 // Give the model stable references so it never needs to retype long quotes.
 export function evidenceFor(pair) {
-  const sentences = (pair.candidate_answer || '').split(/(?<=[.!?])\s+|\n+/).filter((s) => s.trim());
-  return Object.fromEntries(sentences.map((text, i) => [pair.question_turn + '.' + (i + 1), text.trim()]));
+  const sentences = (pair.candidate_answer || '')
+    .split(/(?<=[.!?])\s+|\n+/)
+    .filter((s) => s.trim());
+  return Object.fromEntries(
+    sentences.map((text, i) => [pair.question_turn + '.' + (i + 1), text.trim()]),
+  );
 }
 
 export function scoreAnswers(pairs, assessments) {
@@ -52,7 +61,8 @@ export function scoreAnswers(pairs, assessments) {
         (c) =>
           typeof c?.point === 'string' &&
           c.point.trim() &&
-          (c.source === null || (typeof c.source === 'string' && Object.hasOwn(evidence, c.source))),
+          (c.source === null ||
+            (typeof c.source === 'string' && Object.hasOwn(evidence, c.source))),
       ) &&
       new Set(criteria.map((c) => normalize(c.point))).size === criteria.length;
     if (!valid) {
@@ -103,7 +113,9 @@ export function enforceStrictScoringAudit(report) {
     };
   }
   const skipped = questions.filter((q) => q.skipped).length;
-  const average = Math.round(questions.reduce((sum, q) => sum + q.coverage_score, 0) / questions.length);
+  const average = Math.round(
+    questions.reduce((sum, q) => sum + q.coverage_score, 0) / questions.length,
+  );
   const penalty = skipped * 5;
   const cap = skipped >= 2 || skipped / questions.length >= 0.35 ? 25 : 100;
   const score = Math.min(cap, Math.max(0, average - penalty));

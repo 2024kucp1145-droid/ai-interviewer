@@ -1,7 +1,7 @@
-import { Moon, Sun } from "lucide-react";
-import { useTheme } from "next-themes";
+import { Moon, Sun } from 'lucide-react';
+import { useTheme } from 'next-themes';
 
-import { Button } from "@/components/ui/button";
+import { Button } from '@/components/ui/button';
 import {
   Sidebar,
   SidebarContent,
@@ -9,33 +9,25 @@ import {
   SidebarHeader,
   SidebarMenu,
   useSidebar,
-} from "@/components/ui/sidebar";
+} from '@/components/ui/sidebar';
 
-import {
-  type NavigationItem,
-  SidebarNavigationItem,
-} from "./sidebar-navigation-item";
-import {
-  CustomersIcon,
-  JobsIcon,
-  LogoutIcon,
-  SettingsIcon,
-} from "../../assets/icons";
-import { Logo } from "../../assets/logo";
-import { DashboardLink } from "../navigation";
+import { type NavigationItem, SidebarNavigationItem } from './sidebar-navigation-item';
+import { CustomersIcon, JobsIcon, LogoutIcon, SettingsIcon } from '../../assets/icons';
+import { Logo } from '../../assets/logo';
+import { DashboardLink } from '../navigation';
 
 type SidebarItem = NavigationItem & {
-  trailing?: "theme-toggle";
+  trailing?: 'theme-toggle';
 };
 
 const primaryNavigationItems = [
-  { label: "Customers", href: "/", icon: CustomersIcon },
-  { label: "Jobs", href: "/jobs", icon: JobsIcon },
+  { label: 'Customers', href: '/', icon: CustomersIcon },
+  { label: 'Jobs', href: '/jobs', icon: JobsIcon },
 ] satisfies NavigationItem[];
 
 const utilityNavigationItems = [
-  { label: "Settings", icon: SettingsIcon, trailing: "theme-toggle" },
-  { label: "Logout", icon: LogoutIcon, variant: "destructive" },
+  { label: 'Settings', icon: SettingsIcon, trailing: 'theme-toggle' },
+  { label: 'Logout', icon: LogoutIcon, variant: 'destructive' },
 ] satisfies SidebarItem[];
 
 function Brand() {
@@ -64,15 +56,15 @@ function Brand() {
 
 function ThemeToggle() {
   const { resolvedTheme, setTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
+  const dark = resolvedTheme === 'dark';
 
   return (
     <Button
       variant="ghost"
       size="icon-lg"
       className="size-10 shrink-0 rounded-xl text-muted-foreground hover:!bg-background hover:!text-foreground group-data-[collapsible=icon]:hidden"
-      onClick={() => setTheme(dark ? "light" : "dark")}
-      aria-label={`Switch to ${dark ? "light" : "dark"} theme`}
+      onClick={() => setTheme(dark ? 'light' : 'dark')}
+      aria-label={`Switch to ${dark ? 'light' : 'dark'} theme`}
     >
       <Sun className="size-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
       <Moon className="absolute size-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
@@ -100,9 +92,7 @@ export function AppSidebar() {
             <SidebarNavigationItem
               key={item.label}
               item={item}
-              trailing={
-                item.trailing === "theme-toggle" ? <ThemeToggle /> : undefined
-              }
+              trailing={item.trailing === 'theme-toggle' ? <ThemeToggle /> : undefined}
             />
           ))}
         </SidebarMenu>

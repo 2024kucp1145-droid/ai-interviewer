@@ -1,6 +1,6 @@
 /**
  * MCP Prompts: Technical Screening & Evaluation Templates
- * 
+ *
  * Pre-configured prompt templates for AI agents to conduct structured technical interviews,
  * generate custom rubrics, and draft executive hiring manager debriefs.
  */
@@ -15,7 +15,11 @@ export function registerPrompts(server) {
     {
       role: z.string().describe('Target job role (e.g. "Senior Backend Python Engineer")'),
       candidate_name: z.string().optional().default('Candidate').describe('Candidate name'),
-      duration_minutes: z.string().optional().default('30').describe('Interview duration in minutes')
+      duration_minutes: z
+        .string()
+        .optional()
+        .default('30')
+        .describe('Interview duration in minutes'),
     },
     async ({ role, candidate_name = 'Candidate', duration_minutes = '30' }) => {
       return {
@@ -34,12 +38,12 @@ Follow this structured protocol:
 5. **Anti-Hallucination & Fairness:** Stick strictly to objective rubrics, never invent candidate facts, and evaluate based on evidence.
 6. **Closing (2 mins):** Thank the candidate and invite any questions they have about the team or tech stack.
 
-Begin by warmly introducing yourself to ${candidate_name} and starting the screening.`
-            }
-          }
-        ]
+Begin by warmly introducing yourself to ${candidate_name} and starting the screening.`,
+            },
+          },
+        ],
       };
-    }
+    },
   );
 
   // 2. generate-interview-rubric
@@ -48,8 +52,14 @@ Begin by warmly introducing yourself to ${candidate_name} and starting the scree
     'Generate a customized 0-100 objective evaluation rubric tailored to a specific job description and tech stack.',
     {
       job_title: z.string().describe('Role title (e.g. "Lead DevOps / Platform Architect")'),
-      tech_stack: z.string().describe('Primary technologies (e.g. "Kubernetes, Terraform, AWS, Go, CI/CD")'),
-      seniority_level: z.string().optional().default('Senior').describe('Seniority level (e.g. "Junior", "Mid", "Senior", "Staff")')
+      tech_stack: z
+        .string()
+        .describe('Primary technologies (e.g. "Kubernetes, Terraform, AWS, Go, CI/CD")'),
+      seniority_level: z
+        .string()
+        .optional()
+        .default('Senior')
+        .describe('Seniority level (e.g. "Junior", "Mid", "Senior", "Staff")'),
     },
     async ({ job_title, tech_stack, seniority_level = 'Senior' }) => {
       return {
@@ -74,12 +84,12 @@ Provide benchmark behaviors for:
 - Consider / Borderline (50 - 69)
 - Reject (< 50)
 
-Include 3 sample probing questions specifically designed to test these criteria.`
-            }
-          }
-        ]
+Include 3 sample probing questions specifically designed to test these criteria.`,
+            },
+          },
+        ],
       };
-    }
+    },
   );
 
   // 3. candidate-debrief
@@ -87,7 +97,9 @@ Include 3 sample probing questions specifically designed to test these criteria.
     'candidate-debrief',
     'Synthesize a candidate evaluation debrief and hiring recommendation from interview transcripts, code judge results, and proctoring telemetry.',
     {
-      candidate_id_or_interview_id: z.string().describe('The Candidate ID or Interview Session ID to review')
+      candidate_id_or_interview_id: z
+        .string()
+        .describe('The Candidate ID or Interview Session ID to review'),
     },
     async ({ candidate_id_or_interview_id }) => {
       return {
@@ -107,11 +119,11 @@ Then synthesize an executive hiring memo with:
 3. **Top 3 Strengths (with verbatim quotes as evidence)**
 4. **Key Gaps or Red Flags (including anti-cheat proctoring warnings if any)**
 5. **Coding & Algorithmic Performance Summary:** Test cases passed, time/space complexity, clean code conventions.
-6. **Suggested Next Stage:** Recommended follow-up questions for the on-site team or final decision.`
-            }
-          }
-        ]
+6. **Suggested Next Stage:** Recommended follow-up questions for the on-site team or final decision.`,
+            },
+          },
+        ],
       };
-    }
+    },
   );
 }

@@ -17,10 +17,10 @@ import {
 import {
   CandidateDossierModal,
   type LoadedDossierPayload,
-} from '@/components/app/CandidateDossierModal';
-import { HiringWorkshop } from '@/components/app/HiringWorkshop';
-import { RoleWizardModal } from '@/components/app/RoleWizardModal';
-import { ShareJobModal } from '@/components/app/ShareJobModal';
+} from '@/components/app/candidates/CandidateDossierModal';
+import { HiringWorkshop } from '@/components/app/interviews/HiringWorkshop';
+import { RoleWizardModal } from '@/components/app/interviews/RoleWizardModal';
+import { ShareJobModal } from '@/components/app/interviews/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import SwipeRow from '@/components/reactbits/SwipeRow';
@@ -48,7 +48,8 @@ interface BillingBalanceResponse {
 export function OverviewPage() {
   useDocumentHead({
     title: 'Hiring overview — FlexHire',
-    description: 'Set up a role, invite candidates, and review completed interviews in your hiring workspace.',
+    description:
+      'Set up a role, invite candidates, and review completed interviews in your hiring workspace.',
   });
 
   const navigate = useNavigate();
@@ -73,9 +74,15 @@ export function OverviewPage() {
     setLoading(true);
     setRolesError('');
     apiFetch<JobRecord[]>('/jobs')
-      .then(rows => { if (request === requestNumber.current) setJobs(rows); })
-      .catch(() => { if (request === requestNumber.current) setRolesError('Your roles could not be loaded.'); })
-      .finally(() => { if (request === requestNumber.current) setRolesLoading(false); });
+      .then((rows) => {
+        if (request === requestNumber.current) setJobs(rows);
+      })
+      .catch(() => {
+        if (request === requestNumber.current) setRolesError('Your roles could not be loaded.');
+      })
+      .finally(() => {
+        if (request === requestNumber.current) setRolesLoading(false);
+      });
 
     Promise.all([
       apiFetch<UsageResponse>('/usage').catch(() => null),
@@ -178,7 +185,13 @@ export function OverviewPage() {
         );
       const pend =
         job.pending_candidates ??
-        Math.max(0, (job.total_candidates || 0) - (job.selected_candidates || 0) - bord - (job.rejected_candidates || 0));
+        Math.max(
+          0,
+          (job.total_candidates || 0) -
+            (job.selected_candidates || 0) -
+            bord -
+            (job.rejected_candidates || 0),
+        );
       csv +=
         [
           job.title,
@@ -225,12 +238,17 @@ export function OverviewPage() {
             <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
             {sampleBusy ? 'Adding...' : 'Add sample role'}
           </button>
-
         </div>
       }
     >
-      <HiringWorkshop jobs={jobs} loading={rolesLoading} error={rolesError} onRetry={loadOverview}
-        onInvite={setShareJob} onCreate={() => setWizardOpen(true)} />
+      <HiringWorkshop
+        jobs={jobs}
+        loading={rolesLoading}
+        error={rolesError}
+        onRetry={loadOverview}
+        onInvite={setShareJob}
+        onCreate={() => setWizardOpen(true)}
+      />
       {notice && (
         <div
           className="mb-5 rounded-[8px] px-4 py-2.5 font-mono text-[12px]"
@@ -353,7 +371,10 @@ export function OverviewPage() {
               <Download className="h-3.5 w-3.5" />
               Export CSV
             </button>
-            <Link to="/app/candidates" className="r1-btn-secondary h-[34px] px-3 text-[12px] no-underline">
+            <Link
+              to="/app/candidates"
+              className="r1-btn-secondary h-[34px] px-3 text-[12px] no-underline"
+            >
               <Users className="h-3.5 w-3.5" />
               View candidates
             </Link>

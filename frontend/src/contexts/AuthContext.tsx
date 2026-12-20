@@ -197,10 +197,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const { data: listener } = client.auth.onAuthStateChange(async (event, session) => {
             if (!mounted) return;
             setSupabaseSession(session);
-            if (
-              (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') &&
-              session?.access_token
-            ) {
+            if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.access_token) {
               try {
                 await syncSupabaseAccessToken(session.access_token);
               } catch {

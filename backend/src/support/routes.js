@@ -11,9 +11,15 @@ export const support = Router();
 const limit = (keyPrefix, max) => createRateLimiter({ keyPrefix, max, windowMs: 60000 });
 const digest = (code) => createHash('sha256').update(code).digest('hex');
 const fields = 'id,audience,status,thread,version,updated_at';
-const view = (row) => ({ ...row, updated_at: Number(row.updated_at), thread: JSON.parse(row.thread) });
+const view = (row) => ({
+  ...row,
+  updated_at: Number(row.updated_at),
+  thread: JSON.parse(row.thread),
+});
 const audience = (req) =>
-  ['Recruiter', 'Candidate', 'Interview'].includes(req.body?.audience) ? req.body.audience : 'Visitor';
+  ['Recruiter', 'Candidate', 'Interview'].includes(req.body?.audience)
+    ? req.body.audience
+    : 'Visitor';
 const message = (req) => (typeof req.body?.message === 'string' ? req.body.message.trim() : '');
 function wrap(action) {
   return async (req, res) => {
@@ -26,9 +32,9 @@ function wrap(action) {
           message(req),
         )
       ) {
-        return res
-          .status(400)
-          .json({ error: 'Use up to 1,000 characters. Remove private links, keys and verification codes.' });
+        return res.status(400).json({
+          error: 'Use up to 1,000 characters. Remove private links, keys and verification codes.',
+        });
       }
       await action(req, res);
     } catch {
@@ -105,7 +111,9 @@ support.post(
     const { receipt, email, code, action } = req.body || {};
     if (typeof receipt !== 'string' || receipt.length !== 32)
       return res.status(400).json({ error: 'Check your private ticket code.' });
-    const [ticket] = await rows('SELECT id FROM support_tickets WHERE receipt_hash=?', [digest(receipt)]);
+    const [ticket] = await rows('SELECT id FROM support_tickets WHERE receipt_hash=?', [
+      digest(receipt),
+    ]);
     if (!ticket) return res.status(404).json({ error: 'Ticket not found.' });
     const id = ticket.id;
     if (action === 'off') {
@@ -114,7 +122,9 @@ support.post(
     }
     if (action === 'verify') {
       if (typeof code !== 'string' || !/^[0-9a-f]{12}$/i.test(code))
-        return res.status(400).json({ error: 'Enter the 12 characters from your confirmation email.' });
+        return res
+          .status(400)
+          .json({ error: 'Enter the 12 characters from your confirmation email.' });
       const [result] = await rows(
         `UPDATE support_subscriptions SET attempts=attempts+1,proof=CASE WHEN proof=? THEN NULL ELSE proof END
       WHERE ticket_id=? AND proof IS NOT NULL AND attempts<5 AND expires>? RETURNING proof`,
@@ -142,9 +152,9 @@ support.post(
       [id, email.toLowerCase(), digest(proof), now + 900000, now + 840000],
     );
     if (!pending)
-      return res
-        .status(429)
-        .json({ error: 'Already subscribed or recently requested. Wait one minute before resending.' });
+      return res.status(429).json({
+        error: 'Already subscribed or recently requested. Wait one minute before resending.',
+      });
     if (!(await optInMail(email, id, proof)))
       return res.status(503).json({ error: 'Email could not be sent. You can still chat here.' });
     res.json({ alerts: 'pending' });
@@ -171,14 +181,20 @@ export function mountSupport(router, requireAdmin) {
     '/support',
     requireAdmin,
     wrap(async (req, res) => {
-      const filter = ['Open', 'In progress', 'Resolved'].includes(req.query.status) ? req.query.status : null;
+      const filter = ['Open', 'In progress', 'Resolved'].includes(req.query.status)
+        ? req.query.status
+        : null;
       const offset = Math.max(0, parseInt(req.query.offset, 10) || 0);
       const list = await rows(
         `SELECT ${fields},assignee FROM support_tickets ${filter ? 'WHERE status=?' : ''}
       ORDER BY updated_at DESC,id LIMIT 21 OFFSET ?`,
         filter ? [filter, offset] : [offset],
       );
-      res.json({ channel: channel(), tickets: list.slice(0, 20).map(view), more: list.length > 20 });
+      res.json({
+        channel: channel(),
+        tickets: list.slice(0, 20).map(view),
+        more: list.length > 20,
+      });
     }),
   );
   router.patch(

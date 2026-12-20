@@ -1,5 +1,5 @@
-import type { PendulumOptions } from "@/lib/pendulum/engine";
-import type { FontKey } from "@/data/fonts";
+import type { PendulumOptions } from '@/lib/pendulum/engine';
+import type { FontKey } from '@/data/fonts';
 
 /**
  * FlexHire Pendulum Hero configuration.
@@ -17,32 +17,33 @@ export type Site = PendulumOptions & {
 };
 
 export const SITE: Site = {
-  title: "FlexHire — We got you",
-  description: "Autonomous AI technical interviews, live code grading across 4,111+ LeetCode problems, and verified 30-second scorecards.",
+  title: 'FlexHire — We got you',
+  description:
+    'Autonomous AI technical interviews, live code grading across 4,111+ LeetCode problems, and verified 30-second scorecards.',
 
-  brand: "FlexHire",
-  brandSub: "ai",
-  cta: { label: "Start Free Trial", href: "#auth" },
+  brand: 'FlexHire',
+  brandSub: 'ai',
+  cta: { label: 'Start Free Trial', href: '#auth' },
 
   questions: [
-    { text: "Need interviews?", link: "#auth" },
-    { text: "Need live code?", link: "#auth" },
-    { text: "Need voice AI?", link: "#pricing" },
-    { text: "Need scorecards?", link: "#about" },
-    { text: "Hiring fast?", link: "#pricing" },
+    { text: 'Need interviews?', link: '#auth' },
+    { text: 'Need live code?', link: '#auth' },
+    { text: 'Need voice AI?', link: '#pricing' },
+    { text: 'Need scorecards?', link: '#about' },
+    { text: 'Hiring fast?', link: '#pricing' },
   ],
-  answer: "We got you.",
-  answerLink: "#pricing",
+  answer: 'We got you.',
+  answerLink: '#pricing',
 
-  tagline: "Voice AI · 4,111+ LeetCode Bank · 30-Sec Scorecards",
-  link: { label: "flexhire.live", href: "#home" },
+  tagline: 'Voice AI · 4,111+ LeetCode Bank · 30-Sec Scorecards',
+  link: { label: 'flexhire.live', href: '#home' },
 
-  colors: { bg: "#ff6a2b", ink: "#3a1306", paper: "#fff8f1", tile: "#2a0c03", bg2: "#241008" },
+  colors: { bg: '#ff6a2b', ink: '#3a1306', paper: '#fff8f1', tile: '#2a0c03', bg2: '#241008' },
   wipe: false,
-  font: "archivo",
+  font: 'archivo',
   uppercase: true,
-  letters: "",
-  logo: "",
+  letters: '',
+  logo: '',
   speed: 1,
   tileScale: 1,
 };

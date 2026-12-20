@@ -81,7 +81,9 @@ export const ContextualAIBar: React.FC<ContextualAIBarProps> = ({
           )}
           <div
             className={`relative z-10 ${
-              isExpanded ? 'text-[#fff8f1] dark:text-[#1a0a04]' : 'text-[#c94410] dark:text-[#ff834f]'
+              isExpanded
+                ? 'text-[#fff8f1] dark:text-[#1a0a04]'
+                : 'text-[#c94410] dark:text-[#ff834f]'
             }`}
           >
             {sparkleIcon}

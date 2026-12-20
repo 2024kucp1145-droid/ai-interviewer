@@ -43,10 +43,16 @@
   }
 
   function animeStagger(value, options = {}) {
-    if (typeof window !== 'undefined' && window.anime && typeof window.anime.stagger === 'function') {
+    if (
+      typeof window !== 'undefined' &&
+      window.anime &&
+      typeof window.anime.stagger === 'function'
+    ) {
       return window.anime.stagger(value, options);
     }
-    return function (idx) { return idx * value; };
+    return function (idx) {
+      return idx * value;
+    };
   }
 
   /* ==============================================================================
@@ -76,11 +82,11 @@
     activeWaveAnim = animeRun(bars, {
       scaleY: [
         { value: 2.8, duration: 250, ease: 'inOutQuad' },
-        { value: 0.35, duration: 250, ease: 'inOutQuad' }
+        { value: 0.35, duration: 250, ease: 'inOutQuad' },
       ],
       delay: animeStagger(65, { from: 'center' }),
       loop: true,
-      alternate: true
+      alternate: true,
     });
   }
 
@@ -104,7 +110,7 @@
         bars.forEach(function (bar) {
           bar.style.transform = '';
         });
-      }
+      },
     });
   }
 
@@ -123,14 +129,14 @@
     activeAvatarPulse = animeRun(targets, {
       scale: [
         { value: 1.12, duration: 650, ease: 'inOutSine' },
-        { value: 1.0, duration: 650, ease: 'inOutSine' }
+        { value: 1.0, duration: 650, ease: 'inOutSine' },
       ],
       boxShadow: [
         { value: '0 0 24px rgba(255, 106, 43, 0.72)', duration: 650 },
-        { value: '0 0 6px rgba(255, 106, 43, 0.24)', duration: 650 }
+        { value: '0 0 6px rgba(255, 106, 43, 0.24)', duration: 650 },
       ],
       loop: true,
-      alternate: true
+      alternate: true,
     });
   }
 
@@ -147,7 +153,7 @@
       scale: 1,
       boxShadow: '0 0 10px rgba(232, 85, 26, 0.28)',
       duration: 350,
-      ease: 'outQuad'
+      ease: 'outQuad',
     });
   }
 
@@ -163,7 +169,7 @@
       translateY: [18, 0],
       opacity: [0, 1],
       duration: 480,
-      ease: 'outCubic'
+      ease: 'outCubic',
     });
   }
 
@@ -179,7 +185,7 @@
       translateY: [35, 0],
       opacity: [0, 1],
       duration: 600,
-      ease: 'outBack'
+      ease: 'outBack',
     });
   }
 
@@ -198,14 +204,16 @@
       translateX: [-14, 14, -10, 10, -5, 5, -2, 0],
       borderColor: ['#10b981', '#ef4444', '#ef4444', '#10b981'],
       duration: 700,
-      ease: 'inOutSine'
+      ease: 'inOutSine',
     });
   }
 
   /**
    * Spring pop-in for proctoring warning modal or disqualification alert
    */
-  function animateProctorModal(modalContentSelector = '.proctor-alert-box, .proctor-disqualified-card') {
+  function animateProctorModal(
+    modalContentSelector = '.proctor-alert-box, .proctor-disqualified-card',
+  ) {
     if (typeof document === 'undefined') return;
     const el = document.querySelectorAll(modalContentSelector);
     if (!el.length) return;
@@ -214,7 +222,7 @@
       scale: [0.82, 1],
       opacity: [0, 1],
       duration: 450,
-      ease: 'outBack'
+      ease: 'outBack',
     });
   }
 
@@ -223,13 +231,14 @@
    */
   function animateWarningPill(pillSelector) {
     if (typeof document === 'undefined') return;
-    const pill = typeof pillSelector === 'string' ? document.querySelector(pillSelector) : pillSelector;
+    const pill =
+      typeof pillSelector === 'string' ? document.querySelector(pillSelector) : pillSelector;
     if (!pill) return;
 
     animeRun(pill, {
       scale: [1, 1.5, 1],
       duration: 500,
-      ease: 'outElastic(1, .5)'
+      ease: 'outElastic(1, .5)',
     });
   }
 
@@ -241,7 +250,10 @@
    */
   function animateScoreCounter(targetElementId, targetScore, duration = 1400, suffix = '') {
     if (typeof document === 'undefined') return;
-    const el = typeof targetElementId === 'string' ? document.getElementById(targetElementId) : targetElementId;
+    const el =
+      typeof targetElementId === 'string'
+        ? document.getElementById(targetElementId)
+        : targetElementId;
     if (!el) return;
 
     const num = parseInt(targetScore, 10);
@@ -257,7 +269,7 @@
       ease: 'outExpo',
       onUpdate: function () {
         el.textContent = `${Math.round(holder.val)}${suffix}`;
-      }
+      },
     });
   }
 
@@ -275,7 +287,7 @@
       opacity: [0, 1],
       delay: animeStagger(65, { start: 100 }),
       duration: 550,
-      ease: 'outQuart'
+      ease: 'outQuart',
     });
 
     // 2. Animate progress bar fills from 0 to their target data-percent
@@ -284,9 +296,9 @@
       const targetPercent = fill.getAttribute('data-percent') || '100';
       animeRun(fill, {
         width: ['0%', `${targetPercent}%`],
-        delay: 200 + (idx * 75),
+        delay: 200 + idx * 75,
         duration: 750,
-        ease: 'outQuart'
+        ease: 'outQuart',
       });
     });
   }
@@ -312,7 +324,7 @@
         ease: 'outExpo',
         onUpdate: function () {
           el.textContent = Math.round(holder.n).toLocaleString();
-        }
+        },
       });
     });
   }
@@ -330,7 +342,7 @@
       translateY: [14, 0],
       delay: animeStagger(delayStep, { start: startDelay }),
       duration: 500,
-      ease: 'outCubic'
+      ease: 'outCubic',
     });
   }
 
@@ -338,16 +350,21 @@
      5. LANDING & 3D PERSPECTIVE STAGE: Pointer Parallax & Specular Card Sheen
      ============================================================================== */
   function prefersReducedMotion() {
-    return typeof window !== 'undefined'
-      && typeof window.matchMedia === 'function'
-      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
   }
 
   /**
    * Subtle damped 3D perspective stage for desktop hero preview.
    * Automatically relaxes flat whenever user focuses/hovers the interactive code editor.
    */
-  function initLanding3DStage(stageSelector = '#hero-3d-stage', viewportSelector = '.hero-3d-viewport') {
+  function initLanding3DStage(
+    stageSelector = '#hero-3d-stage',
+    viewportSelector = '.hero-3d-viewport',
+  ) {
     if (typeof document === 'undefined' || prefersReducedMotion()) return;
     const stage = document.querySelector(stageSelector);
     const viewport = document.querySelector(viewportSelector);
@@ -400,16 +417,20 @@
       });
     }
 
-    stage.addEventListener('pointermove', function (e) {
-      if (e.pointerType === 'touch' || editorFocused || window.innerWidth < 980) return;
-      const rect = stage.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const nx = ((e.clientX - rect.left) / rect.width) - 0.5;
-      const ny = ((e.clientY - rect.top) / rect.height) - 0.5;
-      targetRy = nx * 7.5;
-      targetRx = -ny * 5.5;
-      scheduleFrame();
-    }, { passive: true });
+    stage.addEventListener(
+      'pointermove',
+      function (e) {
+        if (e.pointerType === 'touch' || editorFocused || window.innerWidth < 980) return;
+        const rect = stage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        targetRy = nx * 7.5;
+        targetRx = -ny * 5.5;
+        scheduleFrame();
+      },
+      { passive: true },
+    );
 
     stage.addEventListener('pointerleave', function () {
       if (editorFocused) return;
@@ -422,17 +443,23 @@
   /**
    * Subtle cursor-tracked hairline spotlight on feature/pricing cards without layout jitter
    */
-  function initCardSurfaceSheen(selector = '.front-pricing-card, .front-surface-card, .front-blog-card, .glow-marquee-card') {
+  function initCardSurfaceSheen(
+    selector = '.front-pricing-card, .front-surface-card, .front-blog-card, .glow-marquee-card',
+  ) {
     if (typeof document === 'undefined' || prefersReducedMotion()) return;
     document.querySelectorAll(selector).forEach(function (card) {
       if (card.__sheenBound) return;
       card.__sheenBound = true;
-      card.addEventListener('pointermove', function (e) {
-        if (e.pointerType === 'touch') return;
-        const r = card.getBoundingClientRect();
-        card.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
-        card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
-      }, { passive: true });
+      card.addEventListener(
+        'pointermove',
+        function (e) {
+          if (e.pointerType === 'touch') return;
+          const r = card.getBoundingClientRect();
+          card.style.setProperty('--mx', (((e.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
+          card.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
+        },
+        { passive: true },
+      );
     });
   }
 
@@ -445,7 +472,7 @@
       translateY: [12, 0],
       delay: animeStagger(55, { start: 30 }),
       duration: 460,
-      ease: 'outCubic'
+      ease: 'outCubic',
     });
   }
 
@@ -467,6 +494,6 @@
     animateStaggeredEntrance,
     initLanding3DStage,
     initCardSurfaceSheen,
-    animateHeroEntrance
+    animateHeroEntrance,
   };
 });

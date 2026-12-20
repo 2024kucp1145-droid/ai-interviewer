@@ -9,7 +9,7 @@ import {
   useMotionValueEvent,
   useReducedMotion,
   useTransform,
-  type MotionStyle
+  type MotionStyle,
 } from 'motion/react';
 
 export type ScrubFieldSize = 'sm' | 'md' | 'lg';
@@ -54,10 +54,13 @@ type Modifiers = { shiftKey: boolean; altKey: boolean };
 
 const SPRING_UI = { type: 'spring' as const, duration: 0.3, bounce: 0 };
 const LEAN = 4;
-const SIZES: Record<ScrubFieldSize, { height: number; font: number; radius: number; width: number }> = {
+const SIZES: Record<
+  ScrubFieldSize,
+  { height: number; font: number; radius: number; width: number }
+> = {
   sm: { height: 28, font: 12, radius: 6, width: 104 },
   md: { height: 34, font: 13, radius: 8, width: 128 },
-  lg: { height: 44, font: 16, radius: 10, width: 160 }
+  lg: { height: 44, font: 16, radius: 10, width: 160 },
 };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -68,7 +71,7 @@ const decimalsOf = (n: number) => {
 };
 const onColor = (hex: string) => {
   const raw = hex.replace('#', '');
-  const full = raw.length === 3 ? [...raw].map(ch => ch + ch).join('') : raw.slice(0, 6);
+  const full = raw.length === 3 ? [...raw].map((ch) => ch + ch).join('') : raw.slice(0, 6);
   const n = parseInt(full, 16);
   if (Number.isNaN(n)) return '#ffffff';
   const yiq = (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
@@ -97,7 +100,7 @@ const ScrubField: React.FC<ScrubFieldProps> = ({
   disabled = false,
   onChange,
   onCommit,
-  className = ''
+  className = '',
 }) => {
   const id = useId();
   const reduce = useReducedMotion();
@@ -128,8 +131,10 @@ const ScrubField: React.FC<ScrubFieldProps> = ({
   const signed = (d: number) => (d < 0 ? '−' : '+') + fmt(Math.abs(d));
 
   const reach = (rubberReach / 100) * Math.max(max - min, Number.EPSILON);
-  const bend = (raw: number) => (reach ? Math.sign(raw) * reach * Math.log1p(Math.abs(raw) / reach) : 0);
-  const unbend = (over: number) => (reach ? Math.sign(over) * reach * Math.expm1(Math.abs(over) / reach) : 0);
+  const bend = (raw: number) =>
+    reach ? Math.sign(raw) * reach * Math.log1p(Math.abs(raw) / reach) : 0;
+  const unbend = (over: number) =>
+    reach ? Math.sign(over) * reach * Math.expm1(Math.abs(over) / reach) : 0;
   const toShown = (raw: number) => {
     const c = clamp(raw, min, max);
     return c + bend(raw - c);
@@ -138,7 +143,8 @@ const ScrubField: React.FC<ScrubFieldProps> = ({
     const c = clamp(shown, min, max);
     return c + unbend(shown - c);
   };
-  const multiplierOf = (e: Modifiers) => (e.shiftKey ? coarseMultiplier : e.altKey ? fineMultiplier : 1);
+  const multiplierOf = (e: Modifiers) =>
+    e.shiftKey ? coarseMultiplier : e.altKey ? fineMultiplier : 1;
 
   const commit = (next: number) => {
     const rounded = clamp(Number(next.toFixed(fineDecimals)), min, max);
@@ -148,15 +154,18 @@ const ScrubField: React.FC<ScrubFieldProps> = ({
     onChange?.(rounded);
   };
 
-  useMotionValueEvent(display, 'change', d => {
+  useMotionValueEvent(display, 'change', (d) => {
     if (!typingRef.current && inputRef.current) inputRef.current.value = fmt(d);
     if (chipRef.current) chipRef.current.dataset.over = d < min || d > max ? 'true' : 'false';
   });
-  const lean = useTransform(display, d =>
-    reduce || !reach ? 0 : clamp((d - clamp(d, min, max)) / reach, -1, 1) * LEAN
+  const lean = useTransform(display, (d) =>
+    reduce || !reach ? 0 : clamp((d - clamp(d, min, max)) / reach, -1, 1) * LEAN,
   );
   const chipTransform = useMotionTemplate`translateX(${lean}px)`;
-  const fill = useTransform(display, d => (clamp(d, min, max) - min) / Math.max(max - min, Number.EPSILON));
+  const fill = useTransform(
+    display,
+    (d) => (clamp(d, min, max) - min) / Math.max(max - min, Number.EPSILON),
+  );
   const fillTransform = useMotionTemplate`scaleX(${fill})`;
 
   const adopt = (next: number) => {
@@ -167,7 +176,8 @@ const ScrubField: React.FC<ScrubFieldProps> = ({
   };
 
   useEffect(() => {
-    if (controlled && !drag.current && valueProp !== valueRef.current) adopt(clamp(valueProp as number, min, max));
+    if (controlled && !drag.current && valueProp !== valueRef.current)
+      adopt(clamp(valueProp as number, min, max));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [valueProp]);
   useEffect(() => {
@@ -196,7 +206,7 @@ const ScrubField: React.FC<ScrubFieldProps> = ({
       moved: false,
       before: valueRef.current,
       slack: e.pointerType === 'touch' ? 8 : 3,
-      left: chipRef.current ? chipRef.current.getBoundingClientRect().left : 0
+      left: chipRef.current ? chipRef.current.getBoundingClientRect().left : 0,
     };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -275,7 +285,7 @@ const ScrubField: React.FC<ScrubFieldProps> = ({
       ArrowUp: step * multiplierOf(e),
       ArrowDown: -step * multiplierOf(e),
       PageUp: step * coarseMultiplier,
-      PageDown: -step * coarseMultiplier
+      PageDown: -step * coarseMultiplier,
     };
     const delta = deltas[e.key];
     if (delta !== undefined || e.key === 'Home' || e.key === 'End') {
@@ -316,7 +326,7 @@ const ScrubField: React.FC<ScrubFieldProps> = ({
       document.documentElement.style.cursor = '';
       if (escRef.current) window.removeEventListener('keydown', escRef.current);
     },
-    []
+    [],
   );
 
   const dirty = showDirty && value !== defaultValue;
@@ -345,7 +355,7 @@ const ScrubField: React.FC<ScrubFieldProps> = ({
           '--sf-r': `${preset.radius}px`,
           '--sf-w': `${preset.width}px`,
           '--sf-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
-          transform: chipTransform
+          transform: chipTransform,
         } as MotionStyle
       }
     >
@@ -363,7 +373,7 @@ const ScrubField: React.FC<ScrubFieldProps> = ({
       <label
         htmlFor={id}
         className="inline-flex h-full cursor-[inherit] items-center whitespace-nowrap rounded-[calc(var(--sf-r)-2px)] px-1.5 font-medium [color:color-mix(in_srgb,currentColor_55%,transparent)] [transition:color_120ms_ease,transform_160ms_var(--sf-ease-out)] [@media(hover:hover)_and_(pointer:fine)]:group-data-[disabled=false]:group-hover:[color:color-mix(in_srgb,currentColor_85%,transparent)] group-data-[disabled=false]:group-data-[typing=false]:group-active:[transform:scale(0.96)] group-data-[disabled=false]:group-data-[typing=false]:group-active:[color:currentColor] group-data-[dragging=true]:[transform:scale(0.96)] group-data-[dragging=true]:[color:currentColor] motion-reduce:[transition:color_120ms_ease] motion-reduce:group-data-[dragging=true]:[transform:none] motion-reduce:group-data-[disabled=false]:group-data-[typing=false]:group-active:[transform:none]"
-        onClick={e => {
+        onClick={(e) => {
           if (movedRef.current) e.preventDefault();
         }}
       >
@@ -383,12 +393,15 @@ const ScrubField: React.FC<ScrubFieldProps> = ({
         defaultValue={fmt(value)}
         disabled={disabled}
         onFocus={handleFocus}
-        onChange={e => setDraft(e.target.value)}
+        onChange={(e) => setDraft(e.target.value)}
         onKeyDown={handleKeyDown}
         onBlur={handleBlur}
       />
       {suffix ? (
-        <span className="font-medium [color:color-mix(in_srgb,currentColor_45%,transparent)]" aria-hidden="true">
+        <span
+          className="font-medium [color:color-mix(in_srgb,currentColor_45%,transparent)]"
+          aria-hidden="true"
+        >
           {suffix}
         </span>
       ) : null}

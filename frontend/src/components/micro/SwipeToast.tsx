@@ -5,7 +5,8 @@ import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
 
-export type SwipeToastCloseReason = 'timeout' | 'swipe' | 'action' | 'close' | 'escape' | 'programmatic';
+export type SwipeToastCloseReason =
+  'timeout' | 'swipe' | 'action' | 'close' | 'escape' | 'programmatic';
 export type SwipeToastFuse = 'bottom' | 'top' | 'none';
 export type SwipeToastPhase = 'open' | 'closing' | 'gone';
 
@@ -60,7 +61,8 @@ const EXIT = 0.7;
 const BURN = [{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }];
 const HAS_STARTING_STYLE = typeof window !== 'undefined' && 'CSSStartingStyleRule' in window;
 
-const rubberband = (over: number, dim: number, c = 0.55) => (over * dim * c) / (dim + c * Math.abs(over));
+const rubberband = (over: number, dim: number, c = 0.55) =>
+  (over * dim * c) / (dim + c * Math.abs(over));
 const velocityOf = (hist: Sample[]) => {
   if (hist.length < 2) return 0;
   const [t0, y0] = hist[0];
@@ -90,7 +92,7 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
   closeButton = false,
   inline = false,
   dismissible = true,
-  className = ''
+  className = '',
 }) => {
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState<SwipeToastPhase>('open');
@@ -113,7 +115,7 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
 
   const y = useMotionValue(0);
   const fade = useMotionValue(1);
-  const transform = useTransform(y, v => `translateY(${v}px)`);
+  const transform = useTransform(y, (v) => `translateY(${v}px)`);
 
   const syncFuse = () => {
     const a = anim.current;
@@ -125,7 +127,8 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
   const finish = (why: SwipeToastCloseReason) => {
     setPhase('gone');
     leaving.current = false;
-    if (latest.current.inline) closeTimer.current = setTimeout(() => latest.current.onClose?.(why), COLLAPSE_MS);
+    if (latest.current.inline)
+      closeTimer.current = setTimeout(() => latest.current.onClose?.(why), COLLAPSE_MS);
     else latest.current.onClose?.(why);
   };
   const close = (why: SwipeToastCloseReason) => {
@@ -136,11 +139,16 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
     }
     anim.current?.pause();
     reason.current = why;
-    const now = why === 'escape' || ((why === 'action' || why === 'close') && lastInput.current === 'keyboard');
+    const now =
+      why === 'escape' ||
+      ((why === 'action' || why === 'close') && lastInput.current === 'keyboard');
     setInstant(now);
     setPhase('closing');
     clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => finish(why), now ? 0 : latest.current.slideMs * EXIT + 60);
+    closeTimer.current = setTimeout(
+      () => finish(why),
+      now ? 0 : latest.current.slideMs * EXIT + 60,
+    );
   };
   const rescue = () => {
     clearTimeout(closeTimer.current);
@@ -197,7 +205,12 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
     leaving.current = true;
     pendingClose.current = null;
     if (!reduce && cardRef.current) {
-      animate(y, dy + cardRef.current.offsetHeight, { type: 'spring', duration: 0.3, bounce: 0, velocity: v * 1000 });
+      animate(y, dy + cardRef.current.offsetHeight, {
+        type: 'spring',
+        duration: 0.3,
+        bounce: 0,
+        velocity: v * 1000,
+      });
     }
     animate(fade, 0, { duration: 0.2, ease: EASE_OUT }).then(() => finish('swipe'));
   };
@@ -221,7 +234,7 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
       startY: e.clientY,
       grab: null,
       moved: false,
-      hist: [[performance.now(), y.get()]]
+      hist: [[performance.now(), y.get()]],
     };
     flags.current.interacting = true;
     syncFuse();
@@ -262,7 +275,7 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
         0,
         reduce
           ? { duration: 0.2, ease: EASE_OUT }
-          : { type: 'spring', duration: 0.5, bounce: settleBounce, velocity: v * 1000 }
+          : { type: 'spring', duration: 0.5, bounce: settleBounce, velocity: v * 1000 },
       );
     }
     const queued = pendingClose.current;
@@ -288,7 +301,7 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
           '--st-w': `${width}px`,
           '--st-radius': `${radius}px`,
           '--st-slide': `${slideMs}ms`,
-          '--st-gap': '10px'
+          '--st-gap': '10px',
         } as CSSProperties
       }
     >
@@ -306,13 +319,13 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerUp}
-            onPointerEnter={e => {
+            onPointerEnter={(e) => {
               if (pauseOnHover && e.pointerType === 'mouse') {
                 flags.current.hover = true;
                 syncFuse();
               }
             }}
-            onPointerLeave={e => {
+            onPointerLeave={(e) => {
               if (e.pointerType === 'mouse') {
                 flags.current.hover = false;
                 syncFuse();
@@ -322,13 +335,13 @@ const SwipeToast: React.FC<SwipeToastProps> = ({
               flags.current.focus = true;
               syncFuse();
             }}
-            onBlur={e => {
+            onBlur={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
                 flags.current.focus = false;
                 syncFuse();
               }
             }}
-            onKeyDown={e => {
+            onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') lastInput.current = 'keyboard';
               if (e.key === 'Escape' && dismissible) {
                 e.stopPropagation();

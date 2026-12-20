@@ -43,9 +43,7 @@ export const VoiceChatDisclosure: React.FC<VoiceChatDisclosureProps> = ({
   title = 'AI Voice Panel',
   ctaText = 'Start Live Screen',
   helperText = 'Mic streams at 380ms latency.',
-  closeIcon = (props) => (
-    <HugeiconsIcon icon={Cancel01Icon} size={20} strokeWidth={2} {...props} />
-  ),
+  closeIcon = (props) => <HugeiconsIcon icon={Cancel01Icon} size={20} strokeWidth={2} {...props} />,
   onCtaClick,
 }) => {
   const [isOpen, setIsOpen] = useState(false);

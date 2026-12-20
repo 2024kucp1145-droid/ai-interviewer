@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '@/hooks/useTheme';
-import './PillNav.css';
+import '../../styles/components/reactbits/PillNav.css';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -74,7 +74,8 @@ const THEMES = {
     '--pn-strong': '#F2ECE1',
     '--pn-pill': 'linear-gradient(180deg, #F5EFE6 0%, #E7DFD1 100%)',
     '--pn-pill-ink': '#11141A',
-    '--pn-pill-shadow': 'inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px -6px rgba(0, 0, 0, 0.55)',
+    '--pn-pill-shadow':
+      'inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px -6px rgba(0, 0, 0, 0.55)',
     '--pn-dot': '#A8B1F5',
     '--pn-ring': 'rgba(168, 177, 245, 0.55)',
     '--pn-row-hover': 'rgba(242, 236, 225, 0.06)',
@@ -92,7 +93,8 @@ const THEMES = {
     '--pn-strong': '#14181F',
     '--pn-pill': 'linear-gradient(180deg, #1E242E 0%, #14181F 100%)',
     '--pn-pill-ink': '#FFFDF9',
-    '--pn-pill-shadow': 'inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 10px -4px rgba(20, 24, 31, 0.35)',
+    '--pn-pill-shadow':
+      'inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 10px -4px rgba(20, 24, 31, 0.35)',
     '--pn-dot': '#524D93',
     '--pn-ring': 'rgba(82, 77, 147, 0.45)',
     '--pn-row-hover': 'rgba(20, 24, 31, 0.05)',
@@ -271,7 +273,9 @@ const PillNav = ({
     activeIndexProp !== undefined
       ? activeIndexProp
       : activeValue !== undefined
-        ? items.findIndex((item) => (item.value ?? item.href ?? item.to ?? item.label) === activeValue)
+        ? items.findIndex(
+            (item) => (item.value ?? item.href ?? item.to ?? item.label) === activeValue,
+          )
         : activeHref !== undefined
           ? items.findIndex((item) => (item.href ?? item.to) === activeHref)
           : selected;
@@ -323,7 +327,11 @@ const PillNav = ({
     vars['--pn-text'] = `color-mix(in srgb, ${textColor} 64%, transparent)`;
   }
 
-  const resolvedAccentColor = accent ? (resolvedTheme === 'dark' ? '#A8B1F5' : '#524D93') : undefined;
+  const resolvedAccentColor = accent
+    ? resolvedTheme === 'dark'
+      ? '#A8B1F5'
+      : '#524D93'
+    : undefined;
   const activeHighlight = highlightColor || resolvedAccentColor;
 
   if (activeHighlight) {
@@ -409,9 +417,7 @@ const PillNav = ({
       const width = Math.max(0, state.x1 - state.x0);
       const scale = state.press * state.pop;
       const target = rects[glideIndex()];
-      const squash = target
-        ? 1 - clamp((width / Math.max(target.width, 1) - 1) * 0.3, 0, 0.14)
-        : 1;
+      const squash = target ? 1 - clamp((width / Math.max(target.width, 1) - 1) * 0.3, 0, 0.14) : 1;
       if (glideEl) {
         glideEl.style.width = `${width}px`;
         glideEl.style.transform = `translate3d(${state.x0}px, 0, 0) scale(${scale}, ${scale * squash})`;
@@ -671,8 +677,7 @@ const PillNav = ({
       setCollapsed(next);
     };
     evaluate();
-    const observer =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(evaluate) : null;
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(evaluate) : null;
     if (observer) {
       if (root.parentElement) observer.observe(root.parentElement);
       observer.observe(measureEl);
@@ -749,7 +754,10 @@ const PillNav = ({
     if (open) {
       if (reduce || !panel.animate) return undefined;
       running.push(
-        panel.animate([{ clipPath: start }, { clipPath: end }], { duration: 520, easing: EASE_OUT }),
+        panel.animate([{ clipPath: start }, { clipPath: end }], {
+          duration: 520,
+          easing: EASE_OUT,
+        }),
       );
       rows.forEach((row, index) => {
         if (!row.animate) return;
@@ -777,7 +785,9 @@ const PillNav = ({
       running.push(morph);
       rows.forEach((row) => {
         if (!row.animate) return;
-        running.push(row.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' }));
+        running.push(
+          row.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: 'forwards' }),
+        );
       });
     }
     return () => {
@@ -1015,7 +1025,10 @@ const PillNav = ({
             {items.map((item, index) => {
               const isActive = index === activeIndex;
               return (
-                <li key={`${item.value ?? item.label}-${index}`} role={tabs ? 'presentation' : undefined}>
+                <li
+                  key={`${item.value ?? item.label}-${index}`}
+                  role={tabs ? 'presentation' : undefined}
+                >
                   {renderControl(
                     item,
                     {

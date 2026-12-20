@@ -1,5 +1,10 @@
-import {pairQuestions,evidenceFor,scoreAnswers,enforceStrictScoringAudit} from './questionScoring.js';
-export {enforceStrictScoringAudit};
+import {
+  pairQuestions,
+  evidenceFor,
+  scoreAnswers,
+  enforceStrictScoringAudit,
+} from './questionScoring.js';
+export { enforceStrictScoringAudit };
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -20,31 +25,37 @@ try {
 
 export function validateEvidenceQuotes(reportJson, transcriptTurns) {
   const candidateTexts = transcriptTurns
-    .filter(t => t.role === 'candidate')
-    .map(t => ({ turn: t.idx, text: t.text.toLowerCase() }));
+    .filter((t) => t.role === 'candidate')
+    .map((t) => ({ turn: t.idx, text: t.text.toLowerCase() }));
 
   if (!reportJson.skills || !Array.isArray(reportJson.skills)) return reportJson;
 
-  reportJson.skills = reportJson.skills.map(skill => {
+  reportJson.skills = reportJson.skills.map((skill) => {
     let verifiedEvidence = [];
     if (skill.evidence && Array.isArray(skill.evidence)) {
-      verifiedEvidence = skill.evidence.map(ev => {
+      verifiedEvidence = skill.evidence.map((ev) => {
         const quote = typeof ev.quote === 'string' ? ev.quote.trim().toLowerCase() : '';
         // Check if substring exists in candidate answers
-        const match = quote && candidateTexts.find(c => c.text.includes(quote) && (ev.turn == null || Number(ev.turn) === Number(c.turn)));
+        const match =
+          quote &&
+          candidateTexts.find(
+            (c) =>
+              c.text.includes(quote) && (ev.turn == null || Number(ev.turn) === Number(c.turn)),
+          );
         return {
           quote: ev.quote,
           turn: match ? match.turn : null,
-          verified_in_transcript: Boolean(match)
+          verified_in_transcript: Boolean(match),
         };
       });
     }
 
-    const hasUnverified = !verifiedEvidence.length || verifiedEvidence.some(e => !e.verified_in_transcript);
+    const hasUnverified =
+      !verifiedEvidence.length || verifiedEvidence.some((e) => !e.verified_in_transcript);
     return {
       ...skill,
-      confidence: hasUnverified ? 'low' : (skill.confidence || 'medium'),
-      evidence: verifiedEvidence
+      confidence: hasUnverified ? 'low' : skill.confidence || 'medium',
+      evidence: verifiedEvidence,
     };
   });
 
@@ -60,15 +71,22 @@ export async function generateReport(interviewId, transcript) {
 
   const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(interview.job_id);
   const candidate = db.prepare('SELECT * FROM candidates WHERE id = ?').get(interview.candidate_id);
-  const turns = transcript ?? db.prepare('SELECT * FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interviewId);
+  const turns =
+    transcript ??
+    db.prepare('SELECT * FROM turns WHERE interview_id = ? ORDER BY idx ASC').all(interviewId);
 
   const pairs = pairQuestions(turns);
   const promptInput = JSON.stringify({
-    title:job.title, skills:job.skills, level:job.level,
-    resume_claims:candidate?.resume_text || '', questions:pairs.map(pair=>({
-      question_turn:pair.question_turn,question:pair.question,
-      answer_turn:pair.answer_turn,answer_sources:evidenceFor(pair)
-    }))
+    title: job.title,
+    skills: job.skills,
+    level: job.level,
+    resume_claims: candidate?.resume_text || '',
+    questions: pairs.map((pair) => ({
+      question_turn: pair.question_turn,
+      question: pair.question,
+      answer_turn: pair.answer_turn,
+      answer_sources: evidenceFor(pair),
+    })),
   });
 
   let aiResult;
@@ -78,15 +96,27 @@ export async function generateReport(interviewId, transcript) {
     aiResult = await provider.generate({
       systemPrompt: REPORT_PROMPT_TEMPLATE,
       messages: [{ role: 'candidate', text: promptInput }],
-      temperature: 0
+      temperature: 0,
     });
     trackUsage(job.org_id, interviewId, 'report_gen', aiResult.inputTokens, aiResult.outputTokens);
-    if (aiResult.model === 'strict-evaluator-engine') throw new Error('Provider returned simulated evaluation');
-    const cleanedText = aiResult.text.replace(/```json/g, '').replace(/```/g, '').trim();
+    if (aiResult.model === 'strict-evaluator-engine')
+      throw new Error('Provider returned simulated evaluation');
+    const cleanedText = aiResult.text
+      .replace(/```json/g, '')
+      .replace(/```/g, '')
+      .trim();
     parsedReport = JSON.parse(cleanedText);
-    if (!Array.isArray(parsedReport?.skills) || !parsedReport.skills.length ||
-        !parsedReport.skills.every(skill => typeof skill?.skill === 'string' &&
-          Number.isInteger(skill.score) && skill.score >= 1 && skill.score <= 5)) {
+    if (
+      !Array.isArray(parsedReport?.skills) ||
+      !parsedReport.skills.length ||
+      !parsedReport.skills.every(
+        (skill) =>
+          typeof skill?.skill === 'string' &&
+          Number.isInteger(skill.score) &&
+          skill.score >= 1 &&
+          skill.score <= 5,
+      )
+    ) {
       throw new Error('Invalid skill ratings');
     }
   } catch (err) {
@@ -99,7 +129,7 @@ export async function generateReport(interviewId, transcript) {
       recommendation: 'needs_review',
       skills: [],
       resume_claims: [],
-      red_flags: []
+      red_flags: [],
     };
   }
 
@@ -123,17 +153,30 @@ export async function generateReport(interviewId, transcript) {
         memory_mb: dsaData.memoryMb,
         memory_limit_mb: dsaData.memoryLimitMb || 256,
         submissions: dsaData.submissions || null,
-        summary: `${dsaData.problemTitle || `LeetCode #${dsaData.problemId}`}: ${dsaData.verdict} (${dsaData.passedCount}/${dsaData.totalCount} Passed · ${dsaData.runtimeMs}ms/${dsaData.timeLimitMs || 2000}ms · ${dsaData.memoryMb}MB/${dsaData.memoryLimitMb || 256}MB)`
+        summary: `${dsaData.problemTitle || `LeetCode #${dsaData.problemId}`}: ${dsaData.verdict} (${dsaData.passedCount}/${dsaData.totalCount} Passed · ${dsaData.runtimeMs}ms/${dsaData.timeLimitMs || 2000}ms · ${dsaData.memoryMb}MB/${dsaData.memoryLimitMb || 256}MB)`,
       };
 
       if (dsaData.verdict === 'ACCEPTED' && validatedReport.evaluation_status !== 'needs_review') {
-        if (!validatedReport.skills.some(s => s.skill.toLowerCase().includes('data structure') || s.skill.toLowerCase().includes('dsa') || s.skill.toLowerCase().includes('algorithms'))) {
+        if (
+          !validatedReport.skills.some(
+            (s) =>
+              s.skill.toLowerCase().includes('data structure') ||
+              s.skill.toLowerCase().includes('dsa') ||
+              s.skill.toLowerCase().includes('algorithms'),
+          )
+        ) {
           validatedReport.skills.unshift({
             skill: 'Data Structures & Algorithms (DSA)',
             score: 5,
             confidence: 'high',
-            evidence: [{ quote: `Passed ${dsaData.passedCount}/${dsaData.totalCount} server test cases (${dsaData.runtimeMs}ms / ${dsaData.memoryMb}MB) for ${dsaData.problemTitle || `Problem #${dsaData.problemId}`}`, turn: 0, verified_in_transcript: true }],
-            gaps: []
+            evidence: [
+              {
+                quote: `Passed ${dsaData.passedCount}/${dsaData.totalCount} server test cases (${dsaData.runtimeMs}ms / ${dsaData.memoryMb}MB) for ${dsaData.problemTitle || `Problem #${dsaData.problemId}`}`,
+                turn: 0,
+                verified_in_transcript: true,
+              },
+            ],
+            gaps: [],
           });
         }
       }
@@ -144,14 +187,16 @@ export async function generateReport(interviewId, transcript) {
 
   // Save report in DB
   const reportId = 'rep_' + crypto.randomUUID();
-  db.prepare(`
+  db.prepare(
+    `
     INSERT INTO reports (id, interview_id, json, model)
     VALUES (?, ?, ?, ?)
     ON CONFLICT(interview_id) DO UPDATE SET
       json = excluded.json,
       model = excluded.model,
       created_at = CURRENT_TIMESTAMP
-  `).run(reportId, interviewId, JSON.stringify(validatedReport), aiResult?.model || 'unavailable');
+  `,
+  ).run(reportId, interviewId, JSON.stringify(validatedReport), aiResult?.model || 'unavailable');
 
   // Mark interview state as report_ready
   db.prepare(`UPDATE interviews SET state = 'report_ready' WHERE id = ?`).run(interviewId);

@@ -125,7 +125,8 @@ export function CapabilitiesSection() {
             </h2>
           </div>
           <p className="max-w-[42ch] text-[16px] leading-[1.6] text-[var(--muted)]">
-            Set interview questions, invite candidates, and compare their responses in one workspace.
+            Set interview questions, invite candidates, and compare their responses in one
+            workspace.
           </p>
         </RevealBlock>
 

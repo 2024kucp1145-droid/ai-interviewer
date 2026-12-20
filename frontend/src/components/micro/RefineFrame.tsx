@@ -47,9 +47,14 @@ const STAGES: Record<RefineFrameStatus, Stage> = {
   generating: { blur: 1.5, sat: 0.8, scale: 1.02, opacity: 0.85 },
   refining: { blur: 0.5, sat: 0.95, scale: 1.005, opacity: 1 },
   complete: { blur: 0, sat: 1, scale: 1, opacity: 1 },
-  error: { blur: 2, sat: 0.5, scale: 1, opacity: 0.28 }
+  error: { blur: 2, sat: 0.5, scale: 1, opacity: 0.28 },
 };
-const TARGET: Partial<Record<RefineFrameStatus, number>> = { queued: 0, generating: 0.5, refining: 0.875, complete: 1 };
+const TARGET: Partial<Record<RefineFrameStatus, number>> = {
+  queued: 0,
+  generating: 0.5,
+  refining: 0.875,
+  complete: 1,
+};
 const LEVELS = [48, 32, 20, 12, 8, 5, 3, 2, 1];
 const EDGE = 28;
 const STRIPS = 14;
@@ -58,7 +63,7 @@ const DEFAULT_LABELS: Record<RefineFrameStatus, string> = {
   generating: 'Generating',
   refining: 'Refining',
   complete: 'Ready',
-  error: 'Failed'
+  error: 'Failed',
 };
 const ACTIVE = new Set<string>(['queued', 'generating', 'refining']);
 
@@ -90,13 +95,13 @@ const build = (s: Sim, canvas: HTMLCanvasElement, img: HTMLImageElement, dpr: nu
       [0.68, 1],
       [0.8, 0.7],
       [0.92, 0.1],
-      [1, 0]
+      [1, 0],
     ]) {
       glint.addColorStop(at, `rgba(255, 255, 255, ${a})`);
     }
   }
   s.glint = glint;
-  s.levels = LEVELS.map(block => {
+  s.levels = LEVELS.map((block) => {
     const b = block === 1 ? 1 : Math.max(2, Math.round(block * dpr));
     const full = document.createElement('canvas');
     full.width = W;
@@ -146,14 +151,24 @@ const RefineFrame: React.FC<RefineFrameProps> = ({
   labels = DEFAULT_LABELS,
   retryLabel = 'Retry',
   onRetry,
-  className = ''
+  className = '',
 }) => {
   const stage = STAGES[status] ?? STAGES.generating;
   const active = ACTIVE.has(status);
   const text = { ...DEFAULT_LABELS, ...labels };
   const printRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const sim = useRef<Sim>({ p: 0, raf: 0, last: 0, key: '', w: 0, h: 0, levels: [], glint: null, sent: false });
+  const sim = useRef<Sim>({
+    p: 0,
+    raf: 0,
+    last: 0,
+    key: '',
+    w: 0,
+    h: 0,
+    levels: [],
+    glint: null,
+    sent: false,
+  });
   const live = useRef<Live>({} as Live);
   live.current = { status, stageDuration, sweep, reduce: false };
   const [mosaic, setMosaic] = useState(false);
@@ -304,7 +319,7 @@ const RefineFrame: React.FC<RefineFrameProps> = ({
           '--rf-blur': `${mosaic ? 0 : stage.blur}px`,
           '--rf-sat': stage.sat,
           '--rf-scale': mosaic ? 1 : stage.scale,
-          '--rf-opacity': stage.opacity
+          '--rf-opacity': stage.opacity,
         } as CSSProperties
       }
     >

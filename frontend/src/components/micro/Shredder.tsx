@@ -8,7 +8,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
-  type ReactNode
+  type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
 
@@ -193,7 +193,8 @@ interface Sim<T> {
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-const ease = (from: number, to: number, dt: number, tau: number) => from + (to - from) * (1 - Math.exp(-dt / tau));
+const ease = (from: number, to: number, dt: number, tau: number) =>
+  from + (to - from) * (1 - Math.exp(-dt / tau));
 const smooth = (t: number) => {
   const u = clamp(t, 0, 1);
   return u * u * (3 - 2 * u);
@@ -201,9 +202,16 @@ const smooth = (t: number) => {
 const pick = (lo: number, hi: number) => lo + Math.random() * (hi - lo);
 const side = () => (Math.random() < 0.5 ? -1 : 1);
 const reduced = () =>
-  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  typeof window !== 'undefined' &&
+  !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-const spring = (p: number, v: number, target: number, dt: number, omega: number): [number, number] => {
+const spring = (
+  p: number,
+  v: number,
+  target: number,
+  dt: number,
+  omega: number,
+): [number, number] => {
   const offset = p - target;
   const term = v + omega * offset;
   const decay = Math.exp(-omega * dt);
@@ -217,15 +225,15 @@ const dataUrl = (src: string): Promise<string> => {
   const hit = urls.get(src);
   if (hit) return hit;
   const job = fetch(src, { mode: 'cors' })
-    .then(res => res.blob())
+    .then((res) => res.blob())
     .then(
-      blob =>
+      (blob) =>
         new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => resolve(reader.result as string);
           reader.onerror = reject;
           reader.readAsDataURL(blob);
-        })
+        }),
     );
   urls.set(src, job);
   job.catch(() => urls.delete(src));
@@ -254,7 +262,7 @@ const snapshot = (node: HTMLElement, W: number, H: number): Promise<Texture> => 
     filter: 'none',
     transition: 'none',
     width: `${W}px`,
-    height: `${H}px`
+    height: `${H}px`,
   });
   clone.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
   const scale = Math.min(3, window.devicePixelRatio || 1);
@@ -268,7 +276,7 @@ const snapshot = (node: HTMLElement, W: number, H: number): Promise<Texture> => 
         img.removeAttribute('src');
         img.style.background = 'rgba(127, 127, 127, 0.25)';
       }
-    })
+    }),
   ).then(
     () =>
       new Promise<Texture>((resolve, reject) => {
@@ -284,7 +292,7 @@ const snapshot = (node: HTMLElement, W: number, H: number): Promise<Texture> => 
         };
         img.onerror = () => reject(new Error('snapshot'));
         img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-      })
+      }),
   );
 };
 
@@ -338,7 +346,14 @@ const paintStrip = <T,>(ctx: CanvasRenderingContext2D, st: Strip<T>, len: number
     if (h <= 0) break;
     const ca = Math.cos(pts[j + 2]);
     const sa = Math.sin(pts[j + 2]);
-    ctx.setTransform(dpr * ca, -dpr * sa, dpr * sa, dpr * ca, dpr * (pts[j] + OVER), dpr * pts[j + 1]);
+    ctx.setTransform(
+      dpr * ca,
+      -dpr * sa,
+      dpr * sa,
+      dpr * ca,
+      dpr * (pts[j] + OVER),
+      dpr * pts[j + 1],
+    );
     ctx.drawImage(tex, sx, (v0 + d) * ts, wc * ts, h * ts, -half, 0, wc, h + 0.4);
   }
   ctx.globalAlpha = 1;
@@ -368,9 +383,9 @@ const Shredder = <T extends ShredderItem>({
   slitColor = '#3f3f46',
   color = '#f5f5f5',
   disabled = false,
-  className = ''
+  className = '',
 }: ShredderProps<T>) => {
-  const [order, setOrder] = useState(() => items.map(item => item.id));
+  const [order, setOrder] = useState(() => items.map((item) => item.id));
   const rank = new Map<string | number, number>(order.map((id, i) => [id, i]));
   const weight = (item: T) => rank.get(item.id) ?? order.length + items.indexOf(item);
   const sorted = [...items].sort((a, b) => weight(a) - weight(b));
@@ -398,7 +413,7 @@ const Shredder = <T extends ShredderItem>({
     lift,
     onShred,
     onReorder,
-    disabled
+    disabled,
   };
   const sim = useRef<Sim<T>>({
     raf: 0,
@@ -412,7 +427,7 @@ const Shredder = <T extends ShredderItem>({
     timers: new Set(),
     dpr: 1,
     cw: 0,
-    ch: 0
+    ch: 0,
   });
 
   const metrics = (): Metrics => {
@@ -429,7 +444,7 @@ const Shredder = <T extends ShredderItem>({
   };
   const local = (e: { clientX: number; clientY: number }, m: Metrics) => ({
     x: (e.clientX - m.left) / m.k,
-    y: (e.clientY - m.top) / m.k
+    y: (e.clientY - m.top) / m.k,
   });
 
   const run = () => {
@@ -453,11 +468,11 @@ const Shredder = <T extends ShredderItem>({
     const slot = slotOf(key);
     return !!slot && slot.dataset.gone === undefined;
   };
-  const liveKeys = () => cfg.current.items.map(item => item.id).filter(isLive);
+  const liveKeys = () => cfg.current.items.map((item) => item.id).filter(isLive);
   const goneKeys = () =>
     cfg.current.items
-      .map(item => item.id)
-      .filter(key => {
+      .map((item) => item.id)
+      .filter((key) => {
         const slot = slotOf(key);
         return !!slot && slot.dataset.gone !== undefined;
       });
@@ -479,7 +494,7 @@ const Shredder = <T extends ShredderItem>({
     const next = new Map<HTMLLIElement, number>();
     const still = reduced();
     const active = s.drag ? s.drag.slot : null;
-    const slots = cfg.current.items.map(item => slotOf(item.id));
+    const slots = cfg.current.items.map((item) => slotOf(item.id));
     const from = origin ? slots.indexOf(origin) : -1;
     let born = 0;
     cfg.current.items.forEach((item, idx) => {
@@ -516,13 +531,17 @@ const Shredder = <T extends ShredderItem>({
     run();
   };
 
-  const reflow = (mutate: () => void, origin?: HTMLLIElement | null, entering?: Set<HTMLLIElement> | null) => {
+  const reflow = (
+    mutate: () => void,
+    origin?: HTMLLIElement | null,
+    entering?: Set<HTMLLIElement> | null,
+  ) => {
     mutate();
     settle(origin || null, entering || null);
   };
 
   const arrange = (key: string | number, index: number) => {
-    const ids = cfg.current.items.map(item => item.id).filter(id => id !== key);
+    const ids = cfg.current.items.map((item) => item.id).filter((id) => id !== key);
     const live = ids.filter(isLive);
     let anchor = 0;
     if (index < live.length) anchor = ids.indexOf(live[index]);
@@ -548,7 +567,7 @@ const Shredder = <T extends ShredderItem>({
     reflow(
       () => {
         if (index !== undefined && keys.length === 1) commit(arrange(keys[0], index));
-        keys.forEach(key => {
+        keys.forEach((key) => {
           const slot = slotOf(key);
           const el = itemEls.current.get(key);
           if (!slot || slot.dataset.gone === undefined) return;
@@ -564,7 +583,7 @@ const Shredder = <T extends ShredderItem>({
         });
       },
       null,
-      entering
+      entering,
     );
   };
 
@@ -581,7 +600,7 @@ const Shredder = <T extends ShredderItem>({
     f.consumed = true;
     f.el.style.visibility = 'hidden';
     delete f.slot.dataset.active;
-    s.shifts.forEach(sh => {
+    s.shifts.forEach((sh) => {
       sh.target = 0;
     });
     reflow(() => {
@@ -612,7 +631,7 @@ const Shredder = <T extends ShredderItem>({
       tex: null,
       ts: 1,
       consumed: false,
-      strips: 0
+      strips: 0,
     };
     collapse(f, s);
     run();
@@ -622,7 +641,7 @@ const Shredder = <T extends ShredderItem>({
     const s = sim.current;
     const c = cfg.current;
     s.drag = null;
-    s.shifts.forEach(sh => {
+    s.shifts.forEach((sh) => {
       sh.target = 0;
     });
     if (reduced()) {
@@ -652,7 +671,7 @@ const Shredder = <T extends ShredderItem>({
       tex: null,
       ts: 1,
       consumed: false,
-      strips: n
+      strips: n,
     };
     let settled = false;
     const use = ({ tex, scale }: Texture) => {
@@ -690,7 +709,7 @@ const Shredder = <T extends ShredderItem>({
         vx: 0,
         vy: 0,
         hang: 0,
-        pts: []
+        pts: [],
       });
     }
   };
@@ -703,7 +722,7 @@ const Shredder = <T extends ShredderItem>({
     const s = sim.current;
     const c = cfg.current;
     const rows: { slot: HTMLLIElement; mid: number }[] = [];
-    c.items.forEach(item => {
+    c.items.forEach((item) => {
       if (item.id === d.key) return;
       const slot = slotOf(item.id);
       if (!slot || slot.dataset.gone !== undefined) return;
@@ -715,7 +734,7 @@ const Shredder = <T extends ShredderItem>({
     if (d.moved && d.ry + d.H < m.lip - 8) {
       const cy = d.ry + d.H / 2;
       let n = 0;
-      rows.forEach(row => {
+      rows.forEach((row) => {
         if (row.mid < cy) n += 1;
       });
       if (d.j >= 0 && n !== d.j) {
@@ -734,9 +753,9 @@ const Shredder = <T extends ShredderItem>({
   const drop = (d: Drag<T>) => {
     const s = sim.current;
     const c = cfg.current;
-    const live = liveKeys().filter(key => key !== d.key);
+    const live = liveKeys().filter((key) => key !== d.key);
     const index = clamp(d.j >= 0 ? d.j : d.from, 0, live.length);
-    s.shifts.forEach(sh => {
+    s.shifts.forEach((sh) => {
       sh.target = 0;
     });
     let changed = false;
@@ -794,8 +813,16 @@ const Shredder = <T extends ShredderItem>({
         } else {
           place(d, sp);
           const still =
-            Math.abs(d.rx - d.tx) < 0.2 && Math.abs(d.ry - d.ty) < 0.2 && Math.abs(d.vy) < 2 && Math.abs(d.vx) < 2;
-          if (d.phase === 'return' && still && Math.abs(d.lift - 1) < 0.002 && Math.abs(d.tilt) < 0.05) {
+            Math.abs(d.rx - d.tx) < 0.2 &&
+            Math.abs(d.ry - d.ty) < 0.2 &&
+            Math.abs(d.vy) < 2 &&
+            Math.abs(d.vx) < 2;
+          if (
+            d.phase === 'return' &&
+            still &&
+            Math.abs(d.lift - 1) < 0.002 &&
+            Math.abs(d.tilt) < 0.05
+          ) {
             d.el.style.transform = '';
             delete d.el.dataset.state;
             delete d.slot.dataset.active;
@@ -932,7 +959,9 @@ const Shredder = <T extends ShredderItem>({
     }
     const slit = slitRef.current;
     if (slit) {
-      slit.style.transform = pulling ? `translate(${Math.sin(s.t * 140) * 0.5}px, ${Math.cos(s.t * 97) * 0.35}px)` : '';
+      slit.style.transform = pulling
+        ? `translate(${Math.sin(s.t * 140) * 0.5}px, ${Math.cos(s.t * 97) * 0.35}px)`
+        : '';
     }
     if (s.drag || s.feeds.length || moving) {
       s.raf = requestAnimationFrame(step);
@@ -958,7 +987,7 @@ const Shredder = <T extends ShredderItem>({
     const el = itemEls.current.get(key);
     const slot = slotOf(key);
     if (c.disabled || s.drag || !el || !slot || slot.dataset.gone !== undefined) return;
-    if (s.feeds.some(f => f.key === key)) return;
+    if (s.feeds.some((f) => f.key === key)) return;
     const m = metrics();
     const sp = at(slot, m);
     const W = slot.offsetWidth;
@@ -1000,7 +1029,8 @@ const Shredder = <T extends ShredderItem>({
       phase,
       id: e ? e.pointerId : null,
       snap,
-      fill: fill === 'rgba(0, 0, 0, 0)' || fill === 'transparent' ? 'rgba(127, 127, 127, 0.35)' : fill
+      fill:
+        fill === 'rgba(0, 0, 0, 0)' || fill === 'transparent' ? 'rgba(127, 127, 127, 0.35)' : fill,
     };
     s.drag = d;
     s.shifts.delete(slot);
@@ -1034,7 +1064,8 @@ const Shredder = <T extends ShredderItem>({
     if (!d || d.id !== e.pointerId) return;
     d.id = null;
     try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+      if (e.currentTarget.hasPointerCapture(e.pointerId))
+        e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {}
     const m = metrics();
     if (d.ry + d.H > m.lip + 0.5) {
@@ -1053,7 +1084,13 @@ const Shredder = <T extends ShredderItem>({
       const el = itemEls.current.get(key);
       const slot = slotOf(key);
       const s = sim.current;
-      if (cfg.current.disabled || !el || !slot || slot.dataset.gone !== undefined || s.feeds.some(f => f.key === key))
+      if (
+        cfg.current.disabled ||
+        !el ||
+        !slot ||
+        slot.dataset.gone !== undefined ||
+        s.feeds.some((f) => f.key === key)
+      )
         return;
       consumeNow(key, item, el, slot);
       return;
@@ -1090,8 +1127,8 @@ const Shredder = <T extends ShredderItem>({
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      itemEls.current.forEach(el => {
-        el.querySelectorAll('img').forEach(img => {
+      itemEls.current.forEach((el) => {
+        el.querySelectorAll('img').forEach((img) => {
           dataUrl(img.currentSrc || img.src).catch(() => {});
         });
       });
@@ -1105,10 +1142,11 @@ const Shredder = <T extends ShredderItem>({
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const wait = (ms: number) =>
-      new Promise(resolve => {
+      new Promise((resolve) => {
         timer = setTimeout(resolve, ms);
       });
-    const idle = () => !s.drag && s.feeds.length === 0 && s.strips.length === 0 && s.shifts.size === 0;
+    const idle = () =>
+      !s.drag && s.feeds.length === 0 && s.strips.length === 0 && s.shifts.size === 0;
     const pickNext = () => {
       const list = cfg.current.items;
       for (let i = list.length - 1; i >= 0; i -= 1) {
@@ -1146,7 +1184,7 @@ const Shredder = <T extends ShredderItem>({
     return () => {
       cancelAnimationFrame(s.raf);
       s.raf = 0;
-      s.timers.forEach(id => clearTimeout(id));
+      s.timers.forEach((id) => clearTimeout(id));
       s.timers.clear();
     };
   }, []);
@@ -1174,7 +1212,7 @@ const Shredder = <T extends ShredderItem>({
           '--sh-slit-inset': `${Math.max(0, inset - SLIT)}px`,
           '--sh-over': `${OVER}px`,
           '--sh-slit': slitColor,
-          '--sh-ink': color
+          '--sh-ink': color,
         } as CSSProperties
       }
     >
@@ -1190,13 +1228,13 @@ const Shredder = <T extends ShredderItem>({
               className="relative origin-center cursor-grab touch-none select-none outline-none [-webkit-user-select:none] group-data-[active]/slot:absolute group-data-[active]/slot:top-0 group-data-[active]/slot:right-0 group-data-[active]/slot:left-0 group-data-[active]/slot:[will-change:transform,filter] group-data-[active]/slot:[filter:drop-shadow(0_0_0_rgba(0,0,0,0))] group-data-[active]/slot:[transition:filter_240ms_ease] data-[state=drag]:cursor-grabbing data-[state=drag]:[filter:drop-shadow(0_14px_22px_rgba(0,0,0,0.22))]! data-[state=feed]:pointer-events-none data-[state=feed]:cursor-default group-data-[disabled]:cursor-default motion-reduce:group-data-[active]/slot:[transition:none]"
               tabIndex={disabled ? -1 : 0}
               aria-disabled={disabled || undefined}
-              onPointerDown={e => onDown(e, item)}
+              onPointerDown={(e) => onDown(e, item)}
               onPointerMove={onMove}
               onPointerUp={onUp}
               onPointerCancel={onUp}
               onLostPointerCapture={onUp}
-              onKeyDown={e => onKey(e, item)}
-              onDragStart={e => e.preventDefault()}
+              onKeyDown={(e) => onKey(e, item)}
+              onDragStart={(e) => e.preventDefault()}
             >
               {renderItem(item, index)}
             </div>

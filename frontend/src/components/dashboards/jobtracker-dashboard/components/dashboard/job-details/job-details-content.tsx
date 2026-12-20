@@ -1,14 +1,14 @@
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
-import { EstimatesContent } from "./estimates-content";
-import { jobEstimates } from "../../../data";
-import { useDashboardNavigation } from "../../navigation";
+import { EstimatesContent } from './estimates-content';
+import { jobEstimates } from '../../../data';
+import { useDashboardNavigation } from '../../navigation';
 
-const jobTabs = ["Estimates", "Plans", "Records", "Files"] as const;
+const jobTabs = ['Estimates', 'Plans', 'Records', 'Files'] as const;
 
 export function JobDetailsContent() {
   const { pathname } = useDashboardNavigation();
-  const jobId = pathname.split("/")[2];
+  const jobId = pathname.split('/')[2];
 
   if (!jobId) {
     return null;
@@ -19,10 +19,7 @@ export function JobDetailsContent() {
   return (
     <section className="@container min-w-0 px-4 pt-4 pb-4 sm:px-6 sm:pt-7 sm:pb-6 lg:px-10 lg:pb-10">
       <Tabs defaultValue="estimates" className="gap-0">
-        <TabsList
-          variant="line"
-          className="h-12 w-full justify-start gap-0 border-b p-0"
-        >
+        <TabsList variant="line" className="h-12 w-full justify-start gap-0 border-b p-0">
           {jobTabs.map((tab) => (
             <TabsTrigger
               key={tab}

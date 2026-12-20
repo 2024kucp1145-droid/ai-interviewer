@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useTheme } from '@/hooks/useTheme';
-import './GradientText.css';
+import '../../styles/components/reactbits/GradientText.css';
 
 export type GradientVariant = 'linear' | 'flow' | 'conic';
 export type GradientDirection = 'horizontal' | 'vertical' | 'diagonal';

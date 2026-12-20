@@ -1,7 +1,22 @@
 'use client';
 
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { frame, useMotionValue, useMotionValueEvent, useReducedMotion, useSpring, useVelocity } from 'motion/react';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
+import {
+  frame,
+  useMotionValue,
+  useMotionValueEvent,
+  useReducedMotion,
+  useSpring,
+  useVelocity,
+} from 'motion/react';
 
 const SETTLE = 9.23;
 const FULL_SPEED = 320;
@@ -36,7 +51,8 @@ export interface WakeSliderProps {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const smoothstep = (s: number) => s * s * (3 - 2 * s);
-const toPct = (v: number, min: number, max: number) => (max > min ? ((v - min) / (max - min)) * 100 : 0);
+const toPct = (v: number, min: number, max: number) =>
+  max > min ? ((v - min) / (max - min)) * 100 : 0;
 const snap = (v: number, min: number, max: number, step: number) => {
   if (!(max > min)) return min;
   if (!(step > 0)) return clamp(v, min, max);
@@ -68,7 +84,7 @@ const WakeSlider: React.FC<WakeSliderProps> = ({
   formatValue,
   disabled = false,
   ariaLabel = 'Value',
-  className = ''
+  className = '',
 }) => {
   const [inner, setInner] = useState(defaultValue);
   const value = clamp(valueProp ?? inner, min, max);
@@ -179,7 +195,7 @@ const WakeSlider: React.FC<WakeSliderProps> = ({
       PageUp: value + step * 10,
       PageDown: value - step * 10,
       Home: min,
-      End: max
+      End: max,
     };
     if (!(e.key in jumps)) return;
     e.preventDefault();
@@ -198,14 +214,14 @@ const WakeSlider: React.FC<WakeSliderProps> = ({
     return Array.from({ length: bars }, (_, i) => (
       <span
         key={i}
-        ref={el => {
+        ref={(el) => {
           barEls.current[i] = el;
         }}
         className="relative h-[var(--ws-height)] min-w-0 flex-1 origin-center rounded-full bg-[var(--ws-track)] [transform:scaleY(var(--ws-rest))] [transition:background-color_120ms_ease] data-[on=true]:bg-[var(--ws-fill)] group-data-[instant=true]:[transition-duration:0ms] motion-reduce:[transform:scaleY(var(--ws-rest))]!"
       >
         {crestColor ? (
           <span
-            ref={el => {
+            ref={(el) => {
               crestEls.current[i] = el;
             }}
             className="absolute inset-0 rounded-[inherit] bg-[var(--ws-crest)] opacity-0"
@@ -227,7 +243,7 @@ const WakeSlider: React.FC<WakeSliderProps> = ({
           '--ws-crest': crestColor || fillColor,
           '--ws-height': `${height}px`,
           '--ws-gap': `${gap}px`,
-          '--ws-rest': rest
+          '--ws-rest': rest,
         } as CSSProperties
       }
     >
@@ -257,7 +273,10 @@ const WakeSlider: React.FC<WakeSliderProps> = ({
         />
       </div>
       {showValue ? (
-        <span className="min-w-[3ch] text-right text-[13px] tabular-nums opacity-60" aria-hidden="true">
+        <span
+          className="min-w-[3ch] text-right text-[13px] tabular-nums opacity-60"
+          aria-hidden="true"
+        >
           {format(value)}
         </span>
       ) : null}

@@ -9,14 +9,14 @@ import {
   UserGroupIcon,
 } from '@hugeicons/core-free-icons';
 import { Inbox, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from 'lucide-react';
-import { ResponsesDrawer } from '@/components/app/ResponsesDrawer';
+import { ResponsesDrawer } from '@/components/app/candidates/ResponsesDrawer';
 import BranchedMenu, { type BranchedMenuGroup } from '@/components/reactbits/BranchedMenu';
 import GlitchText from '@/components/reactbits/GlitchText';
 import { MagicBentoGroup, MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { apiFetch } from '@/lib/api';
-import { FlexHireIcon } from '@/components/BrandMark';
+import { FlexHireIcon } from '@/components/layout/BrandMark';
 
 interface RecruiterShellProps {
   title: string;

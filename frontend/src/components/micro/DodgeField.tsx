@@ -1,6 +1,13 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { animate, motion, useMotionTemplate, useMotionValue, useReducedMotion } from 'motion/react';
 
 export type DodgeAxis = 'both' | 'x' | 'y';
@@ -86,7 +93,7 @@ const DodgeField: React.FC<DodgeFieldProps> = ({
   onRelent,
   onCatch,
   className = '',
-  style
+  style,
 }) => {
   const fieldRef = useRef<HTMLDivElement>(null);
   const moverRef = useRef<HTMLDivElement>(null);
@@ -119,7 +126,7 @@ const DodgeField: React.FC<DodgeFieldProps> = ({
     wall,
     still,
     inside,
-    reduce
+    reduce,
   };
 
   useEffect(() => {
@@ -129,7 +136,7 @@ const DodgeField: React.FC<DodgeFieldProps> = ({
     const measure = () => {
       room.current = {
         x: Math.max(0, (field.clientWidth - mover.offsetWidth) / 2 - INSET),
-        y: Math.max(0, (field.clientHeight - mover.offsetHeight) / 2 - INSET)
+        y: Math.max(0, (field.clientHeight - mover.offsetHeight) / 2 - INSET),
       };
     };
     measure();
@@ -156,7 +163,7 @@ const DodgeField: React.FC<DodgeFieldProps> = ({
       if (d < L.radius * COUNT_LINE) {
         if (armed.current) {
           armed.current = false;
-          setDodges(n => n + 1);
+          setDodges((n) => n + 1);
         }
       } else if (d > L.radius) {
         armed.current = true;
@@ -238,7 +245,8 @@ const DodgeField: React.FC<DodgeFieldProps> = ({
   };
 
   const state: DodgeFieldState = { dodges, gave, caught, fleeing: inside && !still };
-  const index = gave || caught ? taunts.length - 1 : Math.min(dodges, Math.max(0, taunts.length - 2));
+  const index =
+    gave || caught ? taunts.length - 1 : Math.min(dodges, Math.max(0, taunts.length - 2));
   const content =
     typeof children === 'function'
       ? children(state)
@@ -275,7 +283,7 @@ const DodgeField: React.FC<DodgeFieldProps> = ({
           '--df-contrast': contrastColor,
           '--df-height': `${fieldHeight}px`,
           '--df-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
-          ...style
+          ...style,
         } as CSSProperties
       }
     >

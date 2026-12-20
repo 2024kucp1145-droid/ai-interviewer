@@ -1,6 +1,14 @@
 'use client';
 
-import React, { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDown01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 
@@ -39,7 +47,7 @@ type Phase = 'closed' | 'open' | 'closing';
 const SIZES: Record<string, { chip: number; row: number; font: number }> = {
   sm: { chip: 28, row: 26, font: 12 },
   md: { chip: 32, row: 30, font: 13 },
-  lg: { chip: 44, row: 40, font: 14 }
+  lg: { chip: 44, row: 40, font: 14 },
 };
 const PAD = 4;
 const GAP = 1;
@@ -47,7 +55,8 @@ const MENU_GAP = 6;
 const DEFAULT_OPTIONS: (string | GlideSelectOption)[] = ['One', 'Two', 'Three'];
 const STYLE = '@keyframes gs-swap{from{opacity:.6;filter:blur(2px)}}';
 
-const norm = (o: string | GlideSelectOption): GlideSelectOption => (typeof o === 'string' ? { value: o, label: o } : o);
+const norm = (o: string | GlideSelectOption): GlideSelectOption =>
+  typeof o === 'string' ? { value: o, label: o } : o;
 const textOf = (it: GlideSelectOption) => (typeof it.label === 'string' ? it.label : it.value);
 const typeaheadIndex = (items: GlideSelectOption[], from: number, ch: string) => {
   const c = ch.toLowerCase();
@@ -80,12 +89,12 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
   rememberPosition = true,
   disabled = false,
   ariaLabel = 'Select',
-  className = ''
+  className = '',
 }) => {
   const items = options.map(norm);
   const [inner, setInner] = useState(defaultValue ?? '');
   const current = value ?? inner;
-  const selected = items.findIndex(it => it.value === current);
+  const selected = items.findIndex((it) => it.value === current);
   const [phase, setPhase] = useState<Phase>('closed');
   const [active, setActive] = useState<number | null>(null);
   const [side, setSide] = useState<'top' | 'bottom'>(placement);
@@ -113,7 +122,7 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
         ? 'top'
         : placement === 'top' && r.top - need < 0
           ? 'bottom'
-          : placement
+          : placement,
     );
     el.style.transitionDuration = instant.current ? '0ms' : '';
     el.dataset.state = 'closed';
@@ -195,7 +204,8 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
       instant.current = true;
       setActive(Math.min(n - 1, Math.max(0, i)));
     };
-    if (k === 'ArrowDown' || k === 'ArrowUp') go(active === null ? cur : cur + (k === 'ArrowDown' ? 1 : -1));
+    if (k === 'ArrowDown' || k === 'ArrowUp')
+      go(active === null ? cur : cur + (k === 'ArrowDown' ? 1 : -1));
     else if (k === 'Home' || k === 'End') go(k === 'Home' ? 0 : n - 1);
     else if (k === 'Enter' || k === ' ') {
       e.preventDefault();
@@ -203,7 +213,8 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
     } else if (k === 'Escape' || k === 'Tab') {
       if (k === 'Escape') e.preventDefault();
       close('instant');
-    } else if (k.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) go(typeaheadIndex(items, cur, k));
+    } else if (k.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey)
+      go(typeaheadIndex(items, cur, k));
   };
 
   useEffect(() => {
@@ -278,10 +289,10 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
           '--gs-pop': `${popDuration}ms`,
           '--gs-pop-out': `${popOut}ms`,
           '--gs-glide': `${glideDuration}ms`,
-          '--gs-origin': origin
+          '--gs-origin': origin,
         } as CSSProperties
       }
-      onAnimationEnd={e => {
+      onAnimationEnd={(e) => {
         if (e.animationName === 'gs-swap' && rootRef.current) delete rootRef.current.dataset.swap;
       }}
     >
@@ -297,7 +308,7 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
         aria-label={ariaLabel}
         disabled={disabled}
         className="group/trigger relative m-0 inline-flex cursor-pointer touch-manipulation items-center gap-1.5 border-0 pr-2 pl-2.5 leading-none font-medium outline-none select-none [-webkit-tap-highlight-color:transparent] [font-family:inherit] [height:var(--gs-chip)] [border-radius:var(--gs-inner-radius)] [background:var(--gs-surface)] [color:var(--gs-text)] [font-size:var(--gs-font)] [transition:background-color_100ms_ease,transform_160ms_cubic-bezier(0.23,1,0.32,1)] disabled:cursor-default enabled:active:scale-[0.97] motion-reduce:enabled:active:scale-100 motion-reduce:[transition:background-color_100ms_ease] aria-expanded:[background:color-mix(in_srgb,var(--gs-highlight)_60%,var(--gs-surface))] [@media(hover:hover)_and_(pointer:fine)]:enabled:hover:[background:color-mix(in_srgb,var(--gs-highlight)_60%,var(--gs-surface))]"
-        onPointerDown={e => {
+        onPointerDown={(e) => {
           if (e.button !== 0 || disabled) return;
           e.currentTarget.focus({ preventScroll: true });
           if (phase === 'open') close('pop');

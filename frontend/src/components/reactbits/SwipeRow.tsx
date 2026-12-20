@@ -10,17 +10,11 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
-import {
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useTransform,
-} from 'motion/react';
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Delete02Icon } from '@hugeicons/core-free-icons';
 
-import './SwipeRow.css';
+import '../../styles/components/reactbits/SwipeRow.css';
 
 const HYST = 10;
 const FLICK = 110;
@@ -196,7 +190,10 @@ export function SwipeRow({
   const exposed = useTransform(x, (v) => s * v);
   const surfaceXf = useTransform(x, (v) => `translateX(${v}px)`);
   const railXf = useTransform(exposed, (e) => `translateX(${-s * Math.max(0, D - e)}px)`);
-  const shift = useTransform([exposed, spread], (vals: number[]) => vals[1] * Math.max(0, vals[0] - A));
+  const shift = useTransform(
+    [exposed, spread],
+    (vals: number[]) => vals[1] * Math.max(0, vals[0] - A),
+  );
   const blockXf = useTransform(shift, (v) => `translateX(${s * v}px)`);
   const glyphXf = useTransform(
     [shift, landed],
@@ -531,7 +528,9 @@ export function SwipeRow({
               >
                 <span className="swipe-row__glyph">
                   <span className="swipe-row__icon">
-                    {primary.icon ?? <HugeiconsIcon icon={Delete02Icon} size={20} strokeWidth={2} />}
+                    {primary.icon ?? (
+                      <HugeiconsIcon icon={Delete02Icon} size={20} strokeWidth={2} />
+                    )}
                   </span>
                   <span>{primary.label}</span>
                 </span>

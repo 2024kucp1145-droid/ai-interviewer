@@ -1,6 +1,6 @@
 /**
  * MCP Tools: AI Evaluation & Objective Rubric Scoring
- * 
+ *
  * Enables LLMs to evaluate candidate verbal or written responses to technical questions
  * using standard 0-100 objective rubrics without bias.
  */
@@ -14,8 +14,11 @@ export function registerEvaluationTools(server) {
     {
       question: z.string().describe('The interview question asked to the candidate'),
       candidate_answer: z.string().describe('The candidate verbal or written response'),
-      expected_skills: z.string().optional().describe('Key concepts, data structures, or technologies expected in an ideal response'),
-      code_snippet: z.string().optional().describe('Candidate code implementation if applicable')
+      expected_skills: z
+        .string()
+        .optional()
+        .describe('Key concepts, data structures, or technologies expected in an ideal response'),
+      code_snippet: z.string().optional().describe('Candidate code implementation if applicable'),
     },
     async ({ question, candidate_answer, expected_skills, code_snippet }) => {
       try {
@@ -29,21 +32,35 @@ export function registerEvaluationTools(server) {
 
         // 2. Technical Depth & Tradeoffs Score (0 - 30)
         let depthScore = 20;
-        const mentionsComplexity = /\b(O\([0-9a-zA-Z\s\+\*\^]+\)|time complexity|space complexity|hash map|binary search|recursion|dp|tradeoff|memory|latency)\b/i.test(text + ' ' + code);
+        const mentionsComplexity =
+          /\b(O\([0-9a-zA-Z\s\+\*\^]+\)|time complexity|space complexity|hash map|binary search|recursion|dp|tradeoff|memory|latency)\b/i.test(
+            text + ' ' + code,
+          );
         if (mentionsComplexity) depthScore += 7;
 
         // 3. Problem Solving & Edge Cases (0 - 20)
         let edgeCaseScore = 14;
-        const mentionsEdge = /\b(edge case|null|empty|boundary|negative|overflow|zero|base case|error handling)\b/i.test(text + ' ' + code);
+        const mentionsEdge =
+          /\b(edge case|null|empty|boundary|negative|overflow|zero|base case|error handling)\b/i.test(
+            text + ' ' + code,
+          );
         if (mentionsEdge) edgeCaseScore += 5;
 
         // 4. Communication & Structural Clarity (0 - 20)
         let clarityScore = 15;
-        if (text.includes('first') || text.includes('second') || text.includes('because') || text.includes('approach')) {
+        if (
+          text.includes('first') ||
+          text.includes('second') ||
+          text.includes('because') ||
+          text.includes('approach')
+        ) {
           clarityScore += 4;
         }
 
-        const totalScore = Math.min(100, correctnessScore + depthScore + edgeCaseScore + clarityScore);
+        const totalScore = Math.min(
+          100,
+          correctnessScore + depthScore + edgeCaseScore + clarityScore,
+        );
 
         let recommendation = 'Consider';
         if (totalScore >= 85) recommendation = 'Strong Hire';
@@ -79,13 +96,15 @@ export function registerEvaluationTools(server) {
         return { content: [{ type: 'text', text: output }] };
       } catch (err) {
         return {
-          content: [{
-            type: 'text',
-            text: `❌ Error evaluating response: ${err.message}`
-          }],
-          isError: true
+          content: [
+            {
+              type: 'text',
+              text: `❌ Error evaluating response: ${err.message}`,
+            },
+          ],
+          isError: true,
         };
       }
-    }
+    },
   );
 }

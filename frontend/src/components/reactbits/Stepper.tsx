@@ -14,7 +14,7 @@ import {
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, ArrowRight01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { useTheme } from '@/hooks/useTheme';
-import './Stepper.css';
+import '../../styles/components/reactbits/Stepper.css';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -69,7 +69,8 @@ const THEMES = {
     '--stepper-frame': 'rgba(24, 28, 36, 0.96)',
     '--stepper-frame-edge': 'rgba(242, 236, 225, 0.12)',
     '--stepper-frame-highlight': 'rgba(255, 255, 255, 0.07)',
-    '--stepper-frame-shadow': '0 24px 48px -22px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.55)',
+    '--stepper-frame-shadow':
+      '0 24px 48px -22px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.55)',
     '--stepper-tile': 'linear-gradient(180deg, #252B37 0%, #1C212B 100%)',
     '--stepper-tile-edge': 'rgba(242, 236, 225, 0.10)',
     '--stepper-tile-highlight': 'rgba(255, 255, 255, 0.09)',
@@ -91,7 +92,8 @@ const THEMES = {
     '--stepper-frame': 'rgba(255, 253, 249, 0.96)',
     '--stepper-frame-edge': 'rgba(20, 24, 31, 0.12)',
     '--stepper-frame-highlight': 'rgba(255, 255, 255, 1)',
-    '--stepper-frame-shadow': '0 20px 44px -24px rgba(20, 24, 31, 0.24), 0 6px 16px -10px rgba(20, 24, 31, 0.12)',
+    '--stepper-frame-shadow':
+      '0 20px 44px -24px rgba(20, 24, 31, 0.24), 0 6px 16px -10px rgba(20, 24, 31, 0.12)',
     '--stepper-tile': 'linear-gradient(180deg, #FFFFFF 0%, #FAF7F0 100%)',
     '--stepper-tile-edge': 'rgba(20, 24, 31, 0.10)',
     '--stepper-tile-highlight': 'rgba(255, 255, 255, 1)',
@@ -271,7 +273,8 @@ export default function Stepper({
       if (!tightRef.current) {
         segments.forEach((segment, index) => {
           const title = titleRefs.current[index];
-          labelWidths.current[index] = title && segment?.contains(title) ? title.scrollWidth + 8 : 0;
+          labelWidths.current[index] =
+            title && segment?.contains(title) ? title.scrollWidth + 8 : 0;
         });
       }
       const badges = segments.reduce(
@@ -386,7 +389,10 @@ export default function Stepper({
       glider.style.height = `${segment.offsetHeight}px`;
       glider.style.opacity = completed ? '0' : '1';
     };
-    place(placedRef.current && !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false));
+    place(
+      placedRef.current &&
+        !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false),
+    );
     placedRef.current = true;
     const observer =
       typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => place(false)) : null;
@@ -420,14 +426,22 @@ export default function Stepper({
           {steps.map((entry, index) => {
             const number = index + 1;
             const status =
-              completed || number < current ? 'complete' : number === current ? 'active' : 'upcoming';
+              completed || number < current
+                ? 'complete'
+                : number === current
+                  ? 'active'
+                  : 'upcoming';
             return (
               <button
                 key={number}
                 type="button"
                 className="stepper__dot"
                 data-status={status}
-                aria-label={entry.props.title ? `Step ${number}: ${String(entry.props.title)}` : `Step ${number}`}
+                aria-label={
+                  entry.props.title
+                    ? `Step ${number}: ${String(entry.props.title)}`
+                    : `Step ${number}`
+                }
                 aria-current={number === current ? 'step' : undefined}
                 disabled={!reachable(number)}
                 onClick={() => go(number)}
@@ -457,7 +471,11 @@ export default function Stepper({
                       ? 'active'
                       : 'upcoming'
                 }
-                aria-label={entry.props.title ? `Step ${number}: ${String(entry.props.title)}` : `Step ${number}`}
+                aria-label={
+                  entry.props.title
+                    ? `Step ${number}: ${String(entry.props.title)}`
+                    : `Step ${number}`
+                }
                 aria-current={number === current ? 'step' : undefined}
                 disabled={!reachable(number)}
                 onClick={() => go(number)}

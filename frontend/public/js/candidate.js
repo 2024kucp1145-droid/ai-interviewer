@@ -77,7 +77,7 @@ const interviewVoiceHandlers = {
         submitCurrentAnswer();
       }
     }, 2400);
-  }
+  },
 };
 
 function restoreInterviewVoiceHandlers() {
@@ -99,20 +99,31 @@ const voice = new VoiceManager({
   onError: (err) => {
     console.warn('Voice error:', err);
     // If recognition times out while listening, auto-restart if still candidate turn
-    if (interviewRoomWrapper && interviewRoomWrapper.style.display !== 'none' && !isSubmitting && !avatar.classList.contains('speaking')) {
+    if (
+      interviewRoomWrapper &&
+      interviewRoomWrapper.style.display !== 'none' &&
+      !isSubmitting &&
+      !avatar.classList.contains('speaking')
+    ) {
       setTimeout(() => {
-        try { voice.startListening(); } catch (e) {}
+        try {
+          voice.startListening();
+        } catch (e) {}
       }, 500);
     }
   },
   onSpeakStart: () => {
     setVoiceBarState('speaking');
-    try { voice.stopListening(); } catch (e) {}
+    try {
+      voice.stopListening();
+    } catch (e) {}
   },
   onSpeakEnd: () => {
     setVoiceBarState('listening');
-    try { voice.startListening(); } catch (e) {}
-  }
+    try {
+      voice.startListening();
+    } catch (e) {}
+  },
 });
 
 function setVoiceBarState(state) {
@@ -139,7 +150,8 @@ function setVoiceBarState(state) {
     voiceStatusPulse.style.boxShadow = '0 0 12px #00ea64';
     voiceStatusPulse.style.animation = 'pulse 1.5s infinite';
     voiceStateTitle.textContent = 'Live Mic Active · Listening to your voice';
-    voiceStateSubtitle.textContent = 'Universal Audio Active (Chrome, Safari, Firefox, iOS, Android)';
+    voiceStateSubtitle.textContent =
+      'Universal Audio Active (Chrome, Safari, Firefox, iOS, Android)';
     if (voiceIndicator) voiceIndicator.style.display = 'inline-block';
     avatar.classList.remove('speaking');
     if (soundwave) soundwave.classList.add('active');
@@ -177,20 +189,22 @@ function setVoiceBarState(state) {
   }
 }
 
-window.interruptAiSpeaking = function() {
+window.interruptAiSpeaking = function () {
   try {
     voice.stopSpeaking();
     setVoiceBarState('listening');
-    try { voice.startListening(); } catch(e) {}
+    try {
+      voice.startListening();
+    } catch (e) {}
   } catch (err) {
     console.warn('Interruption error:', err);
   }
 };
 
 // Floating Widgets & HackerRank Studio Helpers
-window.toggleFullscreen = function() {
+window.toggleFullscreen = function () {
   if (!document.fullscreenElement) {
-    document.documentElement.requestFullscreen().catch(err => {
+    document.documentElement.requestFullscreen().catch((err) => {
       console.warn('Error enabling fullscreen mode:', err);
     });
   } else {
@@ -198,7 +212,7 @@ window.toggleFullscreen = function() {
   }
 };
 
-window.toggleFloatingScratchpad = function() {
+window.toggleFloatingScratchpad = function () {
   const drawer = document.getElementById('floating-scratchpad-drawer');
   if (!drawer) return;
   const isHidden = drawer.style.display === 'none' || !drawer.style.display;
@@ -209,7 +223,7 @@ window.toggleFloatingScratchpad = function() {
   }
 };
 
-window.copyScratchToAnswer = function() {
+window.copyScratchToAnswer = function () {
   const txt = document.getElementById('scratchpad-text');
   if (!txt || !txt.value.trim()) {
     alert('Engineering scratchpad is empty.');
@@ -217,13 +231,15 @@ window.copyScratchToAnswer = function() {
   }
   const snippet = `\n\n[Engineering Scratchpad Notes]:\n${txt.value.trim()}\n`;
   if (candidateAnswerBox) {
-    candidateAnswerBox.value = candidateAnswerBox.value ? `${candidateAnswerBox.value}${snippet}` : snippet;
+    candidateAnswerBox.value = candidateAnswerBox.value
+      ? `${candidateAnswerBox.value}${snippet}`
+      : snippet;
     candidateAnswerBox.focus();
   }
   window.toggleFloatingScratchpad();
 };
 
-window.insertScratchSnippet = function(type) {
+window.insertScratchSnippet = function (type) {
   const txt = document.getElementById('scratchpad-text');
   if (!txt) return;
   if (type === 'complexity') {
@@ -246,9 +262,10 @@ function startInterviewDurationTimer(minutes, showTimer = true, autoSubmit = tru
   const totalMinutes = Math.max(1, parseInt(minutes, 10) || 15);
   const maxSecs = totalMinutes * 60;
   const serverRemaining = Number(interviewData?.remainingSeconds);
-  activeTimerSecondsRemaining = (Number.isFinite(serverRemaining) && serverRemaining > 0 && serverRemaining < maxSecs)
-    ? Math.floor(serverRemaining)
-    : maxSecs;
+  activeTimerSecondsRemaining =
+    Number.isFinite(serverRemaining) && serverRemaining > 0 && serverRemaining < maxSecs
+      ? Math.floor(serverRemaining)
+      : maxSecs;
 
   const roomBadge = document.getElementById('session-timer-badge');
   if (!showTimer) {
@@ -274,7 +291,9 @@ function startInterviewDurationTimer(minutes, showTimer = true, autoSubmit = tru
       if (roomTimerText) roomTimerText.textContent = '00:00';
 
       if (autoSubmit) {
-        alert(`⏱️ Time Limit Reached: The ${totalMinutes}-minute interview session has concluded. Your answers will now be evaluated.`);
+        alert(
+          `⏱️ Time Limit Reached: The ${totalMinutes}-minute interview session has concluded. Your answers will now be evaluated.`,
+        );
         finishInterview();
       }
       return;
@@ -315,37 +334,39 @@ const GENERAL_LANGUAGE_TEMPLATES = {
   python: `# Python 3 Sandbox\n# Write or test your code implementation below:\ndef solution():\n    # TODO: Implement your solution here\n    return True\n\n# Test execution:\nprint('Result:', solution())`,
   cpp: `// C++ (GCC) Sandbox\n#include <iostream>\nusing namespace std;\n\nint main() {\n    // TODO: Implement your solution here\n    cout << "Program running successfully" << endl;\n    return 0;\n}`,
   java: `// Java 21 Sandbox\nimport java.util.*;\n\npublic class Solution {\n    public static void main(String[] args) {\n        // TODO: Implement your solution here\n        System.out.println("Program running successfully");\n    }\n}`,
-  sql: `-- SQL Sandbox\n-- Write your SQL query below:\nSELECT \n    id, name, created_at\nFROM records\nWHERE status = 'active'\nLIMIT 10;`
+  sql: `-- SQL Sandbox\n-- Write your SQL query below:\nSELECT \n    id, name, created_at\nFROM records\nWHERE status = 'active'\nLIMIT 10;`,
 };
 
 // --- LeetCode Problem Catalog (Clean unsolved skeletons across all languages) ---
 const LEETCODE_CATALOG = {
-  '1': {
+  1: {
     title: 'LeetCode #1: Two Sum',
     difficulty: 'Easy',
-    description: 'Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target. Each input has exactly one solution.',
+    description:
+      'Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target. Each input has exactly one solution.',
     testcases: 'Input: nums = [2,7,11,15], target = 9 | Expected Output: [0,1]',
     templates: {
       javascript: `/**\n * @param {number[]} nums\n * @param {number} target\n * @return {number[]}\n */\nfunction twoSum(nums, target) {\n  // TODO: Implement your solution here\n  \n}\n\n// Test execution:\nconst res = twoSum([2, 7, 11, 15], 9);\nconsole.log('Test [2,7,11,15], target 9 -> Result:', res);`,
       python: `def two_sum(nums: list[int], target: int) -> list[int]:\n    # TODO: Implement your solution here\n    pass\n\n# Test execution:\nprint('Test [2,7,11,15], target 9 -> Result:', two_sum([2, 7, 11, 15], 9))`,
       cpp: `#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<int> twoSum(vector<int>& nums, int target) {\n    // TODO: Implement your solution here\n    return {};\n}\n\nint main() {\n    vector<int> nums = {2, 7, 11, 15};\n    auto res = twoSum(nums, 9);\n    cout << "Finished testing." << endl;\n    return 0;\n}`,
       java: `import java.util.*;\n\npublic class Solution {\n    public static int[] twoSum(int[] nums, int target) {\n        // TODO: Implement your solution here\n        return new int[]{};\n    }\n\n    public static void main(String[] args) {\n        int[] nums = {2, 7, 11, 15};\n        System.out.println(Arrays.toString(twoSum(nums, 9)));\n    }\n}`,
-      sql: `-- Select pairs summing to target:\nSELECT a.val, b.val\nFROM numbers a\nJOIN numbers b ON a.id < b.id\nWHERE a.val + b.val = 9;`
-    }
+      sql: `-- Select pairs summing to target:\nSELECT a.val, b.val\nFROM numbers a\nJOIN numbers b ON a.id < b.id\nWHERE a.val + b.val = 9;`,
+    },
   },
-  '20': {
+  20: {
     title: 'LeetCode #20: Valid Parentheses',
     difficulty: 'Easy',
-    description: 'Given a string s containing just characters \'()[]{}\', determine if the input string is valid. Open brackets must be closed by the same type in correct order.',
+    description:
+      "Given a string s containing just characters '()[]{}', determine if the input string is valid. Open brackets must be closed by the same type in correct order.",
     testcases: 'Input: s = "()[]{}" | Expected Output: true',
     templates: {
       javascript: `/**\n * @param {string} s\n * @return {boolean}\n */\nfunction isValid(s) {\n  // TODO: Implement using stack\n  \n}\n\nconsole.log('Test "()[]{}":', isValid("()[]{}"));`,
       python: `def is_valid(s: str) -> bool:\n    # TODO: Implement using stack\n    pass\n\nprint('Test "()[]{}":', is_valid("()[]{}"))`,
       cpp: `#include <iostream>\n#include <string>\n#include <stack>\nusing namespace std;\n\nbool isValid(string s) {\n    // TODO: Implement using stack\n    return false;\n}\n\nint main() {\n    cout << boolalpha << isValid("()[]{}") << endl;\n    return 0;\n}`,
-      java: `import java.util.*;\n\npublic class Solution {\n    public static boolean isValid(String s) {\n        // TODO: Implement using stack\n        return false;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(isValid("()[]{}"));\n    }\n}`
-    }
+      java: `import java.util.*;\n\npublic class Solution {\n    public static boolean isValid(String s) {\n        // TODO: Implement using stack\n        return false;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(isValid("()[]{}"));\n    }\n}`,
+    },
   },
-  '21': {
+  21: {
     title: 'LeetCode #21: Merge Two Sorted Lists',
     difficulty: 'Easy',
     description: 'Merge two sorted linked lists list1 and list2 into a single sorted list.',
@@ -354,70 +375,75 @@ const LEETCODE_CATALOG = {
       javascript: `function mergeTwoLists(list1, list2) {\n  // TODO: Implement merging logic\n  \n}\n\nconsole.log('Result:', mergeTwoLists([1,2,4], [1,3,4]));`,
       python: `def merge_two_lists(list1, list2):\n    # TODO: Implement merging logic\n    pass\n\nprint('Result:', merge_two_lists([1,2,4], [1,3,4]))`,
       cpp: `#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<int> mergeTwoLists(vector<int>& l1, vector<int>& l2) {\n    // TODO: Implement merging logic\n    return {};\n}`,
-      java: `import java.util.*;\n\npublic class Solution {\n    public static List<Integer> mergeTwoLists(List<Integer> l1, List<Integer> l2) {\n        // TODO: Implement merging logic\n        return new ArrayList<>();\n    }\n}`
-    }
+      java: `import java.util.*;\n\npublic class Solution {\n    public static List<Integer> mergeTwoLists(List<Integer> l1, List<Integer> l2) {\n        // TODO: Implement merging logic\n        return new ArrayList<>();\n    }\n}`,
+    },
   },
-  '53': {
+  53: {
     title: 'LeetCode #53: Maximum Subarray',
     difficulty: 'Medium',
-    description: 'Given an integer array nums, find the contiguous subarray with the largest sum and return its sum (Kadane\'s Algorithm).',
+    description:
+      "Given an integer array nums, find the contiguous subarray with the largest sum and return its sum (Kadane's Algorithm).",
     testcases: 'Input: nums = [-2,1,-3,4,-1,2,1,-5,4] | Expected Output: 6',
     templates: {
       javascript: `/**\n * @param {number[]} nums\n * @return {number}\n */\nfunction maxSubArray(nums) {\n  // TODO: Implement Kadane's Algorithm\n  \n}\n\nconsole.log('Result:', maxSubArray([-2,1,-3,4,-1,2,1,-5,4]));`,
       python: `def max_sub_array(nums: list[int]) -> int:\n    # TODO: Implement Kadane's Algorithm\n    pass\n\nprint('Result:', max_sub_array([-2,1,-3,4,-1,2,1,-5,4]))`,
       cpp: `#include <iostream>\n#include <vector>\nusing namespace std;\n\nint maxSubArray(vector<int>& nums) {\n    // TODO: Implement Kadane's Algorithm\n    return 0;\n}`,
-      java: `public class Solution {\n    public static int maxSubArray(int[] nums) {\n        // TODO: Implement Kadane's Algorithm\n        return 0;\n    }\n}`
-    }
+      java: `public class Solution {\n    public static int maxSubArray(int[] nums) {\n        // TODO: Implement Kadane's Algorithm\n        return 0;\n    }\n}`,
+    },
   },
-  '3': {
+  3: {
     title: 'LeetCode #3: Longest Substring Without Repeating Characters',
     difficulty: 'Medium',
-    description: 'Find the length of the longest substring without duplicate characters using a sliding window.',
+    description:
+      'Find the length of the longest substring without duplicate characters using a sliding window.',
     testcases: 'Input: s = "abcabcbb" | Expected Output: 3 ("abc")',
     templates: {
       javascript: `function lengthOfLongestSubstring(s) {\n  // TODO: Implement sliding window\n  \n}\n\nconsole.log('Result:', lengthOfLongestSubstring("abcabcbb"));`,
       python: `def length_of_longest_substring(s: str) -> int:\n    # TODO: Implement sliding window\n    pass\n\nprint('Result:', length_of_longest_substring("abcabcbb"))`,
       cpp: `#include <iostream>\n#include <string>\nusing namespace std;\n\nint lengthOfLongestSubstring(string s) {\n    // TODO: Implement sliding window\n    return 0;\n}`,
-      java: `public class Solution {\n    public static int lengthOfLongestSubstring(String s) {\n        // TODO: Implement sliding window\n        return 0;\n    }\n}`
-    }
+      java: `public class Solution {\n    public static int lengthOfLongestSubstring(String s) {\n        // TODO: Implement sliding window\n        return 0;\n    }\n}`,
+    },
   },
-  '206': {
+  206: {
     title: 'LeetCode #206: Reverse Linked List',
     difficulty: 'Easy',
-    description: 'Given the head of a singly linked list, reverse the list, and return the reversed list.',
+    description:
+      'Given the head of a singly linked list, reverse the list, and return the reversed list.',
     testcases: 'Input: head = [1,2,3,4,5] | Expected Output: [5,4,3,2,1]',
     templates: {
       javascript: `function reverseList(head) {\n  // TODO: Implement linked list reversal\n  \n}\n\nconsole.log('Result:', reverseList([1,2,3,4,5]));`,
       python: `def reverse_list(head):\n    # TODO: Implement linked list reversal\n    pass\n\nprint('Result:', reverse_list([1,2,3,4,5]))`,
       cpp: `// Reverse Linked List skeleton in C++\nstruct ListNode { int val; ListNode *next; };\nListNode* reverseList(ListNode* head) {\n    // TODO: Implement linked list reversal\n    return nullptr;\n}`,
-      java: `public class Solution {\n    // TODO: Implement linked list reversal\n}`
-    }
+      java: `public class Solution {\n    // TODO: Implement linked list reversal\n}`,
+    },
   },
-  '70': {
+  70: {
     title: 'LeetCode #70: Climbing Stairs',
     difficulty: 'Easy',
-    description: 'You are climbing a staircase with n steps. Each time you climb 1 or 2 steps. How many distinct ways can you climb to the top?',
+    description:
+      'You are climbing a staircase with n steps. Each time you climb 1 or 2 steps. How many distinct ways can you climb to the top?',
     testcases: 'Input: n = 3 | Expected Output: 3',
     templates: {
       javascript: `function climbStairs(n) {\n  // TODO: Implement dynamic programming solution\n  \n}\n\nconsole.log('Ways for 3 steps:', climbStairs(3));`,
       python: `def climb_stairs(n: int) -> int:\n    # TODO: Implement dynamic programming solution\n    pass\n\nprint('Ways for 3 steps:', climb_stairs(3))`,
       cpp: `int climbStairs(int n) {\n    // TODO: Implement dynamic programming solution\n    return 0;\n}`,
-      java: `public class Solution {\n    public static int climbStairs(int n) {\n        // TODO: Implement dynamic programming solution\n        return 0;\n    }\n}`
-    }
+      java: `public class Solution {\n    public static int climbStairs(int n) {\n        // TODO: Implement dynamic programming solution\n        return 0;\n    }\n}`,
+    },
   },
-  '121': {
+  121: {
     title: 'LeetCode #121: Best Time to Buy and Sell Stock',
     difficulty: 'Easy',
-    description: 'Given array prices where prices[i] is stock price on day i. Return maximum profit from a single buy and sell transaction.',
+    description:
+      'Given array prices where prices[i] is stock price on day i. Return maximum profit from a single buy and sell transaction.',
     testcases: 'Input: prices = [7,1,5,3,6,4] | Expected Output: 5',
     templates: {
       javascript: `function maxProfit(prices) {\n  // TODO: Implement single-pass price tracking\n  \n}\n\nconsole.log('Max profit for [7,1,5,3,6,4]:', maxProfit([7,1,5,3,6,4]));`,
       python: `def max_profit(prices: list[int]) -> int:\n    # TODO: Implement single-pass price tracking\n    pass\n\nprint('Max profit for [7,1,5,3,6,4]:', max_profit([7,1,5,3,6,4]))`,
       cpp: `#include <vector>\nusing namespace std;\nint maxProfit(vector<int>& prices) {\n    // TODO: Implement single-pass price tracking\n    return 0;\n}`,
-      java: `public class Solution {\n    public static int maxProfit(int[] prices) {\n        // TODO: Implement single-pass price tracking\n        return 0;\n    }\n}`
-    }
+      java: `public class Solution {\n    public static int maxProfit(int[] prices) {\n        // TODO: Implement single-pass price tracking\n        return 0;\n    }\n}`,
+    },
   },
-  '15': {
+  15: {
     title: 'LeetCode #15: 3Sum',
     difficulty: 'Medium',
     description: 'Find all unique triplets [nums[i], nums[j], nums[k]] in nums that sum to 0.',
@@ -426,10 +452,10 @@ const LEETCODE_CATALOG = {
       javascript: `function threeSum(nums) {\n  // TODO: Sort array and use two-pointer technique\n  \n}\n\nconsole.log('Result:', threeSum([-1,0,1,2,-1,-4]));`,
       python: `def three_sum(nums: list[int]) -> list[list[int]]:\n    # TODO: Sort array and use two-pointer technique\n    pass\n\nprint('Result:', three_sum([-1,0,1,2,-1,-4]))`,
       cpp: `#include <vector>\nusing namespace std;\nvector<vector<int>> threeSum(vector<int>& nums) {\n    // TODO: Sort array and use two-pointer technique\n    return {};\n}`,
-      java: `import java.util.*;\npublic class Solution {\n    public static List<List<Integer>> threeSum(int[] nums) {\n        // TODO: Sort array and use two-pointer technique\n        return new ArrayList<>();\n    }\n}`
-    }
+      java: `import java.util.*;\npublic class Solution {\n    public static List<List<Integer>> threeSum(int[] nums) {\n        // TODO: Sort array and use two-pointer technique\n        return new ArrayList<>();\n    }\n}`,
+    },
   },
-  '200': {
+  200: {
     title: 'LeetCode #200: Number of Islands',
     difficulty: 'Medium',
     description: 'Count the number of islands in an m x n 2D binary grid using DFS/BFS traversal.',
@@ -438,9 +464,9 @@ const LEETCODE_CATALOG = {
       javascript: `function numIslands(grid) {\n  // TODO: Implement DFS or BFS grid traversal\n  \n}\n\nconsole.log('Test Grid Result:', numIslands([["1","1"],["0","1"]]));`,
       python: `def num_islands(grid: list[list[str]]) -> int:\n    # TODO: Implement DFS or BFS grid traversal\n    pass\n\nprint('Test Grid Result:', num_islands([["1","1"],["0","1"]]))`,
       cpp: `#include <vector>\nusing namespace std;\nint numIslands(vector<vector<char>>& grid) {\n    // TODO: Implement DFS or BFS grid traversal\n    return 0;\n}`,
-      java: `public class Solution {\n    public static int numIslands(char[][] grid) {\n        // TODO: Implement DFS or BFS grid traversal\n        return 0;\n    }\n}`
-    }
-  }
+      java: `public class Solution {\n    public static int numIslands(char[][] grid) {\n        // TODO: Implement DFS or BFS grid traversal\n        return 0;\n    }\n}`,
+    },
+  },
 };
 
 // Helper to determine if current editor text is an unedited template
@@ -466,27 +492,35 @@ function resolveProblemDetails(probString) {
   const pStr = probString.trim();
 
   // 0. Check organization-defined custom coding/SQL problem attached to interviewData
-  if (interviewData && interviewData.custom_problem &&
-      (pStr === interviewData.custom_problem.id || pStr.includes(interviewData.custom_problem.id))) {
+  if (
+    interviewData &&
+    interviewData.custom_problem &&
+    (pStr === interviewData.custom_problem.id || pStr.includes(interviewData.custom_problem.id))
+  ) {
     const cp = interviewData.custom_problem;
     const publicCases = Array.isArray(cp.test_cases)
       ? cp.test_cases.filter((tc) => !tc.type || tc.type === 'public')
       : [];
     const tcSummary = publicCases.length
-      ? publicCases.map((tc) => `Input: ${JSON.stringify(tc.input)} | Expected: ${JSON.stringify(tc.expected)}`).join(' || ')
+      ? publicCases
+          .map(
+            (tc) => `Input: ${JSON.stringify(tc.input)} | Expected: ${JSON.stringify(tc.expected)}`,
+          )
+          .join(' || ')
       : 'Custom organization test cases';
     return {
       title: cp.title || 'Custom Coding Challenge',
       difficulty: cp.difficulty || 'Custom',
-      description: cp.description || 'Solve the custom engineering challenge and verify all test cases.',
+      description:
+        cp.description || 'Solve the custom engineering challenge and verify all test cases.',
       testcases: tcSummary,
       templates: {
         javascript: cp.starter_js || GENERAL_LANGUAGE_TEMPLATES.javascript,
         python: cp.starter_py || GENERAL_LANGUAGE_TEMPLATES.python,
         sql: cp.starter_sql || GENERAL_LANGUAGE_TEMPLATES.sql,
         cpp: GENERAL_LANGUAGE_TEMPLATES.cpp,
-        java: GENERAL_LANGUAGE_TEMPLATES.java
-      }
+        java: GENERAL_LANGUAGE_TEMPLATES.java,
+      },
     };
   }
 
@@ -515,22 +549,50 @@ function resolveProblemDetails(probString) {
       python: `# Solution for: ${cleanTitle}\ndef solution(input):\n    # TODO: Implement your solution here\n    pass\n\n# Test execution:\nprint('Running test for ${cleanTitle}...')`,
       cpp: `// Solution for: ${cleanTitle}\n#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n    // TODO: Implement solution\n    cout << "Testing ${cleanTitle}" << endl;\n    return 0;\n}`,
       java: `// Solution for: ${cleanTitle}\nimport java.util.*;\n\npublic class Solution {\n    public static void main(String[] args) {\n        // TODO: Implement solution\n        System.out.println("Testing ${cleanTitle}");\n    }\n}`,
-      sql: `-- SQL Solution for: ${cleanTitle}\nSELECT * FROM data_table\nLIMIT 10;`
-    }
+      sql: `-- SQL Solution for: ${cleanTitle}\nSELECT * FROM data_table\nLIMIT 10;`,
+    },
   };
 }
 
 function isCodingOrWritingQuestion(qText = '', skill = '') {
   const text = (qText + ' ' + (skill || '')).toLowerCase();
   const codingKeywords = [
-    'code', 'function', 'implement', 'algorithm', 'leetcode', 'array', 'string',
-    'tree', 'graph', 'dynamic programming', 'pointer', 'binary search', 'write a function',
-    'write a program', 'write code', 'solve', 'data structure', 'complexity', 'time complexity',
-    'space complexity', 'two sum', 'valid parenthes', 'linked list', 'sql query', 'database query',
-    'class ', 'def ', 'return ', 'test cases', 'scratchpad', 'diagram', 'design a system',
-    'architecture', 'schema'
+    'code',
+    'function',
+    'implement',
+    'algorithm',
+    'leetcode',
+    'array',
+    'string',
+    'tree',
+    'graph',
+    'dynamic programming',
+    'pointer',
+    'binary search',
+    'write a function',
+    'write a program',
+    'write code',
+    'solve',
+    'data structure',
+    'complexity',
+    'time complexity',
+    'space complexity',
+    'two sum',
+    'valid parenthes',
+    'linked list',
+    'sql query',
+    'database query',
+    'class ',
+    'def ',
+    'return ',
+    'test cases',
+    'scratchpad',
+    'diagram',
+    'design a system',
+    'architecture',
+    'schema',
   ];
-  return codingKeywords.some(k => text.includes(k));
+  return codingKeywords.some((k) => text.includes(k));
 }
 
 function updateToolVisibilityForQuestion(qText = '', skill = '') {
@@ -570,7 +632,7 @@ function updateToolVisibilityForQuestion(qText = '', skill = '') {
   }
 }
 
-window.toggleInteractiveToolsManual = function() {
+window.toggleInteractiveToolsManual = function () {
   if (!interactiveToolsContainer || !interviewRoomWrapper) return;
   const isCurrentlyOpen = interactiveToolsContainer.style.display !== 'none';
   if (isCurrentlyOpen) {
@@ -584,7 +646,10 @@ window.toggleInteractiveToolsManual = function() {
   } else {
     interactiveToolsContainer.style.display = 'flex';
     interviewRoomWrapper.classList.add('expanded');
-    const hasWordOnly = interviewData?.word_editor_required && !interviewData?.terminal_required && !interviewData?.leetcode_problem;
+    const hasWordOnly =
+      interviewData?.word_editor_required &&
+      !interviewData?.terminal_required &&
+      !interviewData?.leetcode_problem;
     if (hasWordOnly) {
       if (wordToolPanel) wordToolPanel.style.display = 'flex';
       if (terminalToolPanel) terminalToolPanel.style.display = 'none';
@@ -615,7 +680,9 @@ window.activeLeetCodeProblemIdx = 0;
 window.candidateCodeBuffers = {};
 
 function getActiveProblemObj() {
-  const list = Array.isArray(interviewData?.leetcode_problems) ? interviewData.leetcode_problems : [];
+  const list = Array.isArray(interviewData?.leetcode_problems)
+    ? interviewData.leetcode_problems
+    : [];
   if (list.length > 0) {
     return list[window.activeLeetCodeProblemIdx] || list[0];
   }
@@ -625,7 +692,7 @@ function getActiveProblemObj() {
   return null;
 }
 
-window.renderActiveProblemCard = function() {
+window.renderActiveProblemCard = function () {
   const prob = getActiveProblemObj();
   const problemSpec = document.getElementById('terminal-problem-spec');
   if (!problemSpec || !prob) return;
@@ -654,7 +721,12 @@ window.renderActiveProblemCard = function() {
 
   if (specTopics) {
     const topics = Array.isArray(prob.topics) ? prob.topics : [];
-    specTopics.innerHTML = topics.map(t => `<span class="hud-pill-btn" style="font-size:0.62rem; padding:0.1rem 0.42rem; pointer-events:none;">${t}</span>`).join('');
+    specTopics.innerHTML = topics
+      .map(
+        (t) =>
+          `<span class="hud-pill-btn" style="font-size:0.62rem; padding:0.1rem 0.42rem; pointer-events:none;">${t}</span>`,
+      )
+      .join('');
   }
   if (specDesc) specDesc.textContent = prob.description || '';
   if (specConstraints) {
@@ -667,30 +739,42 @@ window.renderActiveProblemCard = function() {
   }
   if (specTestcases) {
     if (Array.isArray(prob.examples) && prob.examples.length > 0) {
-      specTestcases.textContent = prob.examples.map((ex, i) => `Example ${i + 1}: Input: ${ex.input}${ex.output ? ` -> Output: ${ex.output}` : ''}`).join('  |  ');
+      specTestcases.textContent = prob.examples
+        .map(
+          (ex, i) =>
+            `Example ${i + 1}: Input: ${ex.input}${ex.output ? ` -> Output: ${ex.output}` : ''}`,
+        )
+        .join('  |  ');
     } else {
-      specTestcases.textContent = prob.testcases || 'Write a clean function matching the starter signature.';
+      specTestcases.textContent =
+        prob.testcases || 'Write a clean function matching the starter signature.';
     }
   }
 
   // Render multi-problem tabs if > 1 question
   const tabsEl = document.getElementById('lc-candidate-problem-tabs');
-  const list = Array.isArray(interviewData?.leetcode_problems) ? interviewData.leetcode_problems : [];
+  const list = Array.isArray(interviewData?.leetcode_problems)
+    ? interviewData.leetcode_problems
+    : [];
   if (tabsEl) {
     if (list.length > 1) {
       tabsEl.style.display = 'flex';
-      tabsEl.innerHTML = list.map((p, idx) => `
+      tabsEl.innerHTML = list
+        .map(
+          (p, idx) => `
         <button type="button" onclick="switchCandidateProblem(${idx})" class="hud-pill-btn" style="font-size:0.68rem; padding:0.25rem 0.6rem; ${idx === window.activeLeetCodeProblemIdx ? 'background:#e8551a;color:#fff;border-color:#e8551a;' : ''}">
           Q${idx + 1}: ${p.frontend_id ? `#${p.frontend_id} ` : ''}${p.title}
         </button>
-      `).join('');
+      `,
+        )
+        .join('');
     } else {
       tabsEl.style.display = 'none';
     }
   }
 };
 
-window.switchCandidateProblem = function(idx) {
+window.switchCandidateProblem = function (idx) {
   const prev = getActiveProblemObj();
   if (prev && terminalCodeInput) {
     window.candidateCodeBuffers[String(prev.id)] = terminalCodeInput.value;
@@ -707,7 +791,7 @@ window.switchCandidateProblem = function(idx) {
   }
 };
 
-window.updateStarterCodeForLanguage = function(lang, force = false) {
+window.updateStarterCodeForLanguage = function (lang, force = false) {
   if (!terminalCodeInput) return;
   const currentCode = terminalCodeInput.value.trim();
 
@@ -734,15 +818,24 @@ window.updateStarterCodeForLanguage = function(lang, force = false) {
       if (window.monacoEditor) {
         window.monacoEditor.setValue(newTemplate);
         if (typeof monaco !== 'undefined') {
-          const monacoLangMap = { 'javascript': 'javascript', 'python': 'python', 'cpp': 'cpp', 'java': 'java', 'sql': 'sql' };
-          monaco.editor.setModelLanguage(window.monacoEditor.getModel(), monacoLangMap[lang] || 'javascript');
+          const monacoLangMap = {
+            javascript: 'javascript',
+            python: 'python',
+            cpp: 'cpp',
+            java: 'java',
+            sql: 'sql',
+          };
+          monaco.editor.setModelLanguage(
+            window.monacoEditor.getModel(),
+            monacoLangMap[lang] || 'javascript',
+          );
         }
       }
     }
   }
 };
 
-window.resetToStarterCode = function() {
+window.resetToStarterCode = function () {
   const lang = terminalLangSelect ? terminalLangSelect.value : 'javascript';
   updateStarterCodeForLanguage(lang, true);
   if (terminalConsoleOutput) {
@@ -750,33 +843,50 @@ window.resetToStarterCode = function() {
   }
 };
 
-window.handleLangChange = function() {
+window.handleLangChange = function () {
   const lang = terminalLangSelect.value;
   terminalConsoleOutput.textContent = `>>> Switched compiler environment to ${lang.toUpperCase()}.\nClick "Run Code" to execute.`;
   updateStarterCodeForLanguage(lang, false);
   if (window.monacoEditor && typeof monaco !== 'undefined') {
-    const monacoLangMap = { 'javascript': 'javascript', 'python': 'python', 'cpp': 'cpp', 'java': 'java', 'sql': 'sql' };
-    monaco.editor.setModelLanguage(window.monacoEditor.getModel(), monacoLangMap[lang] || 'javascript');
+    const monacoLangMap = {
+      javascript: 'javascript',
+      python: 'python',
+      cpp: 'cpp',
+      java: 'java',
+      sql: 'sql',
+    };
+    monaco.editor.setModelLanguage(
+      window.monacoEditor.getModel(),
+      monacoLangMap[lang] || 'javascript',
+    );
   }
   scheduleDraftAutosave();
 };
 
 // Monaco IDE & Tabbed Drawer Controls
-window.initMonacoEditor = function(initialCode, initialLang) {
+window.initMonacoEditor = function (initialCode, initialLang) {
   if (typeof require === 'undefined') {
     const fallback = document.getElementById('terminal-editor-shell');
     if (fallback) fallback.style.display = 'flex';
     return;
   }
   try {
-    require.config({ paths: { 'vs': 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs' } });
-    require(['vs/editor/editor.main'], function() {
+    require.config({
+      paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs' },
+    });
+    require(['vs/editor/editor.main'], function () {
       const container = document.getElementById('monaco-editor-instance');
       const shell = document.getElementById('monaco-editor-shell');
       const fallback = document.getElementById('terminal-editor-shell');
       if (!container || window.monacoEditor) return;
 
-      const monacoLangMap = { 'javascript': 'javascript', 'python': 'python', 'cpp': 'cpp', 'java': 'java', 'sql': 'sql' };
+      const monacoLangMap = {
+        javascript: 'javascript',
+        python: 'python',
+        cpp: 'cpp',
+        java: 'java',
+        sql: 'sql',
+      };
       const codeVal = initialCode || (terminalCodeInput ? terminalCodeInput.value : '');
       const langVal = monacoLangMap[initialLang] || 'javascript';
 
@@ -792,7 +902,7 @@ window.initMonacoEditor = function(initialCode, initialLang) {
         scrollBeyondLastLine: false,
         lineNumbers: 'on',
         renderLineHighlight: 'all',
-        bracketPairColorization: { enabled: true }
+        bracketPairColorization: { enabled: true },
       });
 
       if (shell) shell.style.display = 'block';
@@ -819,15 +929,15 @@ window.initMonacoEditor = function(initialCode, initialLang) {
   }
 };
 
-window.formatMonacoCode = function() {
+window.formatMonacoCode = function () {
   if (window.monacoEditor) {
     window.monacoEditor.getAction('editor.action.formatDocument')?.run();
   }
 };
 
-window.switchIdeTab = function(tabName) {
+window.switchIdeTab = function (tabName) {
   const tabs = ['cases', 'output', 'notes'];
-  tabs.forEach(t => {
+  tabs.forEach((t) => {
     const btn = document.getElementById(`tab-btn-${t}`);
     const pane = document.getElementById(`ide-tab-pane-${t}`);
     if (btn) btn.classList.toggle('active', t === tabName);
@@ -835,8 +945,8 @@ window.switchIdeTab = function(tabName) {
   });
 };
 
-window.selectTestCaseTab = function(caseNum) {
-  [1, 2, 3].forEach(n => {
+window.selectTestCaseTab = function (caseNum) {
+  [1, 2, 3].forEach((n) => {
     const chip = document.getElementById(`tc-chip-${n}`);
     if (chip) chip.classList.toggle('active', n === caseNum);
   });
@@ -846,12 +956,20 @@ window.selectTestCaseTab = function(caseNum) {
   const inEl = document.getElementById('tc-detail-input');
   const expEl = document.getElementById('tc-detail-expected');
   if (selectedCase) {
-    if (inEl) inEl.textContent = typeof selectedCase.input === 'object' ? JSON.stringify(selectedCase.input) : String(selectedCase.input);
-    if (expEl) expEl.textContent = typeof selectedCase.expected === 'object' ? JSON.stringify(selectedCase.expected) : String(selectedCase.expected);
+    if (inEl)
+      inEl.textContent =
+        typeof selectedCase.input === 'object'
+          ? JSON.stringify(selectedCase.input)
+          : String(selectedCase.input);
+    if (expEl)
+      expEl.textContent =
+        typeof selectedCase.expected === 'object'
+          ? JSON.stringify(selectedCase.expected)
+          : String(selectedCase.expected);
   }
 };
 
-window.toggleCustomTestCaseInput = function() {
+window.toggleCustomTestCaseInput = function () {
   const chk = document.getElementById('chk-custom-testcase');
   const container = document.getElementById('custom-testcase-container');
   if (container) {
@@ -870,8 +988,8 @@ function logPasteBurst(charCount, surfaceLabel) {
     body: JSON.stringify({
       type: 'paste_burst',
       reason: `Large paste detected (${charCount} chars in ${surfaceLabel})`,
-      warningsCount: (proctor || window.proctorEngine)?.warningsCount || 0
-    })
+      warningsCount: (proctor || window.proctorEngine)?.warningsCount || 0,
+    }),
   }).catch(() => {});
 
   // Trigger photographic snapshot evidence for anti-cheat audit
@@ -896,8 +1014,8 @@ function scheduleDraftAutosave(flushImmediate = false) {
       body: JSON.stringify({
         code,
         lang,
-        keyframe: { t: Date.now(), pasteDelta }
-      })
+        keyframe: { t: Date.now(), pasteDelta },
+      }),
     }).catch(() => {});
   }, delayMs);
 }
@@ -965,7 +1083,11 @@ function resolveActiveProblemId(code, lang) {
     const pStr = String(interviewData.leetcode_problem).split(',')[0].trim();
     if (pStr.startsWith('cprob_') || /^\d+$/.test(pStr)) return pStr;
     for (const key of Object.keys(LEETCODE_CATALOG)) {
-      if (pStr.includes(`#${key}:`) || pStr.includes(`#${key} `) || pStr.includes(LEETCODE_CATALOG[key].title)) {
+      if (
+        pStr.includes(`#${key}:`) ||
+        pStr.includes(`#${key} `) ||
+        pStr.includes(LEETCODE_CATALOG[key].title)
+      ) {
         return key;
       }
     }
@@ -975,7 +1097,8 @@ function resolveActiveProblemId(code, lang) {
   if (code.includes('isValid') || code.includes('is_valid')) return '20';
   if (code.includes('mergeTwoLists') || code.includes('merge_two_lists')) return '21';
   if (code.includes('maxSubArray') || code.includes('max_sub_array')) return '53';
-  if (code.includes('lengthOfLongestSubstring') || code.includes('length_of_longest_substring')) return '3';
+  if (code.includes('lengthOfLongestSubstring') || code.includes('length_of_longest_substring'))
+    return '3';
   if (code.includes('reverseList') || code.includes('reverse_list')) return '206';
   if (code.includes('climbStairs') || code.includes('climb_stairs')) return '70';
   if (code.includes('maxProfit') || code.includes('max_profit')) return '121';
@@ -985,7 +1108,7 @@ function resolveActiveProblemId(code, lang) {
   return '1';
 }
 
-window.runLeetCodeJudge = async function() {
+window.runLeetCodeJudge = async function () {
   let code = '';
   if (window.monacoEditor) {
     code = window.monacoEditor.getValue().trim();
@@ -1024,7 +1147,9 @@ window.runLeetCodeJudge = async function() {
   const problemId = resolveActiveProblemId(code, lang);
   const activeProb = getActiveProblemObj();
   const probTitle = activeProb
-    ? (activeProb.frontend_id ? `LeetCode #${activeProb.frontend_id}: ${activeProb.title}` : activeProb.title)
+    ? activeProb.frontend_id
+      ? `LeetCode #${activeProb.frontend_id}: ${activeProb.title}`
+      : activeProb.title
     : `Problem #${problemId}`;
 
   terminalConsoleOutput.innerHTML = `
@@ -1037,7 +1162,8 @@ window.runLeetCodeJudge = async function() {
   const originalJudgeText = judgeBtn ? judgeBtn.innerHTML : '';
   if (judgeBtn) {
     judgeBtn.disabled = true;
-    judgeBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" style="width:0.75rem;height:0.75rem;"></span> Submitting...';
+    judgeBtn.innerHTML =
+      '<span class="spinner-border spinner-border-sm" role="status" style="width:0.75rem;height:0.75rem;"></span> Submitting...';
   }
 
   try {
@@ -1049,8 +1175,8 @@ window.runLeetCodeJudge = async function() {
         lang,
         code,
         token: token || '',
-        customCase
-      })
+        customCase,
+      }),
     });
 
     if (!res.ok) {
@@ -1064,7 +1190,9 @@ window.runLeetCodeJudge = async function() {
     if (payload.blindMode) {
       window.lastJudgeResult = null;
       if (insertBtn) insertBtn.style.display = 'none';
-      const ts = payload.timestamp ? new Date(payload.timestamp).toLocaleTimeString() : new Date().toLocaleTimeString();
+      const ts = payload.timestamp
+        ? new Date(payload.timestamp).toLocaleTimeString()
+        : new Date().toLocaleTimeString();
       terminalConsoleOutput.textContent = [
         '====================================================================',
         'SERVER SUBMISSION RECORDED',
@@ -1072,8 +1200,9 @@ window.runLeetCodeJudge = async function() {
         `Language: ${lang.toUpperCase()}`,
         `Recorded: ${ts}`,
         '--------------------------------------------------------------------',
-        payload.message || 'Solution received and evaluated on the server. Results & performance metrics have been saved for your interviewer.',
-        '===================================================================='
+        payload.message ||
+          'Solution received and evaluated on the server. Results & performance metrics have been saved for your interviewer.',
+        '====================================================================',
       ].join('\n');
       return;
     }
@@ -1104,7 +1233,7 @@ ACCEPTED (${result.passedCount}/${result.totalCount} Test Cases Passed)
 Problem: ${probTitle} | Language: ${lang.toUpperCase()}
 Runtime: ${result.runtimeMs} ms | Memory: ${result.memoryMb} MB
 ${subDivider}
-${(result.cases || []).map(c => `PASS Test Case ${c.id} [${c.type}] (${c.durationMs || 1}ms)`).join('\n')}
+${(result.cases || []).map((c) => `PASS Test Case ${c.id} [${c.type}] (${c.durationMs || 1}ms)`).join('\n')}
 ${divider}`;
     } else if (result.verdict === 'WRONG_ANSWER') {
       outputText = `
@@ -1113,10 +1242,13 @@ WRONG ANSWER (${result.passedCount}/${result.totalCount} Test Cases Passed)
 Problem: ${probTitle} | Language: ${lang.toUpperCase()}
 Runtime: ${result.runtimeMs} ms | Memory: ${result.memoryMb} MB
 ${subDivider}
-${(result.cases || []).map(c => c.passed
-  ? `PASS Test Case ${c.id} [${c.type}]`
-  : `FAIL Test Case ${c.id} [${c.type}]\n   Input: ${JSON.stringify(c.input)}\n   Expected: ${JSON.stringify(c.expected)}\n   Actual:   ${JSON.stringify(c.actual)}`
-).join('\n\n')}
+${(result.cases || [])
+  .map((c) =>
+    c.passed
+      ? `PASS Test Case ${c.id} [${c.type}]`
+      : `FAIL Test Case ${c.id} [${c.type}]\n   Input: ${JSON.stringify(c.input)}\n   Expected: ${JSON.stringify(c.expected)}\n   Actual:   ${JSON.stringify(c.actual)}`,
+  )
+  .join('\n\n')}
 ${divider}`;
     } else {
       outputText = `
@@ -1140,21 +1272,23 @@ ${divider}`;
   }
 };
 
-window.copyJudgeResultToAnswer = function() {
+window.copyJudgeResultToAnswer = function () {
   if (!window.lastJudgeResult) {
     alert('No judge results available yet. Run test cases first.');
     return;
   }
   const r = window.lastJudgeResult;
   const summary = `\n\n[Automated LeetCode Judge Results]:\nProblem: ${r.problemTitle} (${r.lang.toUpperCase()})\nVerdict: ${r.verdict} (${r.passedCount}/${r.totalCount} Test Cases Passed)\nRuntime: ${r.runtimeMs} ms | Memory: ${r.memoryMb} MB\n`;
-  
+
   if (candidateAnswerBox) {
-    candidateAnswerBox.value = candidateAnswerBox.value ? `${candidateAnswerBox.value}${summary}` : summary.trim();
+    candidateAnswerBox.value = candidateAnswerBox.value
+      ? `${candidateAnswerBox.value}${summary}`
+      : summary.trim();
     candidateAnswerBox.focus();
   }
 };
 
-window.runSandboxCode = function() {
+window.runSandboxCode = function () {
   if (token && interviewData?.dsa_blind_mode !== 0) {
     return window.runLeetCodeJudge();
   }
@@ -1176,7 +1310,11 @@ window.runSandboxCode = function() {
     const originalLog = console.log;
     try {
       console.log = (...args) => {
-        logs.push(args.map(a => typeof a === 'object' ? JSON.stringify(a, null, 2) : String(a)).join(' '));
+        logs.push(
+          args
+            .map((a) => (typeof a === 'object' ? JSON.stringify(a, null, 2) : String(a)))
+            .join(' '),
+        );
       };
       const result = new Function(code)();
       console.log = originalLog;
@@ -1185,7 +1323,9 @@ window.runSandboxCode = function() {
       if (result !== undefined) {
         output += `\n>>> Return Value: ${typeof result === 'object' ? JSON.stringify(result) : result}`;
       }
-      terminalConsoleOutput.textContent = output ? `>>> Execution Output:\n${output}` : '>>> Executed cleanly (no stdout).';
+      terminalConsoleOutput.textContent = output
+        ? `>>> Execution Output:\n${output}`
+        : '>>> Executed cleanly (no stdout).';
     } catch (err) {
       console.log = originalLog;
       terminalConsoleOutput.textContent = `>>> Runtime Error:\n${err.name}: ${err.message}`;
@@ -1195,7 +1335,7 @@ window.runSandboxCode = function() {
   }
 };
 
-window.copyCodeToAnswer = function() {
+window.copyCodeToAnswer = function () {
   const code = terminalCodeInput.value.trim();
   const lang = terminalLangSelect ? terminalLangSelect.value : 'code';
   if (!code) {
@@ -1203,32 +1343,40 @@ window.copyCodeToAnswer = function() {
     return;
   }
   const formatted = `\n\`\`\`${lang}\n${code}\n\`\`\`\n`;
-  candidateAnswerBox.value = candidateAnswerBox.value ? `${candidateAnswerBox.value}\n${formatted}` : formatted;
+  candidateAnswerBox.value = candidateAnswerBox.value
+    ? `${candidateAnswerBox.value}\n${formatted}`
+    : formatted;
   candidateAnswerBox.focus();
 };
 
-window.clearConsole = function() {
+window.clearConsole = function () {
   terminalConsoleOutput.textContent = 'Console cleared. Click "Run Code" to execute.';
 };
 
 // Interactive Word Document Editor Functions
-window.copyDocToAnswer = function() {
+window.copyDocToAnswer = function () {
   const text = wordCanvasContent.value.trim();
   if (!text) {
     alert('Document scratchpad is empty.');
     return;
   }
-  candidateAnswerBox.value = candidateAnswerBox.value ? `${candidateAnswerBox.value}\n\n[Design Notes]:\n${text}` : `[Design Notes]:\n${text}`;
+  candidateAnswerBox.value = candidateAnswerBox.value
+    ? `${candidateAnswerBox.value}\n\n[Design Notes]:\n${text}`
+    : `[Design Notes]:\n${text}`;
   candidateAnswerBox.focus();
 };
 
-window.insertDocSnippet = function(type) {
+window.insertDocSnippet = function (type) {
   if (type === 'bullets') {
     const snippet = `• Key Technical Requirement:\n• Architecture & Data Flow:\n• Trade-offs & Performance:\n`;
-    wordCanvasContent.value = wordCanvasContent.value ? `${wordCanvasContent.value}\n${snippet}` : snippet;
+    wordCanvasContent.value = wordCanvasContent.value
+      ? `${wordCanvasContent.value}\n${snippet}`
+      : snippet;
   } else if (type === 'architecture') {
     const snippet = `[Architecture Blueprint]\n1. Input Gateway / API Layer\n2. Service & Business Logic Layer\n3. Database & Caching Strategy (PostgreSQL / Redis)\n4. Error Handling & Fallbacks\n`;
-    wordCanvasContent.value = wordCanvasContent.value ? `${wordCanvasContent.value}\n${snippet}` : snippet;
+    wordCanvasContent.value = wordCanvasContent.value
+      ? `${wordCanvasContent.value}\n${snippet}`
+      : snippet;
   }
   updateWordCount();
 };
@@ -1244,7 +1392,7 @@ if (wordCanvasContent) {
 }
 
 // --- Candidate Self-Registration (Direct Share Link: /interview.html?job=<jobId>) ---
-window.handleCandidateSelfRegSubmit = async function(e) {
+window.handleCandidateSelfRegSubmit = async function (e) {
   e.preventDefault();
   const activeJobId = jobId || (token && token.startsWith('job_') ? token : null);
   if (!activeJobId) {
@@ -1280,14 +1428,15 @@ window.handleCandidateSelfRegSubmit = async function(e) {
 
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Initializing Session...';
+    btn.innerHTML =
+      '<span class="spinner-border spinner-border-sm"></span> Initializing Session...';
   }
 
   try {
     const res = await fetch(`/public/jobs/${activeJobId}/start`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, phone, resume_text, source, jobData })
+      body: JSON.stringify({ name, email, phone, resume_text, source, jobData }),
     });
 
     if (!res.ok) {
@@ -1330,7 +1479,7 @@ async function loadJobPublicDetails(targetJobId) {
 
     const queryStr = dParam ? `?d=${encodeURIComponent(dParam)}` : '';
     const res = await fetch(`/public/jobs/${targetJobId}${queryStr}`);
-    
+
     let job = null;
     if (res.ok) {
       job = await res.json();
@@ -1358,8 +1507,12 @@ async function loadJobPublicDetails(targetJobId) {
     const skillsEl = document.getElementById('reg-job-skills');
 
     if (titleEl) titleEl.textContent = job.title || 'Technical Assessment';
-    if (compEl) compEl.textContent = job.company_name ? `${job.company_name} · Technical Screening` : 'Technical Interview Screening';
-    if (badgeEl) badgeEl.textContent = `${job.max_minutes || 15} Mins · ${job.max_questions || 6} Questions`;
+    if (compEl)
+      compEl.textContent = job.company_name
+        ? `${job.company_name} · Technical Screening`
+        : 'Technical Interview Screening';
+    if (badgeEl)
+      badgeEl.textContent = `${job.max_minutes || 15} Mins · ${job.max_questions || 6} Questions`;
     if (catEl) catEl.textContent = job.category || 'General';
     if (expEl) expEl.textContent = job.experience_required || '0-1 Yrs';
     if (skillsEl) skillsEl.textContent = job.skills || 'Core Skills';
@@ -1421,15 +1574,17 @@ async function loadInterviewData() {
 
     // Configure language selector options FIRST if interviewData.compiler_languages is set
     if (interviewData.compiler_languages && terminalLangSelect) {
-      const allowedLangs = interviewData.compiler_languages.split(',').map(s => s.trim().toLowerCase());
-      Array.from(terminalLangSelect.options).forEach(opt => {
+      const allowedLangs = interviewData.compiler_languages
+        .split(',')
+        .map((s) => s.trim().toLowerCase());
+      Array.from(terminalLangSelect.options).forEach((opt) => {
         if (!allowedLangs.includes(opt.value.toLowerCase())) {
           opt.disabled = true;
           if (!opt.textContent.includes('(Not Enabled)')) opt.textContent += ' (Not Enabled)';
         }
       });
       if (allowedLangs.length > 0 && !allowedLangs.includes(terminalLangSelect.value)) {
-        const firstAllowed = Array.from(terminalLangSelect.options).find(opt => !opt.disabled);
+        const firstAllowed = Array.from(terminalLangSelect.options).find((opt) => !opt.disabled);
         if (firstAllowed) terminalLangSelect.value = firstAllowed.value;
       }
     }
@@ -1443,7 +1598,9 @@ async function loadInterviewData() {
 
     // Restore autosaved code draft & language after page refresh/reconnect
     if (interviewData.code_lang && terminalLangSelect) {
-      const opt = Array.from(terminalLangSelect.options).find(o => o.value === interviewData.code_lang && !o.disabled);
+      const opt = Array.from(terminalLangSelect.options).find(
+        (o) => o.value === interviewData.code_lang && !o.disabled,
+      );
       if (opt) terminalLangSelect.value = opt.value;
     }
     if (interviewData.code_draft && terminalCodeInput) {
@@ -1458,7 +1615,10 @@ async function loadInterviewData() {
       if (interviewRoomWrapper) interviewRoomWrapper.style.display = 'none';
       if (completedScreen) completedScreen.style.display = 'none';
       const proctorInst = new ProctorEngine({ token });
-      proctorInst.renderDisqualifiedScreen(interviewData.disqualified_reason || 'Security Violation: Candidate left the interview screen.');
+      proctorInst.renderDisqualifiedScreen(
+        interviewData.disqualified_reason ||
+          'Security Violation: Candidate left the interview screen.',
+      );
       return;
     }
 
@@ -1511,25 +1671,27 @@ async function init() {
     return;
   }
 
-  alert('No interview token or job link provided. Please use the direct link provided by your recruiter.');
+  alert(
+    'No interview token or job link provided. Please use the direct link provided by your recruiter.',
+  );
 }
 
 // Candidate Resume Drag & Drop Handlers
-window.handleCandidateResumeDragOver = function(e) {
+window.handleCandidateResumeDragOver = function (e) {
   e.preventDefault();
   e.stopPropagation();
   const dz = document.getElementById('candidate-resume-dropzone');
   if (dz) dz.classList.add('dragover');
 };
 
-window.handleCandidateResumeDragLeave = function(e) {
+window.handleCandidateResumeDragLeave = function (e) {
   e.preventDefault();
   e.stopPropagation();
   const dz = document.getElementById('candidate-resume-dropzone');
   if (dz) dz.classList.remove('dragover');
 };
 
-window.handleCandidateResumeDrop = function(e) {
+window.handleCandidateResumeDrop = function (e) {
   e.preventDefault();
   e.stopPropagation();
   const dz = document.getElementById('candidate-resume-dropzone');
@@ -1541,7 +1703,7 @@ window.handleCandidateResumeDrop = function(e) {
   }
 };
 
-window.handleCandidateResumeUpload = async function(file) {
+window.handleCandidateResumeUpload = async function (file) {
   if (!file) return;
 
   const idle = document.getElementById('candidate-resume-idle');
@@ -1559,7 +1721,7 @@ window.handleCandidateResumeUpload = async function(file) {
 
     const res = await fetch(`/i/${token}/resume`, {
       method: 'POST',
-      body: formData
+      body: formData,
     });
 
     const result = await res.json();
@@ -1570,7 +1732,6 @@ window.handleCandidateResumeUpload = async function(file) {
       statusText.textContent = `✓ Resume attached (${skillCount} skills detected). FlexHire will tailor questions accordingly.`;
     }
     if (success) success.style.display = 'block';
-
   } catch (err) {
     alert('Resume upload error: ' + err.message);
     if (idle) idle.style.display = 'block';
@@ -1603,13 +1764,15 @@ let preflightAudioCtx = null;
 let preflightAnalyser = null;
 let preflightVuAnimId = null;
 
-window.startVuMeter = function(stream) {
+window.startVuMeter = function (stream) {
   try {
     if (!stream) return;
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
     if (preflightAudioCtx) {
-      try { preflightAudioCtx.close(); } catch(e) {}
+      try {
+        preflightAudioCtx.close();
+      } catch (e) {}
     }
     preflightAudioCtx = new AudioContextClass();
     const source = preflightAudioCtx.createMediaStreamSource(stream);
@@ -1650,7 +1813,12 @@ window.startVuMeter = function(stream) {
           const threshold = (i + 1) * 9;
           if (pct >= threshold) {
             seg.style.height = `${Math.max(25, Math.min(100, (pct - threshold + 10) * 10))}%`;
-            seg.className = i < 6 ? 'vu-segment active-low' : (i < 8 ? 'vu-segment active-mid' : 'vu-segment active-high');
+            seg.className =
+              i < 6
+                ? 'vu-segment active-low'
+                : i < 8
+                  ? 'vu-segment active-mid'
+                  : 'vu-segment active-high';
           } else {
             seg.style.height = '20%';
             seg.className = 'vu-segment';
@@ -1665,7 +1833,7 @@ window.startVuMeter = function(stream) {
   }
 };
 
-window.runPreflightPingCheck = async function() {
+window.runPreflightPingCheck = async function () {
   const pingEl = document.getElementById('ping-latency-text');
   const badge = document.getElementById('check-net-badge');
   const netCard = document.getElementById('preflight-net-card');
@@ -1695,7 +1863,7 @@ function stopMicTestCleanly() {
   restoreInterviewVoiceHandlers();
   if (window._micTestExtraStream) {
     try {
-      window._micTestExtraStream.getTracks().forEach(t => t.stop());
+      window._micTestExtraStream.getTracks().forEach((t) => t.stop());
     } catch (e) {}
     window._micTestExtraStream = null;
   }
@@ -1708,7 +1876,8 @@ function stopMicTestCleanly() {
 
 btnTestMic.addEventListener('click', async () => {
   if (!isTestingMic) {
-    micTestStatus.innerHTML = '<span style="color:var(--accent);"><i class="bi bi-hourglass-split"></i> Initializing microphone stream...</span>';
+    micTestStatus.innerHTML =
+      '<span style="color:var(--accent);"><i class="bi bi-hourglass-split"></i> Initializing microphone stream...</span>';
     voice.onInterimResult = (text) => {
       micTestResult.textContent = `Hearing: "${text}"`;
     };
@@ -1725,14 +1894,16 @@ btnTestMic.addEventListener('click', async () => {
     const started = await voice.startListening();
     if (!started && !voice.mediaStream) {
       restoreInterviewVoiceHandlers();
-      micTestStatus.innerHTML = '<span style="color:#ef4444;"><i class="bi bi-exclamation-triangle"></i> Microphone access denied or unavailable. Please check browser permissions.</span>';
+      micTestStatus.innerHTML =
+        '<span style="color:#ef4444;"><i class="bi bi-exclamation-triangle"></i> Microphone access denied or unavailable. Please check browser permissions.</span>';
       return;
     }
     isTestingMic = true;
     btnTestMic.classList.add('recording');
     btnTestMic.innerHTML = '<i class="bi bi-stop-circle"></i> Stop Test';
-    micTestStatus.innerHTML = '<span style="color:#059669;"><i class="bi bi-broadcast"></i> Microphone active across all browsers (Chrome, Safari, Firefox, iOS, Android)! Speak now.</span>';
-    
+    micTestStatus.innerHTML =
+      '<span style="color:#059669;"><i class="bi bi-broadcast"></i> Microphone active across all browsers (Chrome, Safari, Firefox, iOS, Android)! Speak now.</span>';
+
     // Connect audio stream to reactive decibel VU meter
     if (voice.mediaStream) {
       window.startVuMeter(voice.mediaStream);
@@ -1741,7 +1912,7 @@ btnTestMic.addEventListener('click', async () => {
         const testStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         window._micTestExtraStream = testStream;
         window.startVuMeter(testStream);
-      } catch(e) {}
+      } catch (e) {}
     }
   } else {
     stopMicTestCleanly();
@@ -1752,7 +1923,7 @@ btnTestMic.addEventListener('click', async () => {
 // Setup Camera Preview Helper (Mandatory Check)
 window.hasCameraVerified = false;
 
-window.verifySetupCamera = async function() {
+window.verifySetupCamera = async function () {
   const preview = document.getElementById('setup-camera-preview');
   const placeholder = document.getElementById('setup-camera-placeholder');
   const btn = document.getElementById('btn-verify-camera');
@@ -1764,7 +1935,7 @@ window.verifySetupCamera = async function() {
   try {
     if (btn) btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Accessing camera...';
     const stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: 640, height: 480, facingMode: 'user' }
+      video: { width: 640, height: 480, facingMode: 'user' },
     });
     if (preview) {
       preview.srcObject = stream;
@@ -1790,7 +1961,8 @@ window.verifySetupCamera = async function() {
       camCard.classList.add('verified');
     }
     if (allStatus) {
-      allStatus.innerHTML = '<i class="bi bi-check-circle-fill" style="color:#10b981;"></i> All Systems Verified • Ready to Begin!';
+      allStatus.innerHTML =
+        '<i class="bi bi-check-circle-fill" style="color:#10b981;"></i> All Systems Verified • Ready to Begin!';
     }
     const startBtn = document.getElementById('btn-start-interview-voice');
     if (startBtn) {
@@ -1800,10 +1972,13 @@ window.verifySetupCamera = async function() {
     return true;
   } catch (err) {
     window.hasCameraVerified = false;
-    alert('Camera Access Denied: Continuous camera is MANDATORY for this proctored interview. Please allow camera access in your browser address bar.');
+    alert(
+      'Camera Access Denied: Continuous camera is MANDATORY for this proctored interview. Please allow camera access in your browser address bar.',
+    );
     if (btn) {
       btn.className = 'btn btn-danger btn-sm';
-      btn.innerHTML = '<i class="bi bi-exclamation-octagon-fill"></i> Camera Required - Click to Allow';
+      btn.innerHTML =
+        '<i class="bi bi-exclamation-octagon-fill"></i> Camera Required - Click to Allow';
     }
     return false;
   }
@@ -1835,7 +2010,7 @@ async function startProctoredInterview() {
         voice.stopSpeaking();
         voice.stopListening();
         interviewRoomWrapper.style.display = 'none';
-      }
+      },
     });
 
     await proctor.initialize(document.body);
@@ -1910,7 +2085,8 @@ async function submitCurrentAnswer() {
 
   if (candidateAnswerBox) {
     candidateAnswerBox.value = '';
-    candidateAnswerBox.placeholder = 'AI is speaking... your answer will be transcribed here when it finishes.';
+    candidateAnswerBox.placeholder =
+      'AI is speaking... your answer will be transcribed here when it finishes.';
   }
   isSubmitting = false;
 
@@ -1943,16 +2119,19 @@ async function fetchNextQuestion(answerText) {
   if (aiQuestionText) {
     aiQuestionText.textContent = 'AI is preparing the next question...';
   }
-  
+
   try {
     const res = await fetch(`/i/${token}/answer`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ answerText, questionTurn: answerText ? currentQuestionTurn : undefined })
+      body: JSON.stringify({
+        answerText,
+        questionTurn: answerText ? currentQuestionTurn : undefined,
+      }),
     });
 
     const data = await res.json();
-    if (!res.ok) throw new Error(data.error || "Answer submission failed.");
+    if (!res.ok) throw new Error(data.error || 'Answer submission failed.');
     currentQuestionTurn = data.turnIndex;
 
     if (data.isCompleted) {
@@ -1978,7 +2157,9 @@ async function fetchNextQuestion(answerText) {
     }
     console.error(err);
     setVoiceBarState('listening');
-    try { voice.startListening(); } catch (e) {}
+    try {
+      voice.startListening();
+    } catch (e) {}
   }
 }
 
@@ -1993,7 +2174,11 @@ if (btnRepeatAudio) {
 
 if (btnFinishEarly) {
   btnFinishEarly.addEventListener('click', () => {
-    if (confirm('Are you sure you want to conclude the interview now? Your answers will be submitted for evaluation.')) {
+    if (
+      confirm(
+        'Are you sure you want to conclude the interview now? Your answers will be submitted for evaluation.',
+      )
+    ) {
       finishInterview();
     }
   });
@@ -2011,8 +2196,17 @@ async function finishInterview() {
   if (completedScreen) completedScreen.style.display = 'block';
 
   const candEmailInput = document.getElementById('cand-fb-email');
-  if (candEmailInput && !candEmailInput.value && typeof interviewData === 'object' && interviewData) {
-    candEmailInput.value = interviewData.candidate_email || interviewData.candidateEmail || interviewData.candidate?.email || '';
+  if (
+    candEmailInput &&
+    !candEmailInput.value &&
+    typeof interviewData === 'object' &&
+    interviewData
+  ) {
+    candEmailInput.value =
+      interviewData.candidate_email ||
+      interviewData.candidateEmail ||
+      interviewData.candidate?.email ||
+      '';
   }
 
   try {
@@ -2021,7 +2215,7 @@ async function finishInterview() {
     await fetch(`/i/${token}/finish`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code_draft: codeDraft, code_lang: codeLang })
+      body: JSON.stringify({ code_draft: codeDraft, code_lang: codeLang }),
     });
   } catch (err) {
     console.warn('Finish call error:', err);
@@ -2040,8 +2234,9 @@ if (candidateFeedbackForm) {
     const defaultHtml = btn ? btn.innerHTML : '';
 
     // Collect selected issue checkboxes
-    const checkedIssues = Array.from(document.querySelectorAll('input[name="reported_issues"]:checked'))
-      .map(cb => cb.value);
+    const checkedIssues = Array.from(
+      document.querySelectorAll('input[name="reported_issues"]:checked'),
+    ).map((cb) => cb.value);
 
     let compositeMessage = '';
     if (checkedIssues.length > 0) {
@@ -2059,9 +2254,13 @@ if (candidateFeedbackForm) {
         btn.disabled = true;
         btn.textContent = 'Submitting...';
       }
-      const candName = (typeof interviewData === 'object' && interviewData)
-        ? (interviewData.candidate_name || interviewData.candidateName || interviewData.candidate?.name || 'Candidate')
-        : 'Candidate';
+      const candName =
+        typeof interviewData === 'object' && interviewData
+          ? interviewData.candidate_name ||
+            interviewData.candidateName ||
+            interviewData.candidate?.name ||
+            'Candidate'
+          : 'Candidate';
 
       const res = await fetch('/api/feedback', {
         method: 'POST',
@@ -2072,8 +2271,8 @@ if (candidateFeedbackForm) {
           rating,
           category: checkedIssues.length > 0 ? 'candidate_reported_issues' : 'candidate_experience',
           message: compositeMessage,
-          sourcePage: 'candidate_interview'
-        })
+          sourcePage: 'candidate_interview',
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not send feedback');
@@ -2083,7 +2282,8 @@ if (candidateFeedbackForm) {
         statusEl.style.background = '#ecfdf5';
         statusEl.style.border = '1px solid #a7f3d0';
         statusEl.style.color = '#065f46';
-        statusEl.innerHTML = '<i class="bi bi-check-circle-fill"></i> Thank you! Your report has been noted and our team will review the session.';
+        statusEl.innerHTML =
+          '<i class="bi bi-check-circle-fill"></i> Thank you! Your report has been noted and our team will review the session.';
       }
       const msgBox = document.getElementById('cand-fb-message');
       if (msgBox) msgBox.value = '';

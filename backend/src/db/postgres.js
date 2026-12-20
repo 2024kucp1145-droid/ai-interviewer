@@ -17,14 +17,20 @@ export function getPostgresConfig() {
   const databaseUrl = process.env.DATABASE_URL || '';
   const isServerless = Boolean(process.env.VERCEL);
   const maxPool = parseInt(process.env.PG_POOL_MAX || (isServerless ? '2' : '10'), 10);
-  const idleTimeoutMillis = parseInt(process.env.PG_IDLE_TIMEOUT_MS || (isServerless ? '1500' : '15000'), 10);
+  const idleTimeoutMillis = parseInt(
+    process.env.PG_IDLE_TIMEOUT_MS || (isServerless ? '1500' : '15000'),
+    10,
+  );
 
   if (databaseUrl) {
     let connectionString = databaseUrl;
     let isLocalhost = databaseUrl.includes('localhost') || databaseUrl.includes('127.0.0.1');
     try {
       const parsed = new URL(databaseUrl);
-      isLocalhost = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '[::1]';
+      isLocalhost =
+        parsed.hostname === 'localhost' ||
+        parsed.hostname === '127.0.0.1' ||
+        parsed.hostname === '[::1]';
       // Supavisor port 5432 runs Session Mode (strict pool_size=15), which frozen/warm
       // serverless lambdas rapidly exhaust; port 6543 uses Transaction Mode cleanly.
       if (
@@ -48,7 +54,7 @@ export function getPostgresConfig() {
       query_timeout: 12000,
       statement_timeout: 12000,
       allowExitOnIdle: true,
-      keepAlive: !isServerless
+      keepAlive: !isServerless,
     };
   }
 
@@ -57,7 +63,7 @@ export function getPostgresConfig() {
   const user = process.env.PGUSER || 'postgres';
   const password = process.env.PGPASSWORD || '';
   const database = process.env.PGDATABASE || 'ai_interviewer';
-  const isLocal = (host === 'localhost' || host === '127.0.0.1');
+  const isLocal = host === 'localhost' || host === '127.0.0.1';
 
   return {
     host,
@@ -70,7 +76,7 @@ export function getPostgresConfig() {
     idleTimeoutMillis,
     connectionTimeoutMillis: parseInt(process.env.PG_CONNECT_TIMEOUT_MS || '5000', 10),
     allowExitOnIdle: true,
-    keepAlive: !isServerless
+    keepAlive: !isServerless,
   };
 }
 
@@ -98,7 +104,12 @@ export async function query(text, params = []) {
     const res = await pool.query(text, params);
     return res.rows;
   } catch (err) {
-    console.error(`PostgreSQL query error [${Date.now() - start}ms]:`, err.message, '\nQuery:', text);
+    console.error(
+      `PostgreSQL query error [${Date.now() - start}ms]:`,
+      err.message,
+      '\nQuery:',
+      text,
+    );
     throw err;
   }
 }
@@ -151,13 +162,13 @@ export async function checkPostgresConnection() {
       connected: true,
       latencyMs: Date.now() - start,
       serverTime: res.rows[0].now,
-      version: res.rows[0].version
+      version: res.rows[0].version,
     };
   } catch (err) {
     return {
       connected: false,
       latencyMs: Date.now() - start,
-      error: err.message
+      error: err.message,
     };
   }
 }

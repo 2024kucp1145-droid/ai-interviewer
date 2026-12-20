@@ -65,9 +65,19 @@ interface HistoryItem {
 }
 
 const LANGUAGE_OPTIONS = [
-  { code: 'en', label: 'English (US)', native: 'English', desc: 'Default workspace & interview language' },
+  {
+    code: 'en',
+    label: 'English (US)',
+    native: 'English',
+    desc: 'Default workspace & interview language',
+  },
   { code: 'hi', label: 'Hindi', native: 'हिन्दी', desc: 'Hindi prompts & candidate instructions' },
-  { code: 'hinglish', label: 'Hinglish', native: 'Hinglish', desc: 'Conversational English + Hindi mix' },
+  {
+    code: 'hinglish',
+    label: 'Hinglish',
+    native: 'Hinglish',
+    desc: 'Conversational English + Hindi mix',
+  },
   { code: 'es', label: 'Spanish', native: 'Español', desc: 'Spanish workspace & candidate UI' },
   { code: 'fr', label: 'French', native: 'Français', desc: 'French workspace & candidate UI' },
   { code: 'de', label: 'German', native: 'Deutsch', desc: 'German workspace & candidate UI' },
@@ -198,9 +208,7 @@ export function SettingsPage() {
     try {
       localStorage.setItem(LANG_STORAGE_KEY, code);
     } catch {}
-    setNotice(
-      `Language set to ${LANGUAGE_OPTIONS.find((l) => l.code === code)?.label || code}.`,
-    );
+    setNotice(`Language set to ${LANGUAGE_OPTIONS.find((l) => l.code === code)?.label || code}.`);
     setError('');
     try {
       await apiFetch('/org/preferences', {
@@ -238,9 +246,7 @@ export function SettingsPage() {
       setNotice(`HR invite created for ${res.email || cleanEmail}.`);
       await loadTeamAndHistory();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to send HR invite.',
-      );
+      setError(err instanceof Error ? err.message : 'Unable to send HR invite.');
     } finally {
       setBusy(false);
     }
@@ -260,14 +266,10 @@ export function SettingsPage() {
         body: JSON.stringify({ seats: 1 }),
       });
       if (res.seatPolicy) setSeatPolicy(res.seatPolicy);
-      setNotice(
-        res.message || '1 extra HR seat ($5/person) added to your workspace.',
-      );
+      setNotice(res.message || '1 extra HR seat ($5/person) added to your workspace.');
       await loadTeamAndHistory();
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to add extra HR seat.',
-      );
+      setError(err instanceof Error ? err.message : 'Unable to add extra HR seat.');
     } finally {
       setBusy(false);
     }
@@ -293,9 +295,7 @@ export function SettingsPage() {
     navigate('/signin', { replace: true });
   };
 
-  const nonOwnerMembers = members.filter(
-    (m) => m.id !== user?.id && m.org_role !== 'owner',
-  );
+  const nonOwnerMembers = members.filter((m) => m.id !== user?.id && m.org_role !== 'owner');
   const usedHrSeats = nonOwnerMembers.length + invites.length;
   const seatsRemaining = Math.max(0, seatPolicy.totalAllowedHrSeats - usedHrSeats);
   const limitReached = seatsRemaining === 0;
@@ -347,9 +347,19 @@ export function SettingsPage() {
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {[
-              { key: 'light' as const, label: 'Light', desc: 'Clean daylight workspace', Icon: Sun },
+              {
+                key: 'light' as const,
+                label: 'Light',
+                desc: 'Clean daylight workspace',
+                Icon: Sun,
+              },
               { key: 'dark' as const, label: 'Dark', desc: 'Low-glare studio mode', Icon: Moon },
-              { key: 'system' as const, label: 'System', desc: 'Match OS appearance', Icon: Monitor },
+              {
+                key: 'system' as const,
+                label: 'System',
+                desc: 'Match OS appearance',
+                Icon: Monitor,
+              },
             ].map(({ key, label, desc, Icon }) => {
               const active = themePref === key;
               return (
@@ -432,7 +442,8 @@ export function SettingsPage() {
               <div>
                 <h2 className="font-display text-[22px] text-[var(--text)]">Invite HR</h2>
                 <p className="text-[13px] text-[var(--muted)]">
-                  <strong>1 HR member</strong> is included free with your workspace. Need more HR team members? Each extra HR seat is <strong>$5 / person</strong>.
+                  <strong>1 HR member</strong> is included free with your workspace. Need more HR
+                  team members? Each extra HR seat is <strong>$5 / person</strong>.
                 </p>
               </div>
             </div>
@@ -451,7 +462,8 @@ export function SettingsPage() {
               <div className="text-[13px]">
                 <strong className="text-amber-400">Free 1-HR member limit reached.</strong>{' '}
                 <span className="text-[var(--muted)]">
-                  Unlock an additional HR member seat for <strong>$5</strong> to invite more teammates.
+                  Unlock an additional HR member seat for <strong>$5</strong> to invite more
+                  teammates.
                 </span>
               </div>
               <button
@@ -515,11 +527,15 @@ export function SettingsPage() {
           {/* Active HR Members & Pending Invites */}
           <div className="mt-5 space-y-2">
             <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase text-[var(--muted)]">
-              <Users className="h-3.5 w-3.5" /> Workspace Members ({members.length}) &amp; Pending Invites ({invites.length})
+              <Users className="h-3.5 w-3.5" /> Workspace Members ({members.length}) &amp; Pending
+              Invites ({invites.length})
             </p>
             <div className="divide-y divide-[var(--border)] rounded-[10px] border border-[var(--border)] bg-[var(--bg)]">
               {members.map((m) => (
-                <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]">
+                <div
+                  key={m.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]"
+                >
                   <div>
                     <strong className="text-[var(--text)]">{m.full_name || m.email}</strong>
                     <span className="ml-2 text-[12px] text-[var(--muted)]">{m.email}</span>
@@ -541,7 +557,10 @@ export function SettingsPage() {
                 </div>
               ))}
               {invites.map((inv) => (
-                <div key={inv.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]">
+                <div
+                  key={inv.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[13px]"
+                >
                   <div>
                     <strong className="text-[var(--text)]">{inv.email}</strong>
                     <span className="ml-2 font-mono text-[11px] text-amber-400">
@@ -574,7 +593,8 @@ export function SettingsPage() {
               <div>
                 <h2 className="font-display text-[22px] text-[var(--text)]">History</h2>
                 <p className="text-[13px] text-[var(--muted)]">
-                  Workspace audit log with exact date &amp; time for interviews, invites, and settings changes.
+                  Workspace audit log with exact date &amp; time for interviews, invites, and
+                  settings changes.
                 </p>
               </div>
             </div>
@@ -629,7 +649,9 @@ export function SettingsPage() {
         <MagicBentoPanel className="p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="font-display text-[22px] text-[var(--text)]">Account &amp; Sign Out</h2>
+              <h2 className="font-display text-[22px] text-[var(--text)]">
+                Account &amp; Sign Out
+              </h2>
               <p className="text-[13px] text-[var(--muted)]">
                 Signed in as <strong>{user?.email || 'Recruiter'}</strong> in{' '}
                 <strong>{org?.name || 'Workspace'}</strong>.

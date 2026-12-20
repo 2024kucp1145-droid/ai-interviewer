@@ -1,6 +1,6 @@
 /**
  * MCP Tools: Platform Diagnostics, System Health & Billing Credits
- * 
+ *
  * Enables LLMs to inspect server status, total screening pipeline metrics,
  * LeetCode database status, and organization credit balances.
  */
@@ -18,11 +18,17 @@ export function registerSystemTools(server) {
     async () => {
       try {
         const jobsCount = db.prepare('SELECT COUNT(*) as count FROM jobs').get()?.count || 0;
-        const candidatesCount = db.prepare('SELECT COUNT(*) as count FROM candidates').get()?.count || 0;
-        const interviewsCount = db.prepare('SELECT COUNT(*) as count FROM interviews').get()?.count || 0;
-        const completedCount = db.prepare("SELECT COUNT(*) as count FROM interviews WHERE state = 'completed'").get()?.count || 0;
-        const lcCount = db.prepare('SELECT COUNT(*) as count FROM leetcode_problems').get()?.count || 0;
-        const orgsCount = db.prepare('SELECT COUNT(*) as count FROM organizations').get()?.count || 0;
+        const candidatesCount =
+          db.prepare('SELECT COUNT(*) as count FROM candidates').get()?.count || 0;
+        const interviewsCount =
+          db.prepare('SELECT COUNT(*) as count FROM interviews').get()?.count || 0;
+        const completedCount =
+          db.prepare("SELECT COUNT(*) as count FROM interviews WHERE state = 'completed'").get()
+            ?.count || 0;
+        const lcCount =
+          db.prepare('SELECT COUNT(*) as count FROM leetcode_problems').get()?.count || 0;
+        const orgsCount =
+          db.prepare('SELECT COUNT(*) as count FROM organizations').get()?.count || 0;
         const reportsCount = db.prepare('SELECT COUNT(*) as count FROM reports').get()?.count || 0;
 
         const uptimeHours = (process.uptime() / 3600).toFixed(2);
@@ -52,14 +58,16 @@ export function registerSystemTools(server) {
         return { content: [{ type: 'text', text: output }] };
       } catch (err) {
         return {
-          content: [{
-            type: 'text',
-            text: `❌ Error fetching platform stats: ${err.message}`
-          }],
-          isError: true
+          content: [
+            {
+              type: 'text',
+              text: `❌ Error fetching platform stats: ${err.message}`,
+            },
+          ],
+          isError: true,
         };
       }
-    }
+    },
   );
 
   // 2. get_billing_and_credits
@@ -70,15 +78,23 @@ export function registerSystemTools(server) {
     async () => {
       try {
         const org = db.prepare('SELECT * FROM organizations LIMIT 1').get();
-        const orders = db.prepare(`
+        const orders = db
+          .prepare(
+            `
           SELECT id, type, plan_id, quantity, amount_usd, status, payment_method, utr_number, paid_at, created_at
           FROM billing_orders
           ORDER BY created_at DESC
           LIMIT 5
-        `).all();
+        `,
+          )
+          .all();
 
-        const autoApprove = db.prepare("SELECT value FROM platform_settings WHERE key = 'payment_auto_approve'").get();
-        const isAutoApprove = autoApprove ? autoApprove.value === 'true' || autoApprove.value === '1' : true;
+        const autoApprove = db
+          .prepare("SELECT value FROM platform_settings WHERE key = 'payment_auto_approve'")
+          .get();
+        const isAutoApprove = autoApprove
+          ? autoApprove.value === 'true' || autoApprove.value === '1'
+          : true;
 
         let output = `## 💳 Organization Billing & AI Interview Credits\n\n`;
         output += `* **Organization:** **${org?.name || 'Default Workspace'}**\n`;
@@ -93,7 +109,12 @@ export function registerSystemTools(server) {
           output += `| Order ID | Type | Amount | Method | Status | Date |\n`;
           output += `|---|---|---|---|---|---|\n`;
           for (const ord of orders) {
-            const statusIcon = ord.status === 'paid' ? '🟢 Paid' : (ord.status === 'pending_verification' ? '🟡 Pending' : '⚪ ' + ord.status);
+            const statusIcon =
+              ord.status === 'paid'
+                ? '🟢 Paid'
+                : ord.status === 'pending_verification'
+                  ? '🟡 Pending'
+                  : '⚪ ' + ord.status;
             output += `| \`${ord.id}\` | ${ord.type || 'Credits'} | \$${ord.amount_usd || 0} | ${ord.payment_method || 'UPI/Card'} | ${statusIcon} | ${ord.created_at || 'Recently'} |\n`;
           }
         }
@@ -103,13 +124,15 @@ export function registerSystemTools(server) {
         return { content: [{ type: 'text', text: output }] };
       } catch (err) {
         return {
-          content: [{
-            type: 'text',
-            text: `❌ Error fetching billing info: ${err.message}`
-          }],
-          isError: true
+          content: [
+            {
+              type: 'text',
+              text: `❌ Error fetching billing info: ${err.message}`,
+            },
+          ],
+          isError: true,
         };
       }
-    }
+    },
   );
 }

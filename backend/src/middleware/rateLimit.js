@@ -38,14 +38,17 @@ export function createRateLimiter({
   stores.set(keyPrefix, hits);
 
   // Periodic sweep prevents unbounded memory growth under churn.
-  const sweepInterval = setInterval(() => {
-    const cutoff = Date.now() - windowMs;
-    for (const [key, timestamps] of hits.entries()) {
-      const fresh = timestamps.filter((t) => t > cutoff);
-      if (fresh.length === 0) hits.delete(key);
-      else hits.set(key, fresh);
-    }
-  }, Math.max(windowMs, 60_000));
+  const sweepInterval = setInterval(
+    () => {
+      const cutoff = Date.now() - windowMs;
+      for (const [key, timestamps] of hits.entries()) {
+        const fresh = timestamps.filter((t) => t > cutoff);
+        if (fresh.length === 0) hits.delete(key);
+        else hits.set(key, fresh);
+      }
+    },
+    Math.max(windowMs, 60_000),
+  );
   if (typeof sweepInterval.unref === 'function') sweepInterval.unref();
 
   return function rateLimitMiddleware(req, res, next) {
@@ -60,7 +63,10 @@ export function createRateLimiter({
     const recent = existing.filter((ts) => ts > cutoff);
 
     res.setHeader('X-RateLimit-Limit', String(max));
-    res.setHeader('X-RateLimit-Remaining', String(Math.max(0, max - recent.length - (recent.length < max ? 1 : 0))));
+    res.setHeader(
+      'X-RateLimit-Remaining',
+      String(Math.max(0, max - recent.length - (recent.length < max ? 1 : 0))),
+    );
 
     if (recent.length >= max) {
       const oldestInWindow = recent[0];

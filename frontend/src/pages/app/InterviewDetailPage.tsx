@@ -1,5 +1,5 @@
 import { compilerLanguages } from '@/data/roleCatalog';
-import { InterviewTools } from '@/components/app/InterviewTools';
+import { InterviewTools } from '@/components/app/interviews/InterviewTools';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
@@ -15,18 +15,19 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { QuestionPreviewModal } from '@/components/app/QuestionPreviewModal';
-import { ShareJobModal } from '@/components/app/ShareJobModal';
+import { QuestionPreviewModal } from '@/components/app/interviews/QuestionPreviewModal';
+import { ShareJobModal } from '@/components/app/interviews/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
-import {
-  EXPERIENCE_OPTIONS,
-  PURPOSE_OPTIONS,
-  ROLE_CATEGORIES,
-} from '@/data/roleCatalog';
+import { EXPERIENCE_OPTIONS, PURPOSE_OPTIONS, ROLE_CATEGORIES } from '@/data/roleCatalog';
 import { apiFetch, getAuthToken } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
-import type { EnrichedInterviewRow, JobRecord, LeetCodeSummary, OrgCustomProblem } from '@/types/app';
+import type {
+  EnrichedInterviewRow,
+  JobRecord,
+  LeetCodeSummary,
+  OrgCustomProblem,
+} from '@/types/app';
 
 export function InterviewDetailPage() {
   const { id = '' } = useParams<{ id: string }>();
@@ -86,7 +87,13 @@ export function InterviewDetailPage() {
   const [batchChannel, setBatchChannel] = useState<'both' | 'email' | 'whatsapp'>('both');
   const [batchBusy, setBatchBusy] = useState(false);
   const [batchResults, setBatchResults] = useState<
-    Array<{ candidate_name?: string; email?: string; phone?: string; whatsappUrl?: string; token?: string }>
+    Array<{
+      candidate_name?: string;
+      email?: string;
+      phone?: string;
+      whatsappUrl?: string;
+      token?: string;
+    }>
   >([]);
 
   // Modals
@@ -150,10 +157,14 @@ export function InterviewDetailPage() {
       { skipAuth: true },
     )
       .then((res) => setProblems(res.problems || res.items || []))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
+      .catch((err) =>
+        setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'),
+      );
     apiFetch<{ problems?: OrgCustomProblem[] }>('/org/problems')
       .then((res) => setOrgProblems(res.problems || []))
-      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
+      .catch((err) =>
+        setError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'),
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -189,7 +200,12 @@ export function InterviewDetailPage() {
           dsa_time_limit_ms: dsaTimeLimit,
           dsa_memory_limit_mb: dsaMemLimit,
           dsa_blind_mode: dsaBlindMode ? 1 : 0,
-          interview_type: terminalRequired || leetcodeProblem ? 'coding' : wordEditorRequired ? 'written' : 'technical',
+          interview_type:
+            terminalRequired || leetcodeProblem
+              ? 'coding'
+              : wordEditorRequired
+                ? 'written'
+                : 'technical',
         }),
       });
       await apiFetch(`/jobs/${encodeURIComponent(id)}/results-settings`, {
@@ -247,11 +263,7 @@ export function InterviewDetailPage() {
     setMessage('');
     try {
       const channel =
-        candEmail.trim() && candPhone.trim()
-          ? 'both'
-          : candPhone.trim()
-            ? 'whatsapp'
-            : 'email';
+        candEmail.trim() && candPhone.trim() ? 'both' : candPhone.trim() ? 'whatsapp' : 'email';
       const res = await apiFetch<{
         token: string;
         inviteUrl: string;
@@ -311,7 +323,13 @@ export function InterviewDetailPage() {
     setMessage('');
     try {
       const res = await apiFetch<{
-        results?: Array<{ candidate_name?: string; email?: string; phone?: string; whatsappUrl?: string; token?: string }>;
+        results?: Array<{
+          candidate_name?: string;
+          email?: string;
+          phone?: string;
+          whatsappUrl?: string;
+          token?: string;
+        }>;
       }>(`/jobs/${encodeURIComponent(id)}/dispatch-batch`, {
         method: 'POST',
         body: JSON.stringify({
@@ -377,7 +395,10 @@ export function InterviewDetailPage() {
             color: 'var(--status-red-text)',
           }}
         >
-          {error} <button type="button" className="r1-btn-secondary" onClick={refreshData}>Refresh</button>
+          {error}{' '}
+          <button type="button" className="r1-btn-secondary" onClick={refreshData}>
+            Refresh
+          </button>
         </div>
       )}
       {message && (
@@ -424,10 +445,20 @@ export function InterviewDetailPage() {
               {
                 id: 'det-judge',
                 label: 'Workspace Mode',
-                title: [terminalRequired || leetcodeProblem ? 'Compiler' : '', wordEditorRequired ? 'Written docs' : ''].filter(Boolean).join(' + ') || 'Standard interview',
+                title:
+                  [
+                    terminalRequired || leetcodeProblem ? 'Compiler' : '',
+                    wordEditorRequired ? 'Written docs' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' + ') || 'Standard interview',
                 description: leetcodeProblem
                   ? `Problem #${leetcodeProblem} · ${dsaQuestionMode}`
-                  : !terminalRequired ? (wordEditorRequired ? 'Long-form responses' : 'Voice and text responses') : `${compilerLangs.length} compiler lang${compilerLangs.length === 1 ? '' : 's'} enabled`,
+                  : !terminalRequired
+                    ? wordEditorRequired
+                      ? 'Long-form responses'
+                      : 'Voice and text responses'
+                    : `${compilerLangs.length} compiler lang${compilerLangs.length === 1 ? '' : 's'} enabled`,
               },
               {
                 id: 'det-roster',
@@ -439,594 +470,608 @@ export function InterviewDetailPage() {
           />
 
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-          {/* Left 7: Complete Role Configuration */}
-          <MagicBentoPanel
-            as="form"
-            onSubmit={handleSaveConfig}
-            className="xl:col-span-7"
-            bodyClassName="space-y-4 p-6"
-            radius={12}
-          >
-            <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
-              Role settings and scoring rules
-            </h2>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Role Title
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Category
-                </label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
-                >
-                  {ROLE_CATEGORIES.map((grp) => (
-                    <option key={grp.category} value={grp.category}>
-                      {grp.category}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Purpose
-                </label>
-                <select
-                  value={purpose}
-                  onChange={(e) => setPurpose(e.target.value)}
-                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
-                >
-                  {PURPOSE_OPTIONS.map((p) => (
-                    <option key={p.key} value={p.key}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Experience Tier
-                </label>
-                <select
-                  value={experienceRequired}
-                  onChange={(e) => setExperienceRequired(e.target.value)}
-                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
-                >
-                  {EXPERIENCE_OPTIONS.map((exp) => (
-                    <option key={exp} value={exp}>
-                      {exp}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Qualifications
-              </label>
-              <input
-                type="text"
-                value={qualifications}
-                onChange={(e) => setQualifications(e.target.value)}
-                className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
-              />
-            </div>
-
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Target Skills
-              </label>
-              <input
-                type="text"
-                value={skills}
-                onChange={(e) => setSkills(e.target.value)}
-                className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-              />
-            </div>
-
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Job Description
-              </label>
-              <textarea
-                rows={3}
-                value={jdText}
-                onChange={(e) => setJdText(e.target.value)}
-                className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[14px]"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Question Mode
-                </label>
-                <select
-                  value={questionMode}
-                  onChange={(e) => setQuestionMode(e.target.value)}
-                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
-                >
-                  <option value="ai_adaptive">AI Adaptive Follow-Up</option>
-                  <option value="custom_questions">Custom Rubric Questions</option>
-                </select>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                    Minutes
-                  </label>
-                  <input
-                    type="number"
-                    min={3}
-                    max={120}
-                    value={maxMinutes}
-                    onChange={(e) => setMaxMinutes(Number(e.target.value))}
-                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[13px]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                    Questions
-                  </label>
-                  <input
-                    type="number"
-                    min={2}
-                    max={25}
-                    value={maxQuestions}
-                    onChange={(e) => setMaxQuestions(Number(e.target.value))}
-                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[13px]"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Custom Rubric Questions (one per line)
-              </label>
-              <textarea
-                rows={3}
-                value={customQuestions}
-                onChange={(e) => setCustomQuestions(e.target.value)}
-                placeholder="One prompt per line..."
-                className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-[12px]"
-              />
-            </div>
-
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Assessment &amp; Proctoring Rules
-              </label>
-              <textarea
-                rows={2}
-                value={assessmentRules}
-                onChange={(e) => setAssessmentRules(e.target.value)}
-                placeholder="Camera & Microphone Active&#10;Browser Focus & Anti-Tab Switch"
-                className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-[12px]"
-              />
-            </div>
-
-            <InterviewTools compiler={terminalRequired || Boolean(leetcodeProblem)} written={wordEditorRequired}
-              hasTasks={Boolean(leetcodeProblem)} languages={compilerLangs} onLanguages={setCompilerLangs}
-              onWritten={setWordEditorRequired} onCompiler={enabled => {
-                setTerminalRequired(enabled);
-                if (!enabled) setLeetcodeProblem('');
-              }} />
-
-            <div className="grid grid-cols-2 gap-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5 text-[13px] sm:grid-cols-3">
-              <label className="inline-flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={showTimer}
-                  onChange={(e) => setShowTimer(e.target.checked)}
-                />
-                Live Timer
-              </label>
-              <label className="inline-flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={autoSubmitTimer}
-                  onChange={(e) => setAutoSubmitTimer(e.target.checked)}
-                />
-                Auto-Submit
-              </label>
-              <label className="inline-flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={dsaBlindMode}
-                  onChange={(e) => setDsaBlindMode(e.target.checked)}
-                />
-                Blind Judge
-              </label>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Primary Coding Problem / Custom ID
-                </label>
-                <select
-                  value={leetcodeProblem.split(',')[0] || ''}
-                  onChange={(e) => setLeetcodeProblem(e.target.value)}
-                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
-                >
-                  <option value="">No coding task</option>
-                  {orgProblems.length > 0 && (
-                    <optgroup label="Org Custom Problems">
-                      {orgProblems.map((cp) => (
-                        <option key={cp.id} value={cp.id}>
-                          {cp.title} ({cp.difficulty} · Custom)
-                        </option>
-                      ))}
-                    </optgroup>
-                  )}
-                  <optgroup label="LeetCode Benchmark Catalog">
-                    {problems.map((p) => (
-                      <option key={p.id} value={String(p.id)}>
-                        #{p.frontend_id || p.id} · {p.title} ({p.difficulty})
-                      </option>
-                    ))}
-                  </optgroup>
-                </select>
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
-                    Mode
-                  </label>
-                  <select
-                    value={dsaQuestionMode}
-                    onChange={(e) => setDsaQuestionMode(e.target.value as 'solve' | 'fix_bug')}
-                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2 text-[12px]"
-                  >
-                    <option value="solve">Solve</option>
-                    <option value="fix_bug">Fix Bug</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
-                    Time ms
-                  </label>
-                  <input
-                    type="number"
-                    min={200}
-                    max={15000}
-                    value={dsaTimeLimit}
-                    onChange={(e) => setDsaTimeLimit(Number(e.target.value))}
-                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[12px]"
-                  />
-                </div>
-                <div>
-                  <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
-                    Mem MB
-                  </label>
-                  <input
-                    type="number"
-                    min={16}
-                    max={1024}
-                    value={dsaMemLimit}
-                    onChange={(e) => setDsaMemLimit(Number(e.target.value))}
-                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[12px]"
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5">
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Selected Cutoff (%)
-                </label>
-                <input
-                  type="number"
-                  min={10}
-                  max={99}
-                  value={selectedCutoff}
-                  onChange={(e) => setSelectedCutoff(Number(e.target.value))}
-                  className="mt-1 h-[38px] w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3 font-mono text-[14px]"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Borderline Cutoff (%)
-                </label>
-                <input
-                  type="number"
-                  min={5}
-                  max={95}
-                  value={borderlineCutoff}
-                  onChange={(e) => setBorderlineCutoff(Number(e.target.value))}
-                  className="mt-1 h-[38px] w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3 font-mono text-[14px]"
-                />
-              </div>
-            </div>
-
-            <button type="submit" disabled={saving} className="r1-btn-primary">
-              {saving ? 'Saving...' : 'Save rubric configuration'}
-            </button>
-          </MagicBentoPanel>
-
-          {/* Right 5: Resume Parser + Invite + Batch Dispatch */}
-          <div className="space-y-6 xl:col-span-5">
-            {/* Drag/Drop Resume Parser */}
-            <MagicBentoPanel bodyClassName="p-5" radius={12}>
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="inline-flex items-center gap-2 font-sans text-[16px] font-semibold text-[var(--text)]">
-                  <FileUp className="h-4 w-4 text-[var(--accent)]" />
-                  Resume Auto-Fill (PDF / DOCX / TXT)
-                </h2>
-                {parsedSkills.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setParsedSkills([]);
-                      setParsedExp('');
-                      setCandResumeText('');
-                    }}
-                    className="font-mono text-[11px] text-[var(--muted)]"
-                  >
-                    <X className="inline h-3 w-3" /> Clear
-                  </button>
-                )}
-              </div>
-
-              <label className="mt-3 flex cursor-pointer flex-col items-center justify-center rounded-[10px] border border-dashed border-[var(--border-strong)] bg-[var(--bg)] p-4 text-center hover:border-[var(--accent)]">
-                <input
-                  type="file"
-                  accept=".pdf,.docx,.txt,application/pdf,text/plain"
-                  onChange={(e) => handleResumeUpload(e.target.files?.[0])}
-                  className="sr-only"
-                />
-                <span className="font-mono text-[12px] text-[var(--text)]">
-                  {parsingResume ? 'Extracting skills & contact info...' : 'Click to upload resume to auto-fill invite'}
-                </span>
-                <span className="mt-0.5 font-mono text-[11px] text-[var(--muted)]">
-                  Auto-detects Name, Email, Experience &amp; Key Skills
-                </span>
-              </label>
-
-              {parsedSkills.length > 0 && (
-                <div className="mt-3 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3">
-                  <p className="font-mono text-[11px] text-[var(--accent)]">
-                    {parsedExp} · {parsedSkills.length} skills extracted
-                  </p>
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    {parsedSkills.slice(0, 10).map((sk) => (
-                      <span
-                        key={sk}
-                        className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px]"
-                      >
-                        {sk}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </MagicBentoPanel>
-
+            {/* Left 7: Complete Role Configuration */}
             <MagicBentoPanel
               as="form"
-              onSubmit={handleInviteCandidate}
-              bodyClassName="space-y-3.5 p-6"
+              onSubmit={handleSaveConfig}
+              className="xl:col-span-7"
+              bodyClassName="space-y-4 p-6"
               radius={12}
             >
               <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
-                Invite Candidate
+                Role settings and scoring rules
               </h2>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    Role Title
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    Category
+                  </label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                  >
+                    {ROLE_CATEGORIES.map((grp) => (
+                      <option key={grp.category} value={grp.category}>
+                        {grp.category}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    Purpose
+                  </label>
+                  <select
+                    value={purpose}
+                    onChange={(e) => setPurpose(e.target.value)}
+                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                  >
+                    {PURPOSE_OPTIONS.map((p) => (
+                      <option key={p.key} value={p.key}>
+                        {p.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    Experience Tier
+                  </label>
+                  <select
+                    value={experienceRequired}
+                    onChange={(e) => setExperienceRequired(e.target.value)}
+                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                  >
+                    {EXPERIENCE_OPTIONS.map((exp) => (
+                      <option key={exp} value={exp}>
+                        {exp}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
               <div>
                 <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Candidate Name
+                  Qualifications
                 </label>
                 <input
                   type="text"
-                  value={candName}
-                  onChange={(e) => setCandName(e.target.value)}
-                  placeholder="Rohan Mehta"
-                  className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
+                  value={qualifications}
+                  onChange={(e) => setQualifications(e.target.value)}
+                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div>
+                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  Target Skills
+                </label>
+                <input
+                  type="text"
+                  value={skills}
+                  onChange={(e) => setSkills(e.target.value)}
+                  className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  Job Description
+                </label>
+                <textarea
+                  rows={3}
+                  value={jdText}
+                  onChange={(e) => setJdText(e.target.value)}
+                  className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[14px]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                    Email
+                    Question Mode
                   </label>
-                  <input
-                    type="email"
-                    value={candEmail}
-                    onChange={(e) => setCandEmail(e.target.value)}
-                    placeholder="rohan@example.com"
-                    className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
-                  />
+                  <select
+                    value={questionMode}
+                    onChange={(e) => setQuestionMode(e.target.value)}
+                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                  >
+                    <option value="ai_adaptive">AI Adaptive Follow-Up</option>
+                    <option value="custom_questions">Custom Rubric Questions</option>
+                  </select>
                 </div>
-                <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                    WhatsApp / Phone
-                  </label>
-                  <input
-                    type="tel"
-                    value={candPhone}
-                    onChange={(e) => setCandPhone(e.target.value)}
-                    placeholder="+919876543210"
-                    className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
-                  />
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                      Minutes
+                    </label>
+                    <input
+                      type="number"
+                      min={3}
+                      max={120}
+                      value={maxMinutes}
+                      onChange={(e) => setMaxMinutes(Number(e.target.value))}
+                      className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[13px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                      Questions
+                    </label>
+                    <input
+                      type="number"
+                      min={2}
+                      max={25}
+                      value={maxQuestions}
+                      onChange={(e) => setMaxQuestions(Number(e.target.value))}
+                      className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[13px]"
+                    />
+                  </div>
                 </div>
               </div>
 
               <div>
                 <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Link Expiration Window
+                  Custom Rubric Questions (one per line)
                 </label>
-                <select
-                  value={linkExpiryMins}
-                  onChange={(e) => setLinkExpiryMins(Number(e.target.value))}
-                  className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[12px]"
-                >
-                  <option value={60}>60 Minutes (Live Interview)</option>
-                  <option value={1440}>24 Hours</option>
-                  <option value={4320}>3 Days</option>
-                  <option value={10080}>7 Days (Default)</option>
-                </select>
+                <textarea
+                  rows={3}
+                  value={customQuestions}
+                  onChange={(e) => setCustomQuestions(e.target.value)}
+                  placeholder="One prompt per line..."
+                  className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-[12px]"
+                />
               </div>
 
-              <textarea
-                rows={2}
-                value={candResumeText}
-                onChange={(e) => setCandResumeText(e.target.value)}
-                placeholder="Optional candidate resume summary or notes..."
-                className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 text-[12px]"
+              <div>
+                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  Assessment &amp; Proctoring Rules
+                </label>
+                <textarea
+                  rows={2}
+                  value={assessmentRules}
+                  onChange={(e) => setAssessmentRules(e.target.value)}
+                  placeholder="Camera & Microphone Active&#10;Browser Focus & Anti-Tab Switch"
+                  className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-[12px]"
+                />
+              </div>
+
+              <InterviewTools
+                compiler={terminalRequired || Boolean(leetcodeProblem)}
+                written={wordEditorRequired}
+                hasTasks={Boolean(leetcodeProblem)}
+                languages={compilerLangs}
+                onLanguages={setCompilerLangs}
+                onWritten={setWordEditorRequired}
+                onCompiler={(enabled) => {
+                  setTerminalRequired(enabled);
+                  if (!enabled) setLeetcodeProblem('');
+                }}
               />
 
-              <label className="flex items-center gap-2 text-[13px] text-[var(--muted)]">
-                <input
-                  type="checkbox"
-                  checked={sendEmail}
-                  onChange={(e) => setSendEmail(e.target.checked)}
-                />
-                Send invitation notification automatically
-              </label>
+              <div className="grid grid-cols-2 gap-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5 text-[13px] sm:grid-cols-3">
+                <label className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={showTimer}
+                    onChange={(e) => setShowTimer(e.target.checked)}
+                  />
+                  Live Timer
+                </label>
+                <label className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={autoSubmitTimer}
+                    onChange={(e) => setAutoSubmitTimer(e.target.checked)}
+                  />
+                  Auto-Submit
+                </label>
+                <label className="inline-flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={dsaBlindMode}
+                    onChange={(e) => setDsaBlindMode(e.target.checked)}
+                  />
+                  Blind Judge
+                </label>
+              </div>
 
-              <button type="submit" disabled={inviting} className="r1-btn-primary w-full">
-                <Send className="h-4 w-4" />
-                {inviting ? 'Generating invite...' : 'Generate interview link'}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    Primary Coding Problem / Custom ID
+                  </label>
+                  <select
+                    value={leetcodeProblem.split(',')[0] || ''}
+                    onChange={(e) => setLeetcodeProblem(e.target.value)}
+                    className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                  >
+                    <option value="">No coding task</option>
+                    {orgProblems.length > 0 && (
+                      <optgroup label="Org Custom Problems">
+                        {orgProblems.map((cp) => (
+                          <option key={cp.id} value={cp.id}>
+                            {cp.title} ({cp.difficulty} · Custom)
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    <optgroup label="LeetCode Benchmark Catalog">
+                      {problems.map((p) => (
+                        <option key={p.id} value={String(p.id)}>
+                          #{p.frontend_id || p.id} · {p.title} ({p.difficulty})
+                        </option>
+                      ))}
+                    </optgroup>
+                  </select>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
+                      Mode
+                    </label>
+                    <select
+                      value={dsaQuestionMode}
+                      onChange={(e) => setDsaQuestionMode(e.target.value as 'solve' | 'fix_bug')}
+                      className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2 text-[12px]"
+                    >
+                      <option value="solve">Solve</option>
+                      <option value="fix_bug">Fix Bug</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
+                      Time ms
+                    </label>
+                    <input
+                      type="number"
+                      min={200}
+                      max={15000}
+                      value={dsaTimeLimit}
+                      onChange={(e) => setDsaTimeLimit(Number(e.target.value))}
+                      className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[12px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
+                      Mem MB
+                    </label>
+                    <input
+                      type="number"
+                      min={16}
+                      max={1024}
+                      value={dsaMemLimit}
+                      onChange={(e) => setDsaMemLimit(Number(e.target.value))}
+                      className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[12px]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5">
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    Selected Cutoff (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={10}
+                    max={99}
+                    value={selectedCutoff}
+                    onChange={(e) => setSelectedCutoff(Number(e.target.value))}
+                    className="mt-1 h-[38px] w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3 font-mono text-[14px]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    Borderline Cutoff (%)
+                  </label>
+                  <input
+                    type="number"
+                    min={5}
+                    max={95}
+                    value={borderlineCutoff}
+                    onChange={(e) => setBorderlineCutoff(Number(e.target.value))}
+                    className="mt-1 h-[38px] w-full rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3 font-mono text-[14px]"
+                  />
+                </div>
+              </div>
+
+              <button type="submit" disabled={saving} className="r1-btn-primary">
+                {saving ? 'Saving...' : 'Save rubric configuration'}
               </button>
+            </MagicBentoPanel>
 
-              {generatedLink && (
-                <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3">
-                  <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                    Candidate Interview URL
-                  </p>
-                  <p className="mt-1 truncate font-mono text-[12px] text-[var(--text)]">
-                    {generatedLink}
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
+            {/* Right 5: Resume Parser + Invite + Batch Dispatch */}
+            <div className="space-y-6 xl:col-span-5">
+              {/* Drag/Drop Resume Parser */}
+              <MagicBentoPanel bodyClassName="p-5" radius={12}>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="inline-flex items-center gap-2 font-sans text-[16px] font-semibold text-[var(--text)]">
+                    <FileUp className="h-4 w-4 text-[var(--accent)]" />
+                    Resume Auto-Fill (PDF / DOCX / TXT)
+                  </h2>
+                  {parsedSkills.length > 0 && (
                     <button
                       type="button"
                       onClick={() => {
-                        navigator.clipboard?.writeText(generatedLink);
-                        setCopiedLink(true);
-                        setTimeout(() => setCopiedLink(false), 2000);
+                        setParsedSkills([]);
+                        setParsedExp('');
+                        setCandResumeText('');
                       }}
-                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px]"
+                      className="font-mono text-[11px] text-[var(--muted)]"
                     >
-                      {copiedLink ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                      {copiedLink ? 'Copied' : 'Copy link'}
+                      <X className="inline h-3 w-3" /> Clear
                     </button>
-                    <a
-                      href={generatedLink}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text)] no-underline"
-                    >
-                      Open portal
-                    </a>
-                    {generatedWaUrl && (
-                      <a
-                        href={generatedWaUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-[6px] border px-2.5 py-1 font-mono text-[11px] no-underline"
-                        style={{
-                          color: 'var(--status-green-text)',
-                          borderColor: 'var(--status-green-text)',
-                        }}
-                      >
-                        <MessageSquare className="h-3 w-3" /> WhatsApp Web
-                      </a>
-                    )}
+                  )}
+                </div>
+
+                <label className="mt-3 flex cursor-pointer flex-col items-center justify-center rounded-[10px] border border-dashed border-[var(--border-strong)] bg-[var(--bg)] p-4 text-center hover:border-[var(--accent)]">
+                  <input
+                    type="file"
+                    accept=".pdf,.docx,.txt,application/pdf,text/plain"
+                    onChange={(e) => handleResumeUpload(e.target.files?.[0])}
+                    className="sr-only"
+                  />
+                  <span className="font-mono text-[12px] text-[var(--text)]">
+                    {parsingResume
+                      ? 'Extracting skills & contact info...'
+                      : 'Click to upload resume to auto-fill invite'}
+                  </span>
+                  <span className="mt-0.5 font-mono text-[11px] text-[var(--muted)]">
+                    Auto-detects Name, Email, Experience &amp; Key Skills
+                  </span>
+                </label>
+
+                {parsedSkills.length > 0 && (
+                  <div className="mt-3 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3">
+                    <p className="font-mono text-[11px] text-[var(--accent)]">
+                      {parsedExp} · {parsedSkills.length} skills extracted
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      {parsedSkills.slice(0, 10).map((sk) => (
+                        <span
+                          key={sk}
+                          className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px]"
+                        >
+                          {sk}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </MagicBentoPanel>
+
+              <MagicBentoPanel
+                as="form"
+                onSubmit={handleInviteCandidate}
+                bodyClassName="space-y-3.5 p-6"
+                radius={12}
+              >
+                <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
+                  Invite Candidate
+                </h2>
+
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    Candidate Name
+                  </label>
+                  <input
+                    type="text"
+                    value={candName}
+                    onChange={(e) => setCandName(e.target.value)}
+                    placeholder="Rohan Mehta"
+                    className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      value={candEmail}
+                      onChange={(e) => setCandEmail(e.target.value)}
+                      placeholder="rohan@example.com"
+                      className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                      WhatsApp / Phone
+                    </label>
+                    <input
+                      type="tel"
+                      value={candPhone}
+                      onChange={(e) => setCandPhone(e.target.value)}
+                      placeholder="+919876543210"
+                      className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                    />
                   </div>
                 </div>
-              )}
-            </MagicBentoPanel>
 
-            <MagicBentoPanel
-              as="form"
-              onSubmit={handleBatchDispatch}
-              bodyClassName="space-y-3 p-6"
-              radius={12}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-[var(--accent)]" />
-                  <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-                    Batch Invite Dispatch
-                  </h2>
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    Link Expiration Window
+                  </label>
+                  <select
+                    value={linkExpiryMins}
+                    onChange={(e) => setLinkExpiryMins(Number(e.target.value))}
+                    className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[12px]"
+                  >
+                    <option value={60}>60 Minutes (Live Interview)</option>
+                    <option value={1440}>24 Hours</option>
+                    <option value={4320}>3 Days</option>
+                    <option value={10080}>7 Days (Default)</option>
+                  </select>
                 </div>
-                <select
-                  value={batchChannel}
-                  onChange={(e) => setBatchChannel(e.target.value as 'both' | 'email' | 'whatsapp')}
-                  className="h-[30px] rounded border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[11px]"
-                >
-                  <option value="both">Email + WhatsApp</option>
-                  <option value="email">Email only</option>
-                  <option value="whatsapp">WhatsApp only</option>
-                </select>
-              </div>
-              <textarea
-                rows={3}
-                value={batchLines}
-                onChange={(e) => setBatchLines(e.target.value)}
-                placeholder={'Alex Kim, alex@domain.com, +919876543210\njordan@domain.com'}
-                className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-[12px]"
-              />
-              <button type="submit" disabled={batchBusy} className="r1-btn-secondary w-full text-[13px]">
-                {batchBusy ? 'Dispatching...' : 'Send batch invitations'}
-              </button>
 
-              {batchResults.length > 0 && (
-                <div className="space-y-1.5 border-t border-[var(--border)] pt-2 font-mono text-[11px]">
-                  {batchResults.map((r, idx) => (
-                    <div key={idx} className="flex items-center justify-between gap-2">
-                      <span className="truncate">{r.candidate_name || r.email || r.phone}</span>
-                      <div className="flex gap-2">
-                        {r.whatsappUrl && (
-                          <a
-                            href={r.whatsappUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            style={{ color: 'var(--status-green-text)' }}
-                          >
-                            WhatsApp
-                          </a>
-                        )}
-                        {r.token && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              navigator.clipboard?.writeText(
-                                `${window.location.origin}/interview/${encodeURIComponent(r.token || '')}`,
-                              )
-                            }
-                            className="underline"
-                          >
-                            Copy URL
-                          </button>
-                        )}
-                      </div>
+                <textarea
+                  rows={2}
+                  value={candResumeText}
+                  onChange={(e) => setCandResumeText(e.target.value)}
+                  placeholder="Optional candidate resume summary or notes..."
+                  className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 text-[12px]"
+                />
+
+                <label className="flex items-center gap-2 text-[13px] text-[var(--muted)]">
+                  <input
+                    type="checkbox"
+                    checked={sendEmail}
+                    onChange={(e) => setSendEmail(e.target.checked)}
+                  />
+                  Send invitation notification automatically
+                </label>
+
+                <button type="submit" disabled={inviting} className="r1-btn-primary w-full">
+                  <Send className="h-4 w-4" />
+                  {inviting ? 'Generating invite...' : 'Generate interview link'}
+                </button>
+
+                {generatedLink && (
+                  <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3">
+                    <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
+                      Candidate Interview URL
+                    </p>
+                    <p className="mt-1 truncate font-mono text-[12px] text-[var(--text)]">
+                      {generatedLink}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(generatedLink);
+                          setCopiedLink(true);
+                          setTimeout(() => setCopiedLink(false), 2000);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px]"
+                      >
+                        {copiedLink ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                        {copiedLink ? 'Copied' : 'Copy link'}
+                      </button>
+                      <a
+                        href={generatedLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text)] no-underline"
+                      >
+                        Open portal
+                      </a>
+                      {generatedWaUrl && (
+                        <a
+                          href={generatedWaUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-[6px] border px-2.5 py-1 font-mono text-[11px] no-underline"
+                          style={{
+                            color: 'var(--status-green-text)',
+                            borderColor: 'var(--status-green-text)',
+                          }}
+                        >
+                          <MessageSquare className="h-3 w-3" /> WhatsApp Web
+                        </a>
+                      )}
                     </div>
-                  ))}
+                  </div>
+                )}
+              </MagicBentoPanel>
+
+              <MagicBentoPanel
+                as="form"
+                onSubmit={handleBatchDispatch}
+                bodyClassName="space-y-3 p-6"
+                radius={12}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-[var(--accent)]" />
+                    <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
+                      Batch Invite Dispatch
+                    </h2>
+                  </div>
+                  <select
+                    value={batchChannel}
+                    onChange={(e) =>
+                      setBatchChannel(e.target.value as 'both' | 'email' | 'whatsapp')
+                    }
+                    className="h-[30px] rounded border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[11px]"
+                  >
+                    <option value="both">Email + WhatsApp</option>
+                    <option value="email">Email only</option>
+                    <option value="whatsapp">WhatsApp only</option>
+                  </select>
                 </div>
-              )}
-            </MagicBentoPanel>
-          </div>
+                <textarea
+                  rows={3}
+                  value={batchLines}
+                  onChange={(e) => setBatchLines(e.target.value)}
+                  placeholder={'Alex Kim, alex@domain.com, +919876543210\njordan@domain.com'}
+                  className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-[12px]"
+                />
+                <button
+                  type="submit"
+                  disabled={batchBusy}
+                  className="r1-btn-secondary w-full text-[13px]"
+                >
+                  {batchBusy ? 'Dispatching...' : 'Send batch invitations'}
+                </button>
+
+                {batchResults.length > 0 && (
+                  <div className="space-y-1.5 border-t border-[var(--border)] pt-2 font-mono text-[11px]">
+                    {batchResults.map((r, idx) => (
+                      <div key={idx} className="flex items-center justify-between gap-2">
+                        <span className="truncate">{r.candidate_name || r.email || r.phone}</span>
+                        <div className="flex gap-2">
+                          {r.whatsappUrl && (
+                            <a
+                              href={r.whatsappUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              style={{ color: 'var(--status-green-text)' }}
+                            >
+                              WhatsApp
+                            </a>
+                          )}
+                          {r.token && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                navigator.clipboard?.writeText(
+                                  `${window.location.origin}/interview/${encodeURIComponent(r.token || '')}`,
+                                )
+                              }
+                              className="underline"
+                            >
+                              Copy URL
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </MagicBentoPanel>
+            </div>
           </div>
         </div>
       )}

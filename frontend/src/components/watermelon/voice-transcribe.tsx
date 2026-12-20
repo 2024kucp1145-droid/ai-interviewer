@@ -2,11 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import {
-  TbMessageFilled,
-  TbPlayerPauseFilled,
-  TbPlayerPlayFilled,
-} from 'react-icons/tb';
+import { TbMessageFilled, TbPlayerPauseFilled, TbPlayerPlayFilled } from 'react-icons/tb';
 
 interface VoiceMessageProps {
   duration: number;
@@ -18,8 +14,8 @@ interface VoiceMessageProps {
 }
 
 const DEFAULT_WAVEFORM = [
-  8, 12, 16, 12, 10, 18, 24, 16, 14, 20, 12, 16, 22, 18, 14, 10, 16, 24, 18, 14,
-  12, 10, 8, 12, 16, 14, 10,
+  8, 12, 16, 12, 10, 18, 24, 16, 14, 20, 12, 16, 22, 18, 14, 10, 16, 24, 18, 14, 12, 10, 8, 12, 16,
+  14, 10,
 ];
 
 export const TranscribeVoiceMessage: React.FC<VoiceMessageProps> = ({
@@ -104,7 +100,9 @@ export const TranscribeVoiceMessage: React.FC<VoiceMessageProps> = ({
   };
 
   return (
-    <div className={`flex w-full flex-col items-stretch justify-center antialiased select-none ${className}`}>
+    <div
+      className={`flex w-full flex-col items-stretch justify-center antialiased select-none ${className}`}
+    >
       <div className="relative flex w-full flex-wrap items-center gap-2.5 sm:gap-3">
         {/* Transcription Icon Toggle */}
         <button

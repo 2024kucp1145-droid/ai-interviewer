@@ -1,0 +1,95 @@
+/* Dusk surfaces shared by public, recruiter, candidate and admin routes. */
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.022em;
+}
+h1,
+h2 {
+  font-weight: 500;
+}
+.r1-brand {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.r1-brand-mark {
+  border-radius: 50%;
+  width: 1.85rem;
+  height: 1.85rem;
+}
+.r1-btn-primary {
+  box-shadow: var(--glass-edge);
+}
+.r1-card,
+.r1-entry-sheet {
+  box-shadow: var(--glass-edge);
+}
+.r1-workspace-bar {
+  border-top-width: 1px;
+  background: var(--header-bg);
+}
+.r1-public main h1 {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+#root .uppercase {
+  text-transform: none;
+  letter-spacing: normal;
+  font-family: var(--font-sans);
+}
+.r1-dusk-hero {
+  background:
+    radial-gradient(
+      ellipse at 18% 40%,
+      color-mix(in srgb, var(--fog) 88%, transparent),
+      transparent 72%
+    ),
+    linear-gradient(to bottom, transparent 75%, var(--bg)),
+    url('../../assets/dusk/fog-valley.webp') center 48% / cover no-repeat;
+}
+.r1-dusk-intro {
+  --text: var(--day-ink);
+  --muted: var(--day-muted);
+  color: var(--text);
+}
+.r1-dusk-intro .r1-btn-secondary {
+  color: var(--day-ink);
+  background: var(--fog);
+  border-color: transparent;
+}
+#sample-scorecard .r1-dusk-scorecard {
+  --text: var(--code-text);
+  --muted: var(--code-muted);
+  --accent: var(--periwinkle);
+  --border: color-mix(in srgb, var(--code-text) 18%, transparent);
+  color: var(--text);
+  background: var(--glass);
+  backdrop-filter: blur(22px);
+  box-shadow:
+    var(--glass-edge),
+    0 24px 60px -32px var(--code-surface);
+}
+@media (max-width: 767px) {
+  .r1-dusk-hero {
+    background:
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--fog) 88%, transparent),
+        color-mix(in srgb, var(--fog) 68%, transparent) 38%,
+        transparent 70%,
+        var(--bg)
+      ),
+      url('../../assets/dusk/fog-valley.webp') center / cover no-repeat;
+  }
+}
+
+.r1-dusk-nav .pill-nav__slot .pill-nav__face {
+  transform: none;
+}
+.r1-dusk-nav .pill-nav__item:hover,
+.r1-dusk-nav .pill-nav__item[aria-current='page'] {
+  color: var(--accent);
+  background: var(--accent-tint);
+}

@@ -38,7 +38,8 @@ export const WatermelonBentoGrid: React.FC = () => {
               Natural follow-ups tuned to every line written
             </h3>
             <p className="mt-1.5 mb-0 text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Alex hears explanations aloud, reads live AST diffs in real time, and asks adaptive complexity &amp; sharding probes instead of static scripted questions.
+              Alex hears explanations aloud, reads live AST diffs in real time, and asks adaptive
+              complexity &amp; sharding probes instead of static scripted questions.
             </p>
           </div>
           <span className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 font-mono text-[11px] font-bold text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
@@ -87,7 +88,8 @@ export const WatermelonBentoGrid: React.FC = () => {
             Zero-Paste Proctoring
           </h3>
           <p className="mt-1.5 mb-0 text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-            Continuous gaze lock, multi-face detection, tab tracking, and clipboard guard protect round integrity.
+            Continuous gaze lock, multi-face detection, tab tracking, and clipboard guard protect
+            round integrity.
           </p>
         </div>
 
@@ -118,7 +120,8 @@ export const WatermelonBentoGrid: React.FC = () => {
             Real Multi-Lang Execution
           </h3>
           <p className="mt-1.5 mb-0 text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-            Compile &amp; score solutions across public + hidden edge suites across 4,111+ LeetCode problems.
+            Compile &amp; score solutions across public + hidden edge suites across 4,111+ LeetCode
+            problems.
           </p>
         </div>
 
@@ -151,7 +154,8 @@ export const WatermelonBentoGrid: React.FC = () => {
               Quote-backed hiring dossiers with zero hallucination
             </h3>
             <p className="mt-1.5 mb-0 text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Every rubric point cites verbatim audio quotes &amp; actual execution traces, exported as clean PDF or signed HMAC webhooks.
+              Every rubric point cites verbatim audio quotes &amp; actual execution traces, exported
+              as clean PDF or signed HMAC webhooks.
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-50 px-3 py-1.5 font-mono text-xs font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
@@ -161,16 +165,26 @@ export const WatermelonBentoGrid: React.FC = () => {
 
         <div className="mt-5 grid grid-cols-3 gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50/90 p-3 dark:border-zinc-800 dark:bg-zinc-950/90">
           <div>
-            <div className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">HIDDEN SUITES</div>
-            <div className="font-mono text-sm font-extrabold text-[#e8551a] dark:text-[#ff6a2b]">12 / 12</div>
+            <div className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
+              HIDDEN SUITES
+            </div>
+            <div className="font-mono text-sm font-extrabold text-[#e8551a] dark:text-[#ff6a2b]">
+              12 / 12
+            </div>
           </div>
           <div>
-            <div className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">AUDIO QUOTES</div>
-            <div className="font-mono text-sm font-extrabold text-zinc-950 dark:text-white">100% Verified</div>
+            <div className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">
+              AUDIO QUOTES
+            </div>
+            <div className="font-mono text-sm font-extrabold text-zinc-950 dark:text-white">
+              100% Verified
+            </div>
           </div>
           <div>
             <div className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">TURNAROUND</div>
-            <div className="font-mono text-sm font-extrabold text-zinc-950 dark:text-white">28 Seconds</div>
+            <div className="font-mono text-sm font-extrabold text-zinc-950 dark:text-white">
+              28 Seconds
+            </div>
           </div>
         </div>
       </motion.div>

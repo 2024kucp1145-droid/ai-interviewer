@@ -15,7 +15,7 @@ import {
   importLeetCodeDataset,
   syncPublicLeetCodeBank,
   getLeetCodeTopics,
-  ensureBuiltInLeetCodeSeeded
+  ensureBuiltInLeetCodeSeeded,
 } from '../backend/src/services/leetcodeCatalogService.js';
 
 initDatabase();
@@ -29,7 +29,13 @@ const limit = limitFlagIdx >= 0 ? Number(args[limitFlagIdx + 1]) : 4500;
 async function main() {
   if (args.includes('--stats')) {
     const info = getLeetCodeTopics();
-    console.log(JSON.stringify({ total: info.total, difficulties: info.difficulties, topTopics: info.topics.slice(0, 15) }, null, 2));
+    console.log(
+      JSON.stringify(
+        { total: info.total, difficulties: info.difficulties, topTopics: info.topics.slice(0, 15) },
+        null,
+        2,
+      ),
+    );
     return;
   }
 
@@ -40,19 +46,28 @@ async function main() {
       process.exit(1);
     }
     const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-    const list = Array.isArray(raw) ? raw : (raw.questions || raw.data?.problemsetQuestionListV2?.questions || []);
+    const list = Array.isArray(raw)
+      ? raw
+      : raw.questions || raw.data?.problemsetQuestionListV2?.questions || [];
     const t0 = Date.now();
     const res = importLeetCodeDataset(list, path.basename(filePath));
     ensureBuiltInLeetCodeSeeded();
-    console.log(`Imported ${res.imported} problems (${res.skipped} skipped) in ${Date.now() - t0}ms. Total in DB: ${res.total}`);
+    console.log(
+      `Imported ${res.imported} problems (${res.skipped} skipped) in ${Date.now() - t0}ms. Total in DB: ${res.total}`,
+    );
     return;
   }
 
   // Default: sync from open LeetCode mirror
   console.log('Syncing LeetCode problems catalog (strip hints & company tags)...');
   const t0 = Date.now();
-  const res = await syncPublicLeetCodeBank({ source: args.includes('--metadata-only') ? 'metadata' : 'full', limit });
-  console.log(`Synced ${res.imported} problems from ${res.sourceUrl} in ${Date.now() - t0}ms. Total in DB: ${res.total}`);
+  const res = await syncPublicLeetCodeBank({
+    source: args.includes('--metadata-only') ? 'metadata' : 'full',
+    limit,
+  });
+  console.log(
+    `Synced ${res.imported} problems from ${res.sourceUrl} in ${Date.now() - t0}ms. Total in DB: ${res.total}`,
+  );
 }
 
 main().catch((err) => {

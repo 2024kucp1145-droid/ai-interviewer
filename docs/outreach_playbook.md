@@ -1,9 +1,11 @@
 # Customer Outreach & Go-To-Market Playbook
-*Based on Chapter 11 of the Business Plan*
+
+_Based on Chapter 11 of the Business Plan_
 
 ---
 
 ## 🎯 Target Customer Profile (ICP)
+
 1. **Recruitment & Technical Staffing Agencies** (Highest Priority)
    - Pain: Calling 50-100 applicants a day to screen junior developers.
    - Wedge: "100 candidates ka first round bina call kiye aaj shaam tak."
@@ -18,18 +20,21 @@
 ## 📩 Outreach Templates
 
 ### 1. LinkedIn Connection Request Note (<300 chars)
+
 ```text
 Hi [Name], main junior developer hiring ke liye ek AI screening tool bana raha hoon. Aapki agency/company ka kaam dekha. 10 minute mein aapse seekhna chahunga ki aap abhi first round kaise karte hain. Koi sales pitch nahi.
 ```
 
 ### 2. Follow-Up Message (Reply aane ke baad)
+
 ```text
-Thanks [Name]! Quick sawal: ek junior developer ki vacancy par roughly kitne candidates aate hain aur unka first round kaun leta hai? 
+Thanks [Name]! Quick sawal: ek junior developer ki vacancy par roughly kitne candidates aate hain aur unka first round kaun leta hai?
 
 Main ek chhota demo dikhana chahunga jisme AI ek candidate ka interview leta hai aur evidence-backed report deta hai. Is hafte 15 minute ka slot ho sakta hai?
 ```
 
 ### 3. Cold Email Template
+
 **Subject:** Junior dev screening ka time kam karne ka ek tareeka
 
 ```text
@@ -51,6 +56,7 @@ Regards,
 ---
 
 ## 🤝 Free Pilot Offer Script (Chapter 11.6)
+
 ```text
 "Pilot (2-4 hafte): 20 interviews bilkul free. Aap apne real candidates ke saath try karo (unki consent ke saath). Hum har hafte 15 minute feedback call karenge.
 
@@ -61,9 +67,9 @@ Pilot ke baad agar value mili to ₹599/month se continue karo, nahi to koi obli
 
 ## 🛡️ Objection Handling Cheat Sheet (Chapter 11.9)
 
-| Objection | Winning Response |
-|---|---|
-| *"AI interview? Candidates pasand nahi karenge."* | "Isliye humne Indian accent / Hinglish recognition aur typing fallback dono diya hai. Har candidate ko consent screen aur human alternative ka option milta hai." |
-| *"AI galat score dega toh?"* | "Isliye humne auto-reject strictly band rakha hai. Har score ke saath candidate ka actual transcript quote aur turn number dikhta hai taaki recruiter 30 second mein khud verify kar sake." |
-| *"Data safe hai?"* | "DPDP Act 2023 compliant hai. Audio save nahi hoti, AES-256 encrypted keys hain, aur right to erasure endpoint diya hua hai." |
-| *"Kitna cost aayega?"* | "Free pilot 20 interviews tak. Uske baad sirf ₹599/month. 100 candidates screen karne mein 41 ghante bachte hain." |
+| Objection                                         | Winning Response                                                                                                                                                                            |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| _"AI interview? Candidates pasand nahi karenge."_ | "Isliye humne Indian accent / Hinglish recognition aur typing fallback dono diya hai. Har candidate ko consent screen aur human alternative ka option milta hai."                           |
+| _"AI galat score dega toh?"_                      | "Isliye humne auto-reject strictly band rakha hai. Har score ke saath candidate ka actual transcript quote aur turn number dikhta hai taaki recruiter 30 second mein khud verify kar sake." |
+| _"Data safe hai?"_                                | "DPDP Act 2023 compliant hai. Audio save nahi hoti, AES-256 encrypted keys hain, aur right to erasure endpoint diya hua hai."                                                               |
+| _"Kitna cost aayega?"_                            | "Free pilot 20 interviews tak. Uske baad sirf ₹599/month. 100 candidates screen karne mein 41 ghante bachte hain."                                                                          |

@@ -5,7 +5,7 @@ import GlitchText from '@/components/reactbits/GlitchText';
 import PillNav from '@/components/reactbits/PillNav';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
-import { FlexHireIcon } from '@/components/BrandMark';
+import { FlexHireIcon } from '@/components/layout/BrandMark';
 import { useSitePages } from '@/lib/siteConfig';
 import { isSafeUrl } from '@/lib/sanitizeHtml';
 
@@ -32,14 +32,23 @@ export function SiteHeader(_props: SiteHeaderProps) {
     .filter((p) => p.placement === 'header' || p.placement === 'both')
     .slice(0, 3)
     .map((p) => {
-      const externalOnly = Boolean(p.link_url && !p.has_content && isSafeUrl(p.link_url, true, false) && /^https?:\/\//i.test(p.link_url));
+      const externalOnly = Boolean(
+        p.link_url &&
+        !p.has_content &&
+        isSafeUrl(p.link_url, true, false) &&
+        /^https?:\/\//i.test(p.link_url),
+      );
       return externalOnly
         ? { label: p.title, to: '', href: p.link_url }
         : { label: p.title, to: `/p/${encodeURIComponent(p.slug)}`, href: undefined };
     });
 
   const allNavItems = [
-    ...NAV_LINKS.map((item) => ({ label: item.label, to: item.to, href: undefined as string | undefined })),
+    ...NAV_LINKS.map((item) => ({
+      label: item.label,
+      to: item.to,
+      href: undefined as string | undefined,
+    })),
     ...customHeaderLinks,
   ];
 
@@ -122,7 +131,10 @@ export function SiteHeader(_props: SiteHeaderProps) {
           </button>
 
           {isAuthenticated ? (
-            <Link to="/app" className="hidden sm:inline-flex r1-btn-primary text-[14px] no-underline">
+            <Link
+              to="/app"
+              className="hidden sm:inline-flex r1-btn-primary text-[14px] no-underline"
+            >
               <span className="inline-flex items-baseline">
                 Workspace (
                 <GlitchText
@@ -157,7 +169,11 @@ export function SiteHeader(_props: SiteHeaderProps) {
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             className="inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] md:hidden"
           >
-            {mobileOpen ? <X size={18} strokeWidth={1.75} /> : <Menu size={18} strokeWidth={1.75} />}
+            {mobileOpen ? (
+              <X size={18} strokeWidth={1.75} />
+            ) : (
+              <Menu size={18} strokeWidth={1.75} />
+            )}
           </button>
         </div>
       </div>

@@ -1,12 +1,47 @@
 const ALLOWED_TAGS = new Set([
-  'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-  'p', 'div', 'section', 'article', 'header',
-  'blockquote', 'pre', 'code',
-  'ul', 'ol', 'li',
-  'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
-  'a', 'img', 'hr', 'br',
-  'strong', 'b', 'em', 'i', 'u', 's', 'mark', 'span', 'small', 'sub', 'sup',
-  'details', 'summary', 'figure', 'figcaption',
+  'h1',
+  'h2',
+  'h3',
+  'h4',
+  'h5',
+  'h6',
+  'p',
+  'div',
+  'section',
+  'article',
+  'header',
+  'blockquote',
+  'pre',
+  'code',
+  'ul',
+  'ol',
+  'li',
+  'table',
+  'thead',
+  'tbody',
+  'tfoot',
+  'tr',
+  'th',
+  'td',
+  'a',
+  'img',
+  'hr',
+  'br',
+  'strong',
+  'b',
+  'em',
+  'i',
+  'u',
+  's',
+  'mark',
+  'span',
+  'small',
+  'sub',
+  'sup',
+  'details',
+  'summary',
+  'figure',
+  'figcaption',
 ]);
 
 const UNWRAP_TAGS = new Set(['font', 'center']);
@@ -85,7 +120,11 @@ export function sanitizeInlineStyle(rawStyle: string): string {
     const val = decl.slice(idx + 1).trim();
     if (!ALLOWED_STYLE_PROPS.has(prop)) continue;
     if (!val || val.length > 240) continue;
-    if (/[<>"]|expression\s*\(|javascript:|vbscript:|url\s*\(|@import|behavior\s*:|-moz-binding/i.test(val)) {
+    if (
+      /[<>"]|expression\s*\(|javascript:|vbscript:|url\s*\(|@import|behavior\s*:|-moz-binding/i.test(
+        val,
+      )
+    ) {
       continue;
     }
     safe.push(`${prop}: ${val}`);

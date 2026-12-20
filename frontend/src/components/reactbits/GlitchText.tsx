@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useTheme } from '@/hooks/useTheme';
-import './GlitchText.css';
+import '../../styles/components/reactbits/GlitchText.css';
 
 export type GlitchMode = 'slices' | 'rgb' | 'scan' | 'noise';
 export type GlitchTrigger = 'always' | 'hover' | 'click';
@@ -160,13 +160,8 @@ export default function GlitchText({
 
   const safeMode = MODES.includes(mode) ? mode : 'slices';
   const activeTrigger =
-    trigger === 'hover' || trigger === 'click'
-      ? trigger
-      : enableOnHover
-        ? 'hover'
-        : 'always';
-  const chars =
-    safeMode === 'noise' && typeof children === 'string' ? Array.from(children) : null;
+    trigger === 'hover' || trigger === 'click' ? trigger : enableOnHover ? 'hover' : 'always';
+  const chars = safeMode === 'noise' && typeof children === 'string' ? Array.from(children) : null;
   const charCount = chars ? chars.length : 0;
 
   useEffect(() => {
@@ -174,7 +169,9 @@ export default function GlitchText({
     if (!root) return undefined;
 
     const reduce = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
-    const cells = charRefs.current.slice(0, charCount).filter((cell): cell is HTMLSpanElement => Boolean(cell));
+    const cells = charRefs.current
+      .slice(0, charCount)
+      .filter((cell): cell is HTMLSpanElement => Boolean(cell));
     const written: Record<string, string> = {};
     const swaps = new Map<number, number>();
     let raf = 0;
@@ -217,9 +214,7 @@ export default function GlitchText({
     const isActive = (now: number) =>
       !reduce &&
       visible &&
-      (activeTrigger === 'always' ||
-        (activeTrigger === 'hover' && hovering) ||
-        now < burstEnd);
+      (activeTrigger === 'always' || (activeTrigger === 'hover' && hovering) || now < burstEnd);
 
     const swap = (i: number, now: number, ms: number, s: typeof settings) => {
       const cell = cells[i];
@@ -242,10 +237,7 @@ export default function GlitchText({
         Math.random() * 2 - 1,
         Math.random() * 2 - 1,
       ];
-      alpha =
-        s.flicker && Math.random() < 0.04 + 0.16 * power
-          ? 0.45 + Math.random() * 0.35
-          : 1;
+      alpha = s.flicker && Math.random() < 0.04 + 0.16 * power ? 0.45 + Math.random() * 0.35 : 1;
 
       if (cells.length) {
         swaps.forEach((until, i) => {

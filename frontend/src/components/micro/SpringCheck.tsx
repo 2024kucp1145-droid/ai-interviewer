@@ -1,6 +1,13 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from 'motion/react';
 import { Tick02Icon } from '@hugeicons/core-free-icons';
 
@@ -34,7 +41,7 @@ const ORIGIN: Record<StrikeSide, string> = {
   left: 'left center',
   center: 'center',
   right: 'right center',
-  none: 'left center'
+  none: 'left center',
 };
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
@@ -48,7 +55,7 @@ const readings = (t: number, doneOpacity: number, strikeLag: number) => {
     box: `scale(${1 + SWELL * Math.max(0, t - 1)})`,
     tick: 1 - held,
     word: 1 - (1 - doneOpacity) * held,
-    rule: `scaleX(${clamp01((held - strikeLag) / (RULE_END - strikeLag))})`
+    rule: `scaleX(${clamp01((held - strikeLag) / (RULE_END - strikeLag))})`,
   };
 };
 
@@ -69,7 +76,7 @@ const SpringCheck: React.FC<SpringCheckProps> = ({
   doneOpacity = 0.42,
   strike = 'left',
   ariaLabel,
-  className = ''
+  className = '',
 }) => {
   const controlled = checked !== undefined;
   const [inner, setInner] = useState(defaultChecked);
@@ -112,7 +119,7 @@ const SpringCheck: React.FC<SpringCheckProps> = ({
     const controls = animate(t, target, {
       type: 'spring',
       visualDuration: VISUAL_DURATION,
-      bounce: 1 - zetaOf(bounce)
+      bounce: 1 - zetaOf(bounce),
     });
     return () => controls.stop();
   }, [on, reduce, bounce, t]);
@@ -155,7 +162,7 @@ const SpringCheck: React.FC<SpringCheckProps> = ({
     '--sc-row': `${Math.max(44, boxSize + 16)}px`,
     '--sc-rule': `${ruleHeight}px`,
     '--sc-origin': ORIGIN[strike] || ORIGIN.left,
-    '--sc-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)'
+    '--sc-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
   } as CSSProperties;
 
   return (
@@ -194,7 +201,13 @@ const SpringCheck: React.FC<SpringCheckProps> = ({
             viewBox="0 0 24 24"
             aria-hidden="true"
           >
-            <path ref={tickRef} d={TICK_PATH} pathLength={1} strokeDasharray={1} style={{ strokeDashoffset: r.tick }} />
+            <path
+              ref={tickRef}
+              d={TICK_PATH}
+              pathLength={1}
+              strokeDasharray={1}
+              style={{ strokeDashoffset: r.tick }}
+            />
           </svg>
         </span>
       </span>

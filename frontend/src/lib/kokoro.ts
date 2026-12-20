@@ -6,19 +6,30 @@ export function voicePhrases(text: string) {
   let rest = text.trim();
   while (rest) {
     const limit = phrases.length ? 90 : 54;
-    if (rest.length <= limit + 12) { phrases.push(rest); break; }
+    if (rest.length <= limit + 12) {
+      phrases.push(rest);
+      break;
+    }
     const window = rest.slice(0, limit + 1);
-    const boundary = Math.max(window.lastIndexOf('. '), window.lastIndexOf('? '),
-      window.lastIndexOf(', '), window.lastIndexOf('! ')) + 1;
+    const boundary =
+      Math.max(
+        window.lastIndexOf('. '),
+        window.lastIndexOf('? '),
+        window.lastIndexOf(', '),
+        window.lastIndexOf('! '),
+      ) + 1;
     const end = boundary >= 16 ? boundary : window.lastIndexOf(' ');
     const cut = end > 0 ? end : limit;
-    phrases.push(rest.slice(0,cut));
+    phrases.push(rest.slice(0, cut));
     rest = rest.slice(cut).trimStart();
   }
   return phrases;
 }
 
-export function startKokoro(onState: (state: VoiceState) => void, onProgress: (value: number) => void) {
+export function startKokoro(
+  onState: (state: VoiceState) => void,
+  onProgress: (value: number) => void,
+) {
   let worker: Worker | undefined;
   let preview: Blob | undefined;
   let sequence = 0;
@@ -66,23 +77,31 @@ export function startKokoro(onState: (state: VoiceState) => void, onProgress: (v
 
   return {
     dispose,
-    get preview() { return preview; },
+    get preview() {
+      return preview;
+    },
     canSpeak(text: string) {
       return !!preview && /[a-z]/i.test(text) && !/[^\u0000-\u024f\u2000-\u206f]/u.test(text);
     },
     speak(text: string, signal: AbortSignal): Promise<Blob | null> {
       // Serialize inference. A stopped turn must never play over a new one.
-      const result = idle.then(() => new Promise<Blob | null>(resolve => {
-        if (!worker || !preview || signal.aborted) return resolve(null);
-        finish = blob => {
-          window.clearTimeout(timer);
-          finish = undefined;
-          resolve(signal.aborted ? null : blob);
-        };
-        timer = window.setTimeout(fail, 35_000);
-        try { worker.postMessage({ id: ++sequence, text }); }
-        catch { fail(); }
-      }));
+      const result = idle.then(
+        () =>
+          new Promise<Blob | null>((resolve) => {
+            if (!worker || !preview || signal.aborted) return resolve(null);
+            finish = (blob) => {
+              window.clearTimeout(timer);
+              finish = undefined;
+              resolve(signal.aborted ? null : blob);
+            };
+            timer = window.setTimeout(fail, 35_000);
+            try {
+              worker.postMessage({ id: ++sequence, text });
+            } catch {
+              fail();
+            }
+          }),
+      );
       idle = result;
       return result;
     },

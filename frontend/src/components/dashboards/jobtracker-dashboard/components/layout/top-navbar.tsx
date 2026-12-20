@@ -1,11 +1,6 @@
-import {
-  CustomersIcon,
-  JobsIcon,
-  MenuIcon,
-  NotificationIcon,
-} from "../../assets/icons";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { buttonVariants, Button } from "@/components/ui/button";
+import { CustomersIcon, JobsIcon, MenuIcon, NotificationIcon } from '../../assets/icons';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { buttonVariants, Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,53 +9,44 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { SidebarTrigger } from "@/components/ui/sidebar";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { cn } from "@/lib/utils";
+} from '@/components/ui/dropdown-menu';
+import { SidebarTrigger } from '@/components/ui/sidebar';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { cn } from '@/lib/utils';
 
-import { currentUser, notifications } from "../../data";
-import { CircleHelp, LogOut, Settings, UserRound } from "lucide-react";
-import { useDashboardNavigation } from "../navigation";
+import { currentUser, notifications } from '../../data';
+import { CircleHelp, LogOut, Settings, UserRound } from 'lucide-react';
+import { useDashboardNavigation } from '../navigation';
 
 export function TopNavbar() {
   const isMobile = useIsMobile();
   const { pathname } = useDashboardNavigation();
-  const currentPage = pathname.startsWith("/jobs")
-    ? { label: "Jobs", icon: JobsIcon }
-    : { label: "Customers", icon: CustomersIcon };
+  const currentPage = pathname.startsWith('/jobs')
+    ? { label: 'Jobs', icon: JobsIcon }
+    : { label: 'Customers', icon: CustomersIcon };
   const PageIcon = currentPage.icon;
 
   return (
     <header className="flex h-16 shrink-0 items-center justify-between px-4 sm:px-6 lg:px-10">
       <div className="flex min-w-0 items-center gap-3">
-        <SidebarTrigger
-          size="icon-lg"
-          className="md:hidden"
-          aria-label="Toggle sidebar"
-        />
+        <SidebarTrigger size="icon-lg" className="md:hidden" aria-label="Toggle sidebar" />
         <PageIcon className="hidden size-5 shrink-0 md:block" />
-        <span className="truncate text-lg font-medium tracking-tight">
-          {currentPage.label}
-        </span>
+        <span className="truncate text-lg font-medium tracking-tight">{currentPage.label}</span>
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
         <NotificationsMenu
-          align={isMobile ? "center" : "end"}
+          align={isMobile ? 'center' : 'end'}
           collisionPadding={isMobile ? 16 : 5}
         />
-        <ProfileMenu
-          align={isMobile ? "center" : "end"}
-          collisionPadding={isMobile ? 16 : 5}
-        />
+        <ProfileMenu align={isMobile ? 'center' : 'end'} collisionPadding={isMobile ? 16 : 5} />
       </div>
     </header>
   );
 }
 
 type MenuPositioningProps = {
-  align: "center" | "end";
+  align: 'center' | 'end';
   collisionPadding: number;
 };
 
@@ -69,8 +55,8 @@ function NotificationsMenu({ align, collisionPadding }: MenuPositioningProps) {
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          buttonVariants({ variant: "secondary", size: "icon-lg" }),
-          "relative rounded-full",
+          buttonVariants({ variant: 'secondary', size: 'icon-lg' }),
+          'relative rounded-full',
         )}
         aria-label="Open notifications"
       >
@@ -84,21 +70,14 @@ function NotificationsMenu({ align, collisionPadding }: MenuPositioningProps) {
         className="w-72 rounded-xl p-2"
       >
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="px-2 py-2 text-sm">
-            Notifications
-          </DropdownMenuLabel>
+          <DropdownMenuLabel className="px-2 py-2 text-sm">Notifications</DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           {notifications.slice(0, 3).map((notification) => (
-            <DropdownMenuItem
-              key={notification.id}
-              className="block rounded-lg py-2.5"
-            >
+            <DropdownMenuItem key={notification.id} className="block rounded-lg py-2.5">
               <span className="flex min-w-0 items-center justify-between gap-3">
-                <span className="truncate font-medium">
-                  {notification.title}
-                </span>
+                <span className="truncate font-medium">{notification.title}</span>
                 <time className="shrink-0 text-xs text-muted-foreground">
                   {notification.timestamp}
                 </time>
@@ -124,8 +103,8 @@ function ProfileMenu({ align, collisionPadding }: MenuPositioningProps) {
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          buttonVariants({ variant: "secondary", size: "lg" }),
-          "gap-1 rounded-full p-1 pr-1.5",
+          buttonVariants({ variant: 'secondary', size: 'lg' }),
+          'gap-1 rounded-full p-1 pr-1.5',
         )}
         aria-label="Open profile menu"
       >
@@ -148,9 +127,7 @@ function ProfileMenu({ align, collisionPadding }: MenuPositioningProps) {
               <AvatarFallback>VP</AvatarFallback>
             </Avatar>
             <span className="min-w-0">
-              <span className="block truncate font-medium">
-                {currentUser.name}
-              </span>
+              <span className="block truncate font-medium">{currentUser.name}</span>
               <span className="block truncate font-normal text-muted-foreground">
                 {currentUser.email}
               </span>

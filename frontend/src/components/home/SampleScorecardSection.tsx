@@ -11,7 +11,10 @@ export function SampleScorecardSection() {
   return (
     <article id="sample-scorecard" aria-labelledby="scorecard-heading" className="min-w-0">
       <MagicBentoPanel className="r1-dusk-scorecard" tone="dark" radius={18}>
-        <h2 id="scorecard-heading" className="border-b border-[var(--border)] px-5 py-3 text-sm font-semibold text-[var(--code-text)]">
+        <h2
+          id="scorecard-heading"
+          className="border-b border-[var(--border)] px-5 py-3 text-sm font-semibold text-[var(--code-text)]"
+        >
           Sample interview scorecard
         </h2>
         <div className="p-5 sm:p-7">
@@ -22,19 +25,25 @@ export function SampleScorecardSection() {
             </div>
             <div>
               <p className="text-sm text-[var(--muted)]">Overall fit</p>
-              <p className="font-display text-[36px] leading-none">92 <span className="font-sans text-sm">/ 100</span></p>
+              <p className="font-display text-[36px] leading-none">
+                92 <span className="font-sans text-sm">/ 100</span>
+              </p>
             </div>
           </div>
           <figure className="my-5">
             <figcaption className="mb-2 flex flex-wrap justify-between gap-2 text-sm text-[var(--muted)]">
-              <span>From the interview</span><span className="font-mono">07:42</span>
+              <span>From the interview</span>
+              <span className="font-mono">07:42</span>
             </figcaption>
             <blockquote className="border-l-2 border-[var(--accent)] pl-4 text-[17px] leading-relaxed">
-              “Instead of guessing who owned the issue, I called a 10-minute alignment check and shared one clear update so both support and operations stayed on the exact same page.”
+              “Instead of guessing who owned the issue, I called a 10-minute alignment check and
+              shared one clear update so both support and operations stayed on the exact same page.”
             </blockquote>
           </figure>
           <details className="border-t border-[var(--border)] pt-2">
-            <summary className="cursor-pointer py-3 text-sm font-semibold">Skills breakdown</summary>
+            <summary className="cursor-pointer py-3 text-sm font-semibold">
+              Skills breakdown
+            </summary>
             <div className="mt-5 space-y-4">
               {SCORECARD_METRICS.map((item) => (
                 <div key={item.label}>

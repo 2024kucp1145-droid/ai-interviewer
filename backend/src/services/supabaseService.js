@@ -1,4 +1,4 @@
-import { getPlatformSettingsMap } from './platformConfigService.js';
+import { getPlatformSettingsMap } from './platform/platformConfigService.js';
 /**
  * Supabase Unified Service
  * Handles:
@@ -40,7 +40,7 @@ export function getSupabaseCredentials() {
     url: (url || '').trim(),
     anonKey: (anonKey || '').trim(),
     serviceRoleKey: (serviceRoleKey || '').trim(),
-    isConfigured: Boolean(url && anonKey)
+    isConfigured: Boolean(url && anonKey),
   };
 }
 
@@ -62,7 +62,11 @@ export function getSupabasePublicConfig() {
     isConfigured: creds.isConfigured,
     supabaseUrl: creds.url,
     supabaseAnonKey: creds.anonKey,
-    publicAppUrl: (process.env.PUBLIC_APP_URL || process.env.APP_URL || 'https://ai-interviewer-omega-topaz.vercel.app').replace(/\/$/, '')
+    publicAppUrl: (
+      process.env.PUBLIC_APP_URL ||
+      process.env.APP_URL ||
+      'https://ai-interviewer-omega-topaz.vercel.app'
+    ).replace(/\/$/, ''),
   };
 }
 
@@ -81,43 +85,56 @@ async function inspectVerifiedOAuthProviders(supabaseUrl, external = {}) {
   if (
     cachedVerifiedOAuth &&
     cachedVerifiedOAuthUrl === supabaseUrl &&
-    (now - cachedVerifiedOAuthAt) < VERIFIED_OAUTH_TTL_MS
+    now - cachedVerifiedOAuthAt < VERIFIED_OAUTH_TTL_MS
   ) {
     return cachedVerifiedOAuth;
   }
 
-  const oauthKeys = ['google', 'github', 'linkedin_oidc', 'discord', 'facebook', 'zoom', 'azure', 'gitlab', 'slack_oidc', 'apple'];
+  const oauthKeys = [
+    'google',
+    'github',
+    'linkedin_oidc',
+    'discord',
+    'facebook',
+    'zoom',
+    'azure',
+    'gitlab',
+    'slack_oidc',
+    'apple',
+  ];
   const verified = {};
   const misconfigured = [];
 
-  await Promise.all(oauthKeys.map(async (provider) => {
-    if (!external[provider]) return;
-    try {
-      const probeUrl = `${supabaseUrl}/auth/v1/authorize?provider=${encodeURIComponent(provider)}&redirect_to=${encodeURIComponent(supabaseUrl)}`;
-      const res = await fetch(probeUrl, {
-        method: 'GET',
-        redirect: 'manual',
-        signal: AbortSignal.timeout(4000)
-      });
-      const loc = res.headers.get('location') || '';
-      if (!loc) {
+  await Promise.all(
+    oauthKeys.map(async (provider) => {
+      if (!external[provider]) return;
+      try {
+        const probeUrl = `${supabaseUrl}/auth/v1/authorize?provider=${encodeURIComponent(provider)}&redirect_to=${encodeURIComponent(supabaseUrl)}`;
+        const res = await fetch(probeUrl, {
+          method: 'GET',
+          redirect: 'manual',
+          signal: AbortSignal.timeout(4000),
+        });
+        const loc = res.headers.get('location') || '';
+        if (!loc) {
+          verified[provider] = true;
+          return;
+        }
+        const parsed = new URL(loc);
+        const clientId = (parsed.searchParams.get('client_id') || '').trim();
+        const hasPlaceholderEmail = clientId.includes('@');
+        const hasBorrowedGithubId = provider !== 'github' && /^Ov23/i.test(clientId);
+        if (!clientId || hasPlaceholderEmail || hasBorrowedGithubId) {
+          verified[provider] = false;
+          misconfigured.push(provider);
+        } else {
+          verified[provider] = true;
+        }
+      } catch (_) {
         verified[provider] = true;
-        return;
       }
-      const parsed = new URL(loc);
-      const clientId = (parsed.searchParams.get('client_id') || '').trim();
-      const hasPlaceholderEmail = clientId.includes('@');
-      const hasBorrowedGithubId = provider !== 'github' && /^Ov23/i.test(clientId);
-      if (!clientId || hasPlaceholderEmail || hasBorrowedGithubId) {
-        verified[provider] = false;
-        misconfigured.push(provider);
-      } else {
-        verified[provider] = true;
-      }
-    } catch (_) {
-      verified[provider] = true;
-    }
-  }));
+    }),
+  );
 
   const result = { verified, misconfigured };
   cachedVerifiedOAuth = result;
@@ -138,7 +155,7 @@ export async function getSupabaseAuthSettings({ forceRefresh = false } = {}) {
       passkeysEnabled: false,
       disableSignup: false,
       supabaseCaptchaEnabled: false,
-      supabaseCaptchaProvider: null
+      supabaseCaptchaProvider: null,
     };
   }
 
@@ -147,7 +164,7 @@ export async function getSupabaseAuthSettings({ forceRefresh = false } = {}) {
     !forceRefresh &&
     cachedAuthSettings &&
     cachedAuthSettingsUrl === creds.url &&
-    (now - cachedAuthSettingsAt) < AUTH_SETTINGS_TTL_MS
+    now - cachedAuthSettingsAt < AUTH_SETTINGS_TTL_MS
   ) {
     return cachedAuthSettings;
   }
@@ -157,7 +174,7 @@ export async function getSupabaseAuthSettings({ forceRefresh = false } = {}) {
     const timer = setTimeout(() => controller.abort(), 8000);
     const res = await fetch(`${creds.url}/auth/v1/settings`, {
       headers: { apikey: creds.anonKey },
-      signal: controller.signal
+      signal: controller.signal,
     });
     clearTimeout(timer);
 
@@ -168,7 +185,7 @@ export async function getSupabaseAuthSettings({ forceRefresh = false } = {}) {
         passkeysEnabled: Boolean(data.passkeys_enabled),
         disableSignup: Boolean(data.disable_signup),
         supabaseCaptchaEnabled: Boolean(data.security_captcha_enabled || data.captcha_enabled),
-        supabaseCaptchaProvider: data.security_captcha_provider || null
+        supabaseCaptchaProvider: data.security_captcha_provider || null,
       };
       cachedAuthSettings = parsed;
       cachedAuthSettingsAt = now;
@@ -186,7 +203,7 @@ export async function getSupabaseAuthSettings({ forceRefresh = false } = {}) {
     passkeysEnabled: false,
     disableSignup: false,
     supabaseCaptchaEnabled: false,
-    supabaseCaptchaProvider: null
+    supabaseCaptchaProvider: null,
   };
 }
 
@@ -204,12 +221,15 @@ export async function getSupabaseRuntimeConfig({ forceRefresh = false } = {}) {
       supabaseCallbackUrl: '',
       passkeysEnabled: false,
       disableSignup: false,
-      supabaseCaptchaEnabled: false
+      supabaseCaptchaEnabled: false,
     };
   }
 
   const authSettings = await getSupabaseAuthSettings({ forceRefresh });
-  const oauthAudit = await inspectVerifiedOAuthProviders(base.supabaseUrl, authSettings.external || {});
+  const oauthAudit = await inspectVerifiedOAuthProviders(
+    base.supabaseUrl,
+    authSettings.external || {},
+  );
   return {
     ...base,
     enabledProviders: authSettings.external || {},
@@ -219,7 +239,7 @@ export async function getSupabaseRuntimeConfig({ forceRefresh = false } = {}) {
     passkeysEnabled: authSettings.passkeysEnabled,
     disableSignup: authSettings.disableSignup,
     supabaseCaptchaEnabled: authSettings.supabaseCaptchaEnabled,
-    supabaseCaptchaProvider: authSettings.supabaseCaptchaProvider
+    supabaseCaptchaProvider: authSettings.supabaseCaptchaProvider,
   };
 }
 
@@ -239,8 +259,8 @@ export function getSupabaseClient() {
   cachedClient = createClient(creds.url, creds.anonKey, {
     auth: {
       autoRefreshToken: true,
-      persistSession: false
-    }
+      persistSession: false,
+    },
   });
 
   return cachedClient;
@@ -264,8 +284,8 @@ export function getSupabaseAdmin() {
   cachedAdmin = createClient(creds.url, keyToUse, {
     auth: {
       autoRefreshToken: false,
-      persistSession: false
-    }
+      persistSession: false,
+    },
   });
 
   return cachedAdmin;
@@ -307,25 +327,36 @@ export function syncSupabaseUser({ supabaseUser, role = 'recruiter', orgName = n
   const fullName = metadata.full_name || metadata.name || cleanEmail.split('@')[0];
 
   // 1. Check if user already exists by email or supabaseId
-  let existingUser = db.prepare('SELECT * FROM users WHERE email = ? OR id = ?').get(cleanEmail, supabaseId);
+  let existingUser = db
+    .prepare('SELECT * FROM users WHERE email = ? OR id = ?')
+    .get(cleanEmail, supabaseId);
 
   if (existingUser) {
     // Update verification and last login timestamp
-    db.prepare(`
-      UPDATE users 
-      SET is_verified = 1, 
+    db.prepare(
+      `
+      UPDATE users
+      SET is_verified = 1,
           last_login_at = CURRENT_TIMESTAMP,
           full_name = COALESCE(NULLIF(full_name, ''), ?)
       WHERE id = ?
-    `).run(fullName, existingUser.id);
+    `,
+    ).run(fullName, existingUser.id);
 
     let org = db.prepare('SELECT * FROM organizations WHERE id = ?').get(existingUser.org_id);
     if (!org) {
-      org = { id: existingUser.org_id, name: orgName || 'My Organization', plan: 'free_trial', included_interviews: 10 };
-      db.prepare(`
+      org = {
+        id: existingUser.org_id,
+        name: orgName || 'My Organization',
+        plan: 'free_trial',
+        included_interviews: 10,
+      };
+      db.prepare(
+        `
         INSERT OR IGNORE INTO organizations (id, name, plan, included_interviews)
         VALUES (?, ?, 'free_trial', 10)
-      `).run(org.id, org.name);
+      `,
+      ).run(org.id, org.name);
     }
 
     return {
@@ -337,9 +368,9 @@ export function syncSupabaseUser({ supabaseUser, role = 'recruiter', orgName = n
         role: existingUser.role,
         org_id: existingUser.org_id,
         is_verified: 1,
-        approval_status: existingUser.approval_status || 'approved'
+        approval_status: existingUser.approval_status || 'approved',
       },
-      org
+      org,
     };
   }
 
@@ -348,15 +379,19 @@ export function syncSupabaseUser({ supabaseUser, role = 'recruiter', orgName = n
   const defaultOrgName = (orgName || metadata.company_name || `${fullName}'s Workspace`).trim();
 
   db.transaction(() => {
-    db.prepare(`
+    db.prepare(
+      `
       INSERT INTO organizations (id, name, plan, included_interviews)
       VALUES (?, ?, 'free_trial', 10)
-    `).run(orgId, defaultOrgName);
+    `,
+    ).run(orgId, defaultOrgName);
 
-    db.prepare(`
+    db.prepare(
+      `
       INSERT INTO users (id, org_id, full_name, email, password_hash, role, org_role, is_verified, approval_status, last_login_at)
       VALUES (?, ?, ?, ?, 'supabase_managed_auth', ?, ?, 1, 'approved', CURRENT_TIMESTAMP)
-    `).run(supabaseId, orgId, fullName, cleanEmail, role, role === 'superadmin' ? 'admin' : 'owner');
+    `,
+    ).run(supabaseId, orgId, fullName, cleanEmail, role, role === 'superadmin' ? 'admin' : 'owner');
   })();
 
   const newUser = db.prepare('SELECT * FROM users WHERE id = ?').get(supabaseId);
@@ -371,9 +406,9 @@ export function syncSupabaseUser({ supabaseUser, role = 'recruiter', orgName = n
       role: newUser.role,
       org_id: newUser.org_id,
       is_verified: 1,
-      approval_status: 'approved'
+      approval_status: 'approved',
     },
-    org: newOrg
+    org: newOrg,
   };
 }
 
@@ -390,11 +425,11 @@ export async function ensureStorageBucket(bucketName, isPublic = true) {
       console.warn('Supabase listBuckets notice:', listErr.message);
       return false;
     }
-    const exists = buckets?.some(b => b.name === bucketName);
+    const exists = buckets?.some((b) => b.name === bucketName);
     if (!exists) {
       const { error: createErr } = await admin.storage.createBucket(bucketName, {
         public: isPublic,
-        fileSizeLimit: 10485760 // 10MB
+        fileSizeLimit: 10485760, // 10MB
       });
       if (createErr && !createErr.message.includes('already exists')) {
         console.warn(`Supabase createBucket (${bucketName}) warning:`, createErr.message);
@@ -411,7 +446,12 @@ export async function ensureStorageBucket(bucketName, isPublic = true) {
 /**
  * Upload a candidate resume to Supabase Storage
  */
-export async function uploadCandidateResume({ candidateId, fileName, fileBuffer, mimeType = 'application/pdf' }) {
+export async function uploadCandidateResume({
+  candidateId,
+  fileName,
+  fileBuffer,
+  mimeType = 'application/pdf',
+}) {
   const client = getSupabaseAdmin() || getSupabaseClient();
   if (!client) throw new Error('Supabase client not configured');
 
@@ -421,12 +461,10 @@ export async function uploadCandidateResume({ candidateId, fileName, fileBuffer,
   const cleanExt = fileName.includes('.') ? fileName.split('.').pop() : 'pdf';
   const filePath = `resumes/${candidateId}/${Date.now()}_resume.${cleanExt}`;
 
-  const { data, error } = await client.storage
-    .from(bucketName)
-    .upload(filePath, fileBuffer, {
-      contentType: mimeType,
-      upsert: true
-    });
+  const { data, error } = await client.storage.from(bucketName).upload(filePath, fileBuffer, {
+    contentType: mimeType,
+    upsert: true,
+  });
 
   if (error) {
     throw new Error(`Failed to upload resume to Supabase Storage: ${error.message}`);
@@ -435,14 +473,18 @@ export async function uploadCandidateResume({ candidateId, fileName, fileBuffer,
   const { data: publicUrlData } = client.storage.from(bucketName).getPublicUrl(filePath);
   return {
     path: filePath,
-    url: publicUrlData?.publicUrl || null
+    url: publicUrlData?.publicUrl || null,
   };
 }
 
 /**
  * Upload proctor webcam verification snapshot to Supabase Storage
  */
-export async function uploadProctorSnapshot({ interviewId, snapshotBuffer, fileName = 'webcam.jpg' }) {
+export async function uploadProctorSnapshot({
+  interviewId,
+  snapshotBuffer,
+  fileName = 'webcam.jpg',
+}) {
   const client = getSupabaseAdmin() || getSupabaseClient();
   if (!client) throw new Error('Supabase client not configured');
 
@@ -451,12 +493,10 @@ export async function uploadProctorSnapshot({ interviewId, snapshotBuffer, fileN
 
   const filePath = `interviews/${interviewId}/${Date.now()}_${fileName}`;
 
-  const { data, error } = await client.storage
-    .from(bucketName)
-    .upload(filePath, snapshotBuffer, {
-      contentType: 'image/jpeg',
-      upsert: true
-    });
+  const { data, error } = await client.storage.from(bucketName).upload(filePath, snapshotBuffer, {
+    contentType: 'image/jpeg',
+    upsert: true,
+  });
 
   if (error) {
     throw new Error(`Failed to upload proctor snapshot: ${error.message}`);
@@ -469,7 +509,7 @@ export async function uploadProctorSnapshot({ interviewId, snapshotBuffer, fileN
 
   return {
     path: filePath,
-    signedUrl: signedData?.signedUrl || null
+    signedUrl: signedData?.signedUrl || null,
   };
 }
 
@@ -482,13 +522,13 @@ export async function sendSupabaseMagicLink(email, redirectTo = null, captchaTok
 
   try {
     const options = {
-      emailRedirectTo: redirectTo || undefined
+      emailRedirectTo: redirectTo || undefined,
     };
     if (captchaToken) options.captchaToken = captchaToken;
 
     const { data, error } = await client.auth.signInWithOtp({
       email: email.trim().toLowerCase(),
-      options
+      options,
     });
 
     if (error) {

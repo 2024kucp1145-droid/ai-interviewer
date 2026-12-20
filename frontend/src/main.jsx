@@ -1,26 +1,26 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import AiInterviewOperatorHub from './components/AiInterviewOperatorHub.jsx';
-import AuthSupabasePanel from './components/AuthSupabasePanel.jsx';
-import WatermelonVoicePanel from './components/WatermelonVoicePanel.jsx';
-import WatermelonAgentStudio from './components/WatermelonAgentStudio.jsx';
-import WatermelonHeroStudio from './components/WatermelonHeroStudio.jsx';
-import WatermelonPlanController from './components/WatermelonPlanController.jsx';
-import RoundOneJobTrackerDashboard from './components/RoundOneJobTrackerDashboard.tsx';
+import AiInterviewOperatorHub from './components/app/AiInterviewOperatorHub.jsx';
+import AuthSupabasePanel from './components/auth/AuthSupabasePanel.jsx';
+import WatermelonVoicePanel from './components/watermelon/WatermelonVoicePanel.jsx';
+import WatermelonAgentStudio from './components/watermelon/WatermelonAgentStudio.jsx';
+import WatermelonHeroStudio from './components/watermelon/WatermelonHeroStudio.jsx';
+import WatermelonPlanController from './components/watermelon/WatermelonPlanController.jsx';
+import RoundOneJobTrackerDashboard from './components/dashboards/RoundOneJobTrackerDashboard.tsx';
 import { WatermelonBentoGrid } from './components/watermelon/bento-grid.tsx';
 import { OnboardingChecklist } from './components/watermelon/onboarding-checklist.tsx';
 import { CardSplitAccordion } from './components/watermelon/card-split-accordion.tsx';
-import { Site as PendulumHeroSite } from './components/Site.tsx';
-import SaasHomeSection from './components/SaasHomeSection.tsx';
-import MicroSlatsSection from './components/MicroSlatsSection.tsx';
-import GlowCursorSection from './components/GlowCursorSection.tsx';
-import MicroSuiteSection from './components/MicroSuiteSection.tsx';
-import PricingMicroBar from './components/PricingMicroBar.tsx';
-import GlobalGlowBackdrop from './components/GlobalGlowBackdrop.tsx';
-import TiltedPricingGrid from './components/TiltedPricingGrid.tsx';
-import { TiltedAboutStats, TiltedAboutPillars } from './components/TiltedAboutSection.tsx';
-import TiltedAuthHighlights from './components/TiltedAuthHighlights.tsx';
-import AnimatedThemeTogglerDemo from './components/AnimatedThemeTogglerDemo.tsx';
+import { Site as PendulumHeroSite } from './components/layout/Site.tsx';
+import SaasHomeSection from './components/home/SaasHomeSection.tsx';
+import MicroSlatsSection from './components/home/MicroSlatsSection.tsx';
+import GlowCursorSection from './components/home/GlowCursorSection.tsx';
+import MicroSuiteSection from './components/home/MicroSuiteSection.tsx';
+import PricingMicroBar from './components/billing/PricingMicroBar.tsx';
+import GlobalGlowBackdrop from './components/effects/GlobalGlowBackdrop.tsx';
+import TiltedPricingGrid from './components/billing/TiltedPricingGrid.tsx';
+import { TiltedAboutStats, TiltedAboutPillars } from './components/home/TiltedAboutSection.tsx';
+import TiltedAuthHighlights from './components/auth/TiltedAuthHighlights.tsx';
+import AnimatedThemeTogglerDemo from './components/effects/AnimatedThemeTogglerDemo.tsx';
 import {
   SiteFooter,
   BlogMicroStrip,
@@ -29,7 +29,7 @@ import {
   ShareMicroStrip,
   InterviewMicroStatus,
   AdminMicroTools,
-} from './components/StandalonePageExtras.tsx';
+} from './components/layout/StandalonePageExtras.tsx';
 
 function mountComponent(elementId, Component) {
   const el = document.getElementById(elementId);

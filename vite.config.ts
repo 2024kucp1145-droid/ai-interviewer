@@ -18,8 +18,7 @@ function preloadDossierFonts(): Plugin {
         return Object.keys(ctx.bundle)
           .filter(
             (file) =>
-              file.endsWith('.woff2') &&
-              targetPatterns.some((pattern) => file.includes(pattern)),
+              file.endsWith('.woff2') && targetPatterns.some((pattern) => file.includes(pattern)),
           )
           .sort()
           .map((file) => ({

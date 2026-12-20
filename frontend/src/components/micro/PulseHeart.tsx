@@ -1,6 +1,13 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { FavouriteIcon, StarIcon, ThumbsUpIcon } from '@hugeicons/core-free-icons';
 
 export type PulseHeartIcon = 'heart' | 'star' | 'thumb';
@@ -34,7 +41,11 @@ type Roll = { a: string; b: string; at: number; up: boolean };
 type Cell = { ch: string } | { top: string; bottom: string };
 
 const OUT = 0.4;
-const ICONS: Record<PulseHeartIcon, IconData> = { heart: FavouriteIcon, star: StarIcon, thumb: ThumbsUpIcon };
+const ICONS: Record<PulseHeartIcon, IconData> = {
+  heart: FavouriteIcon,
+  star: StarIcon,
+  thumb: ThumbsUpIcon,
+};
 
 const back = (k: number, c: number) => {
   const u = k - 1;
@@ -44,7 +55,8 @@ const swellOf = (t: number, c: number) =>
   t <= 0 ? 0 : t < OUT ? 1 - (1 - t / OUT) ** 3 : 1 - back((t - OUT) / (1 - OUT), c);
 const format = (n: number) => new Intl.NumberFormat().format(n);
 const reducedMotion = () =>
-  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  typeof window !== 'undefined' &&
+  !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const PulseHeart: React.FC<PulseHeartProps> = ({
   liked: likedProp,
@@ -67,7 +79,7 @@ const PulseHeart: React.FC<PulseHeartProps> = ({
   rollDuration = 350,
   disabled = false,
   label = 'Like',
-  className = ''
+  className = '',
 }) => {
   const controlled = likedProp !== undefined;
   const [inner, setInner] = useState(defaultLiked);
@@ -123,14 +135,15 @@ const PulseHeart: React.FC<PulseHeartProps> = ({
       cancelAnimationFrame(raf.current);
       clearTimeout(rollTimer.current);
     },
-    []
+    [],
   );
 
   const startRoll = (from: number, to: number) => {
     if (from === to) return;
     const a = format(from);
     const b = format(to);
-    const changed = a.length === b.length ? [...b].flatMap((ch, i) => (ch !== a[i] ? [i] : [])) : [];
+    const changed =
+      a.length === b.length ? [...b].flatMap((ch, i) => (ch !== a[i] ? [i] : [])) : [];
     setRoll({ a, b, at: changed.length === 1 ? changed[0] : -1, up: to > from });
     clearTimeout(rollTimer.current);
     rollTimer.current = setTimeout(() => setRoll(null), cfg.current.rollDuration);
@@ -215,9 +228,11 @@ const PulseHeart: React.FC<PulseHeartProps> = ({
     ? roll.at === -1
       ? [{ top: roll.up ? roll.a : roll.b, bottom: roll.up ? roll.b : roll.a }]
       : [...roll.b].map((ch, i) =>
-          i === roll.at ? { top: roll.up ? roll.a[i] : ch, bottom: roll.up ? ch : roll.a[i] } : { ch }
+          i === roll.at
+            ? { top: roll.up ? roll.a[i] : ch, bottom: roll.up ? ch : roll.a[i] }
+            : { ch },
         )
-    : [...text].map(ch => ({ ch }));
+    : [...text].map((ch) => ({ ch }));
 
   return (
     <button
@@ -239,7 +254,7 @@ const PulseHeart: React.FC<PulseHeartProps> = ({
           '--ph-text': textColor,
           '--ph-roll': `${rollDuration}ms`,
           '--ph-stroke': `${(1.5 * size) / 24}px`,
-          '--ph-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)'
+          '--ph-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
         } as CSSProperties
       }
       onPointerDown={handlePointerDown}
@@ -262,7 +277,11 @@ const PulseHeart: React.FC<PulseHeartProps> = ({
             <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <g ref={glyphRef}>
                 {paths.map(([, attrs]) => (
-                  <path key={String(attrs.key)} d={String(attrs.d)} vectorEffect="non-scaling-stroke" />
+                  <path
+                    key={String(attrs.key)}
+                    d={String(attrs.d)}
+                    vectorEffect="non-scaling-stroke"
+                  />
                 ))}
               </g>
             </svg>
@@ -288,7 +307,7 @@ const PulseHeart: React.FC<PulseHeartProps> = ({
                     <span>{cell.bottom}</span>
                   </span>
                 </span>
-              )
+              ),
             )}
           </span>
         ) : null}

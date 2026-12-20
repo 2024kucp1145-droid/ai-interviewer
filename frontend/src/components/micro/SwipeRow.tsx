@@ -1,6 +1,14 @@
 'use client';
 
-import React, { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Delete02Icon } from '@hugeicons/core-free-icons';
@@ -70,7 +78,8 @@ interface Live {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const rubber = (o: number, dim: number, c: number) => (o * dim * c) / (dim + c * Math.abs(o));
-const unrubber = (y: number, dim: number, c: number) => (y * dim) / (c * Math.max(1, dim - Math.abs(y)));
+const unrubber = (y: number, dim: number, c: number) =>
+  (y * dim) / (c * Math.max(1, dim - Math.abs(y)));
 const project = (v: number) => ((v / 1000) * DECEL) / (1 - DECEL);
 const velocityOf = (hist: Sample[]) => {
   if (hist.length < 2) return 0;
@@ -81,7 +90,7 @@ const velocityOf = (hist: Sample[]) => {
 const onColor = (hex: string) => {
   const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(hex.trim());
   if (!m) return '#ffffff';
-  const h = m[1].length === 3 ? [...m[1]].map(ch => ch + ch).join('') : m[1];
+  const h = m[1].length === 3 ? [...m[1]].map((ch) => ch + ch).join('') : m[1];
   const r = parseInt(h.slice(0, 2), 16);
   const g = parseInt(h.slice(2, 4), 16);
   const b = parseInt(h.slice(4, 6), 16);
@@ -129,7 +138,7 @@ const SwipeRow: React.FC<SwipeRowProps> = ({
   haptic = true,
   label = 'List item',
   className = '',
-  style
+  style,
 }) => {
   const uid = useId();
   const reduce = useReducedMotion();
@@ -158,14 +167,14 @@ const SwipeRow: React.FC<SwipeRowProps> = ({
   const landed = useMotionValue(0);
   const commitPoint = () => Math.max(commitAt * w.current, D + A / 2);
   const canCommit = () => fullSwipe && n > 0 && commitPoint() <= w.current;
-  const exposed = useTransform(x, v => s * v);
-  const surfaceXf = useTransform(x, v => `translateX(${v}px)`);
+  const exposed = useTransform(x, (v) => s * v);
+  const surfaceXf = useTransform(x, (v) => `translateX(${v}px)`);
   const railXf = useTransform(exposed, (e: number) => `translateX(${-s * Math.max(0, D - e)}px)`);
   const shift = useTransform([exposed, spread], ([e, p]: number[]) => p * Math.max(0, e - A));
-  const blockXf = useTransform(shift, v => `translateX(${s * v}px)`);
+  const blockXf = useTransform(shift, (v) => `translateX(${s * v}px)`);
   const glyphXf = useTransform(
     [shift, landed],
-    ([v, l]: number[]) => `translateX(${-s * l * (v - (w.current - A) / 2)}px)`
+    ([v, l]: number[]) => `translateX(${-s * l * (v - (w.current - A) / 2)}px)`,
   );
 
   const map = (raw: number) => {
@@ -191,7 +200,7 @@ const SwipeRow: React.FC<SwipeRowProps> = ({
     const el = root.current;
     if (!el) return undefined;
     w.current = el.offsetWidth || w.current;
-    const observer = new ResizeObserver(entries => {
+    const observer = new ResizeObserver((entries) => {
       const width = entries[0]?.contentRect.width;
       if (width) w.current = width;
     });
@@ -203,7 +212,7 @@ const SwipeRow: React.FC<SwipeRowProps> = ({
       clearTimeout(foldTimer.current);
       unwatch.current?.();
     },
-    []
+    [],
   );
 
   const setOpen = (next: boolean) => {
@@ -223,7 +232,7 @@ const SwipeRow: React.FC<SwipeRowProps> = ({
       s * target,
       flick
         ? { type: 'spring', duration: 0.4, bounce: snapBounce, velocity: s * clamp(v, -VMAX, VMAX) }
-        : { ...SPRING_UI, velocity: s * v }
+        : { ...SPRING_UI, velocity: s * v },
     );
   };
   const setSpread = (on: boolean) => {
@@ -283,7 +292,7 @@ const SwipeRow: React.FC<SwipeRowProps> = ({
       grab: null,
       moved: false,
       hist: [],
-      touch: e.pointerType === 'touch'
+      touch: e.pointerType === 'touch',
     };
     try {
       surface.current?.setPointerCapture(e.pointerId);
@@ -409,7 +418,7 @@ const SwipeRow: React.FC<SwipeRowProps> = ({
           '--sr-action': actionColor,
           '--sr-on-action': onColor(actionColor),
           '--sr-collapse': `${collapseMs}ms`,
-          ...style
+          ...style,
         } as CSSProperties
       }
     >
@@ -426,11 +435,19 @@ const SwipeRow: React.FC<SwipeRowProps> = ({
               key={a.id}
               type="button"
               className="group/action absolute top-0 grid h-full cursor-pointer touch-manipulation place-items-center border-0 p-0 [font:inherit] outline-none select-none [width:var(--sr-a)] [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] after:pointer-events-none after:absolute after:inset-0 after:bg-white after:opacity-0 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:[transition:opacity_150ms_ease] [@media(hover:hover)_and_(pointer:fine)]:hover:after:opacity-[0.08]"
-              onClick={e => act(a, e)}
+              onClick={(e) => act(a, e)}
               style={
                 s < 0
-                  ? { right: (i + 1) * A, background: a.color ?? drawerColor, color: onColor(a.color ?? drawerColor) }
-                  : { left: (i + 1) * A, background: a.color ?? drawerColor, color: onColor(a.color ?? drawerColor) }
+                  ? {
+                      right: (i + 1) * A,
+                      background: a.color ?? drawerColor,
+                      color: onColor(a.color ?? drawerColor),
+                    }
+                  : {
+                      left: (i + 1) * A,
+                      background: a.color ?? drawerColor,
+                      color: onColor(a.color ?? drawerColor),
+                    }
               }
             >
               <span className="grid justify-items-center gap-1 text-[11px] leading-none font-medium tracking-[0.01em] [transition:transform_160ms_cubic-bezier(0.23,1,0.32,1)] group-active/action:scale-[0.97] motion-reduce:group-active/action:scale-100">
@@ -448,11 +465,13 @@ const SwipeRow: React.FC<SwipeRowProps> = ({
                 type="button"
                 className="group/action absolute top-0 grid h-full cursor-pointer touch-manipulation place-items-center border-0 bg-transparent p-0 [font:inherit] outline-none select-none [width:var(--sr-a)] [color:var(--sr-on-action)] [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] group-data-[direction=left]:left-0 group-data-[direction=right]:right-0 after:pointer-events-none after:absolute after:inset-0 after:bg-white after:opacity-0 after:content-[''] [@media(hover:hover)_and_(pointer:fine)]:after:[transition:opacity_150ms_ease] [@media(hover:hover)_and_(pointer:fine)]:hover:after:opacity-[0.08]"
                 style={{ transform: glyphXf }}
-                onClick={e => act(primary, e)}
+                onClick={(e) => act(primary, e)}
               >
                 <span className="grid justify-items-center gap-1 text-[11px] leading-none font-medium tracking-[0.01em] [transition:transform_160ms_cubic-bezier(0.23,1,0.32,1)] group-active/action:scale-[0.97] motion-reduce:group-active/action:scale-100">
                   <span className="inline-flex">
-                    {primary.icon ?? <HugeiconsIcon icon={Delete02Icon} size={20} strokeWidth={2} />}
+                    {primary.icon ?? (
+                      <HugeiconsIcon icon={Delete02Icon} size={20} strokeWidth={2} />
+                    )}
                   </span>
                   <span>{primary.label}</span>
                 </span>

@@ -4,13 +4,13 @@ import {
   isSupabaseConfigured,
   getSupabasePublicConfig,
   getSupabaseRuntimeConfig,
-  syncSupabaseUser
+  syncSupabaseUser,
 } from '../backend/src/services/supabaseService.js';
 import {
   getEffectiveCaptchaConfig,
   issueBuiltinCaptchaChallenge,
-  verifyCaptchaResponse
-} from '../backend/src/services/captchaService.js';
+  verifyCaptchaResponse,
+} from '../backend/src/services/security/captchaService.js';
 import { db, initDatabase } from '../backend/src/db/database.js';
 
 initDatabase();
@@ -34,14 +34,14 @@ const mockSupabaseUser = {
   email: mockEmail,
   user_metadata: {
     full_name: 'Priya Sharma',
-    company_name: 'Acme Technologies Inc'
-  }
+    company_name: 'Acme Technologies Inc',
+  },
 };
 
 const synced = syncSupabaseUser({
   supabaseUser: mockSupabaseUser,
   role: 'recruiter',
-  orgName: 'Acme Technologies Inc'
+  orgName: 'Acme Technologies Inc',
 });
 
 assert(synced.user, 'Expected user to be returned');
@@ -56,7 +56,7 @@ console.log('   ✓ User and organization provisioned and synced cleanly');
 // 3. Test syncSupabaseUser with existing user idempotency
 console.log('3. Testing syncSupabaseUser idempotency for returning user...');
 const syncedAgain = syncSupabaseUser({
-  supabaseUser: mockSupabaseUser
+  supabaseUser: mockSupabaseUser,
 });
 assert.strictEqual(syncedAgain.user.id, mockSupabaseId);
 assert.strictEqual(syncedAgain.user.email, mockEmail);
@@ -86,19 +86,19 @@ const expectedAns = ch.operator === '-' ? String(ch.a - ch.b) : String(ch.a + ch
 
 const validCap = await verifyCaptchaResponse({
   captchaChallengeToken: ch.challengeToken,
-  captchaAnswer: expectedAns
+  captchaAnswer: expectedAns,
 });
 assert.strictEqual(validCap.valid, true, 'Correct CAPTCHA answer must verify');
 
 const wrongCap = await verifyCaptchaResponse({
   captchaChallengeToken: ch.challengeToken,
-  captchaAnswer: '9999'
+  captchaAnswer: '9999',
 });
 assert.strictEqual(wrongCap.valid, false, 'Incorrect CAPTCHA answer must be rejected');
 
 const tamperedCap = await verifyCaptchaResponse({
   captchaChallengeToken: ch.challengeToken + 'tamper',
-  captchaAnswer: expectedAns
+  captchaAnswer: expectedAns,
 });
 assert.strictEqual(tamperedCap.valid, false, 'Tampered CAPTCHA token must be rejected');
 console.log('   ✓ CAPTCHA enabled, verified valid challenge, and rejected wrong/tampered tokens');
@@ -113,7 +113,9 @@ if (isSupabaseConfigured()) {
     .filter(([, v]) => Boolean(v))
     .map(([k]) => k);
   assert(activeProviders.length > 0, 'Expected at least one enabled Supabase auth provider');
-  console.log(`   ✓ Detected live Supabase providers: ${activeProviders.join(', ')} (passkeysEnabled=${rt.passkeysEnabled})`);
+  console.log(
+    `   ✓ Detected live Supabase providers: ${activeProviders.join(', ')} (passkeysEnabled=${rt.passkeysEnabled})`,
+  );
 }
 
 console.log('\n🎉 ALL SUPABASE & CAPTCHA INTEGRATION TESTS PASSED SUCCESSFULLY!\n');

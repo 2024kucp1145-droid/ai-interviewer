@@ -17,12 +17,18 @@ const userId = 'usr_adm_aditya_superadmin';
 console.log('--- Creating Superadmin Account ---');
 
 // 1. SQLite
-sqlite.prepare(`
+sqlite
+  .prepare(
+    `
   INSERT OR IGNORE INTO organizations (id, name, industry, plan, included_interviews)
   VALUES (?, 'Platform Operations & Administration', 'Platform Management', 'enterprise', 999999)
-`).run(orgId);
+`,
+  )
+  .run(orgId);
 
-sqlite.prepare(`
+sqlite
+  .prepare(
+    `
   INSERT INTO users (
     id, org_id, full_name, job_title, email, password_hash, role, admin_uid, is_verified, approval_status, last_login_at
   ) VALUES (?, ?, ?, 'Platform Administrator', ?, ?, 'superadmin', ?, 1, 'approved', CURRENT_TIMESTAMP)
@@ -32,23 +38,34 @@ sqlite.prepare(`
     password_hash = EXCLUDED.password_hash,
     approval_status = 'approved',
     is_verified = 1
-`).run(userId, orgId, fullName, email, passwordHash, adminUid);
+`,
+  )
+  .run(userId, orgId, fullName, email, passwordHash, adminUid);
 
-const sqliteUser = sqlite.prepare('SELECT id, full_name, email, role, admin_uid FROM users WHERE email = ?').get(email);
+const sqliteUser = sqlite
+  .prepare('SELECT id, full_name, email, role, admin_uid FROM users WHERE email = ?')
+  .get(email);
 console.log('✅ SQLite Admin Ready:', sqliteUser);
 
 // 2. Supabase PostgreSQL
 if (process.env.DATABASE_URL) {
-  const pgClient = new Client({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
+  const pgClient = new Client({
+    connectionString: process.env.DATABASE_URL,
+    ssl: { rejectUnauthorized: false },
+  });
   await pgClient.connect();
 
-  await pgClient.query(`
+  await pgClient.query(
+    `
     INSERT INTO organizations (id, name, industry, plan, included_interviews)
     VALUES ($1, 'Platform Operations & Administration', 'Platform Management', 'enterprise', 999999)
     ON CONFLICT (id) DO NOTHING
-  `, [orgId]);
+  `,
+    [orgId],
+  );
 
-  await pgClient.query(`
+  await pgClient.query(
+    `
     INSERT INTO users (
       id, org_id, full_name, job_title, email, password_hash, role, admin_uid, is_verified, approval_status, last_login_at
     ) VALUES ($1, $2, $3, 'Platform Administrator', $4, $5, 'superadmin', $6, 1, 'approved', CURRENT_TIMESTAMP)
@@ -58,9 +75,14 @@ if (process.env.DATABASE_URL) {
       password_hash = EXCLUDED.password_hash,
       approval_status = 'approved',
       is_verified = 1
-  `, [userId, orgId, fullName, email, passwordHash, adminUid]);
+  `,
+    [userId, orgId, fullName, email, passwordHash, adminUid],
+  );
 
-  const res = await pgClient.query('SELECT id, full_name, email, role, admin_uid FROM users WHERE email = $1', [email]);
+  const res = await pgClient.query(
+    'SELECT id, full_name, email, role, admin_uid FROM users WHERE email = $1',
+    [email],
+  );
   console.log('✅ Supabase PostgreSQL Admin Ready:', res.rows[0]);
   await pgClient.end();
 }

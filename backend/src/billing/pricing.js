@@ -1,16 +1,16 @@
 import { quoteQuantity } from './interviewQuantity.js';
 import interviewOffers from './interviewOffers.json' with { type: 'json' };
 export { interviewOffers };
-import { getPlatformSettingsMap } from '../services/platformConfigService.js';
+import { getPlatformSettingsMap } from '../services/platform/platformConfigService.js';
 
 // ─── 1. PER-INTERVIEW DURATION PRICING ───────────────────────────────────────
 export const DURATION_TIERS = [
-  { minutes: 10,  priceUsd: 0.50, label: '10 min', subtitle: 'Rapid Screening' },
-  { minutes: 20,  priceUsd: 0.75, label: '20 min', subtitle: 'Core Technical' },
-  { minutes: 30,  priceUsd: 1.00, label: '30 min', subtitle: 'Standard Full Round' },
-  { minutes: 40,  priceUsd: 1.25, label: '40 min', subtitle: 'Architecture & System' },
-  { minutes: 50,  priceUsd: 1.50, label: '50 min', subtitle: 'Staff / Senior' },
-  { minutes: 60,  priceUsd: 1.75, label: '60 min', subtitle: 'Master 1-Hour' },
+  { minutes: 10, priceUsd: 0.5, label: '10 min', subtitle: 'Rapid Screening' },
+  { minutes: 20, priceUsd: 0.75, label: '20 min', subtitle: 'Core Technical' },
+  { minutes: 30, priceUsd: 1.0, label: '30 min', subtitle: 'Standard Full Round' },
+  { minutes: 40, priceUsd: 1.25, label: '40 min', subtitle: 'Architecture & System' },
+  { minutes: 50, priceUsd: 1.5, label: '50 min', subtitle: 'Staff / Senior' },
+  { minutes: 60, priceUsd: 1.75, label: '60 min', subtitle: 'Master 1-Hour' },
 ];
 
 /**
@@ -22,12 +22,14 @@ export function getEffectiveDurationTiers() {
     if (s.duration_tiers_json) {
       const parsed = JSON.parse(s.duration_tiers_json);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.map(t => ({
-          minutes: Number(t.minutes),
-          priceUsd: Number(t.priceUsd),
-          label: String(t.label || `${t.minutes} min`),
-          subtitle: t.subtitle ? String(t.subtitle) : '',
-        })).filter(t => t.minutes > 0 && t.priceUsd >= 0);
+        return parsed
+          .map((t) => ({
+            minutes: Number(t.minutes),
+            priceUsd: Number(t.priceUsd),
+            label: String(t.label || `${t.minutes} min`),
+            subtitle: t.subtitle ? String(t.subtitle) : '',
+          }))
+          .filter((t) => t.minutes > 0 && t.priceUsd >= 0);
       }
     }
   } catch (_) {}
@@ -41,8 +43,11 @@ export function getEffectiveDurationTiers() {
  */
 export function getPriceForDuration(minutes) {
   const tiers = getEffectiveDurationTiers();
-  const tier = tiers.find(t => t.minutes === Number(minutes));
-  if (!tier) throw new Error(`Invalid duration: ${minutes}. Must be one of: ${tiers.map(t => t.minutes).join(', ')}.`);
+  const tier = tiers.find((t) => t.minutes === Number(minutes));
+  if (!tier)
+    throw new Error(
+      `Invalid duration: ${minutes}. Must be one of: ${tiers.map((t) => t.minutes).join(', ')}.`,
+    );
   return tier;
 }
 
@@ -147,11 +152,15 @@ export function getEffectiveSubscriptionPlans({ includeInactive = false } = {}) 
  * @param {string} planId
  */
 export function workspacePlans() {
-  return getEffectiveSubscriptionPlans().filter(plan => ['monthly_1', 'quarterly'].includes(plan.id));
+  return getEffectiveSubscriptionPlans().filter((plan) =>
+    ['monthly_1', 'quarterly'].includes(plan.id),
+  );
 }
 
 export function getPlan(planId) {
-  const plan = getEffectiveSubscriptionPlans({ includeInactive: true }).find(p => p.id === planId);
+  const plan = getEffectiveSubscriptionPlans({ includeInactive: true }).find(
+    (p) => p.id === planId,
+  );
   if (!plan) throw new Error(`Unknown plan: ${planId}`);
   return plan;
 }

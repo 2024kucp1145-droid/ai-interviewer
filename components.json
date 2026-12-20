@@ -5,7 +5,7 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "frontend/src/tailwind.css",
+    "css": "frontend/src/styles/legacy.css",
     "baseColor": "zinc",
     "cssVariables": true,
     "prefix": ""

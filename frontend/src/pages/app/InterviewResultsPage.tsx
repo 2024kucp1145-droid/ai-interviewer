@@ -15,8 +15,8 @@ import {
 import {
   CandidateDossierModal,
   type LoadedDossierPayload,
-} from '@/components/app/CandidateDossierModal';
-import { CompareCandidatesModal } from '@/components/app/CompareCandidatesModal';
+} from '@/components/app/candidates/CandidateDossierModal';
+import { CompareCandidatesModal } from '@/components/app/candidates/CompareCandidatesModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
@@ -101,7 +101,9 @@ export function InterviewResultsPage() {
         }
         setRows(Array.isArray(ivs) ? ivs : []);
       })
-      .catch((err) => setLoadError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'))
+      .catch((err) =>
+        setLoadError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'),
+      )
       .finally(() => setLoading(false));
   };
 
@@ -139,7 +141,8 @@ export function InterviewResultsPage() {
     });
 
     filteredList.sort((a, b) => {
-      if (sortBy === 'name_asc') return (a.candidate_name || '').localeCompare(b.candidate_name || '');
+      if (sortBy === 'name_asc')
+        return (a.candidate_name || '').localeCompare(b.candidate_name || '');
       if (sortBy === 'score_asc') return (a.score ?? 999) - (b.score ?? 999);
       if (sortBy === 'recent') {
         return (
@@ -422,7 +425,10 @@ export function InterviewResultsPage() {
       title={reportTitle || (job ? `${job.title} — Interview results` : 'Interview results')}
       actions={
         <div className="flex flex-wrap gap-2">
-          <Link to={`/app/interviews/${id}`} className="r1-btn-secondary h-[38px] text-[12px] no-underline">
+          <Link
+            to={`/app/interviews/${id}`}
+            className="r1-btn-secondary h-[38px] text-[12px] no-underline"
+          >
             <ArrowLeft className="h-3.5 w-3.5" />
             Configure
           </Link>
@@ -466,7 +472,14 @@ export function InterviewResultsPage() {
         </div>
       }
     >
-      {loadError && <div role="alert">{loadError} <button className="r1-btn-secondary" onClick={loadData}>Retry</button></div>}
+      {loadError && (
+        <div role="alert">
+          {loadError}{' '}
+          <button className="r1-btn-secondary" onClick={loadData}>
+            Retry
+          </button>
+        </div>
+      )}
       {toast && (
         <div
           className="mb-4 rounded-[8px] px-4 py-2.5 font-mono text-[12px]"
@@ -494,8 +507,12 @@ export function InterviewResultsPage() {
             title: 'Candidates assessed',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Candidates assessed</span>
-                <p className="mt-1 font-display text-[30px] leading-none tabular-nums">{buckets.tested}</p>
+                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
+                  Candidates assessed
+                </span>
+                <p className="mt-1 font-display text-[30px] leading-none tabular-nums">
+                  {buckets.tested}
+                </p>
               </div>
             ),
           },
@@ -504,8 +521,13 @@ export function InterviewResultsPage() {
             title: 'Selected',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Selected</span>
-                <p className="mt-1 font-display text-[30px] leading-none tabular-nums" style={{ color: 'var(--status-green-text)' }}>
+                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
+                  Selected
+                </span>
+                <p
+                  className="mt-1 font-display text-[30px] leading-none tabular-nums"
+                  style={{ color: 'var(--status-green-text)' }}
+                >
                   {buckets.sel.length}
                 </p>
               </div>
@@ -516,8 +538,13 @@ export function InterviewResultsPage() {
             title: 'Borderline',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Borderline</span>
-                <p className="mt-1 font-display text-[30px] leading-none tabular-nums" style={{ color: 'var(--status-amber-text)' }}>
+                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
+                  Borderline
+                </span>
+                <p
+                  className="mt-1 font-display text-[30px] leading-none tabular-nums"
+                  style={{ color: 'var(--status-amber-text)' }}
+                >
                   {buckets.brd.length}
                 </p>
               </div>
@@ -528,8 +555,13 @@ export function InterviewResultsPage() {
             title: 'Rejected',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Rejected</span>
-                <p className="mt-1 font-display text-[30px] leading-none tabular-nums" style={{ color: 'var(--status-red-text)' }}>
+                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
+                  Rejected
+                </span>
+                <p
+                  className="mt-1 font-display text-[30px] leading-none tabular-nums"
+                  style={{ color: 'var(--status-red-text)' }}
+                >
                   {buckets.rej.length}
                 </p>
               </div>
@@ -540,7 +572,9 @@ export function InterviewResultsPage() {
             title: 'Avg Score',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">Avg Score</span>
+                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
+                  Avg Score
+                </span>
                 <p className="mt-1 font-display text-[30px] leading-none tabular-nums">
                   {buckets.avg !== null ? `${buckets.avg}%` : '—'}
                 </p>
@@ -552,7 +586,12 @@ export function InterviewResultsPage() {
 
       {/* Collapsible Customize Panel */}
       {showCustomize && (
-        <MagicBentoPanel className="mt-4" bodyClassName="p-5" radius={12} style={{ '--mb-edge': 'var(--accent)' } as CSSProperties}>
+        <MagicBentoPanel
+          className="mt-4"
+          bodyClassName="p-5"
+          radius={12}
+          style={{ '--mb-edge': 'var(--accent)' } as CSSProperties}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
             <h2 className="font-sans text-[15px] font-semibold">
               Scoring thresholds and report layout
@@ -696,15 +735,11 @@ export function InterviewResultsPage() {
               (cat) => ({
                 value: cat,
                 label: `${cat.toUpperCase()} (${
-                  cat === 'all'
-                    ? rows.length
-                    : rows.filter((r) => classifyLive(r) === cat).length
+                  cat === 'all' ? rows.length : rows.filter((r) => classifyLive(r) === cat).length
                 })`,
               }),
             )}
-            onValueChange={(nextCat) =>
-              setCategoryFilter(nextCat as typeof categoryFilter)
-            }
+            onValueChange={(nextCat) => setCategoryFilter(nextCat as typeof categoryFilter)}
           />
         </div>
 
@@ -735,7 +770,11 @@ export function InterviewResultsPage() {
           Loading candidate ranking...
         </p>
       ) : processed.length === 0 ? (
-        <MagicBentoPanel className="mt-6" bodyClassName="p-8 text-center text-[14px] text-[var(--muted)]" radius={12}>
+        <MagicBentoPanel
+          className="mt-6"
+          bodyClassName="p-8 text-center text-[14px] text-[var(--muted)]"
+          radius={12}
+        >
           No candidates match this result filter.
         </MagicBentoPanel>
       ) : (

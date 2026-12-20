@@ -1,8 +1,8 @@
 [
-  {"quantity": 1, "totalUsd": 0.35},
-  {"quantity": 100, "totalUsd": 25.88},
-  {"quantity": 250, "totalUsd": 58.82},
-  {"quantity": 500, "totalUsd": 105.88},
-  {"quantity": 750, "totalUsd": 141.18},
-  {"quantity": 1000, "totalUsd": 164.71}
+  { "quantity": 1, "totalUsd": 0.35 },
+  { "quantity": 100, "totalUsd": 25.88 },
+  { "quantity": 250, "totalUsd": 58.82 },
+  { "quantity": 500, "totalUsd": 105.88 },
+  { "quantity": 750, "totalUsd": 141.18 },
+  { "quantity": 1000, "totalUsd": 164.71 }
 ]

@@ -1,21 +1,15 @@
-import type { ComponentType, SVGProps } from "react";
-import { Archive, Check } from "lucide-react";
+import type { ComponentType, SVGProps } from 'react';
+import { Archive, Check } from 'lucide-react';
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
-import { cn } from "@/lib/utils";
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
 
-import { DashboardLink } from "../navigation";
+import { DashboardLink } from '../navigation';
 
 import {
   AddIcon,
@@ -25,8 +19,8 @@ import {
   JobLocationIcon,
   JobTimeIcon,
   SearchIcon,
-} from "../../assets/icons";
-import { jobs, type Job, type JobStatus } from "../../data";
+} from '../../assets/icons';
+import { jobs, type Job, type JobStatus } from '../../data';
 
 type JobColumn = {
   status: JobStatus;
@@ -38,36 +32,32 @@ type JobColumn = {
 
 const jobColumns: JobColumn[] = [
   {
-    status: "pre-construction",
-    label: "Pre- Constructions",
-    emptyMessage: "No pre-construction jobs",
-    accentClassName: "text-[#3283ff] dark:text-[#66a3ff]",
-    countClassName:
-      "bg-[#3283ff]/10 text-[#3283ff] dark:bg-[#66a3ff]/15 dark:text-[#66a3ff]",
+    status: 'pre-construction',
+    label: 'Pre- Constructions',
+    emptyMessage: 'No pre-construction jobs',
+    accentClassName: 'text-[#3283ff] dark:text-[#66a3ff]',
+    countClassName: 'bg-[#3283ff]/10 text-[#3283ff] dark:bg-[#66a3ff]/15 dark:text-[#66a3ff]',
   },
   {
-    status: "active",
-    label: "Active",
-    emptyMessage: "No active jobs",
-    accentClassName: "text-[#ff5600] dark:text-[#ff7a38]",
-    countClassName:
-      "bg-[#ff5600]/10 text-[#ff5600] dark:bg-[#ff7a38]/15 dark:text-[#ff7a38]",
+    status: 'active',
+    label: 'Active',
+    emptyMessage: 'No active jobs',
+    accentClassName: 'text-[#ff5600] dark:text-[#ff7a38]',
+    countClassName: 'bg-[#ff5600]/10 text-[#ff5600] dark:bg-[#ff7a38]/15 dark:text-[#ff7a38]',
   },
   {
-    status: "complete",
-    label: "Complete",
-    emptyMessage: "No completed jobs",
-    accentClassName: "text-[#00c238] dark:text-[#35d968]",
-    countClassName:
-      "bg-[#00c238]/10 text-[#00c238] dark:bg-[#35d968]/15 dark:text-[#35d968]",
+    status: 'complete',
+    label: 'Complete',
+    emptyMessage: 'No completed jobs',
+    accentClassName: 'text-[#00c238] dark:text-[#35d968]',
+    countClassName: 'bg-[#00c238]/10 text-[#00c238] dark:bg-[#35d968]/15 dark:text-[#35d968]',
   },
   {
-    status: "closed",
-    label: "Closed",
-    emptyMessage: "No closed jobs",
-    accentClassName: "text-[#c57d00] dark:text-[#e4a83e]",
-    countClassName:
-      "bg-[#fef6e7] text-[#c57d00] dark:bg-[#e4a83e]/[0.12] dark:text-[#e4a83e]",
+    status: 'closed',
+    label: 'Closed',
+    emptyMessage: 'No closed jobs',
+    accentClassName: 'text-[#c57d00] dark:text-[#e4a83e]',
+    countClassName: 'bg-[#fef6e7] text-[#c57d00] dark:bg-[#e4a83e]/[0.12] dark:text-[#e4a83e]',
   },
 ];
 
@@ -78,29 +68,25 @@ type JobBadgeDetails = {
 };
 
 const jobBadgeDetails: Record<JobStatus, JobBadgeDetails> = {
-  "pre-construction": {
-    label: "Draft",
+  'pre-construction': {
+    label: 'Draft',
     icon: JobDraftIcon,
-    className:
-      "bg-[#f2fff7] text-[#0e7b33] dark:bg-[#45c570]/[0.12] dark:text-[#45c570]",
+    className: 'bg-[#f2fff7] text-[#0e7b33] dark:bg-[#45c570]/[0.12] dark:text-[#45c570]',
   },
   active: {
-    label: "Active",
+    label: 'Active',
     icon: JobActiveIcon,
-    className:
-      "bg-[#ff5600]/10 text-[#ff5600] dark:bg-[#ff7a38]/15 dark:text-[#ff7a38]",
+    className: 'bg-[#ff5600]/10 text-[#ff5600] dark:bg-[#ff7a38]/15 dark:text-[#ff7a38]',
   },
   complete: {
-    label: "Complete",
+    label: 'Complete',
     icon: Check,
-    className:
-      "bg-[#00c238]/10 text-[#00c238] dark:bg-[#35d968]/15 dark:text-[#35d968]",
+    className: 'bg-[#00c238]/10 text-[#00c238] dark:bg-[#35d968]/15 dark:text-[#35d968]',
   },
   closed: {
-    label: "Closed",
+    label: 'Closed',
     icon: Archive,
-    className:
-      "bg-[#fef6e7] text-[#c57d00] dark:bg-[#e4a83e]/[0.12] dark:text-[#e4a83e]",
+    className: 'bg-[#fef6e7] text-[#c57d00] dark:bg-[#e4a83e]/[0.12] dark:text-[#e4a83e]',
   },
 };
 
@@ -109,9 +95,7 @@ export function JobsContent() {
     <section className="@container min-w-0 px-4 pt-4 pb-4 sm:px-6 sm:pt-7 sm:pb-6 lg:px-10 lg:pb-10">
       <div className="flex flex-col gap-4 sm:gap-6 @4xl:flex-row @4xl:items-center @4xl:justify-between">
         <div className="flex items-center justify-between gap-3 @4xl:shrink-0">
-          <h1 className="text-xl font-semibold tracking-tight sm:text-3xl">
-            Jobs
-          </h1>
+          <h1 className="text-xl font-semibold tracking-tight sm:text-3xl">Jobs</h1>
           <Button className="h-10 rounded-lg px-3 sm:hidden">
             Add
             <AddIcon className="size-4" />
@@ -126,10 +110,7 @@ export function JobsContent() {
               aria-label="Search jobs"
             />
           </div>
-          <Button
-            size="lg"
-            className="hidden h-11 rounded-xl px-4 text-base sm:inline-flex"
-          >
+          <Button size="lg" className="hidden h-11 rounded-xl px-4 text-base sm:inline-flex">
             Add Job
             <AddIcon className="size-5" />
           </Button>
@@ -147,13 +128,7 @@ function JobBoard() {
       {jobColumns.map((column) => {
         const columnJobs = jobs.filter((job) => job.status === column.status);
 
-        return (
-          <JobBoardColumn
-            key={column.status}
-            column={column}
-            jobs={columnJobs}
-          />
-        );
+        return <JobBoardColumn key={column.status} column={column} jobs={columnJobs} />;
       })}
     </div>
   );
@@ -166,16 +141,13 @@ function JobBoardColumn({ column, jobs }: { column: JobColumn; jobs: Job[] }) {
       aria-labelledby={`${column.status}-heading`}
     >
       <div className="mb-2 flex h-7 items-center justify-between pr-2">
-        <h2
-          id={`${column.status}-heading`}
-          className="flex items-center gap-2 font-medium"
-        >
+        <h2 id={`${column.status}-heading`} className="flex items-center gap-2 font-medium">
           <JobColumnMarker className={column.accentClassName} />
           <span>{column.label}</span>
         </h2>
         <Badge
           variant="secondary"
-          className={cn("h-6 rounded-lg font-normal", column.countClassName)}
+          className={cn('h-6 rounded-lg font-normal', column.countClassName)}
         >
           {jobs.length}
         </Badge>
@@ -196,10 +168,7 @@ function JobBoardColumn({ column, jobs }: { column: JobColumn; jobs: Job[] }) {
 
 function JobColumnMarker({ className }: { className: string }) {
   return (
-    <span
-      className={cn("flex h-7 w-1 shrink-0 flex-col gap-0.5", className)}
-      aria-hidden="true"
-    >
+    <span className={cn('flex h-7 w-1 shrink-0 flex-col gap-0.5', className)} aria-hidden="true">
       {[0, 1, 2].map((segment) => (
         <span
           key={segment}
@@ -256,15 +225,10 @@ function JobCard({ job }: { job: Job }) {
           </div>
 
           <div className="flex h-6 items-center justify-between gap-3">
-            <JobDetailLabel
-              icon={JobTimeIcon}
-              iconClassName="text-[#7c3aed] dark:text-[#a78bfa]"
-            >
+            <JobDetailLabel icon={JobTimeIcon} iconClassName="text-[#7c3aed] dark:text-[#a78bfa]">
               Time
             </JobDetailLabel>
-            <span className="font-medium text-muted-foreground">
-              {job.time}
-            </span>
+            <span className="font-medium text-muted-foreground">{job.time}</span>
           </div>
         </CardContent>
       </Card>
@@ -279,7 +243,7 @@ function JobStatusBadge({ status }: { status: JobStatus }) {
   return (
     <Badge
       variant="secondary"
-      className={cn("h-6 rounded-full px-2.5 font-normal", details.className)}
+      className={cn('h-6 rounded-full px-2.5 font-normal', details.className)}
     >
       <Icon />
       {details.label}
@@ -298,7 +262,7 @@ function JobDetailLabel({
 }) {
   return (
     <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
-      <Icon className={cn("size-4", iconClassName)} />
+      <Icon className={cn('size-4', iconClassName)} />
       {children}
     </span>
   );

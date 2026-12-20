@@ -1,6 +1,6 @@
 /**
  * MCP Tools: Interview Configuration & Technical Screening Rounds
- * 
+ *
  * Enables LLMs to list, inspect, create, and manage AI technical interview configurations.
  */
 
@@ -14,8 +14,19 @@ export function registerInterviewTools(server) {
     'list_interviews',
     'List all configured technical screening interviews in RoundOne AI with job titles, categories, required skills, duration, attached LeetCode problem, and candidate counts.',
     {
-      category: z.string().optional().describe('Filter by category (e.g. "Software & Tech", "Data, AI & Analytics", "Security & Networking")'),
-      limit: z.number().int().min(1).max(50).default(20).describe('Max number of interviews to return (default 20)')
+      category: z
+        .string()
+        .optional()
+        .describe(
+          'Filter by category (e.g. "Software & Tech", "Data, AI & Analytics", "Security & Networking")',
+        ),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(50)
+        .default(20)
+        .describe('Max number of interviews to return (default 20)'),
     },
     async ({ category, limit = 20 }) => {
       try {
@@ -58,7 +69,9 @@ export function registerInterviewTools(server) {
         output += `|---|---|---|---|---|---|---|\n`;
 
         for (const r of rows) {
-          const skillsShort = (r.skills || '').split(',').slice(0, 3).join(', ') + ((r.skills || '').split(',').length > 3 ? '...' : '');
+          const skillsShort =
+            (r.skills || '').split(',').slice(0, 3).join(', ') +
+            ((r.skills || '').split(',').length > 3 ? '...' : '');
           output += `| \`${r.id}\` | **${r.title}** | ${r.category || 'Tech'} | ${r.max_minutes || 15}m | ${skillsShort || 'General'} | LC #${r.leetcode_problem || '1'} | ${r.total_interviews} (${r.completed_interviews} finished) |\n`;
         }
 
@@ -67,14 +80,16 @@ export function registerInterviewTools(server) {
         return { content: [{ type: 'text', text: output }] };
       } catch (err) {
         return {
-          content: [{
-            type: 'text',
-            text: `❌ Error listing interviews: ${err.message}`
-          }],
-          isError: true
+          content: [
+            {
+              type: 'text',
+              text: `❌ Error listing interviews: ${err.message}`,
+            },
+          ],
+          isError: true,
         };
       }
-    }
+    },
   );
 
   // 2. get_interview_details
@@ -82,28 +97,34 @@ export function registerInterviewTools(server) {
     'get_interview_details',
     'Get full configuration for a specific interview round including custom questions, LeetCode problem, time limits, memory limits, and proctoring rules.',
     {
-      job_id: z.string().describe('Interview Job ID (e.g. "job_fullstack_starter")')
+      job_id: z.string().describe('Interview Job ID (e.g. "job_fullstack_starter")'),
     },
     async ({ job_id }) => {
       try {
         const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(job_id);
         if (!job) {
           return {
-            content: [{
-              type: 'text',
-              text: `❌ Interview round with ID "${job_id}" not found. Tip: Use \`list_interviews\` to find valid IDs.`
-            }],
-            isError: true
+            content: [
+              {
+                type: 'text',
+                text: `❌ Interview round with ID "${job_id}" not found. Tip: Use \`list_interviews\` to find valid IDs.`,
+              },
+            ],
+            isError: true,
           };
         }
 
-        const candidateStats = db.prepare(`
+        const candidateStats = db
+          .prepare(
+            `
           SELECT 
             COUNT(*) as total,
             SUM(CASE WHEN state = 'completed' THEN 1 ELSE 0 END) as completed,
             SUM(CASE WHEN state = 'in_progress' THEN 1 ELSE 0 END) as active
           FROM interviews WHERE job_id = ?
-        `).get(job.id);
+        `,
+          )
+          .get(job.id);
 
         let output = `## 🎯 Interview Round: ${job.title}\n\n`;
         output += `* **Job ID:** \`${job.id}\`\n`;
@@ -144,14 +165,16 @@ export function registerInterviewTools(server) {
         return { content: [{ type: 'text', text: output }] };
       } catch (err) {
         return {
-          content: [{
-            type: 'text',
-            text: `❌ Error fetching interview details: ${err.message}`
-          }],
-          isError: true
+          content: [
+            {
+              type: 'text',
+              text: `❌ Error fetching interview details: ${err.message}`,
+            },
+          ],
+          isError: true,
         };
       }
-    }
+    },
   );
 
   // 3. create_interview
@@ -159,15 +182,47 @@ export function registerInterviewTools(server) {
     'create_interview',
     'Create a new technical screening interview round with custom questions, LeetCode coding problem, duration, and proctoring settings.',
     {
-      title: z.string().describe('Role or interview title (e.g. "Senior React & Node Full-Stack Engineer")'),
-      skills: z.string().describe('Comma-separated list of required technical skills (e.g. "React, Node.js, TypeScript, PostgreSQL, System Design")'),
-      category: z.string().optional().default('Software & Tech').describe('Job category (default: "Software & Tech")'),
-      level: z.enum(['entry', 'junior', 'mid', 'senior', 'lead']).optional().default('mid').describe('Seniority level (default: mid)'),
-      duration_mins: z.number().int().min(5).max(180).optional().default(30).describe('Interview duration in minutes (default 30)'),
-      leetcode_problem_id: z.string().optional().default('1').describe('LeetCode problem ID to assign for the coding assessment (default: "1" Two Sum)'),
-      compiler_languages: z.string().optional().default('javascript,python,sql').describe('Supported coding languages (default: "javascript,python,sql")'),
-      custom_questions: z.array(z.string()).optional().describe('Optional specific technical questions to ask during the interview'),
-      jd_text: z.string().optional().describe('Optional job description or role context text')
+      title: z
+        .string()
+        .describe('Role or interview title (e.g. "Senior React & Node Full-Stack Engineer")'),
+      skills: z
+        .string()
+        .describe(
+          'Comma-separated list of required technical skills (e.g. "React, Node.js, TypeScript, PostgreSQL, System Design")',
+        ),
+      category: z
+        .string()
+        .optional()
+        .default('Software & Tech')
+        .describe('Job category (default: "Software & Tech")'),
+      level: z
+        .enum(['entry', 'junior', 'mid', 'senior', 'lead'])
+        .optional()
+        .default('mid')
+        .describe('Seniority level (default: mid)'),
+      duration_mins: z
+        .number()
+        .int()
+        .min(5)
+        .max(180)
+        .optional()
+        .default(30)
+        .describe('Interview duration in minutes (default 30)'),
+      leetcode_problem_id: z
+        .string()
+        .optional()
+        .default('1')
+        .describe('LeetCode problem ID to assign for the coding assessment (default: "1" Two Sum)'),
+      compiler_languages: z
+        .string()
+        .optional()
+        .default('javascript,python,sql')
+        .describe('Supported coding languages (default: "javascript,python,sql")'),
+      custom_questions: z
+        .array(z.string())
+        .optional()
+        .describe('Optional specific technical questions to ask during the interview'),
+      jd_text: z.string().optional().describe('Optional job description or role context text'),
     },
     async ({
       title,
@@ -178,21 +233,25 @@ export function registerInterviewTools(server) {
       leetcode_problem_id = '1',
       compiler_languages = 'javascript,python,sql',
       custom_questions = [],
-      jd_text = ''
+      jd_text = '',
     }) => {
       try {
         const jobId = 'job_' + crypto.randomUUID();
-        const fullJd = jd_text || `Technical screening interview for ${title}. Target skills: ${skills}.`;
+        const fullJd =
+          jd_text || `Technical screening interview for ${title}. Target skills: ${skills}.`;
         const questionsStr = (custom_questions || []).map((q, i) => `${i + 1}. ${q}`).join('\n');
         const maxQuestions = Math.max(3, Math.min(20, Math.round(duration_mins / 3)));
 
         // Ensure default org exists
-        db.prepare(`
+        db.prepare(
+          `
           INSERT OR IGNORE INTO organizations (id, name, plan, included_interviews)
           VALUES ('org_default', 'Hiring Team', 'enterprise', 1000)
-        `).run();
+        `,
+        ).run();
 
-        db.prepare(`
+        db.prepare(
+          `
           INSERT INTO jobs (
             id, org_id, title, jd_text, skills, level, max_minutes, max_questions,
             interview_type, question_mode, custom_questions, terminal_required,
@@ -206,7 +265,8 @@ export function registerInterviewTools(server) {
             ?, ?, ?, 1, 1,
             2000, 256, 'solve', 1, 1
           )
-        `).run(
+        `,
+        ).run(
           jobId,
           title,
           fullJd,
@@ -217,7 +277,7 @@ export function registerInterviewTools(server) {
           questionsStr,
           leetcode_problem_id,
           compiler_languages,
-          category
+          category,
         );
 
         let output = `## ✅ Technical Interview Round Created Successfully!\n\n`;
@@ -238,14 +298,16 @@ export function registerInterviewTools(server) {
         return { content: [{ type: 'text', text: output }] };
       } catch (err) {
         return {
-          content: [{
-            type: 'text',
-            text: `❌ Error creating interview: ${err.message}`
-          }],
-          isError: true
+          content: [
+            {
+              type: 'text',
+              text: `❌ Error creating interview: ${err.message}`,
+            },
+          ],
+          isError: true,
         };
       }
-    }
+    },
   );
 
   // 4. update_interview
@@ -256,34 +318,51 @@ export function registerInterviewTools(server) {
       job_id: z.string().describe('Interview Job ID to update'),
       title: z.string().optional().describe('New interview title'),
       skills: z.string().optional().describe('New comma-separated skills list'),
-      duration_mins: z.number().int().min(5).max(180).optional().describe('New duration in minutes'),
-      leetcode_problem_id: z.string().optional().describe('New LeetCode problem ID')
+      duration_mins: z
+        .number()
+        .int()
+        .min(5)
+        .max(180)
+        .optional()
+        .describe('New duration in minutes'),
+      leetcode_problem_id: z.string().optional().describe('New LeetCode problem ID'),
     },
     async ({ job_id, title, skills, duration_mins, leetcode_problem_id }) => {
       try {
         const job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(job_id);
         if (!job) {
           return {
-            content: [{
-              type: 'text',
-              text: `❌ Interview round "${job_id}" not found.`
-            }],
-            isError: true
+            content: [
+              {
+                type: 'text',
+                text: `❌ Interview round "${job_id}" not found.`,
+              },
+            ],
+            isError: true,
           };
         }
 
         const updates = [];
         const params = [];
 
-        if (title !== undefined) { updates.push('title = ?'); params.push(title); }
-        if (skills !== undefined) { updates.push('skills = ?'); params.push(skills); }
+        if (title !== undefined) {
+          updates.push('title = ?');
+          params.push(title);
+        }
+        if (skills !== undefined) {
+          updates.push('skills = ?');
+          params.push(skills);
+        }
         if (duration_mins !== undefined) {
           updates.push('max_minutes = ?');
           params.push(duration_mins);
           updates.push('max_questions = ?');
           params.push(Math.max(3, Math.min(20, Math.round(duration_mins / 3))));
         }
-        if (leetcode_problem_id !== undefined) { updates.push('leetcode_problem = ?'); params.push(leetcode_problem_id); }
+        if (leetcode_problem_id !== undefined) {
+          updates.push('leetcode_problem = ?');
+          params.push(leetcode_problem_id);
+        }
 
         if (updates.length === 0) {
           return { content: [{ type: 'text', text: 'No fields specified to update.' }] };
@@ -293,20 +372,24 @@ export function registerInterviewTools(server) {
         db.prepare(`UPDATE jobs SET ${updates.join(', ')} WHERE id = ?`).run(...params);
 
         return {
-          content: [{
-            type: 'text',
-            text: `✅ Interview round \`${job_id}\` updated successfully. Call \`get_interview_details\` to view the updated configuration.`
-          }]
+          content: [
+            {
+              type: 'text',
+              text: `✅ Interview round \`${job_id}\` updated successfully. Call \`get_interview_details\` to view the updated configuration.`,
+            },
+          ],
         };
       } catch (err) {
         return {
-          content: [{
-            type: 'text',
-            text: `❌ Error updating interview: ${err.message}`
-          }],
-          isError: true
+          content: [
+            {
+              type: 'text',
+              text: `❌ Error updating interview: ${err.message}`,
+            },
+          ],
+          isError: true,
         };
       }
-    }
+    },
   );
 }

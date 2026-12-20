@@ -1,4 +1,4 @@
-import { CandidatePipeline } from '@/components/app/CandidatePipeline';
+import { CandidatePipeline } from '@/components/app/candidates/CandidatePipeline';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -19,8 +19,8 @@ import {
 import {
   CandidateDossierModal,
   type LoadedDossierPayload,
-} from '@/components/app/CandidateDossierModal';
-import { CompareCandidatesModal } from '@/components/app/CompareCandidatesModal';
+} from '@/components/app/candidates/CandidateDossierModal';
+import { CompareCandidatesModal } from '@/components/app/candidates/CompareCandidatesModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
@@ -49,7 +49,9 @@ export function CandidatesPage() {
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<'all' | 'selected' | 'borderline' | 'rejected' | 'pending'>('all');
+  const [filter, setFilter] = useState<'all' | 'selected' | 'borderline' | 'rejected' | 'pending'>(
+    'all',
+  );
 
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -69,7 +71,9 @@ export function CandidatesPage() {
         const list = (Array.isArray(r) ? r : []).map((row) => ({
           ...row,
           job_title:
-            row.job_title || jobList.find((jb) => jb.id === (row.job_id || jobId))?.title || 'Screen',
+            row.job_title ||
+            jobList.find((jb) => jb.id === (row.job_id || jobId))?.title ||
+            'Screen',
         }));
         setRows(list);
       })
@@ -117,7 +121,10 @@ export function CandidatesPage() {
       if (filter !== 'all' && r.category !== filter) return false;
       if (!q) return true;
       const skillsStr = Array.isArray(r.skills)
-        ? r.skills.map((s) => s.skill || s.name || '').join(' ').toLowerCase()
+        ? r.skills
+            .map((s) => s.skill || s.name || '')
+            .join(' ')
+            .toLowerCase()
         : '';
       return (
         (r.candidate_name || '').toLowerCase().includes(q) ||
@@ -177,41 +184,40 @@ export function CandidatesPage() {
   return (
     <RecruiterShell
       title="Candidates and results"
-      actions={subtab === 'pipeline' ? undefined : (
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => loadJobsAndResponses(selectedJobId)}
-            aria-label="Refresh candidates"
-            className="r1-btn-secondary h-[38px] px-3 text-[13px]"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          </button>
-          {selectedJobId && (
+      actions={
+        subtab === 'pipeline' ? undefined : (
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() =>
-                downloadRoundCsv(
-                  selectedJobId,
-                  jobs.find((j) => j.id === selectedJobId)?.title,
-                )
-              }
+              onClick={() => loadJobsAndResponses(selectedJobId)}
+              aria-label="Refresh candidates"
               className="r1-btn-secondary h-[38px] px-3 text-[13px]"
             >
-              <Download className="h-3.5 w-3.5" />
-              Export role as CSV
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             </button>
-          )}
-          <button
-            type="button"
-            disabled={compareIds.length < 2}
-            onClick={() => setCompareOpen(true)}
-            className="r1-btn-primary h-[38px] px-3.5 text-[13px] disabled:opacity-50"
-          >
-            Compare ({compareIds.length})
-          </button>
-        </div>
-      )}
+            {selectedJobId && (
+              <button
+                type="button"
+                onClick={() =>
+                  downloadRoundCsv(selectedJobId, jobs.find((j) => j.id === selectedJobId)?.title)
+                }
+                className="r1-btn-secondary h-[38px] px-3 text-[13px]"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Export role as CSV
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={compareIds.length < 2}
+              onClick={() => setCompareOpen(true)}
+              className="r1-btn-primary h-[38px] px-3.5 text-[13px] disabled:opacity-50"
+            >
+              Compare ({compareIds.length})
+            </button>
+          </div>
+        )
+      }
     >
       {/* Subtab Bar + Round Filter */}
       <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-center sm:justify-between">
@@ -238,19 +244,21 @@ export function CandidatesPage() {
           />
         </div>
 
-        {subtab !== 'pipeline' && <select
-          value={selectedJobId}
-          onChange={(e) => handleRoundChange(e.target.value)}
-          aria-label="Filter by interview round"
-          className="h-[38px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] sm:w-72"
-        >
-          <option value="">All interview roles</option>
-          {jobs.map((j) => (
-            <option key={j.id} value={j.id}>
-              {j.title} ({j.total_candidates ?? 0})
-            </option>
-          ))}
-        </select>}
+        {subtab !== 'pipeline' && (
+          <select
+            value={selectedJobId}
+            onChange={(e) => handleRoundChange(e.target.value)}
+            aria-label="Filter by interview round"
+            className="h-[38px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] sm:w-72"
+          >
+            <option value="">All interview roles</option>
+            {jobs.map((j) => (
+              <option key={j.id} value={j.id}>
+                {j.title} ({j.total_candidates ?? 0})
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {toast && (
@@ -263,9 +271,15 @@ export function CandidatesPage() {
       )}
 
       {subtab === 'pipeline' ? (
-        loading && !jobs.length ? <p role="status">Loading assessments…</p> :
-          <CandidatePipeline jobs={jobs} onInspect={inspectDossier}
-            onAssessmentSaved={job => setJobs(previous => [...previous, job])} />
+        loading && !jobs.length ? (
+          <p role="status">Loading assessments…</p>
+        ) : (
+          <CandidatePipeline
+            jobs={jobs}
+            onInspect={inspectDossier}
+            onAssessmentSaved={(job) => setJobs((previous) => [...previous, job])}
+          />
+        )
       ) : subtab === 'rounds' ? (
         <MagicBento
           className="mt-6"
@@ -303,19 +317,28 @@ export function CandidatesPage() {
                         <div className="text-[10px] text-[var(--muted)]">Total</div>
                       </div>
                       <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
-                        <div className="text-[15px] font-bold" style={{ color: 'var(--status-green-text)' }}>
+                        <div
+                          className="text-[15px] font-bold"
+                          style={{ color: 'var(--status-green-text)' }}
+                        >
                           {sel}
                         </div>
                         <div className="text-[10px] text-[var(--muted)]">Sel</div>
                       </div>
                       <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
-                        <div className="text-[15px] font-bold" style={{ color: 'var(--status-amber-text)' }}>
+                        <div
+                          className="text-[15px] font-bold"
+                          style={{ color: 'var(--status-amber-text)' }}
+                        >
                           {bord}
                         </div>
                         <div className="text-[10px] text-[var(--muted)]">Rev</div>
                       </div>
                       <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
-                        <div className="text-[15px] font-bold" style={{ color: 'var(--status-red-text)' }}>
+                        <div
+                          className="text-[15px] font-bold"
+                          style={{ color: 'var(--status-red-text)' }}
+                        >
                           {rej}
                         </div>
                         <div className="text-[10px] text-[var(--muted)]">Rej</div>
@@ -416,11 +439,13 @@ export function CandidatesPage() {
           </div>
 
           {loading ? (
-            <p className="mt-6 font-mono text-[13px] text-[var(--muted)]">
-              Loading candidates…
-            </p>
+            <p className="mt-6 font-mono text-[13px] text-[var(--muted)]">Loading candidates…</p>
           ) : filtered.length === 0 ? (
-            <MagicBentoPanel className="mt-6" bodyClassName="p-8 text-center text-[14px] text-[var(--muted)]" radius={12}>
+            <MagicBentoPanel
+              className="mt-6"
+              bodyClassName="p-8 text-center text-[14px] text-[var(--muted)]"
+              radius={12}
+            >
               No candidates match. Try another name or role.
             </MagicBentoPanel>
           ) : viewMode === 'cards' ? (
@@ -611,7 +636,9 @@ export function CandidatesPage() {
                     <tr key={row.interview_id}>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] text-[var(--muted)]">#{idx + 1}</span>
+                          <span className="font-mono text-[11px] text-[var(--muted)]">
+                            #{idx + 1}
+                          </span>
                           <div>
                             <p className="font-semibold text-[var(--text)]">{row.candidate_name}</p>
                             <p className="font-mono text-[11px] text-[var(--muted)]">

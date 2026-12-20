@@ -1,6 +1,9 @@
 // Unified Theme Manager for Dark & Light Mode with View Transition Support
 (function initTheme() {
-  const saved = localStorage.getItem('ai_interviewer_theme') || localStorage.getItem('roundone_theme') || 'light';
+  const saved =
+    localStorage.getItem('ai_interviewer_theme') ||
+    localStorage.getItem('roundone_theme') ||
+    'light';
   document.documentElement.setAttribute('data-theme', saved);
   document.documentElement.classList.toggle('dark', saved === 'dark');
 })();
@@ -14,12 +17,12 @@ function ensureViewTransitionStyles() {
     '[data-magicui-theme-vt="active"]::view-transition-old(root),',
     '[data-magicui-theme-vt="active"]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }',
     '[data-magicui-theme-vt="active"]::view-transition-old(root) { z-index: 1; }',
-    '[data-magicui-theme-vt="active"]::view-transition-new(root) { z-index: 9999; clip-path: var(--magicui-theme-toggle-vt-clip-from, circle(0% at 50% 50%)); }'
+    '[data-magicui-theme-vt="active"]::view-transition-new(root) { z-index: 9999; clip-path: var(--magicui-theme-toggle-vt-clip-from, circle(0% at 50% 50%)); }',
   ].join('\n');
   document.head.appendChild(style);
 }
 
-window.setTheme = function(theme) {
+window.setTheme = function (theme) {
   const next = theme === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', next);
   document.documentElement.classList.toggle('dark', next === 'dark');
@@ -38,18 +41,27 @@ function cleanupThemeVtDom() {
   root.style.removeProperty('--magicui-theme-toggle-vt-clip-from');
 }
 
-window.toggleTheme = function(originEvent) {
+window.toggleTheme = function (originEvent) {
   const myId = ++__activeThemeVtId;
   if (__activeThemeVt) {
-    try { __activeThemeVt.skipTransition && __activeThemeVt.skipTransition(); } catch {}
+    try {
+      __activeThemeVt.skipTransition && __activeThemeVt.skipTransition();
+    } catch {}
     __activeThemeVt = null;
     cleanupThemeVtDom();
   }
 
   const current = document.documentElement.getAttribute('data-theme') || 'dark';
   const next = current === 'dark' ? 'light' : 'dark';
-  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const triggerEl = (originEvent && originEvent.currentTarget) || (typeof window !== 'undefined' && window.event && window.event.target && window.event.target.closest && window.event.target.closest('button'));
+  const reducedMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const triggerEl =
+    (originEvent && originEvent.currentTarget) ||
+    (typeof window !== 'undefined' &&
+      window.event &&
+      window.event.target &&
+      window.event.target.closest &&
+      window.event.target.closest('button'));
 
   if (reducedMotion || typeof document.startViewTransition !== 'function') {
     window.setTheme(next);
@@ -104,30 +116,39 @@ window.toggleTheme = function(originEvent) {
     setTimeout(finishIfCurrent, 700);
   }
   if (transition && transition.ready && typeof transition.ready.then === 'function') {
-    transition.ready.then(() => {
-      if (__activeThemeVtId !== myId) return;
-      document.documentElement.animate(
-        { clipPath },
-        { duration: 450, easing: 'ease-in-out', fill: 'forwards', pseudoElement: '::view-transition-new(root)' }
-      );
-    }).catch(() => {});
+    transition.ready
+      .then(() => {
+        if (__activeThemeVtId !== myId) return;
+        document.documentElement.animate(
+          { clipPath },
+          {
+            duration: 450,
+            easing: 'ease-in-out',
+            fill: 'forwards',
+            pseudoElement: '::view-transition-new(root)',
+          },
+        );
+      })
+      .catch(() => {});
   }
 };
 
-window.syncThemeUI = function(theme) {
+window.syncThemeUI = function (theme) {
   const currentTheme = theme || document.documentElement.getAttribute('data-theme') || 'dark';
   const isDark = currentTheme === 'dark';
 
-  document.querySelectorAll('.theme-toggle-icon').forEach(icon => {
-    icon.className = isDark ? 'bi bi-sun-fill theme-toggle-icon' : 'bi bi-moon-stars-fill theme-toggle-icon';
+  document.querySelectorAll('.theme-toggle-icon').forEach((icon) => {
+    icon.className = isDark
+      ? 'bi bi-sun-fill theme-toggle-icon'
+      : 'bi bi-moon-stars-fill theme-toggle-icon';
   });
 
-  document.querySelectorAll('.theme-toggle-btn').forEach(btn => {
+  document.querySelectorAll('.theme-toggle-btn').forEach((btn) => {
     btn.setAttribute('title', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
     btn.setAttribute('aria-label', isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode');
   });
 
-  document.querySelectorAll('.theme-seg-btn').forEach(btn => {
+  document.querySelectorAll('.theme-seg-btn').forEach((btn) => {
     const choice = btn.getAttribute('data-theme-choice');
     const active = choice === currentTheme;
     btn.classList.toggle('active', active);

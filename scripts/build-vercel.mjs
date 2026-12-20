@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 const root = process.cwd();
 execFileSync(process.execPath, [path.join(root, 'scripts', 'build-frontend.mjs')], {
   cwd: root,
-  stdio: 'inherit'
+  stdio: 'inherit',
 });
 
 const srcDir = path.join(root, 'frontend', 'public');

@@ -7,7 +7,7 @@ import React, {
   type CSSProperties,
   type KeyboardEvent,
   type MouseEvent,
-  type PointerEvent
+  type PointerEvent,
 } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon, Mic01Icon } from '@hugeicons/core-free-icons';
@@ -15,15 +15,7 @@ export type VoicePillShape = 'pill' | 'rounded';
 export type VoicePillMode = 'auto' | 'hold' | 'toggle';
 export type VoicePillSource = 'simulated' | 'mic';
 export type VoicePillStopReason =
-  | 'release'
-  | 'tap'
-  | 'key'
-  | 'escape'
-  | 'blur'
-  | 'disabled'
-  | 'mic-denied'
-  | 'cancel'
-  | 'unmount';
+  'release' | 'tap' | 'key' | 'escape' | 'blur' | 'disabled' | 'mic-denied' | 'cancel' | 'unmount';
 
 export interface VoicePillProps {
   accentColor?: string;
@@ -115,12 +107,12 @@ const SYLLABLES = [
   [2.55, 0.1, 0.5],
   [3.05, 0.24, 1],
   [3.4, 0.12, 0.75],
-  [3.6, 0.16, 0.9]
+  [3.6, 0.16, 0.9],
 ];
 const MIC_BINS = [
   [1, 4],
   [4, 11],
-  [11, 33]
+  [11, 33],
 ];
 const MIC_GAIN = 2.2;
 const DT_MAX = 0.05;
@@ -147,7 +139,13 @@ const micLevel = (analyser: AnalyserNode, buf: Uint8Array<ArrayBuffer>) => {
   }
   return (total / MIC_BINS.length) * MIC_GAIN;
 };
-const drawWave = (s: State, canvas: HTMLCanvasElement, level: number, color: string, floor: number) => {
+const drawWave = (
+  s: State,
+  canvas: HTMLCanvasElement,
+  level: number,
+  color: string,
+  floor: number,
+) => {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const rect = canvas.getBoundingClientRect();
   const W = Math.max(1, Math.round(rect.width * dpr));
@@ -197,7 +195,7 @@ const openMic = async (s: State) => {
   if (a.ctx.state === 'suspended') a.ctx.resume();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
   if (!s.listening) {
-    stream.getTracks().forEach(t => t.stop());
+    stream.getTracks().forEach((t) => t.stop());
     return;
   }
   a.stream = stream;
@@ -211,7 +209,7 @@ const openMic = async (s: State) => {
 const closeMic = (s: State) => {
   const a = s.audio;
   if (!a?.stream) return;
-  a.stream.getTracks().forEach(t => t.stop());
+  a.stream.getTracks().forEach((t) => t.stop());
   a.src?.disconnect();
   a.stream = null;
   a.src = null;
@@ -243,7 +241,7 @@ const VoicePill: React.FC<VoicePillProps> = ({
   ariaLabel = 'Dictate',
   onStart,
   onStop,
-  className = ''
+  className = '',
 }) => {
   const [listening, setListening] = useState(false);
   const [pressed, setPressed] = useState(false);
@@ -266,7 +264,7 @@ const VoicePill: React.FC<VoicePillProps> = ({
     last: 0,
     env: 0,
     t0: 0,
-    audio: null
+    audio: null,
   });
   const cfg = useRef<Cfg>({} as Cfg);
   cfg.current = {
@@ -283,7 +281,7 @@ const VoicePill: React.FC<VoicePillProps> = ({
     cancelDistance,
     accentColor,
     onStart,
-    onStop
+    onStop,
   };
 
   const frame = (now: number) => {
@@ -293,7 +291,8 @@ const VoicePill: React.FC<VoicePillProps> = ({
     s.last = now;
     let target = 0;
     if (s.listening) {
-      if (s.audio?.analyser) target = micLevel(s.audio.analyser, s.audio.buf as Uint8Array<ArrayBuffer>);
+      if (s.audio?.analyser)
+        target = micLevel(s.audio.analyser, s.audio.buf as Uint8Array<ArrayBuffer>);
       else if (c.reactive !== 'mic') target = simulatedLevel((now - s.t0) / 1000);
     }
     target = Math.min(1, target * c.sensitivity);
@@ -303,7 +302,8 @@ const VoicePill: React.FC<VoicePillProps> = ({
       const text = clock(now - s.startedAt);
       if (timeRef.current.textContent !== text) timeRef.current.textContent = text;
     }
-    if (s.listening && c.waveform && waveRef.current) drawWave(s, waveRef.current, s.env, c.accentColor, c.floor);
+    if (s.listening && c.waveform && waveRef.current)
+      drawWave(s, waveRef.current, s.env, c.accentColor, c.floor);
     s.raf = s.listening ? requestAnimationFrame(frame) : 0;
   };
 
@@ -350,7 +350,8 @@ const VoicePill: React.FC<VoicePillProps> = ({
     const s = st.current;
     const c = cfg.current;
     const root = rootRef.current;
-    if (!root || s.pointerId !== e.pointerId || !c.slideToCancel || !s.listening || !s.ownPress) return;
+    if (!root || s.pointerId !== e.pointerId || !c.slideToCancel || !s.listening || !s.ownPress)
+      return;
     const dx = e.clientX - s.downX;
     if (!s.sliding && dx > -SLIDE_MIN) return;
     s.sliding = true;
@@ -385,7 +386,8 @@ const VoicePill: React.FC<VoicePillProps> = ({
     setPressed(false);
     if (s.sliding) settleSlide();
     try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+      if (e.currentTarget.hasPointerCapture(e.pointerId))
+        e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {}
     if (!s.listening) return;
     const held = performance.now() - s.downAt;
@@ -408,7 +410,11 @@ const VoicePill: React.FC<VoicePillProps> = ({
     }
   };
   const onClick = (e: MouseEvent<HTMLButtonElement>) => {
-    if (e.detail === 0 && st.current.pointerId === null && !(e.nativeEvent as globalThis.PointerEvent).pointerType) {
+    if (
+      e.detail === 0 &&
+      st.current.pointerId === null &&
+      !(e.nativeEvent as globalThis.PointerEvent).pointerType
+    ) {
       if (st.current.listening) end('key');
       else begin('key');
     }
@@ -468,7 +474,7 @@ const VoicePill: React.FC<VoicePillProps> = ({
       onLostPointerCapture={onPointerUp}
       onKeyDown={onKeyDown}
       onClick={onClick}
-      onContextMenu={e => e.preventDefault()}
+      onContextMenu={(e) => e.preventDefault()}
       style={
         {
           '--vp-accent': accentColor,
@@ -487,7 +493,7 @@ const VoicePill: React.FC<VoicePillProps> = ({
           '--vp-press': pressScale,
           '--vp-hit': `${hit}px`,
           '--vp-cancel': 0,
-          '--vp-slide': '0px'
+          '--vp-slide': '0px',
         } as CSSProperties
       }
     >

@@ -1,23 +1,29 @@
-import {support} from '../backend/src/support/routes.js';
-import {help} from '../backend/src/support/help.js';
-import {totp} from '../backend/src/admin/adminMfa.js';
-import {verifyToken} from '../backend/src/auth/auth.js';
-import {decryptApiKey} from '../backend/src/keys/vault.js';
-assert.equal(totp(Buffer.from('12345678901234567890'),1),'287082');
+import { support } from '../backend/src/support/routes.js';
+import { help } from '../backend/src/support/help.js';
+import { totp } from '../backend/src/admin/adminMfa.js';
+import { verifyToken } from '../backend/src/auth/auth.js';
+import { decryptApiKey } from '../backend/src/keys/vault.js';
+assert.equal(totp(Buffer.from('12345678901234567890'), 1), '287082');
 let delivered;
 import { pendingAdmin } from '../backend/src/admin/adminAccess.js';
 import assert from 'assert';
 import { createInvitation, validInvitation } from '../backend/src/admin/adminInvitations.js';
 import { db, initDatabase } from '../backend/src/db/database.js';
-import { generateAndSendAdminOtp, verifyAdminOtp } from '../backend/src/services/adminOtpService.js';
-import { logActivity, getActivities } from '../backend/src/services/activityService.js';
+import {
+  generateAndSendAdminOtp,
+  verifyAdminOtp,
+} from '../backend/src/services/security/adminOtpService.js';
+import { logActivity, getActivities } from '../backend/src/services/platform/activityService.js';
 import { signToken } from '../backend/src/auth/auth.js';
 import express from 'express';
 import { adminRouter, requireAdmin } from '../backend/src/admin/adminRoutes.js';
 
 console.log('--- Testing Unlimited Multi-Admin Auth & Unique ID System ---\n');
 
-if (process.env.DATABASE_URL || process.env.PGPASSWORD) throw Error('Admin system tests require isolated SQLite. Set DATABASE_URL= PGPASSWORD= before running.');
+if (process.env.DATABASE_URL || process.env.PGPASSWORD)
+  throw Error(
+    'Admin system tests require isolated SQLite. Set DATABASE_URL= PGPASSWORD= before running.',
+  );
 initDatabase();
 
 const createdEmails = [];
@@ -25,77 +31,89 @@ const createdUserIds = [];
 const createdActivityIds = [];
 const app = express();
 app.use(express.json());
-app.use('/api/admin',adminRouter);
-app.use('/api/support',support);
-const server = await new Promise(resolve => {
-  const listener = app.listen(0,'127.0.0.1',()=>resolve(listener));
+app.use('/api/admin', adminRouter);
+app.use('/api/support', support);
+const server = await new Promise((resolve) => {
+  const listener = app.listen(0, '127.0.0.1', () => resolve(listener));
 });
-const {port} = server.address();
-process.env.EMAIL_PROVIDER='resend';
-process.env.RESEND_API_KEY='test-delivery';
+const { port } = server.address();
+process.env.EMAIL_PROVIDER = 'resend';
+process.env.RESEND_API_KEY = 'test-delivery';
 const http = globalThis.fetch;
 let ownerCode;
-const notices=[];
-process.env.SUPPORT_EMAIL='inbox@example.com';
-globalThis.fetch = async (url,options) => {
+const notices = [];
+process.env.SUPPORT_EMAIL = 'inbox@example.com';
+globalThis.fetch = async (url, options) => {
   if (url === 'https://api.resend.com/emails') {
     const mail = JSON.parse(options.body);
-    if(mail.subject.startsWith('FlexHire support ')){
+    if (mail.subject.startsWith('FlexHire support ')) {
       notices.push(mail);
-      return Response.json({id:'notification'});
+      return Response.json({ id: 'notification' });
     }
     delivered = mail.html.match(/class="otp-code">(\d{6})</)?.[1];
     if (mail.subject === 'FlexHire owner sign-in code') {
-      assert.deepEqual(mail.to,[process.env.ADMIN_EMAIL]);
+      assert.deepEqual(mail.to, [process.env.ADMIN_EMAIL]);
       ownerCode = mail.html.match(/<strong>([A-F0-9]+)<\/strong>/)[1];
     }
-    return Response.json({id:'test'});
+    return Response.json({ id: 'test' });
   }
-  return http(url,options);
+  return http(url, options);
 };
 const baseUrl = `http://127.0.0.1:${port}`;
 
 try {
   const keys = new Map();
   async function authenticate(response) {
-    const {ticket,secret,qr,token,email:account,expiresAt,serverTime} = await response.json();
-    assert.equal(token,undefined);
+    const {
+      ticket,
+      secret,
+      qr,
+      token,
+      email: account,
+      expiresAt,
+      serverTime,
+    } = await response.json();
+    assert.equal(token, undefined);
     assert.ok(ticket);
-    assert.equal((await call(ticket,'team')).status,403);
-    const {email,enrollment} = verifyToken(ticket);
-    assert.equal(account,email);
+    assert.equal((await call(ticket, 'team')).status, 403);
+    const { email, enrollment } = verifyToken(ticket);
+    assert.equal(account, email);
     assert.ok(expiresAt > serverTime && expiresAt <= serverTime + 300000);
     if (!keys.has(email)) {
-      assert.match(secret,/^[A-Z2-7]{32}$/);
+      assert.match(secret, /^[A-Z2-7]{32}$/);
       assert.ok(qr.startsWith('data:image/png'));
-      keys.set(email,Buffer.from(decryptApiKey(enrollment),'hex'));
+      keys.set(email, Buffer.from(decryptApiKey(enrollment), 'hex'));
     } else {
-      assert.equal(secret,undefined);
-      assert.equal(qr,undefined);
+      assert.equal(secret, undefined);
+      assert.equal(qr, undefined);
     }
     const key = keys.get(email);
-    const step = Math.floor(Date.now()/30000);
-    const send = code=>call(ticket,'auth/mfa',{code});
-    assert.match((await (await send('invalid')).json()).error,/4 attempts left/);
+    const step = Math.floor(Date.now() / 30000);
+    const send = (code) => call(ticket, 'auth/mfa', { code });
+    assert.match((await (await send('invalid')).json()).error, /4 attempts left/);
     if (!secret) {
       const last = db.prepare('SELECT last_step FROM admin_mfa WHERE email=?').get(email).last_step;
-      assert.match((await (await send(totp(key,last))).json()).error,/already used/);
+      assert.match((await (await send(totp(key, last))).json()).error, /already used/);
       // Simulate the next time window without slowing down the suite.
-      db.prepare('UPDATE admin_mfa SET last_step=? WHERE email=?').run(step-1,email);
+      db.prepare('UPDATE admin_mfa SET last_step=? WHERE email=?').run(step - 1, email);
     }
-    const code = totp(key,step);
-    const result = await send(code.slice(0,3)+' '+code.slice(3));
-    assert.equal(result.status,200);
-    assert.equal((await (await send(code)).json()).restart,true);
+    const code = totp(key, step);
+    const result = await send(code.slice(0, 3) + ' ' + code.slice(3));
+    assert.equal(result.status, 200);
+    assert.equal((await (await send(code)).json()).restart, true);
     return (await result.json()).token;
   }
   // 1. Verify Clean Database State (No hardcoded seeded admins, unlimited seats)
   console.log('1. Verifying clean database state & unlimited admin setting...');
-  const maxSeatsSetting = db.prepare("SELECT value FROM platform_settings WHERE key = 'max_admin_seats'").get();
+  const maxSeatsSetting = db
+    .prepare("SELECT value FROM platform_settings WHERE key = 'max_admin_seats'")
+    .get();
   assert.strictEqual(maxSeatsSetting?.value, 'unlimited', 'max_admin_seats must be unlimited');
   const invites = db.prepare('SELECT * FROM admin_invites').all();
   assert.strictEqual(invites.length, 0, 'Must not pre-seed any hardcoded admin invite codes');
-  const seededOldAdmin = db.prepare("SELECT id FROM users WHERE email = 'adityavyamawar@gmail.com'").get();
+  const seededOldAdmin = db
+    .prepare("SELECT id FROM users WHERE email = 'adityavyamawar@gmail.com'")
+    .get();
   assert.strictEqual(seededOldAdmin, undefined, 'Must not auto-seed adityavyamawar@gmail.com');
   console.log('   ✓ Clean DB initialization & unlimited admin setting PASSED\n');
 
@@ -106,23 +124,40 @@ try {
   const otpResult = await generateAndSendAdminOtp(testEmail, 'signup_verify', 'Chief Admin');
   assert(otpResult.success, 'OTP generation must succeed');
 
-  const otpRow = db.prepare('SELECT otp_code FROM admin_otps WHERE email = ? AND is_used = 0 ORDER BY created_at DESC LIMIT 1').get(testEmail);
+  const otpRow = db
+    .prepare(
+      'SELECT otp_code FROM admin_otps WHERE email = ? AND is_used = 0 ORDER BY created_at DESC LIMIT 1',
+    )
+    .get(testEmail);
   const activeCode = delivered;
-  assert.notEqual(activeCode,otpRow.otp_code);
-  assert.equal(otpResult.devOtp,undefined);
+  assert.notEqual(activeCode, otpRow.otp_code);
+  assert.equal(otpResult.devOtp, undefined);
   assert(activeCode, 'Active OTP must exist in database');
   assert.strictEqual(activeCode.length, 6, 'OTP must be 6 digits');
 
-  assert.strictEqual((await verifyAdminOtp(testEmail, '000000', 'signup_verify')).valid, false, 'Wrong OTP must be rejected');
-  assert.strictEqual((await verifyAdminOtp(testEmail, activeCode, 'signup_verify')).valid, true, 'Correct OTP must be accepted');
-  assert.strictEqual((await verifyAdminOtp(testEmail, activeCode, 'signup_verify')).valid, false, 'Used OTP must not be accepted again');
-  await generateAndSendAdminOtp(testEmail,'reset_password');
-  const resetCode=delivered;
-  for (let n=0;n<5;n++) assert.equal((await verifyAdminOtp(testEmail,'000000','reset_password')).valid,false);
-  assert.equal((await verifyAdminOtp(testEmail,resetCode,'reset_password')).valid,false);
-  await generateAndSendAdminOtp(testEmail,'reset_password');
+  assert.strictEqual(
+    (await verifyAdminOtp(testEmail, '000000', 'signup_verify')).valid,
+    false,
+    'Wrong OTP must be rejected',
+  );
+  assert.strictEqual(
+    (await verifyAdminOtp(testEmail, activeCode, 'signup_verify')).valid,
+    true,
+    'Correct OTP must be accepted',
+  );
+  assert.strictEqual(
+    (await verifyAdminOtp(testEmail, activeCode, 'signup_verify')).valid,
+    false,
+    'Used OTP must not be accepted again',
+  );
+  await generateAndSendAdminOtp(testEmail, 'reset_password');
+  const resetCode = delivered;
+  for (let n = 0; n < 5; n++)
+    assert.equal((await verifyAdminOtp(testEmail, '000000', 'reset_password')).valid, false);
+  assert.equal((await verifyAdminOtp(testEmail, resetCode, 'reset_password')).valid, false);
+  await generateAndSendAdminOtp(testEmail, 'reset_password');
   db.prepare("UPDATE admin_otps SET expires_at='2000-01-01' WHERE email=?").run(testEmail);
-  assert.equal((await verifyAdminOtp(testEmail,delivered,'reset_password')).valid,false);
+  assert.equal((await verifyAdminOtp(testEmail, delivered, 'reset_password')).valid, false);
   console.log('   ✓ Admin OTP lifecycle (generation, verification, single-use) PASSED\n');
 
   // 3. Test Unlimited Admin Signup (>3 admins), Readable Unique ID, and Name+ID Login via HTTP
@@ -139,46 +174,93 @@ try {
     const password = 'StrongPassword123!';
     createdEmails.push(email);
 
-    const post = (route, data) => fetch(baseUrl + '/api/admin/' + route, {method: 'POST', headers: {'Content-Type':'application/json'}, body:JSON.stringify(data)});
-    assert.equal((await post('invites', {email})).status, 401);
-    assert.equal((await post('auth/register-request', {fullName,email,password})).status, 403);
-    assert.equal((await post('auth/register-verify', {fullName,email,password,otp:'123456'})).status, 403);
-    const inviteToken = i === 1 ? await createInvitation(email, 'fixture-owner') :
-      (await (await fetch(baseUrl + '/api/admin/invites', {method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+registeredAdmins[0].token},body:JSON.stringify({email,permission:i===3?"administrator":"developer"})})).json()).inviteToken;
-    assert.equal(await validInvitation(inviteToken, 'other@example.test'),false);
+    const post = (route, data) =>
+      fetch(baseUrl + '/api/admin/' + route, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+    assert.equal((await post('invites', { email })).status, 401);
+    assert.equal((await post('auth/register-request', { fullName, email, password })).status, 403);
+    assert.equal(
+      (await post('auth/register-verify', { fullName, email, password, otp: '123456' })).status,
+      403,
+    );
+    const inviteToken =
+      i === 1
+        ? await createInvitation(email, 'fixture-owner')
+        : (
+            await (
+              await fetch(baseUrl + '/api/admin/invites', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  Authorization: 'Bearer ' + registeredAdmins[0].token,
+                },
+                body: JSON.stringify({
+                  email,
+                  permission: i === 3 ? 'administrator' : 'developer',
+                }),
+              })
+            ).json()
+          ).inviteToken;
+    assert.equal(await validInvitation(inviteToken, 'other@example.test'), false);
     const reqRes = await fetch(`${baseUrl}/api/admin/auth/register-request`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fullName, email, password, inviteToken })
+      body: JSON.stringify({ fullName, email, password, inviteToken }),
     });
     assert.strictEqual(reqRes.status, 200, `Signup request #${i} must succeed without 3-seat cap`);
 
-    const regOtp = db.prepare("SELECT otp_code FROM admin_otps WHERE email = ? AND purpose = 'signup_verify' AND is_used = 0 ORDER BY created_at DESC LIMIT 1").get(email);
+    const regOtp = db
+      .prepare(
+        "SELECT otp_code FROM admin_otps WHERE email = ? AND purpose = 'signup_verify' AND is_used = 0 ORDER BY created_at DESC LIMIT 1",
+      )
+      .get(email);
     assert(regOtp?.otp_code, `Signup OTP for admin #${i} must exist`);
 
     const verRes = await fetch(`${baseUrl}/api/admin/auth/register-verify`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fullName, email, password, inviteToken, otpToken:(await reqRes.json()).otpToken, otp: delivered })
+      body: JSON.stringify({
+        fullName,
+        email,
+        password,
+        inviteToken,
+        otpToken: (await reqRes.json()).otpToken,
+        otp: delivered,
+      }),
     });
     assert.strictEqual(verRes.status, 200, `Signup verify #${i} must succeed`);
-    assert.equal(await validInvitation(inviteToken,email),false);
+    assert.equal(await validInvitation(inviteToken, email), false);
     const verData = await verRes.json();
     assert(verData.token, 'JWT token must be issued');
-    assert(verData.adminUid && verData.adminUid.startsWith('ADM-'), `Readable Unique ID must be generated (got ${verData.adminUid})`);
+    assert(
+      verData.adminUid && verData.adminUid.startsWith('ADM-'),
+      `Readable Unique ID must be generated (got ${verData.adminUid})`,
+    );
     assert.strictEqual(verData.user.role, 'superadmin');
 
     createdUserIds.push(verData.user.id);
     if (i === 1) {
       process.env.ADMIN_EMAIL = email;
-      assert.equal((await call(verData.token,'stats')).status,403);
-      assert.equal((await call(verData.token,'auth/request-code',{})).status,200);
-      const first = await call(verData.token,'auth/verify-code',{code:ownerCode});
-      assert.equal(first.status,200);
-      assert.equal((await call(verData.token,'auth/verify-code',{code:ownerCode})).status,400);
-      verData.token=await authenticate(first);
+      assert.equal((await call(verData.token, 'stats')).status, 403);
+      assert.equal((await call(verData.token, 'auth/request-code', {})).status, 200);
+      const first = await call(verData.token, 'auth/verify-code', { code: ownerCode });
+      assert.equal(first.status, 200);
+      assert.equal(
+        (await call(verData.token, 'auth/verify-code', { code: ownerCode })).status,
+        400,
+      );
+      verData.token = await authenticate(first);
     }
-    registeredAdmins.push({ ...verData.user, fullName, email, adminUid: verData.adminUid, token: verData.token });
+    registeredAdmins.push({
+      ...verData.user,
+      fullName,
+      email,
+      adminUid: verData.adminUid,
+      token: verData.token,
+    });
   }
   console.log(`   ✓ Registered 4 admins cleanly (Sample ID: ${registeredAdmins[0].adminUid})\n`);
 
@@ -187,7 +269,7 @@ try {
   const badNameRes = await fetch(`${baseUrl}/api/admin/auth/login-request`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: 'Wrong Person', adminId: targetAdmin.adminUid })
+    body: JSON.stringify({ name: 'Wrong Person', adminId: targetAdmin.adminUid }),
   });
   assert.strictEqual(badNameRes.status, 401, 'Mismatched Name must fail login-request');
 
@@ -195,237 +277,338 @@ try {
   const loginReqRes = await fetch(`${baseUrl}/api/admin/auth/login-request`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: targetAdmin.fullName, adminId: targetAdmin.adminUid })
+    body: JSON.stringify({ name: targetAdmin.fullName, adminId: targetAdmin.adminUid }),
   });
   assert.strictEqual(loginReqRes.status, 200, 'Valid Name + Unique ID must succeed');
   const loginReqData = await loginReqRes.json();
   assert.strictEqual(loginReqData.devOtp, undefined, 'devOtp must never leak in login response');
-  assert(loginReqData.emailHint && loginReqData.emailHint.includes('@'), 'Masked emailHint must be returned');
+  assert(
+    loginReqData.emailHint && loginReqData.emailHint.includes('@'),
+    'Masked emailHint must be returned',
+  );
 
-  const loginOtpRow = db.prepare("SELECT otp_code FROM admin_otps WHERE email = ? AND purpose = 'login_verify' AND is_used = 0 ORDER BY created_at DESC LIMIT 1").get(targetAdmin.email);
+  const loginOtpRow = db
+    .prepare(
+      "SELECT otp_code FROM admin_otps WHERE email = ? AND purpose = 'login_verify' AND is_used = 0 ORDER BY created_at DESC LIMIT 1",
+    )
+    .get(targetAdmin.email);
   assert(loginOtpRow?.otp_code, 'Login OTP must be stored for the admin linked email');
 
   const loginVerRes = await fetch(`${baseUrl}/api/admin/auth/login-verify`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ adminId: targetAdmin.adminUid, otp: delivered })
+    body: JSON.stringify({ adminId: targetAdmin.adminUid, otp: delivered }),
   });
   assert.strictEqual(loginVerRes.status, 200, 'Valid OTP verify must return admin session token');
   const loginVerData = await loginVerRes.json();
   assert(loginVerData.token, 'Login verify must return token');
   assert.strictEqual(loginVerData.user.admin_uid, targetAdmin.adminUid);
 
-
   async function call(token, path, body, method = body ? 'POST' : 'GET') {
-    return fetch(baseUrl+'/api/admin/'+path, {method,
-      headers:{authorization:'Bearer '+token,'Content-Type':'application/json'},
-      body:JSON.stringify(body)});
+    return fetch(baseUrl + '/api/admin/' + path, {
+      method,
+      headers: { authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
   }
   for (const admin of registeredAdmins.slice(1)) {
-    assert.equal((await call(admin.token,'team')).status,403);
-    assert.equal((await call(admin.token,'auth/me')).status,200);
-    assert.equal((await call(admin.token,'auth/request-code',{})).status,200);
+    assert.equal((await call(admin.token, 'team')).status, 403);
+    assert.equal((await call(admin.token, 'auth/me')).status, 200);
+    assert.equal((await call(admin.token, 'auth/request-code', {})).status, 200);
   }
-  assert.equal((await call(loginVerData.token,'stats')).status,403);
+  assert.equal((await call(loginVerData.token, 'stats')).status, 403);
   assert.ok(ownerCode);
-  const verify = (token,code) => call(token,'auth/verify-code',{code});
+  const verify = (token, code) => call(token, 'auth/verify-code', { code });
   const ownerToken = targetAdmin.token;
   assert.ok(ownerToken);
   // Customer support uses an opaque receipt, not a customer-supplied identity.
-  const customer = (path,data)=>http(baseUrl+'/api/support/'+path,{method:'POST',
-    headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
-  const fake={apiKey:'test',generate:async()=>({text:JSON.stringify({topic:'voice',reply:'Generated text'})})};
-  assert.equal((await help('Audio','Recruiter',null,fake)).reply,'Generated text');
-  assert.match((await help('Audio','Interview',null,fake)).reply,/Repeat question/);
-  assert.match((await help('Solve this','Interview',null,{apiKey:''})).reply,/microphone/);
-  assert.equal((await customer('ask',{message:'otp 123456'})).status,400);
-  const created=await customer('tickets',{audience:'Candidate',message:'Cannot hear voice',status:'Resolved'});
-  assert.equal(created.status,201);
-  const {ticket,receipt}=await created.json();
-  assert.equal(ticket.status,'Open');
-  assert.deepEqual(notices[0].to,['inbox@example.com']);
-  const alerts=(action,options={})=>customer('alerts',{action,receipt,...options});
-  assert.equal((await alerts('request',{email:'invalid'})).status,400);
-  assert.equal((await alerts('request',{email:'customer@example.com'})).status,200);
-  assert.equal((await alerts('request',{email:'customer@example.com'})).status,429);
-  const proof=notices[1].html.match(/<strong>([a-f0-9]{12})<\/strong>/)[1];
-  assert.equal((await alerts('verify',{code:'wrong'})).status,400);
-  assert.equal((await alerts('verify',{code:proof})).status,200);
-  assert.equal((await alerts('verify',{code:proof})).status,400);
-  assert.equal((await (await customer('ticket',{receipt})).json()).alerts,'on');
-  assert.equal((await customer('ticket',{receipt:'x'.repeat(32)})).status,404);
-  const inbox=await (await call(ownerToken,'support')).json();
-  assert.equal(inbox.tickets[0].id,ticket.id);
-  assert.equal(inbox.tickets[0].receipt_hash,undefined);
-  assert.equal((await call(loginVerData.token,'support')).status,403);
-  const ticketPath='support/'+ticket.id;
-  const supportReply={status:'Resolved',message:'Use Repeat question',version:1};
+  const customer = (path, data) =>
+    http(baseUrl + '/api/support/' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  const fake = {
+    apiKey: 'test',
+    generate: async () => ({ text: JSON.stringify({ topic: 'voice', reply: 'Generated text' }) }),
+  };
+  assert.equal((await help('Audio', 'Recruiter', null, fake)).reply, 'Generated text');
+  assert.match((await help('Audio', 'Interview', null, fake)).reply, /Repeat question/);
+  assert.match((await help('Solve this', 'Interview', null, { apiKey: '' })).reply, /microphone/);
+  assert.equal((await customer('ask', { message: 'otp 123456' })).status, 400);
+  const created = await customer('tickets', {
+    audience: 'Candidate',
+    message: 'Cannot hear voice',
+    status: 'Resolved',
+  });
+  assert.equal(created.status, 201);
+  const { ticket, receipt } = await created.json();
+  assert.equal(ticket.status, 'Open');
+  assert.deepEqual(notices[0].to, ['inbox@example.com']);
+  const alerts = (action, options = {}) => customer('alerts', { action, receipt, ...options });
+  assert.equal((await alerts('request', { email: 'invalid' })).status, 400);
+  assert.equal((await alerts('request', { email: 'customer@example.com' })).status, 200);
+  assert.equal((await alerts('request', { email: 'customer@example.com' })).status, 429);
+  const proof = notices[1].html.match(/<strong>([a-f0-9]{12})<\/strong>/)[1];
+  assert.equal((await alerts('verify', { code: 'wrong' })).status, 400);
+  assert.equal((await alerts('verify', { code: proof })).status, 200);
+  assert.equal((await alerts('verify', { code: proof })).status, 400);
+  assert.equal((await (await customer('ticket', { receipt })).json()).alerts, 'on');
+  assert.equal((await customer('ticket', { receipt: 'x'.repeat(32) })).status, 404);
+  const inbox = await (await call(ownerToken, 'support')).json();
+  assert.equal(inbox.tickets[0].id, ticket.id);
+  assert.equal(inbox.tickets[0].receipt_hash, undefined);
+  assert.equal((await call(loginVerData.token, 'support')).status, 403);
+  const ticketPath = 'support/' + ticket.id;
+  const supportReply = { status: 'Resolved', message: 'Use Repeat question', version: 1 };
 
-  registeredAdmins[0].token=ownerToken;
-  const team = await (await call(ownerToken,'team')).json();
-  assert.ok(team.admins.length>=4);
-  const {requests}=await (await call(ownerToken,'access')).json();
-  assert.equal(requests.length,3);
-  for (const [index,permission] of ['developer','administrator'].entries()) {
-    const request=requests.find(r=>r.email===registeredAdmins[index+1].email);
-    assert.equal(request.assigned,permission);
-    const pending=registeredAdmins.find(a=>a.email===request.email).token;
-    const path='access/'+request.id;
-    assert.equal((await call(ownerToken,path,{permission:'owner'})).status,400);
-    assert.equal((await call(ownerToken,path,{permission:permission==='developer'?'administrator':'developer'})).status,409);
-    const {code}=await (await call(ownerToken,path,{permission})).json();
+  registeredAdmins[0].token = ownerToken;
+  const team = await (await call(ownerToken, 'team')).json();
+  assert.ok(team.admins.length >= 4);
+  const { requests } = await (await call(ownerToken, 'access')).json();
+  assert.equal(requests.length, 3);
+  for (const [index, permission] of ['developer', 'administrator'].entries()) {
+    const request = requests.find((r) => r.email === registeredAdmins[index + 1].email);
+    assert.equal(request.assigned, permission);
+    const pending = registeredAdmins.find((a) => a.email === request.email).token;
+    const path = 'access/' + request.id;
+    assert.equal((await call(ownerToken, path, { permission: 'owner' })).status, 400);
+    assert.equal(
+      (
+        await call(ownerToken, path, {
+          permission: permission === 'developer' ? 'administrator' : 'developer',
+        })
+      ).status,
+      409,
+    );
+    const { code } = await (await call(ownerToken, path, { permission })).json();
     assert.ok(code);
-    assert.equal((await verify(pending,'wrong')).status,400);
-    const responses=await Promise.all([verify(pending,code),verify(pending,code)]);
-    assert.deepEqual(responses.map(r=>r.status).sort(),[200,400]);
-    const token=await authenticate(responses.find(r=>r.ok));
+    assert.equal((await verify(pending, 'wrong')).status, 400);
+    const responses = await Promise.all([verify(pending, code), verify(pending, code)]);
+    assert.deepEqual(responses.map((r) => r.status).sort(), [200, 400]);
+    const token = await authenticate(responses.find((r) => r.ok));
     const check = async (method, endpoint, status, body) => {
       const response = await call(token, endpoint, body, method);
       assert.equal(response.status, status, `${permission} ${method} ${endpoint}`);
       await response.arrayBuffer();
     };
-    await check('GET','support',permission==='developer'?403:200);
-    await check('PATCH',ticketPath,permission==='developer'?403:200,supportReply);
-    if(permission==='administrator'){
-      await check('PATCH',ticketPath,409,supportReply);
-      const resolved=(await (await customer('ticket',{receipt})).json()).ticket;
-      assert.equal(resolved.status,'Resolved');
-      assert.equal(resolved.assignee,undefined);
-      assert.equal(resolved.thread[1].text,supportReply.message);
-      const reopened=(await (await customer('ticket',{receipt,version:2,message:'Still silent'})).json()).ticket;
-      assert.equal(reopened.status,'Open');
-      assert.equal(reopened.thread.length,3);
-      assert.equal(notices.length,4);
-      assert.deepEqual(notices[2].to,['customer@example.com']);
-      assert.deepEqual(notices[3].to,['inbox@example.com']);
-      assert.ok(notices.every(m=>![receipt,supportReply.message,'Cannot hear voice'].some(v=>m.html.includes(v))));
-      assert.equal((await alerts('off')).status,200);
-      await check('PATCH',ticketPath,200,{...supportReply,version:3});
-      assert.equal(notices.length,4);
+    await check('GET', 'support', permission === 'developer' ? 403 : 200);
+    await check('PATCH', ticketPath, permission === 'developer' ? 403 : 200, supportReply);
+    if (permission === 'administrator') {
+      await check('PATCH', ticketPath, 409, supportReply);
+      const resolved = (await (await customer('ticket', { receipt })).json()).ticket;
+      assert.equal(resolved.status, 'Resolved');
+      assert.equal(resolved.assignee, undefined);
+      assert.equal(resolved.thread[1].text, supportReply.message);
+      const reopened = (
+        await (await customer('ticket', { receipt, version: 2, message: 'Still silent' })).json()
+      ).ticket;
+      assert.equal(reopened.status, 'Open');
+      assert.equal(reopened.thread.length, 3);
+      assert.equal(notices.length, 4);
+      assert.deepEqual(notices[2].to, ['customer@example.com']);
+      assert.deepEqual(notices[3].to, ['inbox@example.com']);
+      assert.ok(
+        notices.every(
+          (m) =>
+            ![receipt, supportReply.message, 'Cannot hear voice'].some((v) => m.html.includes(v)),
+        ),
+      );
+      assert.equal((await alerts('off')).status, 200);
+      await check('PATCH', ticketPath, 200, { ...supportReply, version: 3 });
+      assert.equal(notices.length, 4);
     }
     for (const endpoint of ['pages', 'resources']) await check('GET', endpoint, 200);
     for (const endpoint of ['users', 'orders', 'coupons']) {
       await check('GET', endpoint, permission === 'developer' ? 403 : 200);
     }
-    for (const endpoint of ['security-events','settings', 'access', 'team', 'auth/otps', 'invites', 'stats',
-      'activity-tree', 'activities', 'audit-logs', 'interviews', 'feedbacks', 'plans', 'server/diagnostics']) {
+    for (const endpoint of [
+      'security-events',
+      'settings',
+      'access',
+      'team',
+      'auth/otps',
+      'invites',
+      'stats',
+      'activity-tree',
+      'activities',
+      'audit-logs',
+      'interviews',
+      'feedbacks',
+      'plans',
+      'server/diagnostics',
+    ]) {
       await check('GET', endpoint, 403);
     }
-    await check('PATCH', 'team/'+registeredAdmins[index+1].id, 403, {permission:'administrator'});
+    await check('PATCH', 'team/' + registeredAdmins[index + 1].id, 403, {
+      permission: 'administrator',
+    });
     await check('DELETE', 'invites/test', 403);
     await check('POST', 'invites', 403, {});
-    await check('POST', path, 403, {permission:'administrator'});
+    await check('POST', path, 403, { permission: 'administrator' });
     await check('DELETE', path, 403);
     await check('PUT', 'users/test-user/credits', 403, {});
     await check('POST', 'orders/test-order/mark-paid', 403, {});
     await check('POST', 'coupons', 403, {});
-    assert.equal((await call(ownerToken,path,undefined,'DELETE')).status,200);
-    for (const endpoint of ['auth/me', 'pages', 'users', 'access','support']) await check('GET', endpoint, 403);
+    assert.equal((await call(ownerToken, path, undefined, 'DELETE')).status, 200);
+    for (const endpoint of ['auth/me', 'pages', 'users', 'access', 'support'])
+      await check('GET', endpoint, 403);
   }
-  const oldClaims=verifyToken(ownerToken);
+  const oldClaims = verifyToken(ownerToken);
   delete oldClaims.mfa;
   delete oldClaims.exp;
   delete oldClaims.iat;
-  assert.equal((await call(signToken(oldClaims),'team')).status,403);
-  const pendingEmail='pending-'+Date.now()+'@example.com';
+  assert.equal((await call(signToken(oldClaims), 'team')).status, 403);
+  const pendingEmail = 'pending-' + Date.now() + '@example.com';
   createdEmails.push(pendingEmail);
-  assert.equal((await call(ownerToken,'invites',{email:pendingEmail,permission:'owner'})).status,400);
-  const invitation=await (await call(ownerToken,'invites',{email:pendingEmail,permission:'administrator'})).json();
-  assert.ok(await validInvitation(invitation.inviteToken,pendingEmail));
-  const roster=async()=> (await call(ownerToken,'team')).json();
-  const invite=(await roster()).invites.find(i=>i.email===pendingEmail);
-  assert.equal(invite.permission,'administrator');
-  assert.equal((await call(ownerToken,'invites/'+invite.id,undefined,'DELETE')).status,200);
-  assert.equal(await validInvitation(invitation.inviteToken,pendingEmail),false);
-  const member=registeredAdmins[1];
-  const assign=async(permission,id=member.id)=>call(ownerToken,'team/'+id,{permission},'PATCH');
-  assert.equal((await assign('owner')).status,400);
-  assert.equal((await assign('revoked',registeredAdmins[0].id)).status,404);
-  const memberLogin=()=>pendingAdmin({id:member.id,email:member.email,role:'superadmin',admin_uid:member.adminUid});
-  const start=async()=>{
-    const fresh=memberLogin();
-    const response=await call(fresh,'auth/request-code',{});
-    assert.equal(response.status,200);
-    const {reference}=await response.json();
-    const request=(await (await call(ownerToken,'access')).json()).requests.find(r=>r.id.startsWith(reference));
-    const issued=await (await call(ownerToken,'access/'+request.id,{permission:request.assigned})).json();
+  assert.equal(
+    (await call(ownerToken, 'invites', { email: pendingEmail, permission: 'owner' })).status,
+    400,
+  );
+  const invitation = await (
+    await call(ownerToken, 'invites', { email: pendingEmail, permission: 'administrator' })
+  ).json();
+  assert.ok(await validInvitation(invitation.inviteToken, pendingEmail));
+  const roster = async () => (await call(ownerToken, 'team')).json();
+  const invite = (await roster()).invites.find((i) => i.email === pendingEmail);
+  assert.equal(invite.permission, 'administrator');
+  assert.equal((await call(ownerToken, 'invites/' + invite.id, undefined, 'DELETE')).status, 200);
+  assert.equal(await validInvitation(invitation.inviteToken, pendingEmail), false);
+  const member = registeredAdmins[1];
+  const assign = async (permission, id = member.id) =>
+    call(ownerToken, 'team/' + id, { permission }, 'PATCH');
+  assert.equal((await assign('owner')).status, 400);
+  assert.equal((await assign('revoked', registeredAdmins[0].id)).status, 404);
+  const memberLogin = () =>
+    pendingAdmin({
+      id: member.id,
+      email: member.email,
+      role: 'superadmin',
+      admin_uid: member.adminUid,
+    });
+  const start = async () => {
+    const fresh = memberLogin();
+    const response = await call(fresh, 'auth/request-code', {});
+    assert.equal(response.status, 200);
+    const { reference } = await response.json();
+    const request = (await (await call(ownerToken, 'access')).json()).requests.find((r) =>
+      r.id.startsWith(reference),
+    );
+    const issued = await (
+      await call(ownerToken, 'access/' + request.id, { permission: request.assigned })
+    ).json();
     assert.ok(issued.code);
-    return {fresh,code:issued.code};
+    return { fresh, code: issued.code };
   };
-  const before=await start();
-  const active=await authenticate(await verify(before.fresh,before.code));
-  assert.equal((await call(active,'pages')).status,200);
-  assert.equal((await assign('administrator')).status,200);
-  assert.equal((await call(active,'pages')).status,403);
-  assert.equal((await roster()).admins.find(a=>a.id===member.id).permission,'administrator');
-  const next=await start();
-  const elevated=await authenticate(await verify(next.fresh,next.code));
-  assert.equal((await call(elevated,'users')).status,200);
-  const outstanding=await start();
-  assert.equal((await assign('revoked')).status,200);
-  assert.equal((await verify(outstanding.fresh,outstanding.code)).status,400);
-  assert.equal((await call(elevated,'users')).status,403);
-  assert.equal((await call(memberLogin(),'auth/request-code',{})).status,403);
-  assert.equal((await assign('developer')).status,200);
-  assert.equal((await call(elevated,'pages')).status,403);
-  const last=requests.find(r=>r.email===registeredAdmins[3].email);
-  const pending=registeredAdmins.find(a=>a.email===last.email).token;
-  const {code}=await (await call(ownerToken,'access/'+last.id,{permission:'developer'})).json();
-  for(let i=0;i<5;i++) assert.equal((await verify(pending,'wrong')).status,400);
-  assert.equal((await verify(pending,code)).status,400);
-  const {events} = await (await call(ownerToken,'security-events')).json();
-  for (const action of ['INVITE_CREATED','INVITE_ACCEPTED','INVITE_CANCELED','ROLE_CHANGED','ACCESS_REVOKED','ACCESS_RESTORED','SESSION_REVOKED','MFA_ENROLLED','MFA_VERIFIED']) {
-    assert.ok(events.some(e=>e.action===action),action);
+  const before = await start();
+  const active = await authenticate(await verify(before.fresh, before.code));
+  assert.equal((await call(active, 'pages')).status, 200);
+  assert.equal((await assign('administrator')).status, 200);
+  assert.equal((await call(active, 'pages')).status, 403);
+  assert.equal((await roster()).admins.find((a) => a.id === member.id).permission, 'administrator');
+  const next = await start();
+  const elevated = await authenticate(await verify(next.fresh, next.code));
+  assert.equal((await call(elevated, 'users')).status, 200);
+  const outstanding = await start();
+  assert.equal((await assign('revoked')).status, 200);
+  assert.equal((await verify(outstanding.fresh, outstanding.code)).status, 400);
+  assert.equal((await call(elevated, 'users')).status, 403);
+  assert.equal((await call(memberLogin(), 'auth/request-code', {})).status, 403);
+  assert.equal((await assign('developer')).status, 200);
+  assert.equal((await call(elevated, 'pages')).status, 403);
+  const last = requests.find((r) => r.email === registeredAdmins[3].email);
+  const pending = registeredAdmins.find((a) => a.email === last.email).token;
+  const { code } = await (
+    await call(ownerToken, 'access/' + last.id, { permission: 'developer' })
+  ).json();
+  for (let i = 0; i < 5; i++) assert.equal((await verify(pending, 'wrong')).status, 400);
+  assert.equal((await verify(pending, code)).status, 400);
+  const { events } = await (await call(ownerToken, 'security-events')).json();
+  for (const action of [
+    'INVITE_CREATED',
+    'INVITE_ACCEPTED',
+    'INVITE_CANCELED',
+    'ROLE_CHANGED',
+    'ACCESS_REVOKED',
+    'ACCESS_RESTORED',
+    'SESSION_REVOKED',
+    'MFA_ENROLLED',
+    'MFA_VERIFIED',
+  ]) {
+    assert.ok(
+      events.some((e) => e.action === action),
+      action,
+    );
   }
   assert.ok(!JSON.stringify(events).includes(invitation.inviteToken));
   const treeRes = await fetch(`${baseUrl}/api/admin/activity-tree`, {
-    headers: { 'Authorization': `Bearer ${registeredAdmins[0].token}` }
+    headers: { Authorization: `Bearer ${registeredAdmins[0].token}` },
   });
   assert.strictEqual(treeRes.status, 200, 'GET /api/admin/activity-tree must return 200');
   const treeData = await treeRes.json();
   assert.strictEqual(treeData.success, true, 'activity-tree response must have success: true');
   assert(Array.isArray(treeData.organizations), 'activity-tree must include organizations array');
-  assert(Array.isArray(treeData.directActivities), 'activity-tree must include directActivities array');
+  assert(
+    Array.isArray(treeData.directActivities),
+    'activity-tree must include directActivities array',
+  );
   assert(Array.isArray(treeData.feedbacks), 'activity-tree must include feedbacks array');
   for (const org of treeData.organizations) {
-    assert(org.summary && org.summary.successfulCount !== undefined, 'org.summary must expose successfulCount');
+    assert(
+      org.summary && org.summary.successfulCount !== undefined,
+      'org.summary must expose successfulCount',
+    );
     assert(org.summary.attemptedCount !== undefined, 'org.summary must expose attemptedCount');
     for (const job of org.jobs || []) {
-      assert(job.summary && job.summary.successfulCount !== undefined, 'job.summary must expose successfulCount');
+      assert(
+        job.summary && job.summary.successfulCount !== undefined,
+        'job.summary must expose successfulCount',
+      );
       assert(job.summary.attemptedCount !== undefined, 'job.summary must expose attemptedCount');
     }
   }
 
   const statsRes = await fetch(`${baseUrl}/api/admin/stats`, {
-    headers: { 'Authorization': `Bearer ${registeredAdmins[0].token}` }
+    headers: { Authorization: `Bearer ${registeredAdmins[0].token}` },
   });
   assert.strictEqual(statsRes.status, 200, 'GET /api/admin/stats must return 200');
   const statsData = await statsRes.json();
   assert.strictEqual(statsData.success, true, 'stats response must have success: true');
-  assert(statsData.stats?.funnel && statsData.stats.funnel.invited !== undefined, 'stats.funnel must include invited count');
-  assert(Array.isArray(statsData.stats?.scoreDistribution), 'stats.scoreDistribution must be an array');
+  assert(
+    statsData.stats?.funnel && statsData.stats.funnel.invited !== undefined,
+    'stats.funnel must include invited count',
+  );
+  assert(
+    Array.isArray(statsData.stats?.scoreDistribution),
+    'stats.scoreDistribution must be an array',
+  );
   assert(Array.isArray(statsData.stats?.topCompanies), 'stats.topCompanies must be an array');
   assert(Array.isArray(statsData.stats?.quickActions), 'stats.quickActions must be an array');
-  assert(typeof statsData.stats?.completionRate === 'number', 'stats.completionRate must be numeric');
+  assert(
+    typeof statsData.stats?.completionRate === 'number',
+    'stats.completionRate must be numeric',
+  );
 
-  console.log('   ✓ Name + Unique ID -> linked Email OTP, /stats, /activity-tree & multi-admin portal access PASSED\n');
+  console.log(
+    '   ✓ Name + Unique ID -> linked Email OTP, /stats, /activity-tree & multi-admin portal access PASSED\n',
+  );
 
-  assert.equal((await call(ownerToken,'auth/logout',{})).status,200);
-  assert.equal((await call(ownerToken,'stats')).status,403);
+  assert.equal((await call(ownerToken, 'auth/logout', {})).status, 200);
+  assert.equal((await call(ownerToken, 'stats')).status, 403);
 
   // An owner with a recruiter profile still needs the challenge and active membership.
   const email = process.env.ADMIN_EMAIL;
-  const {id} = db.prepare('SELECT id FROM users WHERE email=?').get(email);
+  const { id } = db.prepare('SELECT id FROM users WHERE email=?').get(email);
   db.prepare("UPDATE users SET role='recruiter' WHERE id=?").run(id);
   try {
-    const pending = pendingAdmin({id:'owner:'+id, email, role:'superadmin'});
-    assert.equal((await call(pending,'stats')).status,403);
-    assert.equal((await call(pending,'auth/request-code',{})).status,200);
-    const token = await authenticate(await verify(pending,ownerCode));
-    assert.equal((await call(token,'access')).status,200);
-    assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(id).role,'recruiter');
+    const pending = pendingAdmin({ id: 'owner:' + id, email, role: 'superadmin' });
+    assert.equal((await call(pending, 'stats')).status, 403);
+    assert.equal((await call(pending, 'auth/request-code', {})).status, 200);
+    const token = await authenticate(await verify(pending, ownerCode));
+    assert.equal((await call(token, 'access')).status, 200);
+    assert.equal(db.prepare('SELECT role FROM users WHERE id=?').get(id).role, 'recruiter');
     db.prepare("UPDATE users SET approval_status='suspended' WHERE id=?").run(id);
-    assert.equal((await call(token,'access')).status,403);
+    assert.equal((await call(token, 'access')).status, 403);
   } finally {
     db.prepare("UPDATE users SET role='superadmin', approval_status='approved' WHERE id=?").run(id);
   }
@@ -447,16 +630,23 @@ try {
       email: ephemeralEmail,
       full_name: 'Ephemeral Admin',
       admin_uid: ephemeralUid,
-      role: 'superadmin'
+      role: 'superadmin',
     });
 
     let nextCalled = false;
     const mockReq = { headers: { authorization: `Bearer ${ephemToken}` } };
     let denied;
-    const mockRes={status(status){denied=status;return {json(){}};}};
-    await requireAdmin(mockReq,mockRes,()=>{nextCalled=true;});
-    assert.equal(nextCalled,false);
-    assert.equal(denied,403);
+    const mockRes = {
+      status(status) {
+        denied = status;
+        return { json() {} };
+      },
+    };
+    await requireAdmin(mockReq, mockRes, () => {
+      nextCalled = true;
+    });
+    assert.equal(nextCalled, false);
+    assert.equal(denied, 403);
   } finally {
     if (prevVercel === undefined) delete process.env.VERCEL;
     else process.env.VERCEL = prevVercel;
@@ -469,17 +659,19 @@ try {
     actorEmail: 'recruiter@techcorp.com',
     actorName: 'Jane Recruiter',
     orgId: 'org_test_123',
-    details: { companyName: 'TechCorp Global', plan: 'free_trial' }
+    details: { companyName: 'TechCorp Global', plan: 'free_trial' },
   });
   createdActivityIds.push(actId);
   assert(actId, 'Activity must be recorded with generated ID');
 
   const stream = await getActivities({ limit: 10 });
-  const logged = stream.activities.find(a => a.id === actId);
+  const logged = stream.activities.find((a) => a.id === actId);
   assert(logged, 'Newly logged activity must be found in stream');
   assert.strictEqual(logged.details.companyName, 'TechCorp Global');
 
-  const approvalSetting = db.prepare("SELECT value FROM platform_settings WHERE key = 'require_admin_approval'").get();
+  const approvalSetting = db
+    .prepare("SELECT value FROM platform_settings WHERE key = 'require_admin_approval'")
+    .get();
   assert(approvalSetting, 'Setting require_admin_approval must exist');
   console.log('   ✓ Ephemeral session persistence, activity logging, & settings PASSED\n');
 
@@ -488,7 +680,7 @@ try {
   console.log('====================================================\n');
 } finally {
   server.close();
-  globalThis.fetch=http;
+  globalThis.fetch = http;
   // Clean up synthetic test records so DB stays clean
   for (const id of createdUserIds) {
     db.prepare('DELETE FROM users WHERE id = ?').run(id);

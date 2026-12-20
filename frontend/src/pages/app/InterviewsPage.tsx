@@ -1,4 +1,4 @@
-import { ModalDialog } from '@/components/ModalDialog';
+import { ModalDialog } from '@/components/shared/ModalDialog';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -18,9 +18,9 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { QuestionPreviewModal } from '@/components/app/QuestionPreviewModal';
-import { RoleWizardModal } from '@/components/app/RoleWizardModal';
-import { ShareJobModal } from '@/components/app/ShareJobModal';
+import { QuestionPreviewModal } from '@/components/app/interviews/QuestionPreviewModal';
+import { RoleWizardModal } from '@/components/app/interviews/RoleWizardModal';
+import { ShareJobModal } from '@/components/app/interviews/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { ROLE_CATEGORIES } from '@/data/roleCatalog';
@@ -69,15 +69,26 @@ export function InterviewsPage() {
     setHiringError('');
     setHiringNotice('');
     try {
-      const saved = await apiFetch<{ hiring_closed: number }>('/jobs/' + encodeURIComponent(job.id) + '/hiring', {
-        method: 'PATCH', body: JSON.stringify({ closed }),
-      });
-      setJobs(current => current.map(item => item.id === job.id
-        ? { ...item, hiring_closed: saved.hiring_closed } : item));
+      const saved = await apiFetch<{ hiring_closed: number }>(
+        '/jobs/' + encodeURIComponent(job.id) + '/hiring',
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ closed }),
+        },
+      );
+      setJobs((current) =>
+        current.map((item) =>
+          item.id === job.id ? { ...item, hiring_closed: saved.hiring_closed } : item,
+        ),
+      );
       setClosing(null);
-      setHiringNotice(closed
-        ? 'Hiring stopped for ' + job.title + '. Links are paused. Your template and results are saved.'
-        : 'Hiring restarted for ' + job.title + '. The same links are active again.');
+      setHiringNotice(
+        closed
+          ? 'Hiring stopped for ' +
+              job.title +
+              '. Links are paused. Your template and results are saved.'
+          : 'Hiring restarted for ' + job.title + '. The same links are active again.',
+      );
     } catch (error) {
       setHiringError(error instanceof Error ? error.message : 'Could not update hiring status.');
     } finally {
@@ -96,7 +107,9 @@ export function InterviewsPage() {
     setLoading(true);
     apiFetch<JobRecord[]>('/jobs')
       .then((res) => setJobs(Array.isArray(res) ? res : []))
-      .catch((err) => setLoadError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'))
+      .catch((err) =>
+        setLoadError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'),
+      )
       .finally(() => setLoading(false));
   };
 
@@ -118,7 +131,8 @@ export function InterviewsPage() {
           (job.jd_text || '').toLowerCase().includes(q);
         if (!match) return false;
       }
-      if (stage === 'active') return (job.total_candidates ?? 0) > 0 && (job.pending_candidates ?? 0) > 0;
+      if (stage === 'active')
+        return (job.total_candidates ?? 0) > 0 && (job.pending_candidates ?? 0) > 0;
       if (stage === 'scored') return (job.completed_candidates ?? 0) > 0;
       if (stage === 'blueprints') return (job.total_candidates ?? 0) === 0;
       return true;
@@ -232,7 +246,14 @@ export function InterviewsPage() {
         </div>
       }
     >
-      {loadError && <div role="alert">{loadError} <button className="r1-btn-secondary" onClick={loadJobs}>Retry</button></div>}
+      {loadError && (
+        <div role="alert">
+          {loadError}{' '}
+          <button className="r1-btn-secondary" onClick={loadJobs}>
+            Retry
+          </button>
+        </div>
+      )}
       {/* Filters & Controls */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2">
@@ -323,7 +344,11 @@ export function InterviewsPage() {
             type="button"
             onClick={() => {
               setEditingJob(null);
-              setPresetRole(search.trim() ? { title: search.trim(), category: categoryFilter || 'Software & Tech' } : null);
+              setPresetRole(
+                search.trim()
+                  ? { title: search.trim(), category: categoryFilter || 'Software & Tech' }
+                  : null,
+              );
               setWizardOpen(true);
             }}
             className="mt-4 r1-btn-primary text-[14px]"
@@ -361,12 +386,17 @@ export function InterviewsPage() {
                           <span className="text-[var(--accent)]">
                             {job.category || 'Software & Tech'}
                           </span>{' '}
-                          · {job.purpose || 'job'} · {job.max_minutes ?? 15}m · {job.max_questions || 6}Q
+                          · {job.purpose || 'job'} · {job.max_minutes ?? 15}m ·{' '}
+                          {job.max_questions || 6}Q
                         </p>
                         <h2 className="mt-1 truncate font-sans text-[18px] font-semibold text-[var(--text)]">
                           {job.title}
                         </h2>
-                        {!!job.hiring_closed && <span className="text-xs font-medium text-[var(--status-red-text)]">Hiring closed</span>}
+                        {!!job.hiring_closed && (
+                          <span className="text-xs font-medium text-[var(--status-red-text)]">
+                            Hiring closed
+                          </span>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -488,13 +518,24 @@ export function InterviewsPage() {
                       >
                         Results <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
-                      <button type="button" disabled={!!savingId} className="r1-btn-secondary h-[36px] shrink-0 gap-1 whitespace-nowrap px-2 text-[12px]"
+                      <button
+                        type="button"
+                        disabled={!!savingId}
+                        className="r1-btn-secondary h-[36px] shrink-0 gap-1 whitespace-nowrap px-2 text-[12px]"
                         onClick={() => {
                           if (job.hiring_closed) void changeHiring(job, false);
-                          else { setHiringError(''); setClosing(job); }
-                        }}>
+                          else {
+                            setHiringError('');
+                            setClosing(job);
+                          }
+                        }}
+                      >
                         {job.hiring_closed ? <PlayCircle size={15} /> : <PauseCircle size={15} />}
-                        {savingId === job.id ? 'Saving…' : job.hiring_closed ? 'Start hiring' : 'Stop hiring'}
+                        {savingId === job.id
+                          ? 'Saving…'
+                          : job.hiring_closed
+                            ? 'Start hiring'
+                            : 'Stop hiring'}
                       </button>
                     </div>
                   </div>
@@ -605,16 +646,51 @@ export function InterviewsPage() {
       </MagicBentoPanel>
 
       {closing && (
-        <ModalDialog aria-labelledby="stop-title" onCloseRequest={() => { if (!savingId) { setClosing(null); setHiringError(''); } }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <ModalDialog
+          aria-labelledby="stop-title"
+          onCloseRequest={() => {
+            if (!savingId) {
+              setClosing(null);
+              setHiringError('');
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+        >
           <div className="w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 shadow-xl">
-            <h2 id="stop-title" className="break-words font-display text-2xl">Stop hiring for {closing.title}?</h2>
-            <p className="mt-3 text-sm leading-6">All shared links and invitations will pause. Candidates won’t be able to start or continue this interview.</p>
-            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">Your interview template and results will stay saved. Choose Start hiring to reactivate the same links.</p>
-            {hiringError && <p role="alert" className="mt-3 text-sm text-[var(--status-red-text)]">{hiringError}</p>}
+            <h2 id="stop-title" className="break-words font-display text-2xl">
+              Stop hiring for {closing.title}?
+            </h2>
+            <p className="mt-3 text-sm leading-6">
+              All shared links and invitations will pause. Candidates won’t be able to start or
+              continue this interview.
+            </p>
+            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
+              Your interview template and results will stay saved. Choose Start hiring to reactivate
+              the same links.
+            </p>
+            {hiringError && (
+              <p role="alert" className="mt-3 text-sm text-[var(--status-red-text)]">
+                {hiringError}
+              </p>
+            )}
             <div className="mt-5 flex justify-end gap-2">
-              <button type="button" className="r1-btn-secondary" disabled={!!savingId} onClick={() => { setClosing(null); setHiringError(''); }}>Cancel</button>
-              <button type="button" className="r1-btn-primary" disabled={!!savingId} onClick={() => void changeHiring(closing, true)}>
+              <button
+                type="button"
+                className="r1-btn-secondary"
+                disabled={!!savingId}
+                onClick={() => {
+                  setClosing(null);
+                  setHiringError('');
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="r1-btn-primary"
+                disabled={!!savingId}
+                onClick={() => void changeHiring(closing, true)}
+              >
                 {savingId ? 'Stopping…' : 'Stop hiring'}
               </button>
             </div>
@@ -622,8 +698,21 @@ export function InterviewsPage() {
         </ModalDialog>
       )}
       {(hiringNotice || (!closing && hiringError)) && (
-        <div role={hiringError ? 'alert' : 'status'} className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-md rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm shadow-xl">
-          <button type="button" aria-label="Dismiss" className="float-right ml-3" onClick={() => { setHiringNotice(''); setHiringError(''); }}>×</button>
+        <div
+          role={hiringError ? 'alert' : 'status'}
+          className="fixed inset-x-4 bottom-6 z-50 mx-auto max-w-md rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm shadow-xl"
+        >
+          <button
+            type="button"
+            aria-label="Dismiss"
+            className="float-right ml-3"
+            onClick={() => {
+              setHiringNotice('');
+              setHiringError('');
+            }}
+          >
+            ×
+          </button>
           {hiringError || hiringNotice}
         </div>
       )}
@@ -650,16 +739,10 @@ export function InterviewsPage() {
       />
 
       {shareJob && (
-        <ShareJobModal
-          job={shareJob}
-          onClose={() => setShareJob(null)}
-          onDispatched={loadJobs}
-        />
+        <ShareJobModal job={shareJob} onClose={() => setShareJob(null)} onDispatched={loadJobs} />
       )}
 
-      {previewJob && (
-        <QuestionPreviewModal job={previewJob} onClose={() => setPreviewJob(null)} />
-      )}
+      {previewJob && <QuestionPreviewModal job={previewJob} onClose={() => setPreviewJob(null)} />}
     </RecruiterShell>
   );
 }

@@ -2,7 +2,11 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { db } from '../db/database.js';
-import { isSupabaseConfigured, verifySupabaseToken, syncSupabaseUser } from '../services/supabaseService.js';
+import {
+  isSupabaseConfigured,
+  verifySupabaseToken,
+  syncSupabaseUser,
+} from '../services/supabaseService.js';
 
 const DEV_JWT_FALLBACK = 'dev_jwt_secret_key_849204910284019284019';
 const JWT_SECRET = process.env.JWT_SECRET || DEV_JWT_FALLBACK;
@@ -11,8 +15,15 @@ const JWT_SECRET = process.env.JWT_SECRET || DEV_JWT_FALLBACK;
  * Verify JWT_SECRET is explicitly configured in production (fail-closed).
  */
 export function validateJwtSecret() {
-  if (process.env.NODE_ENV === 'production' && (!process.env.JWT_SECRET || process.env.JWT_SECRET === DEV_JWT_FALLBACK || process.env.JWT_SECRET.length < 32)) {
-    throw new Error('SECURITY: JWT_SECRET must be set to a strong >=32 character secret in production.');
+  if (
+    process.env.NODE_ENV === 'production' &&
+    (!process.env.JWT_SECRET ||
+      process.env.JWT_SECRET === DEV_JWT_FALLBACK ||
+      process.env.JWT_SECRET.length < 32)
+  ) {
+    throw new Error(
+      'SECURITY: JWT_SECRET must be set to a strong >=32 character secret in production.',
+    );
   }
 }
 
@@ -29,7 +40,10 @@ export function signToken(payload, expiresIn = '30d') {
 }
 
 export function roundTwoToken(interviewId) {
-  return crypto.createHmac('sha256', JWT_SECRET).update('round-two:' + interviewId).digest('hex');
+  return crypto
+    .createHmac('sha256', JWT_SECRET)
+    .update('round-two:' + interviewId)
+    .digest('hex');
 }
 
 export function verifyToken(token) {
@@ -58,7 +72,7 @@ export function createStatelessOtpChallenge(email, otpCode, purpose, extra = {})
   return jwt.sign(
     { type: 'otp_challenge', email: cleanEmail, purpose, nonce, proof, ...extra },
     JWT_SECRET,
-    { expiresIn: '15m' }
+    { expiresIn: '15m' },
   );
 }
 
@@ -80,7 +94,10 @@ export function verifyStatelessOtpChallenge(otpToken, email, otpCode, purpose) {
   const expected = Buffer.from(buildOtpHmac(purpose, cleanEmail, decoded.nonce, otpCode), 'hex');
   const actual = Buffer.from(decoded.proof || '', 'hex');
   if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
-    return { valid: false, error: 'Invalid verification code. Please check your email and try again.' };
+    return {
+      valid: false,
+      error: 'Invalid verification code. Please check your email and try again.',
+    };
   }
   return { valid: true, decoded };
 }
@@ -98,10 +115,10 @@ export function createSignedAdminProfileReceipt(adminUser) {
       email: adminUser.email.toLowerCase().trim(),
       full_name: adminUser.full_name || adminUser.fullName || 'Platform Administrator',
       admin_uid: String(adminUser.admin_uid).toUpperCase(),
-      role: 'superadmin'
+      role: 'superadmin',
     },
     JWT_SECRET,
-    { expiresIn: '90d' }
+    { expiresIn: '90d' },
   );
 }
 
@@ -127,7 +144,8 @@ export async function requireAuth(req, res, next) {
 
   // Workspace JWTs are issued by this application, including after OAuth sign-in.
   const decoded = verifyToken(token);
-  if (decoded?.type?.startsWith?.('admin_')) return res.status(403).json({error:'Workspace sign-in required.'});
+  if (decoded?.type?.startsWith?.('admin_'))
+    return res.status(403).json({ error: 'Workspace sign-in required.' });
   const isWorkspaceToken = decoded?.id && decoded?.org_id && !decoded.iss && !decoded.type;
   if (!isWorkspaceToken && isSupabaseConfigured()) {
     try {
@@ -140,7 +158,7 @@ export async function requireAuth(req, res, next) {
           email: synced.user.email,
           role: synced.user.role || 'recruiter',
           fullName: synced.user.fullName,
-          isSupabase: true
+          isSupabase: true,
         };
         return next();
       }
@@ -148,7 +166,6 @@ export async function requireAuth(req, res, next) {
       // Non-fatal, fall back to native JWT token verification
     }
   }
-
 
   if (!decoded) {
     return res.status(401).json({ error: 'Token expired or invalid' });
@@ -161,18 +178,28 @@ export async function requireAuth(req, res, next) {
     try {
       const orgCheck = db.prepare('SELECT id FROM organizations WHERE id = ?').get(req.user.org_id);
       if (!orgCheck) {
-        db.prepare(`
+        db.prepare(
+          `
           INSERT OR IGNORE INTO organizations (id, name, plan, included_interviews)
           VALUES (?, 'My Organization', 'free_trial', 10)
-        `).run(req.user.org_id);
+        `,
+        ).run(req.user.org_id);
       }
       if (req.user.id && req.user.email) {
         const userCheck = db.prepare('SELECT id FROM users WHERE id = ?').get(req.user.id);
         if (!userCheck) {
-          db.prepare(`
+          db.prepare(
+            `
             INSERT OR IGNORE INTO users (id, org_id, full_name, email, password_hash, role, is_verified, approval_status)
             VALUES (?, ?, ?, ?, 'jwt_rehydrated', ?, 1, 'approved')
-          `).run(req.user.id, req.user.org_id, req.user.full_name || 'User', req.user.email, req.user.role || 'owner');
+          `,
+          ).run(
+            req.user.id,
+            req.user.org_id,
+            req.user.full_name || 'User',
+            req.user.email,
+            req.user.role || 'owner',
+          );
         }
       }
     } catch (e) {

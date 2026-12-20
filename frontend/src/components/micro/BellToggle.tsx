@@ -1,6 +1,13 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import {
   animate,
   motion,
@@ -8,7 +15,7 @@ import {
   useReducedMotion,
   useTransform,
   type AnimationPlaybackControls,
-  type MotionStyle
+  type MotionStyle,
 } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Notification03Icon } from '@hugeicons/core-free-icons';
@@ -51,17 +58,27 @@ const WARP = 0.6;
 const SIZES: Record<string, [number, number, number, number, number]> = {
   sm: [36, 12.5, 14, 15, 8],
   md: [44, 13.5, 16, 19, 9],
-  lg: [52, 15, 18, 23, 10]
+  lg: [52, 15, 18, 23, 10],
 };
 const WOBBLE = { amplitude: 0.4, passes: 3, duration: 420 };
 const BELL_BODY = 'M6 16.5V10a6 6 0 0 1 12 0v6.5l1.6 2.3H4.4L6 16.5z';
 
-const passOffset = (k: number, passes: number) => 1 - Math.pow(1 - (k + 2 / 3) / (passes + 1), WARP);
-const ringKeyframes = (from: number, amplitude: number, passes: number, decay: number): Keyframe[] => {
+const passOffset = (k: number, passes: number) =>
+  1 - Math.pow(1 - (k + 2 / 3) / (passes + 1), WARP);
+const ringKeyframes = (
+  from: number,
+  amplitude: number,
+  passes: number,
+  decay: number,
+): Keyframe[] => {
   const frames: Keyframe[] = [{ transform: `rotate(${from}deg)`, offset: 0, easing: SEG_EASE }];
   for (let k = 0; k < passes; k++) {
     const angle = amplitude * Math.pow(1 - k / passes, decay) * (k % 2 ? 1 : -1);
-    frames.push({ transform: `rotate(${angle.toFixed(2)}deg)`, offset: passOffset(k, passes), easing: SEG_EASE });
+    frames.push({
+      transform: `rotate(${angle.toFixed(2)}deg)`,
+      offset: passOffset(k, passes),
+      easing: SEG_EASE,
+    });
   }
   frames.push({ transform: 'rotate(0deg)', offset: 1 });
   return frames;
@@ -101,7 +118,7 @@ const BellToggle: React.FC<BellToggleProps> = ({
   defaultPressed = false,
   onChange,
   disabled = false,
-  className = ''
+  className = '',
 }) => {
   const [inner, setInner] = useState(defaultPressed);
   const on = pressed ?? inner;
@@ -122,7 +139,10 @@ const BellToggle: React.FC<BellToggleProps> = ({
   const t = useMotionValue(on ? 1 : 0);
   const wOff = useMotionValue(0);
   const wOn = useMotionValue(0);
-  const clip = useTransform([t, wOff, wOn], ([v, a, b]: number[]) => `${Math.max(a, b) - (a + (b - a) * v)}px`);
+  const clip = useTransform(
+    [t, wOff, wOn],
+    ([v, a, b]: number[]) => `${Math.max(a, b) - (a + (b - a) * v)}px`,
+  );
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -141,15 +161,18 @@ const BellToggle: React.FC<BellToggleProps> = ({
   const swing = (amplitude: number, passes: number, duration: number) => {
     const el = glyphRef.current;
     if (!el) return;
-    el.getAnimations().forEach(a => a.cancel());
-    el.animate(ringKeyframes(liveAngle(el), amplitude, passes, ringDecay), { duration, easing: 'linear' });
+    el.getAnimations().forEach((a) => a.cancel());
+    el.animate(ringKeyframes(liveAngle(el), amplitude, passes, ringDecay), {
+      duration,
+      easing: 'linear',
+    });
     const c = clapperRef.current;
     if (c) {
-      c.getAnimations().forEach(a => a.cancel());
+      c.getAnimations().forEach((a) => a.cancel());
       c.animate(ringKeyframes(liveAngle(c), amplitude * 1.6, passes, ringDecay), {
         duration,
         delay: 70,
-        easing: 'linear'
+        easing: 'linear',
       });
     }
     if (!waves) return;
@@ -161,9 +184,9 @@ const BellToggle: React.FC<BellToggleProps> = ({
         [
           { opacity: 0, transform: 'scale(0.55)' },
           { opacity: 0.9 * strength, offset: 0.3 },
-          { opacity: 0, transform: 'scale(1.25)' }
+          { opacity: 0, transform: 'scale(1.25)' },
         ],
-        { duration: 380, delay: passOffset(k, passes) * duration, easing: 'ease-out' }
+        { duration: 380, delay: passOffset(k, passes) * duration, easing: 'ease-out' },
       );
     }
   };
@@ -182,7 +205,8 @@ const BellToggle: React.FC<BellToggleProps> = ({
   useEffect(() => {
     const was = prevCount.current;
     prevCount.current = count;
-    if (count > was && on && !reduce) swing(ringAmplitude * WOBBLE.amplitude, WOBBLE.passes, WOBBLE.duration);
+    if (count > was && on && !reduce)
+      swing(ringAmplitude * WOBBLE.amplitude, WOBBLE.passes, WOBBLE.duration);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count]);
 
@@ -226,7 +250,7 @@ const BellToggle: React.FC<BellToggleProps> = ({
           '--bt-fs': `${fs}px`,
           '--bt-icon': `${iconSize}px`,
           '--bt-px': `${px}px`,
-          '--bt-gap': `${gap}px`
+          '--bt-gap': `${gap}px`,
         } as MotionStyle & CSSProperties
       }
     >
@@ -311,7 +335,10 @@ const BellToggle: React.FC<BellToggleProps> = ({
             </span>
           ) : null}
         </span>
-        <span className="inline-grid h-[18px] grid-cols-[max-content] leading-[18px]" aria-hidden="true">
+        <span
+          className="inline-grid h-[18px] grid-cols-[max-content] leading-[18px]"
+          aria-hidden="true"
+        >
           <span
             ref={offRef}
             className="justify-self-start opacity-0 blur-[2px] [grid-area:1/1] [transition:opacity_var(--bt-fade)_ease,filter_var(--bt-fade)_ease] group-data-[on=false]:opacity-100 group-data-[on=false]:blur-none motion-reduce:blur-none! motion-reduce:[transition:opacity_var(--bt-fade)_ease]"

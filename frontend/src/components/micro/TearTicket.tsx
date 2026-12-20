@@ -9,7 +9,7 @@ import React, {
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
-  type ReactNode
+  type ReactNode,
 } from 'react';
 import { motion, useMotionTemplate, useReducedMotion, useSpring, useTransform } from 'motion/react';
 
@@ -156,7 +156,7 @@ const buildGeometry = (
   hole: number,
   notch: number,
   rough: number,
-  vertical: boolean
+  vertical: boolean,
 ): Geometry => {
   const main = vertical ? H : W;
   const cross = vertical ? W : H;
@@ -176,12 +176,13 @@ const buildGeometry = (
     const y1 = y0 + bridge;
     const steps = Math.max(2, Math.round(bridge / 2.2));
     const pts: number[][] = [];
-    for (let k = 1; k < steps; k += 1) pts.push([x + (random() - 0.5) * 2 * rough, y0 + (bridge * k) / steps]);
+    for (let k = 1; k < steps; k += 1)
+      pts.push([x + (random() - 0.5) * 2 * rough, y0 + (bridge * k) / steps]);
     bridges.push({ y0, y1, mid: (y0 + y1) / 2, pts, ...at(x, (y0 + y1) / 2) });
   }
   let body = `M${pt(R, 0)}L${pt(x - notch, 0)}${arc(notch, 0, x, notch)}`;
   bridges.forEach((b, i) => {
-    b.pts.forEach(p => {
+    b.pts.forEach((p) => {
       body += `L${pt(p[0], p[1])}`;
     });
     body += `L${pt(x, b.y1)}`;
@@ -198,7 +199,7 @@ const buildGeometry = (
   stub += `${arc(notch, 0, x + notch, 0)}Z`;
   const ends = [
     { ...at(x, notch), v: notch },
-    { ...at(x, cross - notch), v: cross - notch }
+    { ...at(x, cross - notch), v: cross - notch },
   ];
   const bodyOutline = `M${pt(x, cross - notch)}${arc(notch, 0, x - notch, cross)}L${pt(R, cross)}${arc(R, 1, 0, cross - R)}L${pt(0, R)}${arc(R, 1, R, 0)}L${pt(x - notch, 0)}${arc(notch, 0, x, notch)}`;
   const stubOutline = `M${pt(x, notch)}${arc(notch, 0, x + notch, 0)}L${pt(main - R, 0)}${arc(R, 1, main, R)}L${pt(main, cross - R)}${arc(R, 1, main - R, cross)}L${pt(x + notch, cross)}${arc(notch, 0, x, cross - notch)}`;
@@ -242,7 +243,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
   recenter = true,
   disabled = false,
   ariaLabel = 'Tear off the stub',
-  className = ''
+  className = '',
 }) => {
   const reduce = useReducedMotion();
   const controlled = torn !== undefined;
@@ -258,8 +259,9 @@ const TearTicket: React.FC<TearTicketProps> = ({
   const fibres = useRef<(SVGPathElement | null)[]>([]);
   const vertical = orientation === 'vertical';
   const geo = useMemo(
-    () => buildGeometry(width, height, stubSize, radius, holes, holeSize, notch, roughness, vertical),
-    [width, height, stubSize, radius, holes, holeSize, notch, roughness, vertical]
+    () =>
+      buildGeometry(width, height, stubSize, radius, holes, holeSize, notch, roughness, vertical),
+    [width, height, stubSize, radius, holes, holeSize, notch, roughness, vertical],
   );
   const cfg = useRef<Cfg>({} as Cfg);
   cfg.current = { geo, tearAngle, stretch, resistance, height, notch, reduce, onTear, controlled };
@@ -291,18 +293,18 @@ const TearTicket: React.FC<TearTicketProps> = ({
     bv: 0,
     snapped: [],
     snapAt: [],
-    span: []
+    span: [],
   });
 
   const tiltX = useSpring(0, TILT_SPRING);
   const tiltY = useSpring(0, TILT_SPRING);
   const plane = useMotionTemplate`perspective(${perspective}px) rotate(${rotate}deg) rotateX(${tiltX}deg) rotateY(${tiltY}deg)`;
   const depth = tiltMax > 0 ? parallax / tiltMax : 0;
-  const artX = useTransform(tiltY, v => -v * depth);
-  const artY = useTransform(tiltX, v => v * depth);
+  const artX = useTransform(tiltY, (v) => -v * depth);
+  const artY = useTransform(tiltX, (v) => v * depth);
   const art = useMotionTemplate`translate(${artX}px, ${artY}px)`;
-  const inkX = useTransform(tiltY, v => v * depth * 0.22);
-  const inkY = useTransform(tiltX, v => -v * depth * 0.22);
+  const inkX = useTransform(tiltY, (v) => v * depth * 0.22);
+  const inkY = useTransform(tiltX, (v) => -v * depth * 0.22);
   const ink = useMotionTemplate`translate(${inkX}px, ${inkY}px)`;
 
   useLayoutEffect(() => {
@@ -358,11 +360,11 @@ const TearTicket: React.FC<TearTicketProps> = ({
         const sy = (up ? 0 : sag) + gy / 2;
         near.setAttribute(
           'd',
-          `M${f(ox - lx)},${f(oy - ly)}Q${f(ox - lx + sx)},${f(oy - ly + sy)} ${f(tx - lx)},${f(ty - ly)}`
+          `M${f(ox - lx)},${f(oy - ly)}Q${f(ox - lx + sx)},${f(oy - ly + sy)} ${f(tx - lx)},${f(ty - ly)}`,
         );
         far.setAttribute(
           'd',
-          `M${f(ox + lx)},${f(oy + ly)}Q${f(ox + lx + gx - sx)},${f(oy + ly + gy - sy)} ${f(tx + lx)},${f(ty + ly)}`
+          `M${f(ox + lx)},${f(oy + ly)}Q${f(ox + lx + gx - sx)},${f(oy + ly + gy - sy)} ${f(tx + lx)},${f(ty + ly)}`,
         );
         near.style.strokeWidth = w;
         far.style.strokeWidth = w;
@@ -463,7 +465,11 @@ const TearTicket: React.FC<TearTicketProps> = ({
       s.theta += s.thetaV * dt;
       s.sx += (0 - s.sx) * (1 - Math.exp(-dt / 0.07));
       s.sy += (0 - s.sy) * (1 - Math.exp(-dt / 0.07));
-      if (Math.abs(s.theta) < 0.0008 && Math.abs(s.thetaV) < 0.01 && Math.hypot(s.sx, s.sy) < 0.05) {
+      if (
+        Math.abs(s.theta) < 0.0008 &&
+        Math.abs(s.thetaV) < 0.01 &&
+        Math.hypot(s.sx, s.sy) < 0.05
+      ) {
         s.theta = 0;
         s.thetaV = 0;
         s.sx = 0;
@@ -504,7 +510,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
       fade: 1,
       age: 0,
       bx: 0,
-      bv: 0
+      bv: 0,
     });
     s.snapped = [];
     s.snapAt = [];
@@ -600,7 +606,8 @@ const TearTicket: React.FC<TearTicketProps> = ({
     if (s.id !== e.pointerId) return;
     s.id = null;
     try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+      if (e.currentTarget.hasPointerCapture(e.pointerId))
+        e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {}
     setGrabbing(false);
     if (s.phase === 'free') {
@@ -663,7 +670,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
           '--tt-span': ART_SPAN,
           '--tt-art-radius': `${imageRadius}px`,
           '--tt-fit': fit,
-          height: `${height * fit}px`
+          height: `${height * fit}px`,
         } as CSSProperties
       }
     >
@@ -712,15 +719,15 @@ const TearTicket: React.FC<TearTicketProps> = ({
             className="pointer-events-none absolute inset-0 h-full w-full overflow-visible [&_path]:fill-none [&_path]:opacity-0 [&_path]:[stroke:var(--tt-bg)] [&_path]:[stroke-linecap:round]"
             aria-hidden="true"
           >
-            {geo.bridges.map((b, i) => (
+            {geo.bridges.map((_b, i) => (
               <g key={i}>
                 <path
-                  ref={el => {
+                  ref={(el) => {
                     fibres.current[i * 2] = el;
                   }}
                 />
                 <path
-                  ref={el => {
+                  ref={(el) => {
                     fibres.current[i * 2 + 1] = el;
                   }}
                 />
@@ -741,7 +748,7 @@ const TearTicket: React.FC<TearTicketProps> = ({
             onPointerCancel={onStubUp}
             onLostPointerCapture={onStubUp}
             onKeyDown={onStubKey}
-            onDragStart={e => e.preventDefault()}
+            onDragStart={(e) => e.preventDefault()}
           >
             {border ? (
               <svg
@@ -763,7 +770,10 @@ const TearTicket: React.FC<TearTicketProps> = ({
           </div>
         </motion.div>
       </div>
-      <span className="absolute h-px w-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)]" role="status">
+      <span
+        className="absolute h-px w-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)]"
+        role="status"
+      >
         {used ? 'Used' : ''}
       </span>
     </div>

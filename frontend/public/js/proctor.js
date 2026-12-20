@@ -1,6 +1,6 @@
 /**
  * Continuous Camera & Anti-Cheating AI Proctor Engine (Production-Grade)
- * 
+ *
  * Enforces:
  * 1. Continuous Live Webcam Feed (Floating PIP widget with status indicator & warning pills)
  * 2. 15-Second Grace / Warmup Period (zero false positives on startup)
@@ -64,13 +64,15 @@ export class ProctorEngine {
         video: {
           width: { ideal: 640 },
           height: { ideal: 480 },
-          facingMode: 'user'
+          facingMode: 'user',
         },
-        audio: false
+        audio: false,
       });
     } catch (err) {
       console.error('[ProctorEngine] Camera access error:', err);
-      throw new Error('Camera access is mandatory for proctored screening. Please allow camera permissions and refresh.');
+      throw new Error(
+        'Camera access is mandatory for proctored screening. Please allow camera permissions and refresh.',
+      );
     }
 
     this.mountWidget(containerEl);
@@ -149,7 +151,7 @@ export class ProctorEngine {
     this.videoEl = document.getElementById('proctor-webcam-feed');
     if (this.videoEl && this.videoStream) {
       this.videoEl.srcObject = this.videoStream;
-      this.videoEl.play().catch(e => console.warn('[ProctorEngine] Video play error:', e));
+      this.videoEl.play().catch((e) => console.warn('[ProctorEngine] Video play error:', e));
     }
 
     this.canvasEl = document.getElementById('proctor-tracking-canvas');
@@ -187,7 +189,8 @@ export class ProctorEngine {
           dotEl.style.boxShadow = '0 0 8px #10b981';
         }
         if (footerEl) {
-          footerEl.innerHTML = '<i class="bi bi-shield-fill-check" style="color:#10b981;"></i> Candidate Monitored';
+          footerEl.innerHTML =
+            '<i class="bi bi-shield-fill-check" style="color:#10b981;"></i> Candidate Monitored';
         }
         if (faceTag) {
           faceTag.textContent = 'Candidate Verified';
@@ -269,7 +272,8 @@ export class ProctorEngine {
         console.log('[ProctorEngine] COCO-SSD model loaded successfully.');
         const modelBadge = document.getElementById('proctor-model-badge');
         if (modelBadge) {
-          modelBadge.innerHTML = '<i class="bi bi-cpu-fill" style="color:#ff6a2b;"></i> Neural Vision';
+          modelBadge.innerHTML =
+            '<i class="bi bi-cpu-fill" style="color:#ff6a2b;"></i> Neural Vision';
         }
       } catch (err) {
         console.warn('[ProctorEngine] Could not load COCO-SSD from CDN, fallback active:', err);
@@ -285,7 +289,8 @@ export class ProctorEngine {
         console.log('[ProctorEngine] Native FaceDetector initialized.');
         const modelBadge = document.getElementById('proctor-model-badge');
         if (modelBadge) {
-          modelBadge.innerHTML = '<i class="bi bi-person-bounding-box" style="color:#059669;"></i> Face Vision';
+          modelBadge.innerHTML =
+            '<i class="bi bi-person-bounding-box" style="color:#059669;"></i> Face Vision';
         }
       } catch (err) {
         console.warn('[ProctorEngine] FaceDetector init error:', err);
@@ -323,21 +328,21 @@ export class ProctorEngine {
     if (this.cocoModel) {
       try {
         const predictions = await this.cocoModel.detect(this.videoEl);
-        
+
         // Mobile phone detection with high confidence threshold
-        const phone = predictions.find(p => 
-          (p.class === 'cell phone' || p.class === 'remote') && p.score >= 0.65
+        const phone = predictions.find(
+          (p) => (p.class === 'cell phone' || p.class === 'remote') && p.score >= 0.65,
         );
         if (phone) hasPhone = true;
 
         // Person count detection
-        const persons = predictions.filter(p => p.class === 'person' && p.score >= 0.50);
+        const persons = predictions.filter((p) => p.class === 'person' && p.score >= 0.5);
         if (persons.length >= 2) multiplePersons = true;
         if (persons.length === 0) hasPerson = false;
       } catch (err) {
         // Fall through to fallback
       }
-    } 
+    }
     // Strategy 2: Native Browser FaceDetector API
     else if (this.faceDetector) {
       try {
@@ -348,7 +353,7 @@ export class ProctorEngine {
         // Check for phone contrast in lower half of video
         hasPhone = this.checkLowerFrameContrast();
       } catch (err) {}
-    } 
+    }
     // Strategy 3: Canvas Pixel Density & Luminance Fallback
     else {
       const fallbackResult = this.checkCanvasFallback();
@@ -365,19 +370,27 @@ export class ProctorEngine {
     if (hasPhone) {
       if (faceIndicator) faceIndicator.className = 'proctor-face-box danger';
       if (faceTag) faceTag.textContent = 'Phone Detected';
-      if (footerDetail) footerDetail.innerHTML = '<i class="bi bi-phone-vibrate-fill" style="color:#ef4444;"></i> Mobile Device Flagged';
+      if (footerDetail)
+        footerDetail.innerHTML =
+          '<i class="bi bi-phone-vibrate-fill" style="color:#ef4444;"></i> Mobile Device Flagged';
     } else if (multiplePersons) {
       if (faceIndicator) faceIndicator.className = 'proctor-face-box warning';
       if (faceTag) faceTag.textContent = 'Multiple People';
-      if (footerDetail) footerDetail.innerHTML = '<i class="bi bi-people-fill" style="color:#f59e0b;"></i> Multiple Persons Flagged';
+      if (footerDetail)
+        footerDetail.innerHTML =
+          '<i class="bi bi-people-fill" style="color:#f59e0b;"></i> Multiple Persons Flagged';
     } else if (!hasPerson) {
       if (faceIndicator) faceIndicator.className = 'proctor-face-box danger';
       if (faceTag) faceTag.textContent = 'Face Absent';
-      if (footerDetail) footerDetail.innerHTML = '<i class="bi bi-person-x-fill" style="color:#ef4444;"></i> Candidate Away';
+      if (footerDetail)
+        footerDetail.innerHTML =
+          '<i class="bi bi-person-x-fill" style="color:#ef4444;"></i> Candidate Away';
     } else {
       if (faceIndicator) faceIndicator.className = 'proctor-face-box';
       if (faceTag) faceTag.textContent = 'Candidate Verified';
-      if (footerDetail) footerDetail.innerHTML = '<i class="bi bi-person-check-fill" style="color:#10b981;"></i> Candidate Verified';
+      if (footerDetail)
+        footerDetail.innerHTML =
+          '<i class="bi bi-person-check-fill" style="color:#10b981;"></i> Candidate Verified';
     }
 
     // ── Debounced Streak Accumulators (Prevents Single-Frame Glitches) ──
@@ -412,10 +425,14 @@ export class ProctorEngine {
       this.issueWarning('Mobile phone or electronic device detected in camera frame.');
     } else if (this.multiPersonStreak >= 3) {
       this.multiPersonStreak = 0;
-      this.issueWarning('Multiple individuals detected in camera frame. Only the registered candidate may be present.');
+      this.issueWarning(
+        'Multiple individuals detected in camera frame. Only the registered candidate may be present.',
+      );
     } else if (this.noPersonStreak >= 8) {
       this.noPersonStreak = 0;
-      this.issueWarning('Candidate not detected in camera frame. You must remain seated facing the screen.');
+      this.issueWarning(
+        'Candidate not detected in camera frame. You must remain seated facing the screen.',
+      );
     }
   }
 
@@ -424,7 +441,8 @@ export class ProctorEngine {
    */
   checkLowerFrameContrast() {
     if (!this.canvasEl || !this.ctx || !this.videoEl) return false;
-    const w = 120, h = 90;
+    const w = 120,
+      h = 90;
     this.canvasEl.width = w;
     this.canvasEl.height = h;
     this.ctx.drawImage(this.videoEl, 0, 0, w, h);
@@ -434,13 +452,15 @@ export class ProctorEngine {
     let highContrastBezels = 0;
 
     for (let i = 0; i < data.length; i += 16) {
-      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const r = data[i],
+        g = data[i + 1],
+        b = data[i + 2];
       if ((r < 25 && g < 25 && b < 25) || (r > 230 && g > 230 && b > 230)) {
         highContrastBezels++;
       }
     }
     // High density threshold (must cover 35%+ of sample region)
-    return (highContrastBezels / (data.length / 16)) > 0.35;
+    return highContrastBezels / (data.length / 16) > 0.35;
   }
 
   /**
@@ -450,7 +470,8 @@ export class ProctorEngine {
     if (!this.canvasEl || !this.ctx || !this.videoEl) {
       return { hasPerson: true, multiplePersons: false, hasPhone: false };
     }
-    const w = 100, h = 75;
+    const w = 100,
+      h = 75;
     this.canvasEl.width = w;
     this.canvasEl.height = h;
     this.ctx.drawImage(this.videoEl, 0, 0, w, h);
@@ -458,13 +479,17 @@ export class ProctorEngine {
     const frame = this.ctx.getImageData(0, 0, w, h);
     const data = frame.data;
     let skinPixels = 0;
-    let minX = w, maxX = 0;
+    let minX = w,
+      maxX = 0;
 
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const idx = (y * w + x) * 4;
-        const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-        const isSkin = (r > 65 && g > 45 && b > 25 && r > g && r > b && (r - g) >= 12 && Math.abs(r - g) < 110);
+        const r = data[idx],
+          g = data[idx + 1],
+          b = data[idx + 2];
+        const isSkin =
+          r > 65 && g > 45 && b > 25 && r > g && r > b && r - g >= 12 && Math.abs(r - g) < 110;
         if (isSkin) {
           skinPixels++;
           if (x < minX) minX = x;
@@ -474,8 +499,8 @@ export class ProctorEngine {
     }
 
     const totalPixels = w * h;
-    const hasPerson = (skinPixels / totalPixels) > 0.05;
-    const multiplePersons = ((maxX - minX) > w * 0.90) && ((skinPixels / totalPixels) > 0.45);
+    const hasPerson = skinPixels / totalPixels > 0.05;
+    const multiplePersons = maxX - minX > w * 0.9 && skinPixels / totalPixels > 0.45;
     const hasPhone = this.checkLowerFrameContrast();
 
     return { hasPerson, multiplePersons, hasPhone };
@@ -489,12 +514,12 @@ export class ProctorEngine {
       const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtxClass) return;
       const ctx = new AudioCtxClass();
-      
+
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = count >= 2 ? 'sawtooth' : 'triangle';
       osc.frequency.setValueAtTime(count >= 2 ? 880 : 587.33, ctx.currentTime);
-      
+
       if (count >= 2) {
         // Double pulse for final warning
         osc.frequency.setValueAtTime(880, ctx.currentTime);
@@ -504,7 +529,7 @@ export class ProctorEngine {
 
       gain.gain.setValueAtTime(0.25, ctx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + (count >= 2 ? 0.6 : 0.4));
-      
+
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start();
@@ -528,7 +553,7 @@ export class ProctorEngine {
       warningNumber: this.warningsCount,
       reason,
       time: timestamp,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
 
     console.warn(`[ProctorEngine] WARNING ${this.warningsCount} OF ${this.maxWarnings}: ${reason}`);
@@ -553,8 +578,8 @@ export class ProctorEngine {
         body: JSON.stringify({
           type: 'vision_warning',
           reason,
-          warningsCount: this.warningsCount
-        })
+          warningsCount: this.warningsCount,
+        }),
       });
     } catch (err) {
       console.warn('[ProctorEngine] Failed to notify backend of warning event:', err);
@@ -593,7 +618,7 @@ export class ProctorEngine {
       fetch(`/i/${this.token}/snapshot`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason, imageData })
+        body: JSON.stringify({ reason, imageData }),
       }).catch(() => {});
     } catch (_) {}
   }
@@ -681,32 +706,40 @@ export class ProctorEngine {
     });
 
     // 2. DevTools & source inspection shortcut prevention (F12, Ctrl+Shift+I/J/C, Ctrl+U/S)
-    window.addEventListener('keydown', (e) => {
-      const isDevTools = 
-        e.key === 'F12' ||
-        ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I', 'i', 'J', 'j', 'C', 'c'].includes(e.key)) ||
-        ((e.ctrlKey || e.metaKey) && ['U', 'u', 'S', 's'].includes(e.key));
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        const isDevTools =
+          e.key === 'F12' ||
+          ((e.ctrlKey || e.metaKey) &&
+            e.shiftKey &&
+            ['I', 'i', 'J', 'j', 'C', 'c'].includes(e.key)) ||
+          ((e.ctrlKey || e.metaKey) && ['U', 'u', 'S', 's'].includes(e.key));
 
-      if (isDevTools) {
-        e.preventDefault();
-        e.stopPropagation();
-        this.showToastNotice('Developer Tools and page inspection shortcuts are strictly locked.');
-        if (this.isActive && this.isArmed) {
-          this.captureAndUploadSnapshot('devtools_shortcut_attempt');
-          try {
-            fetch(`/i/${this.token}/proctor-event`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                type: 'devtools_shortcut_blocked',
-                reason: `Blocked key shortcut: ${e.key} (Ctrl=${e.ctrlKey}, Shift=${e.shiftKey})`,
-                warningsCount: this.warningsCount
-              })
-            }).catch(() => {});
-          } catch (_) {}
+        if (isDevTools) {
+          e.preventDefault();
+          e.stopPropagation();
+          this.showToastNotice(
+            'Developer Tools and page inspection shortcuts are strictly locked.',
+          );
+          if (this.isActive && this.isArmed) {
+            this.captureAndUploadSnapshot('devtools_shortcut_attempt');
+            try {
+              fetch(`/i/${this.token}/proctor-event`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  type: 'devtools_shortcut_blocked',
+                  reason: `Blocked key shortcut: ${e.key} (Ctrl=${e.ctrlKey}, Shift=${e.shiftKey})`,
+                  warningsCount: this.warningsCount,
+                }),
+              }).catch(() => {});
+            } catch (_) {}
+          }
         }
-      }
-    }, true);
+      },
+      true,
+    );
 
     // 3. Tab switch or minimize check (visibilitychange)
     document.addEventListener('visibilitychange', () => {
@@ -721,7 +754,9 @@ export class ProctorEngine {
         if (!this.exitTimeoutId) {
           this.exitTimeoutId = setTimeout(() => {
             if (this.isActive && document.hidden) {
-              triggerExitDisqualification('Security Breach: Candidate exited the active interview screen / switched tabs.');
+              triggerExitDisqualification(
+                'Security Breach: Candidate exited the active interview screen / switched tabs.',
+              );
             }
           }, 2500);
         }
@@ -742,7 +777,9 @@ export class ProctorEngine {
       if (!this.exitTimeoutId) {
         this.exitTimeoutId = setTimeout(() => {
           if (this.isActive && (document.hidden || !document.hasFocus())) {
-            triggerExitDisqualification('Security Breach: Candidate navigated away from the active interview window.');
+            triggerExitDisqualification(
+              'Security Breach: Candidate navigated away from the active interview window.',
+            );
           }
         }, 3000);
       }
@@ -774,7 +811,7 @@ export class ProctorEngine {
     if (toast) toast.remove();
 
     if (this.videoStream) {
-      this.videoStream.getTracks().forEach(t => t.stop());
+      this.videoStream.getTracks().forEach((t) => t.stop());
     }
 
     console.warn('[ProctorEngine] Candidate Disqualified:', reason);
@@ -783,7 +820,7 @@ export class ProctorEngine {
       reason,
       warningNumber: Math.max(3, this.warningsCount),
       time: new Date().toLocaleTimeString('en-US', { hour12: false }),
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
 
     // Submit disqualification to backend
@@ -794,8 +831,8 @@ export class ProctorEngine {
         body: JSON.stringify({
           reason,
           warnings: Math.max(3, this.warningsCount),
-          violations: this.violations
-        })
+          violations: this.violations,
+        }),
       });
     } catch (err) {
       console.error('Failed to notify backend of disqualification:', err);
@@ -838,7 +875,7 @@ export class ProctorEngine {
                 <i class="bi bi-clipboard-x-fill"></i> Recorded Security Violations (${this.violations.length}):
               </strong>
               <ul style="margin: 0; padding-left: 1.25rem; color: #cbd5e1; line-height: 1.5;">
-                ${this.violations.map(v => `<li>[${v.time || 'Logged'}] Warning ${v.warningNumber || 1}: ${v.reason}</li>`).join('')}
+                ${this.violations.map((v) => `<li>[${v.time || 'Logged'}] Warning ${v.warningNumber || 1}: ${v.reason}</li>`).join('')}
               </ul>
             </div>
 
@@ -874,7 +911,7 @@ export class ProctorEngine {
     const toast = document.getElementById('proctor-toast-notice');
     if (toast) toast.remove();
     if (this.videoStream) {
-      this.videoStream.getTracks().forEach(t => t.stop());
+      this.videoStream.getTracks().forEach((t) => t.stop());
     }
     const pip = document.getElementById('proctor-pip-widget');
     if (pip) pip.remove();

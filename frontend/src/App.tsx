@@ -3,33 +3,49 @@ import { MotionConfig } from 'motion/react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { shouldSetUpRecruiter, workspaceDestination } from '@/lib/recruiterSetup';
-const CandidateProfilePage = lazy(() => import('@/pages/CandidateProfilePage').then(m => ({ default: m.CandidateProfilePage })));
-const RecruiterSetupPage = lazy(() => import('@/pages/app/RecruiterSetupPage').then(m => ({ default: m.RecruiterSetupPage })));
-const HomePage = lazy(() => import('@/pages/HomePage').then(m => ({ default: m.HomePage })));
+const CandidateProfilePage = lazy(() =>
+  import('@/pages/candidate/CandidateProfilePage').then((m) => ({
+    default: m.CandidateProfilePage,
+  })),
+);
+const RecruiterSetupPage = lazy(() =>
+  import('@/pages/app/RecruiterSetupPage').then((m) => ({ default: m.RecruiterSetupPage })),
+);
+const HomePage = lazy(() =>
+  import('@/pages/public/HomePage').then((m) => ({ default: m.HomePage })),
+);
 
 const PricingPage = lazy(() =>
-  import('@/pages/PricingPage').then((m) => ({ default: m.PricingPage })),
+  import('@/pages/public/PricingPage').then((m) => ({ default: m.PricingPage })),
 );
-const BlogPage = lazy(() => import('@/pages/BlogPage').then((m) => ({ default: m.BlogPage })));
+const BlogPage = lazy(() =>
+  import('@/pages/public/BlogPage').then((m) => ({ default: m.BlogPage })),
+);
 const CustomSitePage = lazy(() =>
-  import('@/pages/CustomSitePage').then((m) => ({ default: m.CustomSitePage })),
+  import('@/pages/public/CustomSitePage').then((m) => ({ default: m.CustomSitePage })),
 );
-const AboutPage = lazy(() => import('@/pages/AboutPage').then((m) => ({ default: m.AboutPage })));
+const AboutPage = lazy(() =>
+  import('@/pages/public/AboutPage').then((m) => ({ default: m.AboutPage })),
+);
 const CareersPage = lazy(() =>
-  import('@/pages/CareersPage').then((m) => ({ default: m.CareersPage })),
+  import('@/pages/public/CareersPage').then((m) => ({ default: m.CareersPage })),
 );
-const AuthPage = lazy(() => import('@/pages/AuthPage').then((m) => ({ default: m.AuthPage })));
+const AuthPage = lazy(() => import('@/pages/auth/AuthPage').then((m) => ({ default: m.AuthPage })));
 const AuthCallbackPage = lazy(() =>
-  import('@/pages/AuthCallbackPage').then((m) => ({ default: m.AuthCallbackPage })),
+  import('@/pages/auth/AuthCallbackPage').then((m) => ({ default: m.AuthCallbackPage })),
 );
 const ShareScorecardPage = lazy(() =>
-  import('@/pages/ShareScorecardPage').then((m) => ({ default: m.ShareScorecardPage })),
+  import('@/pages/public/ShareScorecardPage').then((m) => ({ default: m.ShareScorecardPage })),
 );
-const LegalPage = lazy(() => import('@/pages/LegalPage').then((m) => ({ default: m.LegalPage })));
+const LegalPage = lazy(() =>
+  import('@/pages/public/LegalPage').then((m) => ({ default: m.LegalPage })),
+);
 const CandidatePortalPage = lazy(() =>
-  import('@/pages/CandidatePortalPage').then((m) => ({ default: m.CandidatePortalPage })),
+  import('@/pages/candidate/CandidatePortalPage').then((m) => ({ default: m.CandidatePortalPage })),
 );
-const AdminPage = lazy(() => import('@/pages/AdminPage').then((m) => ({ default: m.AdminPage })));
+const AdminPage = lazy(() =>
+  import('@/pages/admin/AdminPage').then((m) => ({ default: m.AdminPage })),
+);
 
 // Recruiter workspace (/app/*)
 const OverviewPage = lazy(() =>
@@ -53,7 +69,9 @@ const TemplatesPage = lazy(() =>
 const BillingPage = lazy(() =>
   import('@/pages/app/BillingPage').then((m) => ({ default: m.BillingPage })),
 );
-const ProfilePage = lazy(() => import('@/pages/app/ProfilePage').then(m => ({ default: m.ProfilePage })));
+const ProfilePage = lazy(() =>
+  import('@/pages/app/ProfilePage').then((m) => ({ default: m.ProfilePage })),
+);
 const SettingsPage = lazy(() =>
   import('@/pages/app/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
@@ -66,13 +84,24 @@ function RouteFallback() {
   );
 }
 
-const HelpPanel = lazy(() => import('@/components/Support').then(m=>({default:m.Assistant})));
+const HelpPanel = lazy(() =>
+  import('@/components/support/Support').then((m) => ({ default: m.Assistant })),
+);
 function WebsiteHelp() {
-  const {pathname} = useLocation();
-  const {user} = useAuth();
-  if (/^\/(admin|interview|portal)(?:[/.]|$)/.test(pathname) || pathname === '/auth/callback') return null;
-  const audience = pathname.startsWith('/app') ? 'Recruiter' : pathname.startsWith('/share')?'Candidate':'Visitor';
-  return <Suspense fallback={null}><HelpPanel key={audience+user?.id} audience={audience}/></Suspense>;
+  const { pathname } = useLocation();
+  const { user } = useAuth();
+  if (/^\/(admin|interview|portal)(?:[/.]|$)/.test(pathname) || pathname === '/auth/callback')
+    return null;
+  const audience = pathname.startsWith('/app')
+    ? 'Recruiter'
+    : pathname.startsWith('/share')
+      ? 'Candidate'
+      : 'Visitor';
+  return (
+    <Suspense fallback={null}>
+      <HelpPanel key={audience + user?.id} audience={audience} />
+    </Suspense>
+  );
 }
 
 function RequireAuth() {
@@ -100,11 +129,25 @@ function RequireAuth() {
   }
 
   if (location.pathname === '/app/setup') {
-    return <Navigate to={workspaceDestination(new URLSearchParams(location.search).get('next'))} replace />;
+    return (
+      <Navigate
+        to={workspaceDestination(new URLSearchParams(location.search).get('next'))}
+        replace
+      />
+    );
   }
   const key = JSON.stringify([user?.id, org?.id]);
-  return <><Outlet />{dismissed !== key && shouldSetUpRecruiter(user, org, supabaseSession?.user.app_metadata?.provider) &&
-    <Suspense fallback={null}><RecruiterSetupPage key={key} onDismiss={() => setDismissed(key)} /></Suspense>}</>;
+  return (
+    <>
+      <Outlet />
+      {dismissed !== key &&
+        shouldSetUpRecruiter(user, org, supabaseSession?.user.app_metadata?.provider) && (
+          <Suspense fallback={null}>
+            <RecruiterSetupPage key={key} onDismiss={() => setDismissed(key)} />
+          </Suspense>
+        )}
+    </>
+  );
 }
 
 export function App() {
@@ -163,14 +206,14 @@ export function App() {
                 <Route path="/app/templates" element={<TemplatesPage />} />
                 <Route path="/app/billing" element={<BillingPage />} />
                 <Route path="/app/profile" element={<ProfilePage />} />
-              <Route path="/app/settings" element={<SettingsPage />} />
+                <Route path="/app/settings" element={<SettingsPage />} />
               </Route>
               <Route path="/results.html" element={<Navigate to="/app/interviews" replace />} />
 
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
-          <WebsiteHelp/>
+          <WebsiteHelp />
         </BrowserRouter>
       </AuthProvider>
     </MotionConfig>

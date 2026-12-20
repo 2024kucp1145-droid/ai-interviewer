@@ -13,7 +13,11 @@ const pendingInviteEmail = initialUrlParams.get('email') || '';
 function clearInviteQueryParams() {
   pendingTeamInviteToken = null;
   if (window.location.search.includes('inviteToken')) {
-    window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+    window.history.replaceState(
+      {},
+      document.title,
+      window.location.pathname + window.location.hash,
+    );
   }
 }
 
@@ -53,7 +57,7 @@ async function checkAuthSession() {
 
   try {
     const res = await fetch('/auth/me', {
-      headers: { 'Authorization': `Bearer ${authToken}` }
+      headers: { Authorization: `Bearer ${authToken}` },
     });
 
     if (res.ok) {
@@ -68,21 +72,25 @@ async function checkAuthSession() {
         try {
           const accRes = await fetch('/org/team/accept', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
-            body: JSON.stringify({ inviteToken: tok })
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+            body: JSON.stringify({ inviteToken: tok }),
           });
           const accData = await accRes.json();
           if (accRes.ok && accData.token) {
             authToken = accData.token;
             localStorage.setItem('roundone_token', authToken);
             localStorage.setItem('ai_interviewer_token', authToken);
-            const meRes2 = await fetch('/auth/me', { headers: { 'Authorization': `Bearer ${authToken}` } });
+            const meRes2 = await fetch('/auth/me', {
+              headers: { Authorization: `Bearer ${authToken}` },
+            });
             if (meRes2.ok) {
               const me2 = await meRes2.json();
               currentUser = me2.user;
               currentOrg = me2.org;
             }
-            alert(`Joined organization workspace cleanly with role: ${accData.orgRole || 'recruiter'}.`);
+            alert(
+              `Joined organization workspace cleanly with role: ${accData.orgRole || 'recruiter'}.`,
+            );
           }
         } catch (_) {}
       }
@@ -112,9 +120,12 @@ async function checkAuthSession() {
 
 function syncOrgBillingDisplay(org) {
   if (!org) return;
-  const creditsCount = org.credits !== undefined
-    ? org.credits
-    : (org.included_interviews !== undefined ? org.included_interviews : 10);
+  const creditsCount =
+    org.credits !== undefined
+      ? org.credits
+      : org.included_interviews !== undefined
+        ? org.included_interviews
+        : 10;
   const creditsFormatted = Number(creditsCount || 0).toLocaleString();
   const billingCreditsEl = document.getElementById('billing-credits-remaining');
   if (billingCreditsEl) billingCreditsEl.textContent = creditsFormatted;
@@ -122,7 +133,9 @@ function syncOrgBillingDisplay(org) {
   if (welcomeCreditsEl) welcomeCreditsEl.textContent = creditsCount;
   const billingPlanEl = document.getElementById('billing-plan-name');
   if (billingPlanEl && org.plan) {
-    billingPlanEl.textContent = String(org.plan).replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+    billingPlanEl.textContent = String(org.plan)
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (l) => l.toUpperCase());
   }
 }
 
@@ -131,9 +144,12 @@ function updateUserBadge() {
   if (currentUser && currentOrg) {
     if (trialBtn) trialBtn.style.display = 'none';
     userDisplayEl.style.display = 'inline-flex';
-    const creditsCount = currentOrg.credits !== undefined
-      ? currentOrg.credits
-      : (currentOrg.included_interviews !== undefined ? currentOrg.included_interviews : 10);
+    const creditsCount =
+      currentOrg.credits !== undefined
+        ? currentOrg.credits
+        : currentOrg.included_interviews !== undefined
+          ? currentOrg.included_interviews
+          : 10;
     userDisplayEl.innerHTML = `
       <span style="display:inline-flex; align-items:center; gap:0.4rem; font-weight:600; color:var(--text);">
         <span style="width:24px; height:24px; border-radius:50%; background:var(--accent-light); color:var(--accent); font-weight:700; font-size:0.68rem; display:inline-flex; align-items:center; justify-content:center; border:1px solid rgba(232,85,26,0.3);">
@@ -145,18 +161,20 @@ function updateUserBadge() {
         </span>
       </span>
     `;
-    document.getElementById('btn-auth-switch').innerHTML = `<i class="bi bi-box-arrow-right"></i> Sign Out`;
+    document.getElementById('btn-auth-switch').innerHTML =
+      `<i class="bi bi-box-arrow-right"></i> Sign Out`;
     syncOrgBillingDisplay(currentOrg);
     if (typeof syncSettingsCompanyFields === 'function') syncSettingsCompanyFields();
   } else {
     if (trialBtn) trialBtn.style.display = 'inline-flex';
     userDisplayEl.style.display = 'none';
     userDisplayEl.innerHTML = '';
-    document.getElementById('btn-auth-switch').innerHTML = `<i class="bi bi-box-arrow-in-right"></i> Sign In`;
+    document.getElementById('btn-auth-switch').innerHTML =
+      `<i class="bi bi-box-arrow-in-right"></i> Sign In`;
   }
 }
 
-window.showAuthAlert = function(message, type = 'error') {
+window.showAuthAlert = function (message, type = 'error') {
   const el = document.getElementById('auth-inline-alert');
   if (!el) return;
   el.textContent = message;
@@ -164,7 +182,7 @@ window.showAuthAlert = function(message, type = 'error') {
   el.style.display = 'block';
 };
 
-window.clearAuthAlert = function() {
+window.clearAuthAlert = function () {
   const el = document.getElementById('auth-inline-alert');
   if (el) {
     el.style.display = 'none';
@@ -173,7 +191,7 @@ window.clearAuthAlert = function() {
 };
 
 // Auth Tab Navigation & Modal Compatibility Helpers
-window.openAuthModal = function(initialMode = 'login') {
+window.openAuthModal = function (initialMode = 'login') {
   clearAuthAlert();
   if (authModal) authModal.style.display = 'none';
   if (!authToken) {
@@ -201,12 +219,17 @@ window.openAuthModal = function(initialMode = 'login') {
   }
 };
 
-window.closeAuthModal = function() {
+window.closeAuthModal = function () {
   if (authModal) {
     authModal.style.display = 'none';
   }
   const authTab = document.getElementById('front-tab-auth');
-  if (authTab && authTab.style.display !== 'none' && !authToken && typeof window.switchFrontTab === 'function') {
+  if (
+    authTab &&
+    authTab.style.display !== 'none' &&
+    !authToken &&
+    typeof window.switchFrontTab === 'function'
+  ) {
     window.switchFrontTab('home');
   }
 };
@@ -214,7 +237,9 @@ window.closeAuthModal = function() {
 // Allow dismissing auth view with Esc key
 document.addEventListener('keydown', (e) => {
   const authTab = document.getElementById('front-tab-auth');
-  const isAuthOpen = (authModal && authModal.style.display === 'flex') || (authTab && authTab.style.display === 'block');
+  const isAuthOpen =
+    (authModal && authModal.style.display === 'flex') ||
+    (authTab && authTab.style.display === 'block');
   if (e.key === 'Escape' && isAuthOpen && !authToken) {
     window.closeAuthModal();
   }
@@ -233,13 +258,17 @@ function goToStep(stepNum) {
   const t2 = document.getElementById('step-tab-2');
   const t3 = document.getElementById('step-tab-3');
 
-  if (t1) t1.className = 'wizard-step-item' + (stepNum === 1 ? ' active' : (stepNum > 1 ? ' completed' : ''));
-  if (t2) t2.className = 'wizard-step-item' + (stepNum === 2 ? ' active' : (stepNum > 2 ? ' completed' : ''));
+  if (t1)
+    t1.className =
+      'wizard-step-item' + (stepNum === 1 ? ' active' : stepNum > 1 ? ' completed' : '');
+  if (t2)
+    t2.className =
+      'wizard-step-item' + (stepNum === 2 ? ' active' : stepNum > 2 ? ' completed' : '');
   if (t3) t3.className = 'wizard-step-item' + (stepNum === 3 ? ' active' : '');
 }
 
 // Toggle sign in vs create account
-window.toggleAuthMode = function(mode) {
+window.toggleAuthMode = function (mode) {
   if (mode !== 'signup') mode = 'login';
   authMode = mode;
   clearAuthAlert();
@@ -249,22 +278,22 @@ window.toggleAuthMode = function(mode) {
   const liForm = document.getElementById('form-login');
   const titleEl = document.getElementById('auth-modal-title');
 
-  if (suBtn) suBtn.className = mode === 'signup' ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
+  if (suBtn)
+    suBtn.className = mode === 'signup' ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
   if (liBtn) liBtn.className = mode === 'login' ? 'btn btn-primary btn-sm' : 'btn btn-ghost btn-sm';
 
   if (suForm) suForm.style.display = mode === 'signup' ? 'block' : 'none';
   if (liForm) liForm.style.display = mode === 'login' ? 'block' : 'none';
 
   if (titleEl) {
-    titleEl.textContent = mode === 'signup'
-      ? 'Create Your FlexHire Account'
-      : 'Sign In to FlexHire';
+    titleEl.textContent =
+      mode === 'signup' ? 'Create Your FlexHire Account' : 'Sign In to FlexHire';
   }
 
   window.dispatchEvent(new CustomEvent('roundone:auth-mode', { detail: { mode } }));
 };
 
-window.roundOneSignOut = async function(skipConfirm = false) {
+window.roundOneSignOut = async function (skipConfirm = false) {
   if (!authToken) return;
   if (!skipConfirm && !confirm('Do you want to sign out of your recruiter account?')) return;
   authToken = null;
@@ -275,23 +304,26 @@ window.roundOneSignOut = async function(skipConfirm = false) {
   localStorage.removeItem('roundone_token');
   localStorage.removeItem('ai_interviewer_token');
   if (supabaseClient?.auth) {
-    try { await supabaseClient.auth.signOut(); } catch (_) {}
+    try {
+      await supabaseClient.auth.signOut();
+    } catch (_) {}
   }
   updateUserBadge();
   updateVisitorUiState(false);
   openAuthModal('login');
 };
 
-window.getRoundOneWorkspaceSnapshot = function() {
+window.getRoundOneWorkspaceSnapshot = function () {
   return {
     isAuthenticated: Boolean(authToken && document.body.classList.contains('is-authenticated')),
     token: authToken || localStorage.getItem('roundone_token') || null,
     user: currentUser || null,
     org: currentOrg || null,
     jobs: Array.isArray(allLoadedJobs) ? allLoadedJobs : [],
-    interviews: typeof currentRosterCandidates !== 'undefined' && Array.isArray(currentRosterCandidates)
-      ? currentRosterCandidates
-      : []
+    interviews:
+      typeof currentRosterCandidates !== 'undefined' && Array.isArray(currentRosterCandidates)
+        ? currentRosterCandidates
+        : [],
   };
 };
 
@@ -305,7 +337,7 @@ document.getElementById('btn-auth-switch').addEventListener('click', async () =>
 });
 
 // --- Bolt.new Landing Showcase & Interactive Sandbox Handlers ---
-window.updateVisitorUiState = function(isLoggedIn) {
+window.updateVisitorUiState = function (isLoggedIn) {
   const showcaseEl = document.getElementById('bolt-hero-showcase');
   const dashViewEl = document.getElementById('view-interview-dashboard');
   const trialBtn = document.getElementById('btn-header-trial');
@@ -330,12 +362,16 @@ window.updateVisitorUiState = function(isLoggedIn) {
       const nameEl = document.getElementById('recruiter-welcome-name');
       const credEl = document.getElementById('recruiter-welcome-credits');
       if (nameEl && currentUser) {
-        nameEl.textContent = currentUser.full_name || currentUser.fullName || currentUser.email || 'Recruiter';
+        nameEl.textContent =
+          currentUser.full_name || currentUser.fullName || currentUser.email || 'Recruiter';
       }
       if (credEl && currentOrg) {
-        const creds = currentOrg.credits !== undefined
-          ? currentOrg.credits
-          : (currentOrg.included_interviews !== undefined ? currentOrg.included_interviews : 10);
+        const creds =
+          currentOrg.credits !== undefined
+            ? currentOrg.credits
+            : currentOrg.included_interviews !== undefined
+              ? currentOrg.included_interviews
+              : 10;
         credEl.textContent = creds;
       }
     }
@@ -352,12 +388,18 @@ window.updateVisitorUiState = function(isLoggedIn) {
     if (dashViewEl) dashViewEl.style.display = 'none';
     if (authBtn) authBtn.innerHTML = '<i class="bi bi-person"></i> Sign In';
   }
-  window.dispatchEvent(new CustomEvent('roundone:auth-state', {
-    detail: { isAuthenticated: Boolean(isLoggedIn), user: currentUser || null, org: currentOrg || null }
-  }));
+  window.dispatchEvent(
+    new CustomEvent('roundone:auth-state', {
+      detail: {
+        isAuthenticated: Boolean(isLoggedIn),
+        user: currentUser || null,
+        org: currentOrg || null,
+      },
+    }),
+  );
 };
 
-window.togglePublicShowcase = function(tabName) {
+window.togglePublicShowcase = function (tabName) {
   const showcaseEl = document.getElementById('bolt-hero-showcase');
   if (!showcaseEl) return;
   if (typeof tabName === 'string' && ['home', 'pricing', 'blog', 'about'].includes(tabName)) {
@@ -376,7 +418,7 @@ window.togglePublicShowcase = function(tabName) {
   }
 };
 
-window.handleStartTrialClick = function() {
+window.handleStartTrialClick = function () {
   if (authToken && currentUser) {
     switchTab('jobs');
     startInterviewCreationWizard();
@@ -387,13 +429,13 @@ window.handleStartTrialClick = function() {
   }
 };
 
-window.handleBoltChipClick = function(roleTitle) {
+window.handleBoltChipClick = function (roleTitle) {
   const input = document.getElementById('bolt-prompt-input');
   if (input) input.value = roleTitle;
   window.handleBoltRoleStart(roleTitle);
 };
 
-window.handleBoltPromptSubmit = function() {
+window.handleBoltPromptSubmit = function () {
   const input = document.getElementById('bolt-prompt-input');
   const promptText = input ? input.value.trim() : '';
   if (!promptText) {
@@ -406,7 +448,7 @@ window.handleBoltPromptSubmit = function() {
   window.handleBoltRoleStart(promptText);
 };
 
-window.handleBoltRoleStart = function(roleTitle) {
+window.handleBoltRoleStart = function (roleTitle) {
   if (authToken && currentUser) {
     startInterviewCreationWizardWithRole(roleTitle);
   } else {
@@ -436,7 +478,7 @@ function twoSum(nums, target) {
   return [];
 }`;
 
-window.resetSandboxCode = function() {
+window.resetSandboxCode = function () {
   const codeEl = document.getElementById('sandbox-code-editor');
   if (codeEl) codeEl.value = DEFAULT_SANDBOX_CODE;
   const outEl = document.getElementById('sandbox-output-console');
@@ -449,7 +491,7 @@ window.resetSandboxCode = function() {
   }
 };
 
-window.runDemoSandboxCode = function() {
+window.runDemoSandboxCode = function () {
   const codeEl = document.getElementById('sandbox-code-editor');
   const outEl = document.getElementById('sandbox-output-console');
   const btn = document.getElementById('btn-run-sandbox');
@@ -475,7 +517,10 @@ window.runDemoSandboxCode = function() {
             ✖ Compile / Syntax Error: ${escapeHtml(compileErr.message)}
           </div>
         `;
-        if (btn) { btn.disabled = false; btn.innerHTML = `<i class="bi bi-play-fill"></i> Run Test Cases`; }
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="bi bi-play-fill"></i> Run Test Cases`;
+        }
         return;
       }
 
@@ -485,14 +530,17 @@ window.runDemoSandboxCode = function() {
             ✖ Runtime Error: function "twoSum" is not defined or not returned.
           </div>
         `;
-        if (btn) { btn.disabled = false; btn.innerHTML = `<i class="bi bi-play-fill"></i> Run Test Cases`; }
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="bi bi-play-fill"></i> Run Test Cases`;
+        }
         return;
       }
 
       const suite = [
         { nums: [2, 7, 11, 15], target: 9, expected: [0, 1] },
         { nums: [3, 2, 4], target: 6, expected: [1, 2] },
-        { nums: [3, 3], target: 6, expected: [0, 1] }
+        { nums: [3, 3], target: 6, expected: [0, 1] },
       ];
 
       let totalLatency = 0;
@@ -512,7 +560,7 @@ window.runDemoSandboxCode = function() {
             target: test.target,
             error: execErr.message,
             passed: false,
-            latency: 1
+            latency: 1,
           });
           return;
         }
@@ -532,12 +580,12 @@ window.runDemoSandboxCode = function() {
           res: JSON.stringify(res),
           expected: JSON.stringify(test.expected),
           passed,
-          latency
+          latency,
         });
       });
 
       let html = `<div style="font-family:'JetBrains Mono', monospace; font-size:0.74rem; line-height:1.6;">`;
-      testResults.forEach(tr => {
+      testResults.forEach((tr) => {
         if (tr.passed) {
           html += `<div style="color:#10b981; margin-bottom:0.25rem;">
             <i class="bi bi-check-circle-fill"></i> <strong>Case ${tr.idx}:</strong> nums=${tr.nums}, target=${tr.target} ➔ [${tr.res}] <span style="color:#64748b; font-size:0.7rem;">(${tr.latency}ms • Passed)</span>
@@ -581,7 +629,7 @@ window.runDemoSandboxCode = function() {
 };
 
 // Password visibility toggle helper
-window.togglePasswordVisibility = function(inputId, btn) {
+window.togglePasswordVisibility = function (inputId, btn) {
   const input = document.getElementById(inputId);
   if (!input) return;
   const icon = btn.querySelector('i');
@@ -595,7 +643,7 @@ window.togglePasswordVisibility = function(inputId, btn) {
 };
 
 // Real-time password match listener
-['su-password', 'su-confirm-password'].forEach(id => {
+['su-password', 'su-confirm-password'].forEach((id) => {
   const el = document.getElementById(id);
   if (el) {
     el.addEventListener('input', () => {
@@ -616,9 +664,17 @@ window.togglePasswordVisibility = function(inputId, btn) {
 let pendingRecruiterAuth = null;
 
 function escapeAuthHtml(str) {
-  return String(str || '').replace(/[&<>"']/g, (m) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[m]));
+  return String(str || '').replace(
+    /[&<>"']/g,
+    (m) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[m],
+  );
 }
 
 function setVerifyStatusBanner(text, tone = 'info') {
@@ -630,11 +686,23 @@ function setVerifyStatusBanner(text, tone = 'info') {
     return;
   }
   const styles = {
-    success: { bg: 'var(--success-light)', border: 'rgba(16,185,129,0.35)', color: 'var(--success)' },
-    warning: { bg: 'var(--warning-light)', border: 'rgba(245,158,11,0.35)', color: 'var(--warning)' },
+    success: {
+      bg: 'var(--success-light)',
+      border: 'rgba(16,185,129,0.35)',
+      color: 'var(--success)',
+    },
+    warning: {
+      bg: 'var(--warning-light)',
+      border: 'rgba(245,158,11,0.35)',
+      color: 'var(--warning)',
+    },
     error: { bg: 'var(--danger-light)', border: 'rgba(239,68,68,0.35)', color: 'var(--danger)' },
-    info: { bg: 'var(--surface-subtle)', border: 'var(--border-dark)', color: 'var(--text-muted)' }
-  }[tone] || { bg: 'var(--surface-subtle)', border: 'var(--border-dark)', color: 'var(--text-muted)' };
+    info: { bg: 'var(--surface-subtle)', border: 'var(--border-dark)', color: 'var(--text-muted)' },
+  }[tone] || {
+    bg: 'var(--surface-subtle)',
+    border: 'var(--border-dark)',
+    color: 'var(--text-muted)',
+  };
   el.style.display = 'block';
   el.style.background = styles.bg;
   el.style.border = `1px solid ${styles.border}`;
@@ -642,7 +710,18 @@ function setVerifyStatusBanner(text, tone = 'info') {
   el.textContent = text;
 }
 
-function beginRecruiterOtpStep({ mode, email, token, otpToken, pendingPassword, user, org, emailSent, message, emailError }) {
+function beginRecruiterOtpStep({
+  mode,
+  email,
+  token,
+  otpToken,
+  pendingPassword,
+  user,
+  org,
+  emailSent,
+  message,
+  emailError,
+}) {
   const normalizedMode = ['login', 'reset', 'signup'].includes(mode) ? mode : 'signup';
   pendingRecruiterAuth = {
     mode: normalizedMode,
@@ -651,7 +730,7 @@ function beginRecruiterOtpStep({ mode, email, token, otpToken, pendingPassword, 
     otpToken: otpToken || null,
     pendingPassword: pendingPassword || null,
     user: user || null,
-    org: org || null
+    org: org || null,
   };
 
   if (typeof goToStep === 'function') {
@@ -667,23 +746,32 @@ function beginRecruiterOtpStep({ mode, email, token, otpToken, pendingPassword, 
   const titleEl = document.getElementById('verify-step-title');
   const descEl = document.getElementById('verify-step-desc');
   if (titleEl) {
-    titleEl.innerHTML = normalizedMode === 'login'
-      ? '<i class="bi bi-shield-lock"></i> Sign In Verification Code Sent'
-      : (normalizedMode === 'reset'
-        ? '<i class="bi bi-key"></i> Password Reset Verification Code Sent'
-        : '<i class="bi bi-envelope-check"></i> Verification Code Sent to Email');
+    titleEl.innerHTML =
+      normalizedMode === 'login'
+        ? '<i class="bi bi-shield-lock"></i> Sign In Verification Code Sent'
+        : normalizedMode === 'reset'
+          ? '<i class="bi bi-key"></i> Password Reset Verification Code Sent'
+          : '<i class="bi bi-envelope-check"></i> Verification Code Sent to Email';
   }
   if (descEl) {
-    const actionLabel = normalizedMode === 'login'
-      ? 'complete sign in'
-      : (normalizedMode === 'reset' ? 'confirm your password reset and sign in' : 'verify your account');
+    const actionLabel =
+      normalizedMode === 'login'
+        ? 'complete sign in'
+        : normalizedMode === 'reset'
+          ? 'confirm your password reset and sign in'
+          : 'verify your account';
     descEl.innerHTML = `We sent a 6-digit verification code to <strong>${escapeAuthHtml(pendingRecruiterAuth.email)}</strong>. Please check your inbox (and spam folder) and enter it below to ${actionLabel}.`;
   }
 
   if (emailSent) {
     setVerifyStatusBanner(`Done — mail sent to ${pendingRecruiterAuth.email}.`, 'success');
   } else {
-    setVerifyStatusBanner(emailError ? `Email delivery notice: ${emailError}` : (message || 'Enter the 6-digit verification code to continue.'), 'warning');
+    setVerifyStatusBanner(
+      emailError
+        ? `Email delivery notice: ${emailError}`
+        : message || 'Enter the 6-digit verification code to continue.',
+      'warning',
+    );
   }
 
   const codeInput = document.getElementById('verify-code');
@@ -693,7 +781,7 @@ function beginRecruiterOtpStep({ mode, email, token, otpToken, pendingPassword, 
   }
 }
 
-window.backToAuthStep1 = function() {
+window.backToAuthStep1 = function () {
   pendingRecruiterAuth = null;
   setVerifyStatusBanner('');
   const codeInput = document.getElementById('verify-code');
@@ -715,7 +803,8 @@ document.getElementById('form-signup').addEventListener('submit', async (e) => {
   clearAuthAlert();
   const rawCompany = (document.getElementById('su-company')?.value || '').trim();
   const fullName = document.getElementById('su-name').value.trim();
-  const companyName = rawCompany || (fullName ? `${fullName.split(/\s+/)[0]}'s Workspace` : 'My Workspace');
+  const companyName =
+    rawCompany || (fullName ? `${fullName.split(/\s+/)[0]}'s Workspace` : 'My Workspace');
   const jobTitle = (document.getElementById('su-title')?.value || 'Recruiter').trim();
   const email = document.getElementById('su-email').value.trim();
   const phone = (document.getElementById('su-phone')?.value || '').trim();
@@ -760,8 +849,8 @@ document.getElementById('form-signup').addEventListener('submit', async (e) => {
         phone,
         password,
         ...captchaData.payload,
-        ...(pendingTeamInviteToken ? { inviteToken: pendingTeamInviteToken } : {})
-      })
+        ...(pendingTeamInviteToken ? { inviteToken: pendingTeamInviteToken } : {}),
+      }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -780,7 +869,7 @@ document.getElementById('form-signup').addEventListener('submit', async (e) => {
         org: data.org,
         emailSent: data.emailSent,
         message: data.message,
-        emailError: data.emailError
+        emailError: data.emailError,
       });
       return;
     }
@@ -811,13 +900,14 @@ document.getElementById('form-signup').addEventListener('submit', async (e) => {
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.innerHTML = defaultBtnHtml || 'Create Account &amp; Enter Dashboard <i class="bi bi-arrow-right"></i>';
+      btn.innerHTML =
+        defaultBtnHtml || 'Create Account &amp; Enter Dashboard <i class="bi bi-arrow-right"></i>';
     }
   }
 });
 
 // Reset password action triggered from login form
-window.resetPasswordFromLogin = async function() {
+window.resetPasswordFromLogin = async function () {
   clearAuthAlert();
   const email = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-password').value;
@@ -845,7 +935,7 @@ window.resetPasswordFromLogin = async function() {
     const res = await fetch('/auth/reset-password', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...captchaData.headers },
-      body: JSON.stringify({ email, password, ...captchaData.payload })
+      body: JSON.stringify({ email, password, ...captchaData.payload }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -867,7 +957,7 @@ window.resetPasswordFromLogin = async function() {
         org: null,
         emailSent: data.emailSent,
         message: data.message,
-        emailError: data.emailError
+        emailError: data.emailError,
       });
       return;
     }
@@ -898,7 +988,8 @@ window.resetPasswordFromLogin = async function() {
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.innerHTML = '<i class="bi bi-envelope-check"></i> Verify Email OTP &amp; Set This Password';
+      btn.innerHTML =
+        '<i class="bi bi-envelope-check"></i> Verify Email OTP &amp; Set This Password';
     }
   }
 };
@@ -932,7 +1023,7 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
     const res = await fetch('/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...captchaData.headers },
-      body: JSON.stringify({ email, password, ...captchaData.payload })
+      body: JSON.stringify({ email, password, ...captchaData.payload }),
     });
     const data = await res.json();
     if (!res.ok) {
@@ -955,7 +1046,7 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
         org: null,
         emailSent: data.emailSent,
         message: data.message,
-        emailError: data.emailError
+        emailError: data.emailError,
       });
       return;
     }
@@ -986,7 +1077,8 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
   } finally {
     if (btn) {
       btn.disabled = false;
-      btn.innerHTML = defaultBtnHtml || 'Sign In &amp; Enter Dashboard <i class="bi bi-box-arrow-in-right"></i>';
+      btn.innerHTML =
+        defaultBtnHtml || 'Sign In &amp; Enter Dashboard <i class="bi bi-box-arrow-in-right"></i>';
     }
   }
 });
@@ -1025,8 +1117,8 @@ if (magicFormEl) {
         body: JSON.stringify({
           email,
           redirectTo: window.location.origin,
-          ...captchaData.payload
-        })
+          ...captchaData.payload,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -1040,7 +1132,9 @@ if (magicFormEl) {
     } finally {
       if (btn) {
         btn.disabled = false;
-        btn.innerHTML = defaultBtnHtml || '<i class="bi bi-envelope-paper-fill"></i> Send Passwordless Magic Link';
+        btn.innerHTML =
+          defaultBtnHtml ||
+          '<i class="bi bi-envelope-paper-fill"></i> Send Passwordless Magic Link';
       }
     }
   });
@@ -1050,7 +1144,8 @@ if (magicFormEl) {
 document.getElementById('form-verify').addEventListener('submit', async (e) => {
   e.preventDefault();
   const code = document.getElementById('verify-code').value.trim();
-  const btn = document.getElementById('btn-verify-otp') || e.target.querySelector('button[type=submit]');
+  const btn =
+    document.getElementById('btn-verify-otp') || e.target.querySelector('button[type=submit]');
   const defaultBtnHtml = btn ? btn.innerHTML : '';
 
   try {
@@ -1068,8 +1163,8 @@ document.getElementById('form-verify').addEventListener('submit', async (e) => {
         body: JSON.stringify({
           email: pendingRecruiterAuth.email,
           code,
-          otpToken: pendingRecruiterAuth.otpToken
-        })
+          otpToken: pendingRecruiterAuth.otpToken,
+        }),
       });
     } else if (authMode === 'reset') {
       res = await fetch('/auth/reset-password-verify', {
@@ -1079,24 +1174,26 @@ document.getElementById('form-verify').addEventListener('submit', async (e) => {
           email: pendingRecruiterAuth.email,
           password: pendingRecruiterAuth.pendingPassword,
           code,
-          otpToken: pendingRecruiterAuth.otpToken
-        })
+          otpToken: pendingRecruiterAuth.otpToken,
+        }),
       });
     } else {
       const verifyToken = pendingRecruiterAuth?.token || authToken;
       if (!verifyToken) {
-        throw new Error('Verification session expired. Please go back and sign up or sign in again.');
+        throw new Error(
+          'Verification session expired. Please go back and sign up or sign in again.',
+        );
       }
       res = await fetch('/auth/verify', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${verifyToken}`
+          Authorization: `Bearer ${verifyToken}`,
         },
         body: JSON.stringify({
           code,
-          otpToken: pendingRecruiterAuth?.otpToken || null
-        })
+          otpToken: pendingRecruiterAuth?.otpToken || null,
+        }),
       });
     }
 
@@ -1143,7 +1240,7 @@ document.getElementById('form-verify').addEventListener('submit', async (e) => {
   }
 });
 
-window.resendVerificationCode = async function() {
+window.resendVerificationCode = async function () {
   const targetEmail = pendingRecruiterAuth?.email || currentUser?.email;
   const bearerToken = pendingRecruiterAuth?.token || authToken;
   if (!targetEmail && !bearerToken) {
@@ -1165,8 +1262,8 @@ window.resendVerificationCode = async function() {
       headers,
       body: JSON.stringify({
         email: targetEmail || '',
-        mode: pendingRecruiterAuth?.mode || 'signup'
-      })
+        mode: pendingRecruiterAuth?.mode || 'signup',
+      }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed to resend code');
@@ -1177,7 +1274,12 @@ window.resendVerificationCode = async function() {
     if (data.emailSent) {
       setVerifyStatusBanner(data.message || 'Verification code resent to your email.', 'success');
     } else {
-      setVerifyStatusBanner(data.emailError ? `Email delivery notice: ${data.emailError}` : (data.message || 'Verification code regenerated.'), 'warning');
+      setVerifyStatusBanner(
+        data.emailError
+          ? `Email delivery notice: ${data.emailError}`
+          : data.message || 'Verification code regenerated.',
+        'warning',
+      );
     }
   } catch (err) {
     setVerifyStatusBanner(`Error resending code: ${err.message}`, 'error');
@@ -1202,7 +1304,7 @@ document.getElementById('form-company')?.addEventListener('submit', async (e) =>
   try {
     const res = await apiRequest('/auth/company-profile', {
       method: 'POST',
-      body: JSON.stringify({ companyName, website, industry, companySize, country })
+      body: JSON.stringify({ companyName, website, industry, companySize, country }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed to save company profile');
@@ -1221,14 +1323,16 @@ document.getElementById('form-company')?.addEventListener('submit', async (e) =>
         }
       }, 350);
     }
-    alert('Onboarding complete! You can now start posting roles and screening candidates based on required skills.');
+    alert(
+      'Onboarding complete! You can now start posting roles and screening candidates based on required skills.',
+    );
   } catch (err) {
     alert(err.message);
   }
 });
 
 // Company Settings synchronization & update
-window.syncSettingsCompanyFields = function() {
+window.syncSettingsCompanyFields = function () {
   if (currentOrg) {
     const sName = document.getElementById('settings-co-name');
     const sWeb = document.getElementById('settings-co-website');
@@ -1252,7 +1356,7 @@ if (settingsCoForm) {
     try {
       const res = await apiRequest('/auth/company-profile', {
         method: 'POST',
-        body: JSON.stringify({ companyName, website, industry })
+        body: JSON.stringify({ companyName, website, industry }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to update company profile');
@@ -1262,7 +1366,9 @@ if (settingsCoForm) {
       if (statusEl) {
         statusEl.style.display = 'block';
         statusEl.textContent = '✓ Company profile updated successfully!';
-        setTimeout(() => { statusEl.style.display = 'none'; }, 3500);
+        setTimeout(() => {
+          statusEl.style.display = 'none';
+        }, 3500);
       }
     } catch (err) {
       alert('Error updating company profile: ' + err.message);
@@ -1271,15 +1377,15 @@ if (settingsCoForm) {
 }
 
 // --- Tab Switching ---
-window.switchTab = function(tabName) {
+window.switchTab = function (tabName) {
   document.body.classList.remove('is-wizard-open');
   document.body.classList.remove('is-showcase-preview');
   const wizardEl = document.getElementById('view-interview-wizard');
   if (wizardEl) wizardEl.style.display = 'none';
-  document.querySelectorAll('.tab-pane').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.tab-pane').forEach((el) => (el.style.display = 'none'));
   const mainNav = document.getElementById('main-nav-tabs');
   if (mainNav) {
-    mainNav.querySelectorAll('.nav-btn').forEach(el => {
+    mainNav.querySelectorAll('.nav-btn').forEach((el) => {
       if (el.dataset.tab === tabName) el.classList.add('active');
       else el.classList.remove('active');
     });
@@ -1315,37 +1421,39 @@ const GENERAL_LANGUAGE_TEMPLATES = {
   python: `# Python 3 Sandbox\n# Write or test your code implementation below:\ndef solution():\n    # TODO: Implement your solution here\n    return True\n\n# Test execution:\nprint('Result:', solution())`,
   cpp: `// C++ (GCC) Sandbox\n#include <iostream>\nusing namespace std;\n\nint main() {\n    // TODO: Implement your solution here\n    cout << "Program running successfully" << endl;\n    return 0;\n}`,
   java: `// Java 21 Sandbox\nimport java.util.*;\n\npublic class Solution {\n    public static void main(String[] args) {\n        // TODO: Implement your solution here\n        System.out.println("Program running successfully");\n    }\n}`,
-  sql: `-- SQL Sandbox\n-- Write your SQL query below:\nSELECT \n    id, name, created_at\nFROM records\nWHERE status = 'active'\nLIMIT 10;`
+  sql: `-- SQL Sandbox\n-- Write your SQL query below:\nSELECT \n    id, name, created_at\nFROM records\nWHERE status = 'active'\nLIMIT 10;`,
 };
 
 // --- LeetCode Problem Catalog (Clean unsolved skeletons across all languages) ---
 const LEETCODE_CATALOG = {
-  '1': {
+  1: {
     title: 'LeetCode #1: Two Sum',
     difficulty: 'Easy',
-    description: 'Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target. Each input has exactly one solution.',
+    description:
+      'Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target. Each input has exactly one solution.',
     testcases: 'Input: nums = [2,7,11,15], target = 9 | Expected Output: [0,1]',
     templates: {
       javascript: `/**\n * @param {number[]} nums\n * @param {number} target\n * @return {number[]}\n */\nfunction twoSum(nums, target) {\n  // TODO: Implement your solution here\n  \n}\n\n// Test execution:\nconst res = twoSum([2, 7, 11, 15], 9);\nconsole.log('Test [2,7,11,15], target 9 -> Result:', res);`,
       python: `def two_sum(nums: list[int], target: int) -> list[int]:\n    # TODO: Implement your solution here\n    pass\n\n# Test execution:\nprint('Test [2,7,11,15], target 9 -> Result:', two_sum([2, 7, 11, 15], 9))`,
       cpp: `#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<int> twoSum(vector<int>& nums, int target) {\n    // TODO: Implement your solution here\n    return {};\n}\n\nint main() {\n    vector<int> nums = {2, 7, 11, 15};\n    auto res = twoSum(nums, 9);\n    cout << "Finished testing." << endl;\n    return 0;\n}`,
       java: `import java.util.*;\n\npublic class Solution {\n    public static int[] twoSum(int[] nums, int target) {\n        // TODO: Implement your solution here\n        return new int[]{};\n    }\n\n    public static void main(String[] args) {\n        int[] nums = {2, 7, 11, 15};\n        System.out.println(Arrays.toString(twoSum(nums, 9)));\n    }\n}`,
-      sql: `-- Select pairs summing to target:\nSELECT a.val, b.val\nFROM numbers a\nJOIN numbers b ON a.id < b.id\nWHERE a.val + b.val = 9;`
-    }
+      sql: `-- Select pairs summing to target:\nSELECT a.val, b.val\nFROM numbers a\nJOIN numbers b ON a.id < b.id\nWHERE a.val + b.val = 9;`,
+    },
   },
-  '20': {
+  20: {
     title: 'LeetCode #20: Valid Parentheses',
     difficulty: 'Easy',
-    description: 'Given a string s containing just characters \'()[]{}\', determine if the input string is valid. Open brackets must be closed by the same type in correct order.',
+    description:
+      "Given a string s containing just characters '()[]{}', determine if the input string is valid. Open brackets must be closed by the same type in correct order.",
     testcases: 'Input: s = "()[]{}" | Expected Output: true',
     templates: {
       javascript: `/**\n * @param {string} s\n * @return {boolean}\n */\nfunction isValid(s) {\n  // TODO: Implement using stack\n  \n}\n\nconsole.log('Test "()[]{}":', isValid("()[]{}"));`,
       python: `def is_valid(s: str) -> bool:\n    # TODO: Implement using stack\n    pass\n\nprint('Test "()[]{}":', is_valid("()[]{}"))`,
       cpp: `#include <iostream>\n#include <string>\n#include <stack>\nusing namespace std;\n\nbool isValid(string s) {\n    // TODO: Implement using stack\n    return false;\n}\n\nint main() {\n    cout << boolalpha << isValid("()[]{}") << endl;\n    return 0;\n}`,
-      java: `import java.util.*;\n\npublic class Solution {\n    public static boolean isValid(String s) {\n        // TODO: Implement using stack\n        return false;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(isValid("()[]{}"));\n    }\n}`
-    }
+      java: `import java.util.*;\n\npublic class Solution {\n    public static boolean isValid(String s) {\n        // TODO: Implement using stack\n        return false;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(isValid("()[]{}"));\n    }\n}`,
+    },
   },
-  '21': {
+  21: {
     title: 'LeetCode #21: Merge Two Sorted Lists',
     difficulty: 'Easy',
     description: 'Merge two sorted linked lists list1 and list2 into a single sorted list.',
@@ -1354,70 +1462,75 @@ const LEETCODE_CATALOG = {
       javascript: `function mergeTwoLists(list1, list2) {\n  // TODO: Implement merging logic\n  \n}\n\nconsole.log('Result:', mergeTwoLists([1,2,4], [1,3,4]));`,
       python: `def merge_two_lists(list1, list2):\n    # TODO: Implement merging logic\n    pass\n\nprint('Result:', merge_two_lists([1,2,4], [1,3,4]))`,
       cpp: `#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<int> mergeTwoLists(vector<int>& l1, vector<int>& l2) {\n    // TODO: Implement merging logic\n    return {};\n}`,
-      java: `import java.util.*;\n\npublic class Solution {\n    public static List<Integer> mergeTwoLists(List<Integer> l1, List<Integer> l2) {\n        // TODO: Implement merging logic\n        return new ArrayList<>();\n    }\n}`
-    }
+      java: `import java.util.*;\n\npublic class Solution {\n    public static List<Integer> mergeTwoLists(List<Integer> l1, List<Integer> l2) {\n        // TODO: Implement merging logic\n        return new ArrayList<>();\n    }\n}`,
+    },
   },
-  '53': {
+  53: {
     title: 'LeetCode #53: Maximum Subarray',
     difficulty: 'Medium',
-    description: 'Given an integer array nums, find the contiguous subarray with the largest sum and return its sum (Kadane\'s Algorithm).',
+    description:
+      "Given an integer array nums, find the contiguous subarray with the largest sum and return its sum (Kadane's Algorithm).",
     testcases: 'Input: nums = [-2,1,-3,4,-1,2,1,-5,4] | Expected Output: 6',
     templates: {
       javascript: `/**\n * @param {number[]} nums\n * @return {number}\n */\nfunction maxSubArray(nums) {\n  // TODO: Implement Kadane's Algorithm\n  \n}\n\nconsole.log('Result:', maxSubArray([-2,1,-3,4,-1,2,1,-5,4]));`,
       python: `def max_sub_array(nums: list[int]) -> int:\n    # TODO: Implement Kadane's Algorithm\n    pass\n\nprint('Result:', max_sub_array([-2,1,-3,4,-1,2,1,-5,4]))`,
       cpp: `#include <iostream>\n#include <vector>\nusing namespace std;\n\nint maxSubArray(vector<int>& nums) {\n    // TODO: Implement Kadane's Algorithm\n    return 0;\n}`,
-      java: `public class Solution {\n    public static int maxSubArray(int[] nums) {\n        // TODO: Implement Kadane's Algorithm\n        return 0;\n    }\n}`
-    }
+      java: `public class Solution {\n    public static int maxSubArray(int[] nums) {\n        // TODO: Implement Kadane's Algorithm\n        return 0;\n    }\n}`,
+    },
   },
-  '3': {
+  3: {
     title: 'LeetCode #3: Longest Substring Without Repeating Characters',
     difficulty: 'Medium',
-    description: 'Find the length of the longest substring without duplicate characters using a sliding window.',
+    description:
+      'Find the length of the longest substring without duplicate characters using a sliding window.',
     testcases: 'Input: s = "abcabcbb" | Expected Output: 3 ("abc")',
     templates: {
       javascript: `function lengthOfLongestSubstring(s) {\n  // TODO: Implement sliding window\n  \n}\n\nconsole.log('Result:', lengthOfLongestSubstring("abcabcbb"));`,
       python: `def length_of_longest_substring(s: str) -> int:\n    # TODO: Implement sliding window\n    pass\n\nprint('Result:', length_of_longest_substring("abcabcbb"))`,
       cpp: `#include <iostream>\n#include <string>\nusing namespace std;\n\nint lengthOfLongestSubstring(string s) {\n    // TODO: Implement sliding window\n    return 0;\n}`,
-      java: `public class Solution {\n    public static int lengthOfLongestSubstring(String s) {\n        // TODO: Implement sliding window\n        return 0;\n    }\n}`
-    }
+      java: `public class Solution {\n    public static int lengthOfLongestSubstring(String s) {\n        // TODO: Implement sliding window\n        return 0;\n    }\n}`,
+    },
   },
-  '206': {
+  206: {
     title: 'LeetCode #206: Reverse Linked List',
     difficulty: 'Easy',
-    description: 'Given the head of a singly linked list, reverse the list, and return the reversed list.',
+    description:
+      'Given the head of a singly linked list, reverse the list, and return the reversed list.',
     testcases: 'Input: head = [1,2,3,4,5] | Expected Output: [5,4,3,2,1]',
     templates: {
       javascript: `function reverseList(head) {\n  // TODO: Implement linked list reversal\n  \n}\n\nconsole.log('Result:', reverseList([1,2,3,4,5]));`,
       python: `def reverse_list(head):\n    # TODO: Implement linked list reversal\n    pass\n\nprint('Result:', reverse_list([1,2,3,4,5]))`,
       cpp: `// Reverse Linked List skeleton in C++\nstruct ListNode { int val; ListNode *next; };\nListNode* reverseList(ListNode* head) {\n    // TODO: Implement linked list reversal\n    return nullptr;\n}`,
-      java: `public class Solution {\n    // TODO: Implement linked list reversal\n}`
-    }
+      java: `public class Solution {\n    // TODO: Implement linked list reversal\n}`,
+    },
   },
-  '70': {
+  70: {
     title: 'LeetCode #70: Climbing Stairs',
     difficulty: 'Easy',
-    description: 'You are climbing a staircase with n steps. Each time you climb 1 or 2 steps. How many distinct ways can you climb to the top?',
+    description:
+      'You are climbing a staircase with n steps. Each time you climb 1 or 2 steps. How many distinct ways can you climb to the top?',
     testcases: 'Input: n = 3 | Expected Output: 3',
     templates: {
       javascript: `function climbStairs(n) {\n  // TODO: Implement dynamic programming solution\n  \n}\n\nconsole.log('Ways for 3 steps:', climbStairs(3));`,
       python: `def climb_stairs(n: int) -> int:\n    # TODO: Implement dynamic programming solution\n    pass\n\nprint('Ways for 3 steps:', climb_stairs(3))`,
       cpp: `int climbStairs(int n) {\n    // TODO: Implement dynamic programming solution\n    return 0;\n}`,
-      java: `public class Solution {\n    public static int climbStairs(int n) {\n        // TODO: Implement dynamic programming solution\n        return 0;\n    }\n}`
-    }
+      java: `public class Solution {\n    public static int climbStairs(int n) {\n        // TODO: Implement dynamic programming solution\n        return 0;\n    }\n}`,
+    },
   },
-  '121': {
+  121: {
     title: 'LeetCode #121: Best Time to Buy and Sell Stock',
     difficulty: 'Easy',
-    description: 'Given array prices where prices[i] is stock price on day i. Return maximum profit from a single buy and sell transaction.',
+    description:
+      'Given array prices where prices[i] is stock price on day i. Return maximum profit from a single buy and sell transaction.',
     testcases: 'Input: prices = [7,1,5,3,6,4] | Expected Output: 5',
     templates: {
       javascript: `function maxProfit(prices) {\n  // TODO: Implement single-pass price tracking\n  \n}\n\nconsole.log('Max profit for [7,1,5,3,6,4]:', maxProfit([7,1,5,3,6,4]));`,
       python: `def max_profit(prices: list[int]) -> int:\n    # TODO: Implement single-pass price tracking\n    pass\n\nprint('Max profit for [7,1,5,3,6,4]:', max_profit([7,1,5,3,6,4]))`,
       cpp: `#include <vector>\nusing namespace std;\nint maxProfit(vector<int>& prices) {\n    // TODO: Implement single-pass price tracking\n    return 0;\n}`,
-      java: `public class Solution {\n    public static int maxProfit(int[] prices) {\n        // TODO: Implement single-pass price tracking\n        return 0;\n    }\n}`
-    }
+      java: `public class Solution {\n    public static int maxProfit(int[] prices) {\n        // TODO: Implement single-pass price tracking\n        return 0;\n    }\n}`,
+    },
   },
-  '15': {
+  15: {
     title: 'LeetCode #15: 3Sum',
     difficulty: 'Medium',
     description: 'Find all unique triplets [nums[i], nums[j], nums[k]] in nums that sum to 0.',
@@ -1426,10 +1539,10 @@ const LEETCODE_CATALOG = {
       javascript: `function threeSum(nums) {\n  // TODO: Sort array and use two-pointer technique\n  \n}\n\nconsole.log('Result:', threeSum([-1,0,1,2,-1,-4]));`,
       python: `def three_sum(nums: list[int]) -> list[list[int]]:\n    # TODO: Sort array and use two-pointer technique\n    pass\n\nprint('Result:', three_sum([-1,0,1,2,-1,-4]))`,
       cpp: `#include <vector>\nusing namespace std;\nvector<vector<int>> threeSum(vector<int>& nums) {\n    // TODO: Sort array and use two-pointer technique\n    return {};\n}`,
-      java: `import java.util.*;\npublic class Solution {\n    public static List<List<Integer>> threeSum(int[] nums) {\n        // TODO: Sort array and use two-pointer technique\n        return new ArrayList<>();\n    }\n}`
-    }
+      java: `import java.util.*;\npublic class Solution {\n    public static List<List<Integer>> threeSum(int[] nums) {\n        // TODO: Sort array and use two-pointer technique\n        return new ArrayList<>();\n    }\n}`,
+    },
   },
-  '200': {
+  200: {
     title: 'LeetCode #200: Number of Islands',
     difficulty: 'Medium',
     description: 'Count the number of islands in an m x n 2D binary grid using DFS/BFS traversal.',
@@ -1438,9 +1551,9 @@ const LEETCODE_CATALOG = {
       javascript: `function numIslands(grid) {\n  // TODO: Implement DFS or BFS grid traversal\n  \n}\n\nconsole.log('Test Grid Result:', numIslands([["1","1"],["0","1"]]));`,
       python: `def num_islands(grid: list[list[str]]) -> int:\n    # TODO: Implement DFS or BFS grid traversal\n    pass\n\nprint('Test Grid Result:', num_islands([["1","1"],["0","1"]]))`,
       cpp: `#include <vector>\nusing namespace std;\nint numIslands(vector<vector<char>>& grid) {\n    // TODO: Implement DFS or BFS grid traversal\n    return 0;\n}`,
-      java: `public class Solution {\n    public static int numIslands(char[][] grid) {\n        // TODO: Implement DFS or BFS grid traversal\n        return 0;\n    }\n}`
-    }
-  }
+      java: `public class Solution {\n    public static int numIslands(char[][] grid) {\n        // TODO: Implement DFS or BFS grid traversal\n        return 0;\n    }\n}`,
+    },
+  },
 };
 
 // --- Role Presets ---
@@ -1448,33 +1561,33 @@ const ROLE_PRESETS = {
   backend_python: {
     title: 'Junior Python / Backend Engineer',
     skills: 'Python, SQL, REST APIs, Git',
-    jd: 'Looking for a backend engineer proficient in Python, SQL databases, API integration, and Git. Candidates will be assessed on foundational problem-solving, clean code execution, and database queries.'
+    jd: 'Looking for a backend engineer proficient in Python, SQL databases, API integration, and Git. Candidates will be assessed on foundational problem-solving, clean code execution, and database queries.',
   },
   frontend_react: {
     title: 'Frontend Developer (React / TypeScript)',
     skills: 'React, TypeScript, JavaScript, HTML/CSS, REST APIs, Git',
-    jd: 'Seeking a frontend software engineer to build responsive user interfaces using React and TypeScript. Must understand component state management, asynchronous API data fetching, and web performance optimization.'
+    jd: 'Seeking a frontend software engineer to build responsive user interfaces using React and TypeScript. Must understand component state management, asynchronous API data fetching, and web performance optimization.',
   },
   fullstack_node: {
     title: 'Full-Stack Developer (Node.js / React)',
     skills: 'JavaScript, Node.js, React, SQL, REST APIs, Git, Docker',
-    jd: 'Looking for a full-stack engineer who can develop Node.js backend services and React frontend clients. Focus on end-to-end data flow, database schemas, authentication, and clean modular code.'
+    jd: 'Looking for a full-stack engineer who can develop Node.js backend services and React frontend clients. Focus on end-to-end data flow, database schemas, authentication, and clean modular code.',
   },
   data_sql: {
     title: 'Data Engineer / SQL Developer',
     skills: 'SQL, Python, PostgreSQL, Data Structures, Git',
-    jd: 'Seeking a developer focused on SQL databases, schema normalization, query optimization, indexing strategies, and automated data pipelines.'
+    jd: 'Seeking a developer focused on SQL databases, schema normalization, query optimization, indexing strategies, and automated data pipelines.',
   },
   devops: {
     title: 'DevOps & Cloud Engineer',
     skills: 'Docker, Kubernetes, AWS, Linux / Bash, Git, CI/CD',
-    jd: 'Responsible for containerized application deployments, infrastructure automation, Docker builds, and cloud service integration.'
+    jd: 'Responsible for containerized application deployments, infrastructure automation, Docker builds, and cloud service integration.',
   },
   mobile: {
     title: 'Mobile App Developer (React Native / Flutter)',
     skills: 'Mobile Development, JavaScript, React Native, REST APIs, Git',
-    jd: 'Looking for a mobile developer to build cross-platform applications. Knowledge of mobile UI patterns, asynchronous data syncing, and native device APIs.'
-  }
+    jd: 'Looking for a mobile developer to build cross-platform applications. Knowledge of mobile UI patterns, asynchronous data syncing, and native device APIs.',
+  },
 };
 
 // =====================================================================
@@ -1501,8 +1614,8 @@ const ROLE_CATEGORIES = [
       'Software Architect',
       'Engineering Manager / Tech Lead',
       'Competitive Programming / DSA Round',
-      'System Design Round'
-    ]
+      'System Design Round',
+    ],
   },
   {
     category: 'Data, AI & Analytics',
@@ -1516,8 +1629,8 @@ const ROLE_CATEGORIES = [
       'Computer Vision Engineer',
       'Business Intelligence (Power BI / Tableau)',
       'MIS / Excel Analyst',
-      'Research Scientist'
-    ]
+      'Research Scientist',
+    ],
   },
   {
     category: 'Security & Networking',
@@ -1526,8 +1639,8 @@ const ROLE_CATEGORIES = [
       'Ethical Hacker / Penetration Tester',
       'SOC Analyst',
       'Network Engineer',
-      'IT Support / Helpdesk'
-    ]
+      'IT Support / Helpdesk',
+    ],
   },
   {
     category: 'Design & Creative',
@@ -1541,8 +1654,8 @@ const ROLE_CATEGORIES = [
       'Photographer / Videographer',
       'Product Designer',
       'Interior Designer',
-      'Fashion Designer'
-    ]
+      'Fashion Designer',
+    ],
   },
   {
     category: 'Marketing & Content',
@@ -1561,8 +1674,8 @@ const ROLE_CATEGORIES = [
       'Public Relations (PR)',
       'Content Strategist',
       'Community Manager',
-      'Affiliate Marketing'
-    ]
+      'Affiliate Marketing',
+    ],
   },
   {
     category: 'Sales & Business',
@@ -1576,8 +1689,8 @@ const ROLE_CATEGORIES = [
       'Pre-Sales Consultant',
       'Retail / Store Manager',
       'Real Estate Agent',
-      'Insurance Advisor'
-    ]
+      'Insurance Advisor',
+    ],
   },
   {
     category: 'HR & Management',
@@ -1593,8 +1706,8 @@ const ROLE_CATEGORIES = [
       'Scrum Master / Agile Coach',
       'Business Analyst',
       'Operations Manager',
-      'Management Trainee / MBA Fresher'
-    ]
+      'Management Trainee / MBA Fresher',
+    ],
   },
   {
     category: 'Finance & Legal',
@@ -1607,8 +1720,8 @@ const ROLE_CATEGORIES = [
       'Banking (PO / Clerk)',
       'Legal Associate',
       'Compliance Officer',
-      'Company Secretary'
-    ]
+      'Company Secretary',
+    ],
   },
   {
     category: 'Operations & Core Engineering',
@@ -1621,8 +1734,8 @@ const ROLE_CATEGORIES = [
       'Electronics Engineer',
       'Chemical Engineer',
       'Manufacturing / Production',
-      'Quality Control (QC)'
-    ]
+      'Quality Control (QC)',
+    ],
   },
   {
     category: 'Education, Healthcare & Others',
@@ -1636,8 +1749,8 @@ const ROLE_CATEGORIES = [
       'Hospital Administration',
       'Hospitality / Hotel Management',
       'Airline / Cabin Crew',
-      'Government Exam Interviews (UPSC / SSC / State PSC)'
-    ]
+      'Government Exam Interviews (UPSC / SSC / State PSC)',
+    ],
   },
   {
     category: 'Non-job Interviews',
@@ -1649,15 +1762,19 @@ const ROLE_CATEGORIES = [
       'Startup Founder / Investor Pitch Practice',
       'Freelancer Client Interview',
       'English Communication / HR Round Practice',
-      'Internship Interview'
-    ]
-  }
+      'Internship Interview',
+    ],
+  },
 ];
 
 // Render role category list based on filter
 function filterRolesByCategory() {
-  const categoryFilter = (document.getElementById('role-category-select')?.value || '').toLowerCase();
-  const searchFilter = (document.getElementById('role-search-input')?.value || '').toLowerCase().trim();
+  const categoryFilter = (
+    document.getElementById('role-category-select')?.value || ''
+  ).toLowerCase();
+  const searchFilter = (document.getElementById('role-search-input')?.value || '')
+    .toLowerCase()
+    .trim();
   const container = document.getElementById('role-category-list');
   if (!container) return;
 
@@ -1666,14 +1783,14 @@ function filterRolesByCategory() {
 
   for (const group of ROLE_CATEGORIES) {
     if (categoryFilter && group.category.toLowerCase() !== categoryFilter) continue;
-    const matchedRoles = group.roles.filter(r =>
-      !searchFilter || r.toLowerCase().includes(searchFilter)
+    const matchedRoles = group.roles.filter(
+      (r) => !searchFilter || r.toLowerCase().includes(searchFilter),
     );
     if (!matchedRoles.length) continue;
     totalMatches += matchedRoles.length;
     html += `<div class="role-category-group">`;
     html += `<div class="role-category-header">${group.category}</div>`;
-    matchedRoles.forEach(role => {
+    matchedRoles.forEach((role) => {
       const currentTitle = document.getElementById('wiz-job-title')?.value || '';
       const isActive = currentTitle === role ? ' active' : '';
       html += `<span class="role-item${isActive}" onclick="selectRoleFromCategory('${role.replace(/'/g, "\\'")}')">${role}</span>`;
@@ -1697,66 +1814,67 @@ const CATEGORY_ROLE_DEFAULTS = {
     skills: 'React, TypeScript, JavaScript, CSS3, HTML5, REST APIs, Git',
     jd: 'Seeking a frontend developer proficient in modern JavaScript/TypeScript and frameworks (React, Angular, or Vue). Focus on responsive UI design, component state management, web performance, and API integration.',
     tools: { terminal: 1, word: 0, resume: 1 },
-    langs: 'javascript'
+    langs: 'javascript',
   },
   'Backend Developer (Node.js / Java / Python / Go)': {
     skills: 'Node.js, Python, Java, SQL, REST APIs, Docker, Git',
     jd: 'Looking for a backend software engineer to design and maintain scalable server-side APIs, database schemas, authentication systems, and microservices.',
     tools: { terminal: 1, word: 0, resume: 1 },
-    langs: 'javascript,python,sql'
+    langs: 'javascript,python,sql',
   },
   'Full Stack Developer': {
     skills: 'JavaScript, TypeScript, React, Node.js, SQL, REST APIs, Git, Docker',
     jd: 'Looking for a full-stack engineer who can develop backend services and modern frontend applications. Focus on end-to-end data flow, database schemas, and clean modular code.',
     tools: { terminal: 1, word: 0, resume: 1 },
-    langs: 'javascript,python,sql'
+    langs: 'javascript,python,sql',
   },
   'Mobile App Developer (Android / iOS / Flutter / React Native)': {
     skills: 'Flutter, React Native, Kotlin, Swift, REST APIs, Mobile UI, Git',
     jd: 'Seeking a mobile app developer to build high-performance mobile applications across Android and iOS. Focus on responsive UX, state management, offline sync, and native device integrations.',
     tools: { terminal: 1, word: 0, resume: 1 },
-    langs: 'javascript'
+    langs: 'javascript',
   },
   'DevOps Engineer': {
     skills: 'Docker, Kubernetes, AWS, CI/CD, Terraform, Linux, Git, Bash',
     jd: 'Responsible for infrastructure automation, CI/CD pipelines, container orchestration, monitoring, and cloud resource management.',
     tools: { terminal: 1, word: 0, resume: 1 },
-    langs: 'python'
+    langs: 'python',
   },
   'Cloud Engineer (AWS / Azure / GCP)': {
     skills: 'AWS, Azure, Cloud Architecture, Terraform, Docker, Networking, Security',
     jd: 'Design and deploy scalable, fault-tolerant cloud solutions. Manage identity access, networking VPCs, cost optimization, and automated cloud infrastructure.',
     tools: { terminal: 1, word: 0, resume: 1 },
-    langs: 'python,sql'
+    langs: 'python,sql',
   },
   'Site Reliability Engineer (SRE)': {
     skills: 'Linux, Distributed Systems, Prometheus, Kubernetes, Python, Incident Management',
     jd: 'Maintain uptime, reliability, and observability of production services. Focus on SLIs/SLOs, latency optimization, and automated incident recovery.',
     tools: { terminal: 1, word: 0, resume: 1 },
-    langs: 'python'
+    langs: 'python',
   },
   'QA / Manual Testing': {
     skills: 'Manual Testing, Test Scenarios, Bug Lifecycle, JIRA, Regression Testing, API Testing',
     jd: 'Perform comprehensive manual testing, exploratory testing, boundary value analysis, and detailed test case documentation across web and mobile platforms.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
   'Automation Testing (Selenium / Cypress)': {
     skills: 'Selenium, Cypress, JavaScript, Python, Test Automation, CI/CD, Postman',
     jd: 'Develop automated test suites, end-to-end testing scripts, API test automation, and integrate test suites into continuous integration pipelines.',
     tools: { terminal: 1, word: 0, resume: 1 },
-    langs: 'javascript,python'
+    langs: 'javascript,python',
   },
   'Competitive Programming / DSA Round': {
     skills: 'Data Structures, Algorithms, Dynamic Programming, Graphs, Trees, Big-O Complexity',
     jd: 'Rigorous algorithmic evaluation focusing on data structures, time and space complexity analysis, edge case handling, and optimal code execution.',
     tools: { terminal: 1, word: 0, resume: 1 },
     langs: 'javascript,python,cpp,java',
-    dsa: true
+    dsa: true,
   },
   'System Design Round': {
-    skills: 'High-Level Design, Distributed Systems, Microservices, Caching, Load Balancing, SQL/NoSQL',
+    skills:
+      'High-Level Design, Distributed Systems, Microservices, Caching, Load Balancing, SQL/NoSQL',
     jd: 'Technical architecture round evaluating scalability, data partitioning, trade-offs between consistency and availability (CAP theorem), and API specifications.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
 
   // Data, AI & Analytics
@@ -1764,180 +1882,206 @@ const CATEGORY_ROLE_DEFAULTS = {
     skills: 'SQL, Excel, Power BI, Tableau, Python, Data Cleaning, Metrics & KPIs',
     jd: 'Analyze business datasets to identify trends, create actionable executive dashboards, optimize reporting pipelines, and communicate data-driven insights.',
     tools: { terminal: 1, word: 1, resume: 1 },
-    langs: 'sql,python'
+    langs: 'sql,python',
   },
   'Data Scientist': {
     skills: 'Python, Machine Learning, Statistics, Pandas, Scikit-Learn, SQL, Data Modeling',
     jd: 'Develop predictive models, conduct statistical hypothesis testing, extract insights from structured and unstructured data, and deploy ML models into production.',
     tools: { terminal: 1, word: 0, resume: 1 },
-    langs: 'python,sql'
+    langs: 'python,sql',
   },
   'Data Engineer': {
     skills: 'SQL, Python, Spark, ETL Pipelines, PostgreSQL, Data Warehousing, Airflow',
     jd: 'Design and build resilient data pipelines, manage data lakes and warehouses, optimize complex SQL queries, and ensure data governance and hygiene.',
     tools: { terminal: 1, word: 0, resume: 1 },
-    langs: 'sql,python'
+    langs: 'sql,python',
   },
   'Machine Learning Engineer': {
     skills: 'Python, PyTorch, TensorFlow, MLOps, Docker, Algorithms, Model Deployment',
     jd: 'Train, evaluate, and deploy production-grade machine learning models. Optimize inference latency, monitor model drift, and scale pipeline pipelines.',
     tools: { terminal: 1, word: 0, resume: 1 },
-    langs: 'python'
+    langs: 'python',
   },
   'AI / Prompt Engineer': {
     skills: 'LLMs, Prompt Engineering, LangChain, Python, RAG Architectures, OpenAI / Claude APIs',
     jd: 'Design and optimize prompts, evaluate LLM outputs, implement retrieval-augmented generation (RAG) pipelines, and integrate generative AI agents into business workflows.',
     tools: { terminal: 1, word: 1, resume: 1 },
-    langs: 'python,javascript'
+    langs: 'python,javascript',
   },
 
   // Security & Networking
   'Cybersecurity Analyst': {
-    skills: 'Network Security, Threat Intelligence, SIEM, Incident Response, Firewall, Vulnerability Assessment',
+    skills:
+      'Network Security, Threat Intelligence, SIEM, Incident Response, Firewall, Vulnerability Assessment',
     jd: 'Monitor security operations, investigate incidents, analyze vulnerability logs, and ensure adherence to cybersecurity frameworks and organizational compliance.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
   'Ethical Hacker / Penetration Tester': {
-    skills: 'Penetration Testing, Kali Linux, OWASP Top 10, Burp Suite, Network Vulnerability, Exploit Analysis',
+    skills:
+      'Penetration Testing, Kali Linux, OWASP Top 10, Burp Suite, Network Vulnerability, Exploit Analysis',
     jd: 'Perform authorized penetration testing against web applications, network infrastructure, and APIs. Identify vulnerabilities and provide remediation strategies.',
     tools: { terminal: 1, word: 1, resume: 1 },
-    langs: 'python'
+    langs: 'python',
   },
 
   // Design & Creative
   'UI/UX Designer': {
     skills: 'Figma, User Research, Wireframing, Prototyping, Design Systems, Usability Testing',
     jd: 'Create intuitive, user-centered digital experiences. Conduct user interviews, build wireframes and interactive prototypes, and collaborate closely with developers.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
   'Graphic Designer': {
     skills: 'Adobe Photoshop, Illustrator, Visual Identity, Typography, Branding, Layout Design',
     jd: 'Produce creative visual assets for digital marketing, social media, branding collateral, and corporate presentations.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
 
   // Marketing & Content
   'SEO Specialist': {
-    skills: 'Technical SEO, Keyword Research, Google Search Console, Google Analytics, Link Building',
+    skills:
+      'Technical SEO, Keyword Research, Google Search Console, Google Analytics, Link Building',
     jd: 'Drive organic search traffic through technical site audits, keyword optimization, content gap analysis, and search engine ranking strategies.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
   'Content Writer': {
     skills: 'Copywriting, SEO Writing, Editorial Strategy, Storytelling, Proofreading, Brand Voice',
     jd: 'Write engaging, high-conversion articles, case studies, blog posts, and website copy that aligns with brand narrative and audience intent.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
   'Performance Marketing (Google Ads / Meta Ads)': {
-    skills: 'Google Ads, Meta Ads, ROAS Optimization, Conversion Tracking, A/B Testing, Campaign Budgeting',
+    skills:
+      'Google Ads, Meta Ads, ROAS Optimization, Conversion Tracking, A/B Testing, Campaign Budgeting',
     jd: 'Plan, execute, and optimize paid acquisition campaigns across search and social channels. Maximize ROAS and improve cost-per-acquisition metrics.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
 
   // Sales & Business
   'Business Development Executive (BDE)': {
-    skills: 'B2B Sales, Lead Prospecting, Cold Outreach, Product Pitching, Negotiation, CRM Management',
+    skills:
+      'B2B Sales, Lead Prospecting, Cold Outreach, Product Pitching, Negotiation, CRM Management',
     jd: 'Identify target accounts, initiate outreach to key decision-makers, deliver compelling sales demonstrations, and close commercial partnerships.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
   'Customer Success Manager': {
     skills: 'Client Retention, Customer Onboarding, Product Adoption, Health Scoring, Upselling',
     jd: 'Ensure customer satisfaction, facilitate smooth product onboarding, drive platform adoption, and reduce churn through proactive relationship management.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
 
   // HR & Management
   'HR Executive / Generalist': {
-    skills: 'Employee Relations, HR Operations, Onboarding, Labor Compliance, Performance Management',
+    skills:
+      'Employee Relations, HR Operations, Onboarding, Labor Compliance, Performance Management',
     jd: 'Manage core human resource activities including onboarding, employee engagement, HR compliance policies, grievance resolution, and performance tracking.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
   'Talent Acquisition / Recruiter': {
-    skills: 'Technical Sourcing, Candidate Screening, Boolean Search, ATS Systems, Interview Coordination',
+    skills:
+      'Technical Sourcing, Candidate Screening, Boolean Search, ATS Systems, Interview Coordination',
     jd: 'Source, screen, and interview candidates for specialized positions. Build talent pipelines and manage end-to-end recruitment lifecycle.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
   'Product Manager': {
-    skills: 'Product Roadmapping, User Stories, PRD Documentation, Feature Prioritization, Agile Methodologies',
+    skills:
+      'Product Roadmapping, User Stories, PRD Documentation, Feature Prioritization, Agile Methodologies',
     jd: 'Define product vision and roadmap, write comprehensive PRDs, prioritize feature backlogs, and collaborate with engineering and design to deliver high-impact products.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
   'Project Manager': {
-    skills: 'Agile/Scrum, JIRA, Sprint Planning, Scope Management, Risk Mitigation, Stakeholder Communication',
+    skills:
+      'Agile/Scrum, JIRA, Sprint Planning, Scope Management, Risk Mitigation, Stakeholder Communication',
     jd: 'Lead project execution, track milestones and budgets, coordinate cross-functional teams, and ensure on-time, high-quality deliverables.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
 
   // Finance & Legal
   'Financial Analyst': {
-    skills: 'Financial Modeling, DCF Valuation, Excel, Financial Statements, Forecasting, Variance Analysis',
+    skills:
+      'Financial Modeling, DCF Valuation, Excel, Financial Statements, Forecasting, Variance Analysis',
     jd: 'Perform detailed financial analysis, construct forecasting models, analyze historical data, and prepare investment memoranda for executive leadership.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
-  'Accountant': {
-    skills: 'General Ledger, Financial Accounting, Balance Sheet, Tax Filing, Bank Reconciliation, Auditing',
+  Accountant: {
+    skills:
+      'General Ledger, Financial Accounting, Balance Sheet, Tax Filing, Bank Reconciliation, Auditing',
     jd: 'Maintain financial records, prepare monthly reconciliations, manage accounts payable/receivable, and ensure compliance with accounting standards.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
 
   // Operations & Core Engineering
   'Mechanical Engineer': {
-    skills: 'AutoCAD, SolidWorks, Thermodynamics, Manufacturing Processes, GD&T, Finite Element Analysis',
+    skills:
+      'AutoCAD, SolidWorks, Thermodynamics, Manufacturing Processes, GD&T, Finite Element Analysis',
     jd: 'Design and analyze mechanical systems, generate production drawings, conduct stress analysis, and coordinate with fabrication and manufacturing teams.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
   'Electrical Engineer': {
-    skills: 'Circuit Design, PCB Layout, Power Systems, MATLAB, Microcontrollers, Electrical Safety',
+    skills:
+      'Circuit Design, PCB Layout, Power Systems, MATLAB, Microcontrollers, Electrical Safety',
     jd: 'Develop electrical circuits, design PCBs, verify schematics, and ensure product compliance with international electrical safety standards.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
 
   // Education, Healthcare & Others
   'Teacher / Tutor (School Subjects)': {
-    skills: 'Subject Matter Expertise, Pedagogy, Lesson Planning, Student Engagement, Assessment Design',
+    skills:
+      'Subject Matter Expertise, Pedagogy, Lesson Planning, Student Engagement, Assessment Design',
     jd: 'Deliver curriculum instruction, design engaging lesson plans, evaluate student comprehension, and provide constructive academic feedback.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
 
   // Non-job Interviews
   'College Admission Interview': {
-    skills: 'Academic Background, Problem-Solving, Extracurricular Leadership, Personal Values, Career Aspirations',
+    skills:
+      'Academic Background, Problem-Solving, Extracurricular Leadership, Personal Values, Career Aspirations',
     jd: 'Screen prospective candidates for academic passion, resilience, leadership potential, and cultural fit within the institution.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
   'Startup Founder / Investor Pitch Practice': {
-    skills: 'Pitch Presentation, Market Sizing (TAM/SAM), Unit Economics, Go-to-Market Strategy, Founder Conviction',
+    skills:
+      'Pitch Presentation, Market Sizing (TAM/SAM), Unit Economics, Go-to-Market Strategy, Founder Conviction',
     jd: 'Rigorous pitch simulation testing business model viability, competitive moat, financial projections, and founder vision under investor questioning.',
-    tools: { terminal: 0, word: 1, resume: 1 }
+    tools: { terminal: 0, word: 1, resume: 1 },
   },
   'English Communication / HR Round Practice': {
-    skills: 'Professional Articulation, Behavioral STAR Method, Spoken English Fluency, Confidence, Active Listening',
+    skills:
+      'Professional Articulation, Behavioral STAR Method, Spoken English Fluency, Confidence, Active Listening',
     jd: 'Behavioral and conversational round evaluating communication clarity, professional demeanor, and structured responses to situational HR scenarios.',
-    tools: { terminal: 0, word: 1, resume: 1 }
-  }
+    tools: { terminal: 0, word: 1, resume: 1 },
+  },
 };
 
 const CATEGORY_DEFAULT_SKILLS = {
-  'Software & Tech': 'Problem Solving, Algorithms, Clean Code, Git, Software Architecture, Debugging',
+  'Software & Tech':
+    'Problem Solving, Algorithms, Clean Code, Git, Software Architecture, Debugging',
   'Data, AI & Analytics': 'Python, SQL, Data Analysis, Machine Learning, Statistics, Data Modeling',
   'Security & Networking': 'Network Protocols, Cybersecurity, Firewalls, Threat Analysis, Linux',
-  'Design & Creative': 'UI/UX Principles, Figma, Adobe Suite, Visual Design, User Research, Prototyping',
-  'Marketing & Content': 'SEO, Content Strategy, Social Media Marketing, Copywriting, Campaign Analytics',
-  'Sales & Business': 'Client Communication, Negotiation, Lead Generation, CRM, Presentation, Closing',
-  'HR & Management': 'Talent Sourcing, Behavioral Screening, Employee Relations, Communication, HR Policy',
-  'Finance & Legal': 'Financial Modeling, Accounting, Auditing, Compliance, Taxation, Excel & Reporting',
-  'Operations & Core Engineering': 'Engineering Principles, Process Optimization, Quality Control, CAD, Safety Standards',
-  'Education, Healthcare & Others': 'Subject Knowledge, Clinical/Pedagogical Skills, Communication, Documentation',
-  'Non-job Interviews': 'Personal Background, Problem Solving, Motivation & Goals, Communication, Situational Judgment'
+  'Design & Creative':
+    'UI/UX Principles, Figma, Adobe Suite, Visual Design, User Research, Prototyping',
+  'Marketing & Content':
+    'SEO, Content Strategy, Social Media Marketing, Copywriting, Campaign Analytics',
+  'Sales & Business':
+    'Client Communication, Negotiation, Lead Generation, CRM, Presentation, Closing',
+  'HR & Management':
+    'Talent Sourcing, Behavioral Screening, Employee Relations, Communication, HR Policy',
+  'Finance & Legal':
+    'Financial Modeling, Accounting, Auditing, Compliance, Taxation, Excel & Reporting',
+  'Operations & Core Engineering':
+    'Engineering Principles, Process Optimization, Quality Control, CAD, Safety Standards',
+  'Education, Healthcare & Others':
+    'Subject Knowledge, Clinical/Pedagogical Skills, Communication, Documentation',
+  'Non-job Interviews':
+    'Personal Background, Problem Solving, Motivation & Goals, Communication, Situational Judgment',
 };
 
-window.getSkillsForRole = function(roleTitle, category) {
+window.getSkillsForRole = function (roleTitle, category) {
   if (CATEGORY_ROLE_DEFAULTS[roleTitle]?.skills) {
     return CATEGORY_ROLE_DEFAULTS[roleTitle].skills;
   }
   return CATEGORY_DEFAULT_SKILLS[category] || 'Domain Knowledge, Communication, Problem Solving';
 };
 
-window.startInterviewCreationWizardWithRole = function(roleTitle, category) {
+window.startInterviewCreationWizardWithRole = function (roleTitle, category) {
   if (!authToken) {
     if (roleTitle) sessionStorage.setItem('pending_wizard_role', roleTitle);
     if (typeof openAuthModal === 'function') openAuthModal('signup');
@@ -1955,7 +2099,7 @@ window.startInterviewCreationWizardWithRole = function(roleTitle, category) {
 };
 
 // Called when a role pill is clicked in the browser
-window.selectRoleFromCategory = function(roleTitle) {
+window.selectRoleFromCategory = function (roleTitle) {
   const titleInput = document.getElementById('wiz-job-title');
   if (titleInput) {
     titleInput.value = roleTitle;
@@ -1984,8 +2128,11 @@ window.selectRoleFromCategory = function(roleTitle) {
     if (conf.skills) {
       document.getElementById('wiz-job-skills').value = conf.skills;
       const lowerSkills = conf.skills.toLowerCase();
-      document.querySelectorAll('#skills-chip-cloud .chip-tag').forEach(tag => {
-        tag.classList.toggle('selected', lowerSkills.includes(tag.textContent.trim().toLowerCase()));
+      document.querySelectorAll('#skills-chip-cloud .chip-tag').forEach((tag) => {
+        tag.classList.toggle(
+          'selected',
+          lowerSkills.includes(tag.textContent.trim().toLowerCase()),
+        );
       });
     }
     if (conf.jd) {
@@ -1998,8 +2145,8 @@ window.selectRoleFromCategory = function(roleTitle) {
       toggleCompilerOptions();
     }
     if (conf.langs) {
-      const allowed = conf.langs.split(',').map(s => s.trim().toLowerCase());
-      document.querySelectorAll('.compiler-lang-check').forEach(cb => {
+      const allowed = conf.langs.split(',').map((s) => s.trim().toLowerCase());
+      document.querySelectorAll('.compiler-lang-check').forEach((cb) => {
         cb.checked = allowed.includes(cb.value.toLowerCase());
       });
     }
@@ -2013,7 +2160,8 @@ window.selectRoleFromCategory = function(roleTitle) {
     const skillsInput = document.getElementById('wiz-job-skills');
     if (skillsInput) skillsInput.value = defaultSkills;
     const jdInput = document.getElementById('wiz-job-jd');
-    if (jdInput) jdInput.value = `Seeking a qualified candidate for the position of ${roleTitle}. The candidate will be evaluated on core domain expertise, practical problem-solving, and communication skills.`;
+    if (jdInput)
+      jdInput.value = `Seeking a qualified candidate for the position of ${roleTitle}. The candidate will be evaluated on core domain expertise, practical problem-solving, and communication skills.`;
 
     const isTech = foundCategory === 'Software & Tech' || foundCategory === 'Data, AI & Analytics';
     document.getElementById('wiz-tool-terminal').checked = isTech;
@@ -2027,7 +2175,7 @@ window.selectRoleFromCategory = function(roleTitle) {
 let wizardCurrentStep = 1;
 let editingJobId = null;
 
-window.startInterviewCreationWizard = function() {
+window.startInterviewCreationWizard = function () {
   if (!authToken) {
     if (typeof openAuthModal === 'function') openAuthModal('signup');
     return;
@@ -2044,8 +2192,12 @@ window.startInterviewCreationWizard = function() {
   selectExperience('0-1 Yrs');
   clearAllSelectedQuestions();
   selectQuestionMode('ai_adaptive');
-  document.querySelectorAll('#qualifications-chip-cloud .chip-tag').forEach(t => t.classList.remove('selected'));
-  document.querySelectorAll('#skills-chip-cloud .chip-tag').forEach(t => t.classList.remove('selected'));
+  document
+    .querySelectorAll('#qualifications-chip-cloud .chip-tag')
+    .forEach((t) => t.classList.remove('selected'));
+  document
+    .querySelectorAll('#skills-chip-cloud .chip-tag')
+    .forEach((t) => t.classList.remove('selected'));
 
   const catSelect = document.getElementById('role-category-select');
   if (catSelect) catSelect.value = '';
@@ -2060,7 +2212,8 @@ window.startInterviewCreationWizard = function() {
   document.body.classList.add('is-wizard-open');
   document.getElementById('view-interview-dashboard').style.display = 'none';
   document.getElementById('view-interview-wizard').style.display = 'block';
-  const maxQEl = document.getElementById('wiz-max-questions'); if (maxQEl) maxQEl.value = '6';
+  const maxQEl = document.getElementById('wiz-max-questions');
+  if (maxQEl) maxQEl.value = '6';
   if (typeof resetLeetCodeSelectionDefaults === 'function') resetLeetCodeSelectionDefaults();
   selectWizardDuration(15);
   const dispToggle = document.getElementById('wiz-timer-display-toggle');
@@ -2072,7 +2225,7 @@ window.startInterviewCreationWizard = function() {
   updateLeetCodePreview();
 };
 
-window.cancelInterviewCreationWizard = function() {
+window.cancelInterviewCreationWizard = function () {
   editingJobId = null;
   clearAllSelectedQuestions();
   document.body.classList.remove('is-wizard-open');
@@ -2080,7 +2233,7 @@ window.cancelInterviewCreationWizard = function() {
   document.getElementById('view-interview-dashboard').style.display = 'block';
 };
 
-window.editInterview = async function(jobId) {
+window.editInterview = async function (jobId) {
   try {
     const res = await apiRequest(`/jobs/${jobId}`);
     if (!res.ok) {
@@ -2098,7 +2251,7 @@ window.editInterview = async function(jobId) {
     const customQual = document.getElementById('wiz-qualifications-custom');
     if (customQual) customQual.value = job.qualifications || '';
     const quals = (job.qualifications || '').toLowerCase();
-    document.querySelectorAll('#qualifications-chip-cloud .chip-tag').forEach(tag => {
+    document.querySelectorAll('#qualifications-chip-cloud .chip-tag').forEach((tag) => {
       const txt = tag.textContent.trim().toLowerCase();
       tag.classList.toggle('selected', quals.includes(txt));
     });
@@ -2113,7 +2266,7 @@ window.editInterview = async function(jobId) {
     filterRolesByCategory();
 
     const skillsList = (job.skills || '').toLowerCase();
-    document.querySelectorAll('#skills-chip-cloud .chip-tag').forEach(tag => {
+    document.querySelectorAll('#skills-chip-cloud .chip-tag').forEach((tag) => {
       const txt = tag.textContent.trim().toLowerCase();
       tag.classList.toggle('selected', skillsList.includes(txt));
     });
@@ -2127,9 +2280,9 @@ window.editInterview = async function(jobId) {
     document.getElementById('rule-code-exec').checked = rulesStr.includes('Code');
 
     const standardKeys = ['Camera', 'Focus', 'Objective', 'DPDP', 'Code'];
-    const customLines = rulesStr.split('\n').filter(line => {
+    const customLines = rulesStr.split('\n').filter((line) => {
       const trimmed = line.trim();
-      return trimmed && !standardKeys.some(k => trimmed.includes(k));
+      return trimmed && !standardKeys.some((k) => trimmed.includes(k));
     });
     document.getElementById('wiz-custom-rules').value = customLines.join('\n');
 
@@ -2140,8 +2293,8 @@ window.editInterview = async function(jobId) {
     toggleCompilerOptions();
 
     if (job.compiler_languages) {
-      const allowed = job.compiler_languages.split(',').map(s => s.trim().toLowerCase());
-      document.querySelectorAll('.compiler-lang-check').forEach(cb => {
+      const allowed = job.compiler_languages.split(',').map((s) => s.trim().toLowerCase());
+      document.querySelectorAll('.compiler-lang-check').forEach((cb) => {
         cb.checked = allowed.includes(cb.value.toLowerCase());
       });
     }
@@ -2162,7 +2315,11 @@ window.editInterview = async function(jobId) {
     const modeEl = document.getElementById('wiz-dsa-mode');
     if (modeEl) modeEl.value = job.dsa_question_mode || 'solve';
     const countEl = document.getElementById('wiz-dsa-count');
-    if (countEl) countEl.value = String(job.dsa_questions_count || Math.max(1, (job.leetcode_problem || '').split(',').filter(Boolean).length || 1));
+    if (countEl)
+      countEl.value = String(
+        job.dsa_questions_count ||
+          Math.max(1, (job.leetcode_problem || '').split(',').filter(Boolean).length || 1),
+      );
     const timeEl = document.getElementById('wiz-dsa-time-limit');
     if (timeEl) timeEl.value = String(job.dsa_time_limit_ms || 2000);
     const memEl = document.getElementById('wiz-dsa-memory-limit');
@@ -2210,15 +2367,19 @@ window.editInterview = async function(jobId) {
   }
 };
 
-window.deleteInterview = async function(jobId, encodedTitle) {
+window.deleteInterview = async function (jobId, encodedTitle) {
   const title = decodeURIComponent(encodedTitle || 'this interview');
-  if (!confirm(`Are you sure you want to delete interview "${title}"?\n\nThis will remove the interview configuration along with all candidate sessions, transcripts, and reports.`)) {
+  if (
+    !confirm(
+      `Are you sure you want to delete interview "${title}"?\n\nThis will remove the interview configuration along with all candidate sessions, transcripts, and reports.`,
+    )
+  ) {
     return;
   }
 
   try {
     const res = await apiRequest(`/jobs/${jobId}`, {
-      method: 'DELETE'
+      method: 'DELETE',
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed to delete interview');
@@ -2232,23 +2393,29 @@ window.deleteInterview = async function(jobId, encodedTitle) {
   }
 };
 
-window.goToWizardStep = function(stepNum) {
+window.goToWizardStep = function (stepNum) {
   wizardCurrentStep = stepNum;
 
   // Hide all step panels
   for (let i = 1; i <= 7; i++) {
     const el = document.getElementById(`wiz-step-${i}`);
-    if (el) el.style.display = (i === stepNum) ? 'block' : 'none';
+    if (el) el.style.display = i === stepNum ? 'block' : 'none';
     const tabEl = document.getElementById(`wiz-tab-${i}`);
     if (tabEl) {
-      tabEl.className = 'wizard-nav-step' + (i === stepNum ? ' active' : (i < stepNum ? ' done' : ''));
+      tabEl.className =
+        'wizard-nav-step' + (i === stepNum ? ' active' : i < stepNum ? ' done' : '');
     }
   }
 
   const badgeEl = document.getElementById('wizard-step-title-badge');
   const stepTitles = [
-    'Purpose', 'Qualifications & Experience', 'Job & Skills',
-    'Assessment Rules', 'Tools & Compiler', 'Questions & DSA', 'Review & Launch'
+    'Purpose',
+    'Qualifications & Experience',
+    'Job & Skills',
+    'Assessment Rules',
+    'Tools & Compiler',
+    'Questions & DSA',
+    'Review & Launch',
   ];
   if (badgeEl) badgeEl.textContent = `Step ${stepNum} of 7: ${stepTitles[stepNum - 1]}`;
 
@@ -2268,35 +2435,45 @@ window.goToWizardStep = function(stepNum) {
 };
 
 // Step 1: Purpose Selection
-window.selectPurpose = function(purposeKey) {
+window.selectPurpose = function (purposeKey) {
   document.getElementById('wiz-purpose-input').value = purposeKey;
-  document.querySelectorAll('#wiz-step-1 .selection-card').forEach(c => c.classList.remove('selected'));
+  document
+    .querySelectorAll('#wiz-step-1 .selection-card')
+    .forEach((c) => c.classList.remove('selected'));
   const target = document.getElementById(`purpose-card-${purposeKey}`);
   if (target) target.classList.add('selected');
 };
 
 // Step 2: Qualifications & Experience
-window.toggleQualTag = function(el) {
+window.toggleQualTag = function (el) {
   el.classList.toggle('selected');
-  const selectedTags = Array.from(document.querySelectorAll('#qualifications-chip-cloud .chip-tag.selected'))
-    .map(t => t.textContent.trim());
-  
+  const selectedTags = Array.from(
+    document.querySelectorAll('#qualifications-chip-cloud .chip-tag.selected'),
+  ).map((t) => t.textContent.trim());
+
   const customEl = document.getElementById('wiz-qualifications-custom');
   if (selectedTags.length > 0) {
     customEl.value = selectedTags.join(', ');
   }
 };
 
-window.selectExperience = function(expVal) {
+window.selectExperience = function (expVal) {
   document.getElementById('wiz-experience-input').value = expVal;
-  document.querySelectorAll('#wiz-step-2 .selection-card').forEach(c => c.classList.remove('selected'));
-  const idMap = { '0-1 Yrs': 'exp-card-0-1', '1-3 Yrs': 'exp-card-1-3', '3-5 Yrs': 'exp-card-3-5', '5+ Yrs': 'exp-card-5-plus' };
+  document
+    .querySelectorAll('#wiz-step-2 .selection-card')
+    .forEach((c) => c.classList.remove('selected'));
+  const idMap = {
+    '0-1 Yrs': 'exp-card-0-1',
+    '1-3 Yrs': 'exp-card-1-3',
+    '3-5 Yrs': 'exp-card-3-5',
+    '5+ Yrs': 'exp-card-5-plus',
+  };
   const target = document.getElementById(idMap[expVal]);
   if (target) target.classList.add('selected');
 };
 
 // Step 3: Presets & Skills Selection
-window.applyRolePreset = function(presetKey) {
+window.applyRolePreset = function (presetKey) {
   const preset = ROLE_PRESETS[presetKey];
   if (!preset) return;
 
@@ -2305,8 +2482,11 @@ window.applyRolePreset = function(presetKey) {
   document.getElementById('wiz-job-jd').value = preset.jd;
 
   // Highlight corresponding skill tags
-  const skillArray = preset.skills.toLowerCase().split(',').map(s => s.trim());
-  document.querySelectorAll('#skills-chip-cloud .chip-tag').forEach(tag => {
+  const skillArray = preset.skills
+    .toLowerCase()
+    .split(',')
+    .map((s) => s.trim());
+  document.querySelectorAll('#skills-chip-cloud .chip-tag').forEach((tag) => {
     const txt = tag.textContent.trim().toLowerCase();
     if (skillArray.includes(txt)) {
       tag.classList.add('selected');
@@ -2316,23 +2496,24 @@ window.applyRolePreset = function(presetKey) {
   });
 };
 
-window.toggleSkillTag = function(el) {
+window.toggleSkillTag = function (el) {
   el.classList.toggle('selected');
-  const selectedSkills = Array.from(document.querySelectorAll('#skills-chip-cloud .chip-tag.selected'))
-    .map(t => t.textContent.trim());
+  const selectedSkills = Array.from(
+    document.querySelectorAll('#skills-chip-cloud .chip-tag.selected'),
+  ).map((t) => t.textContent.trim());
   document.getElementById('wiz-job-skills').value = selectedSkills.join(', ');
 };
 
-window.filterSkillsCloud = function() {
+window.filterSkillsCloud = function () {
   const query = (document.getElementById('skill-search-input')?.value || '').toLowerCase().trim();
-  document.querySelectorAll('#skills-chip-cloud .chip-tag').forEach(tag => {
+  document.querySelectorAll('#skills-chip-cloud .chip-tag').forEach((tag) => {
     const text = tag.textContent.toLowerCase();
-    tag.style.display = (!query || text.includes(query)) ? 'inline-flex' : 'none';
+    tag.style.display = !query || text.includes(query) ? 'inline-flex' : 'none';
   });
 };
 
 // Step 5: Compiler options toggle
-window.toggleCompilerOptions = function() {
+window.toggleCompilerOptions = function () {
   const checked = document.getElementById('wiz-tool-terminal')?.checked;
   const box = document.getElementById('compiler-langs-box');
   if (box) box.style.display = checked ? 'block' : 'none';
@@ -2346,18 +2527,18 @@ let qbankCurrentSubTab = 'company';
 let activeInterviewQuestions = [];
 
 const COMPANY_STYLE_MAP = {
-  'Google': { color: '#ea4335', bg: '#fef2f2', border: '#fca5a5', icon: 'bi-google' },
-  'Microsoft': { color: '#00a4ef', bg: '#f0f9ff', border: '#bae6fd', icon: 'bi-microsoft' },
-  'Amazon': { color: '#d97706', bg: '#fffbeb', border: '#fde68a', icon: 'bi-cart-check' },
-  'Meta': { color: '#0668e1', bg: '#eff6ff', border: '#bfdbfe', icon: 'bi-meta' },
-  'Netflix': { color: '#e50914', bg: '#fef2f2', border: '#fca5a5', icon: 'bi-film' },
-  'Apple': { color: '#374151', bg: '#f3f4f6', border: '#d1d5db', icon: 'bi-apple' },
-  'Uber': { color: '#111827', bg: '#f9fafb', border: '#e5e7eb', icon: 'bi-car-front' },
-  'Oracle': { color: '#c026d3', bg: '#fdf4ff', border: '#f5d0fe', icon: 'bi-database' },
-  'Goldman Sachs': { color: '#0284c7', bg: '#f0f9ff', border: '#bae6fd', icon: 'bi-bank' }
+  Google: { color: '#ea4335', bg: '#fef2f2', border: '#fca5a5', icon: 'bi-google' },
+  Microsoft: { color: '#00a4ef', bg: '#f0f9ff', border: '#bae6fd', icon: 'bi-microsoft' },
+  Amazon: { color: '#d97706', bg: '#fffbeb', border: '#fde68a', icon: 'bi-cart-check' },
+  Meta: { color: '#0668e1', bg: '#eff6ff', border: '#bfdbfe', icon: 'bi-meta' },
+  Netflix: { color: '#e50914', bg: '#fef2f2', border: '#fca5a5', icon: 'bi-film' },
+  Apple: { color: '#374151', bg: '#f3f4f6', border: '#d1d5db', icon: 'bi-apple' },
+  Uber: { color: '#111827', bg: '#f9fafb', border: '#e5e7eb', icon: 'bi-car-front' },
+  Oracle: { color: '#c026d3', bg: '#fdf4ff', border: '#f5d0fe', icon: 'bi-database' },
+  'Goldman Sachs': { color: '#0284c7', bg: '#f0f9ff', border: '#bae6fd', icon: 'bi-bank' },
 };
 
-window.selectQuestionMode = function(mode) {
+window.selectQuestionMode = function (mode) {
   const input = document.getElementById('wiz-question-mode-input');
   if (input) input.value = mode;
 
@@ -2382,13 +2563,15 @@ window.selectQuestionMode = function(mode) {
   }
 };
 
-window.switchQBankSubTab = function(tab) {
+window.switchQBankSubTab = function (tab) {
   qbankCurrentSubTab = tab;
-  ['company', 'custom', 'raw'].forEach(t => {
-    const btn = document.getElementById(`btn-subtab-${t === 'company' ? 'company-bank' : (t === 'custom' ? 'custom-bank' : 'raw-text')}`);
+  ['company', 'custom', 'raw'].forEach((t) => {
+    const btn = document.getElementById(
+      `btn-subtab-${t === 'company' ? 'company-bank' : t === 'custom' ? 'custom-bank' : 'raw-text'}`,
+    );
     const view = document.getElementById(`qbank-view-${t}`);
     if (btn) btn.classList.toggle('active', t === tab);
-    if (view) view.style.display = (t === tab) ? 'block' : 'none';
+    if (view) view.style.display = t === tab ? 'block' : 'none';
   });
   if (tab === 'company') {
     filterQBankQuestions();
@@ -2399,40 +2582,88 @@ window.switchQBankSubTab = function(tab) {
   }
 };
 
-window.detectBestDomainFromStep3 = function() {
+window.detectBestDomainFromStep3 = function () {
   const jobTitle = (document.getElementById('wiz-job-title')?.value || '').toLowerCase();
-  const selectedSkills = Array.from(document.querySelectorAll('#skills-chip-cloud .chip-tag.selected'))
-    .map(el => el.textContent.toLowerCase()).join(' ');
+  const selectedSkills = Array.from(
+    document.querySelectorAll('#skills-chip-cloud .chip-tag.selected'),
+  )
+    .map((el) => el.textContent.toLowerCase())
+    .join(' ');
   const combined = (jobTitle + ' ' + selectedSkills).toLowerCase();
 
-  if (combined.includes('react') || combined.includes('vue') || combined.includes('frontend') || combined.includes('angular') || combined.includes('css') || combined.includes('html')) {
+  if (
+    combined.includes('react') ||
+    combined.includes('vue') ||
+    combined.includes('frontend') ||
+    combined.includes('angular') ||
+    combined.includes('css') ||
+    combined.includes('html')
+  ) {
     return 'frontend';
   }
-  if (combined.includes('python') || combined.includes('data science') || combined.includes('machine learning') || combined.includes('ai') || combined.includes('pytorch') || combined.includes('nlp')) {
+  if (
+    combined.includes('python') ||
+    combined.includes('data science') ||
+    combined.includes('machine learning') ||
+    combined.includes('ai') ||
+    combined.includes('pytorch') ||
+    combined.includes('nlp')
+  ) {
     return 'python_ai';
   }
-  if (combined.includes('system design') || combined.includes('architecture') || combined.includes('distributed') || combined.includes('scalability')) {
+  if (
+    combined.includes('system design') ||
+    combined.includes('architecture') ||
+    combined.includes('distributed') ||
+    combined.includes('scalability')
+  ) {
     return 'system_design';
   }
-  if (combined.includes('dsa') || combined.includes('leetcode') || combined.includes('algorithm') || combined.includes('problem solving')) {
+  if (
+    combined.includes('dsa') ||
+    combined.includes('leetcode') ||
+    combined.includes('algorithm') ||
+    combined.includes('problem solving')
+  ) {
     return 'dsa';
   }
-  if (combined.includes('devops') || combined.includes('docker') || combined.includes('kubernetes') || combined.includes('aws') || combined.includes('cloud') || combined.includes('ci/cd') || combined.includes('terraform')) {
+  if (
+    combined.includes('devops') ||
+    combined.includes('docker') ||
+    combined.includes('kubernetes') ||
+    combined.includes('aws') ||
+    combined.includes('cloud') ||
+    combined.includes('ci/cd') ||
+    combined.includes('terraform')
+  ) {
     return 'devops';
   }
   if (combined.includes('java') || combined.includes('spring') || combined.includes('hibernate')) {
     return 'java';
   }
-  if (combined.includes('hr') || combined.includes('behavioral') || combined.includes('management') || combined.includes('culture') || combined.includes('leadership')) {
+  if (
+    combined.includes('hr') ||
+    combined.includes('behavioral') ||
+    combined.includes('management') ||
+    combined.includes('culture') ||
+    combined.includes('leadership')
+  ) {
     return 'behavioral';
   }
-  if (combined.includes('node') || combined.includes('backend') || combined.includes('api') || combined.includes('sql') || combined.includes('database') || combined.includes('express')) {
+  if (
+    combined.includes('node') ||
+    combined.includes('backend') ||
+    combined.includes('api') ||
+    combined.includes('sql') ||
+    combined.includes('database') ||
+    combined.includes('express')
+  ) {
     return 'backend';
   }
   return 'all';
 };
 
-window.loadQBankCatalog = async function(force = false) {
+window.loadQBankCatalog = async function (force = false) {
   if (qbankCatalogData && !force) return qbankCatalogData;
   try {
     let res = await apiRequest('/question-bank/catalog');
@@ -2450,7 +2681,7 @@ window.loadQBankCatalog = async function(force = false) {
   return null;
 };
 
-window.loadQBankCustom = async function(force = false) {
+window.loadQBankCustom = async function (force = false) {
   try {
     let res = await apiRequest('/question-bank/custom');
     if (!res.ok) {
@@ -2468,7 +2699,7 @@ window.loadQBankCustom = async function(force = false) {
   return [];
 };
 
-window.initStep6QuestionBank = async function() {
+window.initStep6QuestionBank = async function () {
   const bestDomain = detectBestDomainFromStep3();
   const select = document.getElementById('qbank-domain-select');
   if (select && bestDomain !== 'all') {
@@ -2482,29 +2713,31 @@ window.initStep6QuestionBank = async function() {
   renderCustomQuestionsList();
 };
 
-window.renderCompanyPills = function() {
+window.renderCompanyPills = function () {
   const container = document.getElementById('qbank-company-pills');
   if (!container || !qbankCatalogData || !qbankCatalogData.companies) return;
 
-  container.innerHTML = qbankCatalogData.companies.map(c => {
-    const isSelected = qbankSelectedCompany.toLowerCase() === c.id.toLowerCase();
-    const style = COMPANY_STYLE_MAP[c.name] || { color: c.color, icon: 'bi-building' };
-    return `
+  container.innerHTML = qbankCatalogData.companies
+    .map((c) => {
+      const isSelected = qbankSelectedCompany.toLowerCase() === c.id.toLowerCase();
+      const style = COMPANY_STYLE_MAP[c.name] || { color: c.color, icon: 'bi-building' };
+      return `
       <button type="button" class="btn btn-sm ${isSelected ? 'btn-dark' : 'btn-outline'}" onclick="selectQBankCompany('${c.id}')" style="font-size: 0.72rem; font-weight: 600; white-space: nowrap; border-radius: 20px; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.65rem;">
         ${c.id !== 'all' ? `<i class="bi ${style.icon}" style="color: ${isSelected ? '#fff' : style.color};"></i>` : '<i class="bi bi-grid-fill"></i>'}
         ${c.name}
       </button>
     `;
-  }).join('');
+    })
+    .join('');
 };
 
-window.selectQBankCompany = function(companyId) {
+window.selectQBankCompany = function (companyId) {
   qbankSelectedCompany = companyId;
   renderCompanyPills();
   filterQBankQuestions();
 };
 
-window.filterQBankQuestions = function() {
+window.filterQBankQuestions = function () {
   const container = document.getElementById('qbank-questions-list');
   if (!container) return;
   if (!qbankCatalogData) {
@@ -2517,17 +2750,20 @@ window.filterQBankQuestions = function() {
 
   let questions = qbankCatalogData.questions || [];
   if (selectedDomain !== 'all') {
-    questions = questions.filter(q => q.field === selectedDomain);
+    questions = questions.filter((q) => q.field === selectedDomain);
   }
   if (qbankSelectedCompany !== 'all') {
-    questions = questions.filter(q => q.company.toLowerCase() === qbankSelectedCompany.toLowerCase());
+    questions = questions.filter(
+      (q) => q.company.toLowerCase() === qbankSelectedCompany.toLowerCase(),
+    );
   }
   if (search) {
-    questions = questions.filter(q =>
-      q.question.toLowerCase().includes(search) ||
-      q.topic.toLowerCase().includes(search) ||
-      q.company.toLowerCase().includes(search) ||
-      (q.context && q.context.toLowerCase().includes(search))
+    questions = questions.filter(
+      (q) =>
+        q.question.toLowerCase().includes(search) ||
+        q.topic.toLowerCase().includes(search) ||
+        q.company.toLowerCase().includes(search) ||
+        (q.context && q.context.toLowerCase().includes(search)),
     );
   }
 
@@ -2544,22 +2780,27 @@ window.filterQBankQuestions = function() {
 
   // Group by company
   const grouped = {};
-  questions.forEach(q => {
+  questions.forEach((q) => {
     if (!grouped[q.company]) grouped[q.company] = [];
     grouped[q.company].push(q);
   });
 
   const diffColors = {
-    'Easy': { text: '#16a34a', bg: '#dcfce7', border: '#bbf7d0' },
-    'Medium': { text: '#d97706', bg: '#fef3c7', border: '#fde68a' },
-    'Hard': { text: '#dc2626', bg: '#fee2e2', border: '#fecaca' }
+    Easy: { text: '#16a34a', bg: '#dcfce7', border: '#bbf7d0' },
+    Medium: { text: '#d97706', bg: '#fef3c7', border: '#fde68a' },
+    Hard: { text: '#dc2626', bg: '#fee2e2', border: '#fecaca' },
   };
 
-  container.innerHTML = Object.entries(grouped).map(([companyName, qList]) => {
-    const style = COMPANY_STYLE_MAP[companyName] || { color: '#000', bg: '#f4f4f5', icon: 'bi-building' };
-    const allAdded = qList.every(q => activeInterviewQuestions.includes(q.question));
+  container.innerHTML = Object.entries(grouped)
+    .map(([companyName, qList]) => {
+      const style = COMPANY_STYLE_MAP[companyName] || {
+        color: '#000',
+        bg: '#f4f4f5',
+        icon: 'bi-building',
+      };
+      const allAdded = qList.every((q) => activeInterviewQuestions.includes(q.question));
 
-    return `
+      return `
       <div style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 0.5rem;">
         <!-- Company Header Row -->
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0.85rem; background: ${style.bg}; border-bottom: 1px solid ${style.border || 'var(--border)'};">
@@ -2575,12 +2816,13 @@ window.filterQBankQuestions = function() {
 
         <!-- Questions in this Company -->
         <div style="padding: 0.75rem; display: flex; flex-direction: column; gap: 0.6rem; background: var(--surface);">
-          ${qList.map(q => {
-            const isAdded = activeInterviewQuestions.includes(q.question);
-            const diffStyle = diffColors[q.difficulty] || diffColors['Medium'];
-            const safeQ = encodeURIComponent(q.question);
+          ${qList
+            .map((q) => {
+              const isAdded = activeInterviewQuestions.includes(q.question);
+              const diffStyle = diffColors[q.difficulty] || diffColors['Medium'];
+              const safeQ = encodeURIComponent(q.question);
 
-            return `
+              return `
               <div style="border: 1.5px solid ${isAdded ? '#059669' : 'var(--border)'}; border-radius: 6px; padding: 0.75rem 0.85rem; background: ${isAdded ? '#f0fdf4' : 'var(--surface)'}; transition: all .15s ease;">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.35rem;">
                   <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;">
@@ -2605,13 +2847,19 @@ window.filterQBankQuestions = function() {
                   ${escapeHtml(q.question)}
                 </div>
 
-                ${q.context ? `
+                ${
+                  q.context
+                    ? `
                   <div style="font-size: 0.715rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.3rem; margin-bottom: 0.35rem;">
                     <i class="bi bi-info-circle" style="color: ${style.color};"></i> ${escapeHtml(q.context)}
                   </div>
-                ` : ''}
+                `
+                    : ''
+                }
 
-                ${q.expectedSignals ? `
+                ${
+                  q.expectedSignals
+                    ? `
                   <details style="margin-top: 0.35rem; font-size: 0.72rem;">
                     <summary style="cursor: pointer; color: #4338ca; font-weight: 600; user-select: none;">
                       <i class="bi bi-lightbulb"></i> View Expected Evaluation Signals &amp; Rubric
@@ -2620,17 +2868,21 @@ window.filterQBankQuestions = function() {
                       <strong>Signals Interviewers Look For:</strong> ${escapeHtml(q.expectedSignals)}
                     </div>
                   </details>
-                ` : ''}
+                `
+                    : ''
+                }
               </div>
             `;
-          }).join('')}
+            })
+            .join('')}
         </div>
       </div>
     `;
-  }).join('');
+    })
+    .join('');
 };
 
-window.renderCustomQuestionsList = function() {
+window.renderCustomQuestionsList = function () {
   const container = document.getElementById('custom-questions-list');
   if (!container) return;
 
@@ -2645,10 +2897,11 @@ window.renderCustomQuestionsList = function() {
     return;
   }
 
-  container.innerHTML = qbankCustomData.map(q => {
-    const isAdded = activeInterviewQuestions.includes(q.question);
-    const safeQ = encodeURIComponent(q.question);
-    return `
+  container.innerHTML = qbankCustomData
+    .map((q) => {
+      const isAdded = activeInterviewQuestions.includes(q.question);
+      const safeQ = encodeURIComponent(q.question);
+      return `
       <div style="border: 1.5px solid ${isAdded ? '#059669' : 'var(--border)'}; border-radius: 6px; padding: 0.75rem 0.85rem; background: ${isAdded ? '#f0fdf4' : 'var(--surface)'};">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.35rem;">
           <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;">
@@ -2672,22 +2925,27 @@ window.renderCustomQuestionsList = function() {
           ${escapeHtml(q.question)}
         </div>
 
-        ${q.expected_answer ? `
+        ${
+          q.expected_answer
+            ? `
           <div style="font-size: 0.715rem; color: var(--text-muted); background: var(--surface-subtle); padding: 0.4rem 0.6rem; border-radius: 4px; margin-top: 0.35rem;">
             <strong>Expected Rubric:</strong> ${escapeHtml(q.expected_answer)}
           </div>
-        ` : ''}
+        `
+            : ''
+        }
       </div>
     `;
-  }).join('');
+    })
+    .join('');
 };
 
-window.toggleCustomQuestionBuilder = function(show) {
+window.toggleCustomQuestionBuilder = function (show) {
   const form = document.getElementById('custom-q-builder-form');
   if (form) form.style.display = show ? 'block' : 'none';
 };
 
-window.saveNewCustomQuestion = async function() {
+window.saveNewCustomQuestion = async function () {
   const qText = document.getElementById('cq-input-text')?.value.trim();
   if (!qText) {
     alert('Please enter question text');
@@ -2701,7 +2959,7 @@ window.saveNewCustomQuestion = async function() {
   try {
     const res = await apiRequest('/question-bank/custom', {
       method: 'POST',
-      body: JSON.stringify({ question: qText, skill, difficulty, company_tag, expected_answer })
+      body: JSON.stringify({ question: qText, skill, difficulty, company_tag, expected_answer }),
     });
     if (res.ok) {
       const data = await res.json();
@@ -2723,9 +2981,9 @@ window.saveNewCustomQuestion = async function() {
   }
 };
 
-window.saveCatalogQuestionToMyBank = async function(questionId) {
+window.saveCatalogQuestionToMyBank = async function (questionId) {
   if (!qbankCatalogData || !qbankCatalogData.questions) return;
-  const q = qbankCatalogData.questions.find(item => item.id === questionId);
+  const q = qbankCatalogData.questions.find((item) => item.id === questionId);
   if (!q) return;
 
   try {
@@ -2737,8 +2995,8 @@ window.saveCatalogQuestionToMyBank = async function(questionId) {
         category: q.field,
         difficulty: q.difficulty,
         company_tag: q.company,
-        expected_answer: q.expectedSignals || q.context || ''
-      })
+        expected_answer: q.expectedSignals || q.context || '',
+      }),
     });
     if (res.ok) {
       const data = await res.json();
@@ -2753,12 +3011,12 @@ window.saveCatalogQuestionToMyBank = async function(questionId) {
   }
 };
 
-window.deleteCustomQuestion = async function(id) {
+window.deleteCustomQuestion = async function (id) {
   if (!confirm('Are you sure you want to remove this question from your Question Bank?')) return;
   try {
     const res = await apiRequest(`/question-bank/custom/${id}`, { method: 'DELETE' });
     if (res.ok) {
-      qbankCustomData = qbankCustomData.filter(q => q.id !== id);
+      qbankCustomData = qbankCustomData.filter((q) => q.id !== id);
       renderCustomQuestionsList();
     }
   } catch (err) {
@@ -2766,11 +3024,11 @@ window.deleteCustomQuestion = async function(id) {
   }
 };
 
-window.addQuestionToInterview = function(questionText, sourceTag = '') {
+window.addQuestionToInterview = function (questionText, sourceTag = '') {
   if (!questionText || !questionText.trim()) return;
   const cleanQ = questionText.trim();
   if (activeInterviewQuestions.includes(cleanQ)) {
-    activeInterviewQuestions = activeInterviewQuestions.filter(q => q !== cleanQ);
+    activeInterviewQuestions = activeInterviewQuestions.filter((q) => q !== cleanQ);
   } else {
     activeInterviewQuestions.push(cleanQ);
   }
@@ -2786,14 +3044,15 @@ window.addQuestionToInterview = function(questionText, sourceTag = '') {
   }
 };
 
-window.addCompanyQuestionsToInterview = function(companyName, fieldId) {
+window.addCompanyQuestionsToInterview = function (companyName, fieldId) {
   if (!qbankCatalogData || !qbankCatalogData.questions) return;
-  const matching = qbankCatalogData.questions.filter(q =>
-    q.company.toLowerCase() === companyName.toLowerCase() &&
-    (fieldId === 'all' || q.field === fieldId)
+  const matching = qbankCatalogData.questions.filter(
+    (q) =>
+      q.company.toLowerCase() === companyName.toLowerCase() &&
+      (fieldId === 'all' || q.field === fieldId),
   );
   let addedCount = 0;
-  matching.forEach(q => {
+  matching.forEach((q) => {
     if (!activeInterviewQuestions.includes(q.question)) {
       activeInterviewQuestions.push(q.question);
       addedCount++;
@@ -2803,7 +3062,7 @@ window.addCompanyQuestionsToInterview = function(companyName, fieldId) {
   filterQBankQuestions();
 };
 
-window.removeQuestionFromInterview = function(index) {
+window.removeQuestionFromInterview = function (index) {
   if (index >= 0 && index < activeInterviewQuestions.length) {
     activeInterviewQuestions.splice(index, 1);
     syncActiveQuestionsToTextarea();
@@ -2812,22 +3071,23 @@ window.removeQuestionFromInterview = function(index) {
   }
 };
 
-window.clearAllSelectedQuestions = function() {
+window.clearAllSelectedQuestions = function () {
   activeInterviewQuestions = [];
   syncActiveQuestionsToTextarea();
   filterQBankQuestions();
   renderCustomQuestionsList();
 };
 
-window.syncTextareaToActiveQuestions = function() {
+window.syncTextareaToActiveQuestions = function () {
   const text = document.getElementById('wiz-custom-questions-text')?.value || '';
-  activeInterviewQuestions = text.split('\n')
-    .map(line => line.replace(/^\d+[\.\)]\s*/, '').trim())
+  activeInterviewQuestions = text
+    .split('\n')
+    .map((line) => line.replace(/^\d+[\.\)]\s*/, '').trim())
     .filter(Boolean);
   renderActiveQuestionsTray();
 };
 
-window.syncActiveQuestionsToTextarea = function() {
+window.syncActiveQuestionsToTextarea = function () {
   const ta = document.getElementById('wiz-custom-questions-text');
   if (ta) {
     ta.value = activeInterviewQuestions.map((q, i) => `${i + 1}. ${q}`).join('\n');
@@ -2835,13 +3095,13 @@ window.syncActiveQuestionsToTextarea = function() {
   renderActiveQuestionsTray();
 };
 
-window.handleRawQuestionsInput = function() {
+window.handleRawQuestionsInput = function () {
   syncTextareaToActiveQuestions();
   filterQBankQuestions();
   renderCustomQuestionsList();
 };
 
-window.renderActiveQuestionsTray = function() {
+window.renderActiveQuestionsTray = function () {
   const tray = document.getElementById('active-questions-tray');
   const countBadge1 = document.getElementById('qbank-selected-count');
   const countBadge2 = document.getElementById('tray-selected-count');
@@ -2861,18 +3121,19 @@ window.renderActiveQuestionsTray = function() {
     return;
   }
 
-  tray.innerHTML = activeInterviewQuestions.map((q, idx) => {
-    let badgeHtml = '<span class="badge badge-dark" style="font-size: 0.65rem;">Custom</span>';
-    if (qbankCatalogData && qbankCatalogData.questions) {
-      const found = qbankCatalogData.questions.find(item => item.question === q);
-      if (found) {
-        const style = COMPANY_STYLE_MAP[found.company] || { color: '#000', bg: '#f4f4f5' };
-        badgeHtml = `<span style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.65rem; font-weight: 700; color: ${style.color}; background: ${style.bg}; padding: 0.15rem 0.45rem; border-radius: 4px;">
+  tray.innerHTML = activeInterviewQuestions
+    .map((q, idx) => {
+      let badgeHtml = '<span class="badge badge-dark" style="font-size: 0.65rem;">Custom</span>';
+      if (qbankCatalogData && qbankCatalogData.questions) {
+        const found = qbankCatalogData.questions.find((item) => item.question === q);
+        if (found) {
+          const style = COMPANY_STYLE_MAP[found.company] || { color: '#000', bg: '#f4f4f5' };
+          badgeHtml = `<span style="display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.65rem; font-weight: 700; color: ${style.color}; background: ${style.bg}; padding: 0.15rem 0.45rem; border-radius: 4px;">
           <i class="bi ${style.icon || 'bi-building'}"></i> ${found.company}
         </span>`;
+        }
       }
-    }
-    return `
+      return `
       <div style="display: flex; justify-content: space-between; align-items: center; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem 0.75rem; font-size: 0.78rem;">
         <div style="display: flex; align-items: center; gap: 0.5rem; flex: 1; overflow: hidden;">
           <strong style="color: var(--text-muted); font-size: 0.75rem; min-width: 24px;">Q${idx + 1}.</strong>
@@ -2886,7 +3147,8 @@ window.renderActiveQuestionsTray = function() {
         </button>
       </div>
     `;
-  }).join('');
+    })
+    .join('');
 };
 
 // --- Standalone Universal Question Bank Modal ---
@@ -2896,7 +3158,7 @@ let modalLcPage = 1;
 let modalLcSearchTimer = null;
 let modalLcSelectedDifficulty = '';
 
-window.openQuestionBankModal = async function() {
+window.openQuestionBankModal = async function () {
   const modal = document.getElementById('modal-question-bank');
   if (!modal) return;
   modal.style.display = 'flex';
@@ -2905,17 +3167,17 @@ window.openQuestionBankModal = async function() {
     loadQBankCatalog(),
     loadQBankCustom(),
     loadModalLeetCodeTopics(),
-    loadModalLeetCodeProblems(1)
+    loadModalLeetCodeProblems(1),
   ]);
   renderUniversalQuestionBankModal();
 };
 
-window.closeQuestionBankModal = function() {
+window.closeQuestionBankModal = function () {
   const modal = document.getElementById('modal-question-bank');
   if (modal) modal.style.display = 'none';
 };
 
-window.switchModalQBankTab = function(tab) {
+window.switchModalQBankTab = function (tab) {
   modalQBankTab = tab;
   renderUniversalQuestionBankModal();
   if (tab === 'leetcode') {
@@ -2926,7 +3188,7 @@ window.switchModalQBankTab = function(tab) {
   }
 };
 
-window.loadModalLeetCodeTopics = async function() {
+window.loadModalLeetCodeTopics = async function () {
   const pillsEl = document.getElementById('modal-lc-topic-pills');
   const countEl = document.getElementById('modal-lc-count-badge');
   try {
@@ -2940,11 +3202,13 @@ window.loadModalLeetCodeTopics = async function() {
       const topTopics = (data.topics || []).slice(0, 30);
       pillsEl.innerHTML = [
         `<button type="button" class="btn btn-sm ${!modalLcTopic ? 'btn-dark' : 'btn-outline'}" onclick="selectModalLcTopic('')" style="font-size:0.7rem; border-radius:999px; padding:0.2rem 0.6rem; white-space:nowrap;">All Topics (${data.total})</button>`,
-        ...topTopics.map(t => `
+        ...topTopics.map(
+          (t) => `
           <button type="button" class="btn btn-sm ${modalLcTopic === t.name ? 'btn-dark' : 'btn-outline'}" onclick="selectModalLcTopic('${String(t.name).replace(/'/g, "\\'")}')" style="font-size:0.7rem; border-radius:999px; padding:0.2rem 0.6rem; white-space:nowrap;">
             ${escapeHtml(t.name)} (${t.count})
           </button>
-        `)
+        `,
+        ),
       ].join('');
     }
   } catch (e) {
@@ -2952,20 +3216,20 @@ window.loadModalLeetCodeTopics = async function() {
   }
 };
 
-window.selectModalLcTopic = function(topic) {
+window.selectModalLcTopic = function (topic) {
   modalLcTopic = topic || '';
   loadModalLeetCodeTopics();
   loadModalLeetCodeProblems(1);
 };
 
-window.debouncedModalLcSearch = function() {
+window.debouncedModalLcSearch = function () {
   clearTimeout(modalLcSearchTimer);
   modalLcSearchTimer = setTimeout(() => {
     loadModalLeetCodeProblems(1);
   }, 250);
 };
 
-window.loadModalLeetCodeProblems = async function(page = 1) {
+window.loadModalLeetCodeProblems = async function (page = 1) {
   modalLcPage = page;
   const listEl = document.getElementById('modal-lc-problem-list');
   const pagEl = document.getElementById('modal-lc-pagination');
@@ -2987,7 +3251,7 @@ window.loadModalLeetCodeProblems = async function(page = 1) {
       limit: '25',
       search,
       topic: modalLcTopic,
-      difficulty
+      difficulty,
     });
     const res = await fetch(`/api/leetcode/problems?${params.toString()}`);
     if (!res.ok) throw new Error('Failed to fetch LeetCode problems');
@@ -3006,18 +3270,24 @@ window.loadModalLeetCodeProblems = async function(page = 1) {
     }
 
     const diffColors = {
-      'Easy': { text: '#16a34a', bg: '#dcfce7', border: '#bbf7d0' },
-      'Medium': { text: '#d97706', bg: '#fef3c7', border: '#fde68a' },
-      'Hard': { text: '#dc2626', bg: '#fee2e2', border: '#fecaca' }
+      Easy: { text: '#16a34a', bg: '#dcfce7', border: '#bbf7d0' },
+      Medium: { text: '#d97706', bg: '#fef3c7', border: '#fde68a' },
+      Hard: { text: '#dc2626', bg: '#fee2e2', border: '#fecaca' },
     };
 
-    listEl.innerHTML = data.items.map(p => {
-      const diffStyle = diffColors[p.difficulty] || diffColors['Medium'];
-      const topicsBadges = (p.topics || []).slice(0, 4).map(t => `
+    listEl.innerHTML = data.items
+      .map((p) => {
+        const diffStyle = diffColors[p.difficulty] || diffColors['Medium'];
+        const topicsBadges = (p.topics || [])
+          .slice(0, 4)
+          .map(
+            (t) => `
         <span class="badge badge-outline" style="font-size: 0.68rem; padding: 0.1rem 0.45rem;">${escapeHtml(t)}</span>
-      `).join('');
+      `,
+          )
+          .join('');
 
-      return `
+        return `
         <div style="border: 1px solid var(--border); border-radius: 8px; padding: 0.85rem 1rem; background: var(--surface); display: flex; flex-direction: column; gap: 0.45rem; transition: border-color 0.15s ease;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem;">
             <div style="min-width: 0; flex: 1;">
@@ -3048,7 +3318,8 @@ window.loadModalLeetCodeProblems = async function(page = 1) {
           </div>
         </div>
       `;
-    }).join('');
+      })
+      .join('');
 
     if (pagEl) {
       pagEl.innerHTML = `
@@ -3070,7 +3341,7 @@ window.loadModalLeetCodeProblems = async function(page = 1) {
   }
 };
 
-window.showModalLeetCodeDetails = async function(problemId) {
+window.showModalLeetCodeDetails = async function (problemId) {
   const container = document.getElementById(`modal-lc-desc-${problemId}`);
   if (!container) return;
   if (container.style.display === 'block') {
@@ -3083,13 +3354,19 @@ window.showModalLeetCodeDetails = async function(problemId) {
     const res = await fetch(`/api/leetcode/problems/${encodeURIComponent(problemId)}`);
     if (!res.ok) throw new Error('Could not load problem');
     const p = await res.json();
-    const cleanDesc = (p.description || 'No description provided').slice(0, 800) + (p.description && p.description.length > 800 ? '...' : '');
-    const exHtml = (p.examples || []).map((ex, i) => `
+    const cleanDesc =
+      (p.description || 'No description provided').slice(0, 800) +
+      (p.description && p.description.length > 800 ? '...' : '');
+    const exHtml = (p.examples || [])
+      .map(
+        (ex, i) => `
       <div style="background:var(--surface-subtle); border:1px solid var(--border); border-radius:4px; padding:0.4rem 0.6rem; margin-top:0.35rem; font-family:monospace; font-size:0.72rem;">
         <div><strong>Input:</strong> ${escapeHtml(ex.input || '')}</div>
         <div><strong>Output:</strong> ${escapeHtml(ex.output || '')}</div>
       </div>
-    `).join('');
+    `,
+      )
+      .join('');
 
     container.innerHTML = `
       <div style="white-space:pre-wrap; margin-bottom:0.5rem;">${escapeHtml(cleanDesc)}</div>
@@ -3101,7 +3378,7 @@ window.showModalLeetCodeDetails = async function(problemId) {
   }
 };
 
-window.selectLeetCodeForNewInterview = async function(problemId) {
+window.selectLeetCodeForNewInterview = async function (problemId) {
   if (!authToken) {
     closeQuestionBankModal();
     sessionStorage.setItem('pending_wizard_role', `LeetCode DSA #${problemId}`);
@@ -3129,7 +3406,7 @@ window.selectLeetCodeForNewInterview = async function(problemId) {
   showNotification('LeetCode problem loaded into interview setup!', 'success');
 };
 
-window.renderUniversalQuestionBankModal = function() {
+window.renderUniversalQuestionBankModal = function () {
   const body = document.getElementById('modal-qbank-body');
   if (!body) return;
 
@@ -3144,7 +3421,9 @@ window.renderUniversalQuestionBankModal = function() {
       </button>
     </div>
 
-    ${modalQBankTab === 'leetcode' ? `
+    ${
+      modalQBankTab === 'leetcode'
+        ? `
       <!-- LEETCODE TAB VIEW -->
       <div style="display: flex; flex-direction: column; gap: 1rem;">
         <div style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
@@ -3197,7 +3476,8 @@ window.renderUniversalQuestionBankModal = function() {
           <!-- Loaded dynamically -->
         </div>
       </div>
-    ` : `
+    `
+        : `
       <!-- TOP COMPANIES CURATED QUESTIONS TAB VIEW -->
       <div>
         <!-- Top Filter Controls -->
@@ -3238,7 +3518,8 @@ window.renderUniversalQuestionBankModal = function() {
           <!-- Populated dynamically -->
         </div>
       </div>
-    `}
+    `
+    }
   `;
 
   if (modalQBankTab === 'leetcode') {
@@ -3251,12 +3532,12 @@ window.renderUniversalQuestionBankModal = function() {
 
 let modalSelectedCompany = 'all';
 
-window.selectModalCompany = function(companyId) {
+window.selectModalCompany = function (companyId) {
   modalSelectedCompany = companyId;
   filterModalQBankQuestions();
 };
 
-window.filterModalQBankQuestions = function() {
+window.filterModalQBankQuestions = function () {
   const container = document.getElementById('modal-qbank-list');
   const pillsContainer = document.getElementById('modal-company-pills');
   if (!container || !qbankCatalogData) return;
@@ -3266,31 +3547,36 @@ window.filterModalQBankQuestions = function() {
 
   // Render pills
   if (pillsContainer && qbankCatalogData.companies) {
-    pillsContainer.innerHTML = qbankCatalogData.companies.map(c => {
-      const isSelected = modalSelectedCompany.toLowerCase() === c.id.toLowerCase();
-      const style = COMPANY_STYLE_MAP[c.name] || { color: c.color, icon: 'bi-building' };
-      return `
+    pillsContainer.innerHTML = qbankCatalogData.companies
+      .map((c) => {
+        const isSelected = modalSelectedCompany.toLowerCase() === c.id.toLowerCase();
+        const style = COMPANY_STYLE_MAP[c.name] || { color: c.color, icon: 'bi-building' };
+        return `
         <button type="button" class="btn btn-sm ${isSelected ? 'btn-dark' : 'btn-outline'}" onclick="selectModalCompany('${c.id}')" style="font-size: 0.75rem; font-weight: 600; white-space: nowrap; border-radius: 20px; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.75rem;">
           ${c.id !== 'all' ? `<i class="bi ${style.icon}" style="color: ${isSelected ? '#fff' : style.color};"></i>` : '<i class="bi bi-grid-fill"></i>'}
           ${c.name}
         </button>
       `;
-    }).join('');
+      })
+      .join('');
   }
 
   let questions = qbankCatalogData.questions || [];
   if (domain !== 'all') {
-    questions = questions.filter(q => q.field === domain);
+    questions = questions.filter((q) => q.field === domain);
   }
   if (modalSelectedCompany !== 'all') {
-    questions = questions.filter(q => q.company.toLowerCase() === modalSelectedCompany.toLowerCase());
+    questions = questions.filter(
+      (q) => q.company.toLowerCase() === modalSelectedCompany.toLowerCase(),
+    );
   }
   if (search) {
-    questions = questions.filter(q =>
-      q.question.toLowerCase().includes(search) ||
-      q.topic.toLowerCase().includes(search) ||
-      q.company.toLowerCase().includes(search) ||
-      (q.context && q.context.toLowerCase().includes(search))
+    questions = questions.filter(
+      (q) =>
+        q.question.toLowerCase().includes(search) ||
+        q.topic.toLowerCase().includes(search) ||
+        q.company.toLowerCase().includes(search) ||
+        (q.context && q.context.toLowerCase().includes(search)),
     );
   }
 
@@ -3306,20 +3592,25 @@ window.filterModalQBankQuestions = function() {
   }
 
   const grouped = {};
-  questions.forEach(q => {
+  questions.forEach((q) => {
     if (!grouped[q.company]) grouped[q.company] = [];
     grouped[q.company].push(q);
   });
 
   const diffColors = {
-    'Easy': { text: '#16a34a', bg: '#dcfce7', border: '#bbf7d0' },
-    'Medium': { text: '#d97706', bg: '#fef3c7', border: '#fde68a' },
-    'Hard': { text: '#dc2626', bg: '#fee2e2', border: '#fecaca' }
+    Easy: { text: '#16a34a', bg: '#dcfce7', border: '#bbf7d0' },
+    Medium: { text: '#d97706', bg: '#fef3c7', border: '#fde68a' },
+    Hard: { text: '#dc2626', bg: '#fee2e2', border: '#fecaca' },
   };
 
-  container.innerHTML = Object.entries(grouped).map(([companyName, qList]) => {
-    const style = COMPANY_STYLE_MAP[companyName] || { color: '#000', bg: '#f4f4f5', icon: 'bi-building' };
-    return `
+  container.innerHTML = Object.entries(grouped)
+    .map(([companyName, qList]) => {
+      const style = COMPANY_STYLE_MAP[companyName] || {
+        color: '#000',
+        bg: '#f4f4f5',
+        icon: 'bi-building',
+      };
+      return `
       <div style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 8px; overflow: hidden;">
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; background: ${style.bg}; border-bottom: 1px solid ${style.border || 'var(--border)'};">
           <div style="display: flex; align-items: center; gap: 0.5rem;">
@@ -3330,9 +3621,10 @@ window.filterModalQBankQuestions = function() {
         </div>
 
         <div style="padding: 0.85rem; display: flex; flex-direction: column; gap: 0.65rem; background: var(--surface);">
-          ${qList.map(q => {
-            const diffStyle = diffColors[q.difficulty] || diffColors['Medium'];
-            return `
+          ${qList
+            .map((q) => {
+              const diffStyle = diffColors[q.difficulty] || diffColors['Medium'];
+              return `
               <div style="border: 1px solid var(--border); border-radius: 6px; padding: 0.85rem; background: var(--surface);">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.4rem;">
                   <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center;">
@@ -3352,13 +3644,19 @@ window.filterModalQBankQuestions = function() {
                   ${escapeHtml(q.question)}
                 </div>
 
-                ${q.context ? `
+                ${
+                  q.context
+                    ? `
                   <div style="font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.4rem;">
                     <i class="bi bi-info-circle" style="color: ${style.color};"></i> ${escapeHtml(q.context)}
                   </div>
-                ` : ''}
+                `
+                    : ''
+                }
 
-                ${q.expectedSignals ? `
+                ${
+                  q.expectedSignals
+                    ? `
                   <details style="margin-top: 0.35rem; font-size: 0.75rem;">
                     <summary style="cursor: pointer; color: #4338ca; font-weight: 600; user-select: none;">
                       <i class="bi bi-lightbulb"></i> View Expected Evaluation Signals &amp; Rubric
@@ -3367,14 +3665,18 @@ window.filterModalQBankQuestions = function() {
                       <strong>Signals Interviewers Look For:</strong> ${escapeHtml(q.expectedSignals)}
                     </div>
                   </details>
-                ` : ''}
+                `
+                    : ''
+                }
               </div>
             `;
-          }).join('')}
+            })
+            .join('')}
         </div>
       </div>
     `;
-  }).join('');
+    })
+    .join('');
 };
 
 // --- LeetCode 3,500+ Topic Catalog & Selection Controller (No Hints, No Company Tags) ---
@@ -3384,34 +3686,56 @@ let lcCatalogSearchTimer = null;
 let lcCatalogItemsCache = {};
 window.lcSelectedProblems = [];
 
-window.resetLeetCodeSelectionDefaults = function() {
-  window.lcSelectedProblems = [{
-    id: '1',
-    frontend_id: 1,
-    title: 'Two Sum',
-    difficulty: 'Easy',
-    topics: ['Array', 'Hash Table']
-  }];
-  const modeEl = document.getElementById('wiz-dsa-mode'); if (modeEl) modeEl.value = 'solve';
-  const countEl = document.getElementById('wiz-dsa-count'); if (countEl) countEl.value = '1';
-  const timeEl = document.getElementById('wiz-dsa-time-limit'); if (timeEl) timeEl.value = '2000';
-  const memEl = document.getElementById('wiz-dsa-memory-limit'); if (memEl) memEl.value = '256';
-  const blindEl = document.getElementById('wiz-dsa-blind-mode'); if (blindEl) blindEl.checked = true;
-  const lcSelect = document.getElementById('wiz-leetcode-select'); if (lcSelect) lcSelect.value = '1';
+window.resetLeetCodeSelectionDefaults = function () {
+  window.lcSelectedProblems = [
+    {
+      id: '1',
+      frontend_id: 1,
+      title: 'Two Sum',
+      difficulty: 'Easy',
+      topics: ['Array', 'Hash Table'],
+    },
+  ];
+  const modeEl = document.getElementById('wiz-dsa-mode');
+  if (modeEl) modeEl.value = 'solve';
+  const countEl = document.getElementById('wiz-dsa-count');
+  if (countEl) countEl.value = '1';
+  const timeEl = document.getElementById('wiz-dsa-time-limit');
+  if (timeEl) timeEl.value = '2000';
+  const memEl = document.getElementById('wiz-dsa-memory-limit');
+  if (memEl) memEl.value = '256';
+  const blindEl = document.getElementById('wiz-dsa-blind-mode');
+  if (blindEl) blindEl.checked = true;
+  const lcSelect = document.getElementById('wiz-leetcode-select');
+  if (lcSelect) lcSelect.value = '1';
   renderSelectedLeetCodeChips();
 };
 
-window.hydrateSelectedLeetCodeFromJob = async function(job) {
+window.hydrateSelectedLeetCodeFromJob = async function (job) {
   const raw = String(job.leetcode_problem || '').trim();
-  if (!raw) { resetLeetCodeSelectionDefaults(); return; }
-  const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
+  if (!raw) {
+    resetLeetCodeSelectionDefaults();
+    return;
+  }
+  const parts = raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
   const loaded = [];
   for (const part of parts) {
     if (part.startsWith('cprob_') && window.orgCustomProblemsMap?.[part]) {
-      loaded.push({ id: part, frontend_id: 0, title: window.orgCustomProblemsMap[part].title, difficulty: window.orgCustomProblemsMap[part].difficulty || 'Medium', topics: ['Custom'] });
+      loaded.push({
+        id: part,
+        frontend_id: 0,
+        title: window.orgCustomProblemsMap[part].title,
+        difficulty: window.orgCustomProblemsMap[part].difficulty || 'Medium',
+        topics: ['Custom'],
+      });
       continue;
     }
-    const cleanId = /^\d+$/.test(part) ? part : (/^#?(\d+)/.exec(part)?.[1] || (/LeetCode #(\d+)/i.exec(part)?.[1]) || '');
+    const cleanId = /^\d+$/.test(part)
+      ? part
+      : /^#?(\d+)/.exec(part)?.[1] || /LeetCode #(\d+)/i.exec(part)?.[1] || '';
     if (cleanId) {
       try {
         const res = await fetch(`/api/leetcode/problems/${encodeURIComponent(cleanId)}`);
@@ -3424,22 +3748,38 @@ window.hydrateSelectedLeetCodeFromJob = async function(job) {
       } catch {}
     }
     if (LEETCODE_CATALOG[part]) {
-      loaded.push({ id: part, frontend_id: Number(part) || 1, title: LEETCODE_CATALOG[part].title, difficulty: LEETCODE_CATALOG[part].difficulty, topics: [] });
+      loaded.push({
+        id: part,
+        frontend_id: Number(part) || 1,
+        title: LEETCODE_CATALOG[part].title,
+        difficulty: LEETCODE_CATALOG[part].difficulty,
+        topics: [],
+      });
     } else {
       loaded.push({ id: part, frontend_id: 0, title: part, difficulty: 'Medium', topics: [] });
     }
   }
-  window.lcSelectedProblems = loaded.length ? loaded : [{ id: '1', frontend_id: 1, title: 'Two Sum', difficulty: 'Easy', topics: ['Array', 'Hash Table'] }];
+  window.lcSelectedProblems = loaded.length
+    ? loaded
+    : [
+        {
+          id: '1',
+          frontend_id: 1,
+          title: 'Two Sum',
+          difficulty: 'Easy',
+          topics: ['Array', 'Hash Table'],
+        },
+      ];
   const lcSelect = document.getElementById('wiz-leetcode-select');
   if (lcSelect && window.lcSelectedProblems[0]) {
     const firstId = window.lcSelectedProblems[0].id;
-    const hasOpt = Array.from(lcSelect.options).some(o => o.value === firstId);
+    const hasOpt = Array.from(lcSelect.options).some((o) => o.value === firstId);
     if (hasOpt) lcSelect.value = firstId;
   }
   renderSelectedLeetCodeChips();
 };
 
-window.loadLeetCodeTopics = async function() {
+window.loadLeetCodeTopics = async function () {
   const pillsEl = document.getElementById('lc-topic-pills');
   const totalEl = document.getElementById('lc-catalog-total');
   if (!pillsEl) return;
@@ -3447,27 +3787,31 @@ window.loadLeetCodeTopics = async function() {
     const res = await fetch('/api/leetcode/topics');
     if (!res.ok) return;
     const data = await res.json();
-    if (totalEl) totalEl.textContent = `${data.total} Questions · Easy ${data.difficulties?.Easy || 0} · Med ${data.difficulties?.Medium || 0} · Hard ${data.difficulties?.Hard || 0}`;
+    if (totalEl)
+      totalEl.textContent = `${data.total} Questions · Easy ${data.difficulties?.Easy || 0} · Med ${data.difficulties?.Medium || 0} · Hard ${data.difficulties?.Hard || 0}`;
     const topTopics = (data.topics || []).slice(0, 28);
     pillsEl.innerHTML = [
       `<button type="button" class="btn btn-sm ${!lcCatalogTopic ? 'btn-dark' : 'btn-outline'}" onclick="selectLeetCodeTopic('')" style="font-size:0.68rem; white-space:nowrap; border-radius:999px; padding:0.18rem 0.55rem;">All Topics (${data.total})</button>`,
-      ...topTopics.map(t => `<button type="button" class="btn btn-sm ${lcCatalogTopic === t.name ? 'btn-dark' : 'btn-outline'}" onclick="selectLeetCodeTopic('${String(t.name).replace(/'/g, "\\'")}')" style="font-size:0.68rem; white-space:nowrap; border-radius:999px; padding:0.18rem 0.55rem;">${escapeHtml(t.name)} (${t.count})</button>`)
+      ...topTopics.map(
+        (t) =>
+          `<button type="button" class="btn btn-sm ${lcCatalogTopic === t.name ? 'btn-dark' : 'btn-outline'}" onclick="selectLeetCodeTopic('${String(t.name).replace(/'/g, "\\'")}')" style="font-size:0.68rem; white-space:nowrap; border-radius:999px; padding:0.18rem 0.55rem;">${escapeHtml(t.name)} (${t.count})</button>`,
+      ),
     ].join('');
   } catch {}
 };
 
-window.selectLeetCodeTopic = function(topic) {
+window.selectLeetCodeTopic = function (topic) {
   lcCatalogTopic = topic || '';
   loadLeetCodeTopics();
   loadLeetCodeCatalog(1);
 };
 
-window.debouncedLoadLeetCodeCatalog = function() {
+window.debouncedLoadLeetCodeCatalog = function () {
   clearTimeout(lcCatalogSearchTimer);
   lcCatalogSearchTimer = setTimeout(() => loadLeetCodeCatalog(1), 220);
 };
 
-window.loadLeetCodeCatalog = async function(page = 1) {
+window.loadLeetCodeCatalog = async function (page = 1) {
   const listEl = document.getElementById('lc-catalog-list');
   const pageEl = document.getElementById('lc-catalog-pagination');
   if (!listEl) return;
@@ -3475,21 +3819,35 @@ window.loadLeetCodeCatalog = async function(page = 1) {
   const search = document.getElementById('lc-catalog-search')?.value.trim() || '';
   const diff = document.getElementById('lc-catalog-diff')?.value || '';
   try {
-    const params = new URLSearchParams({ page: String(page), limit: '20', search, topic: lcCatalogTopic, difficulty: diff });
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: '20',
+      search,
+      topic: lcCatalogTopic,
+      difficulty: diff,
+    });
     const res = await fetch(`/api/leetcode/problems?${params.toString()}`);
     if (!res.ok) throw new Error('Catalog unavailable');
     const data = await res.json();
-    const selectedIds = new Set((window.lcSelectedProblems || []).map(p => String(p.id)));
+    const selectedIds = new Set((window.lcSelectedProblems || []).map((p) => String(p.id)));
 
     if (!data.items || data.items.length === 0) {
       listEl.innerHTML = `<div style="padding:1rem; text-align:center; color:var(--text-muted); font-size:0.74rem;">No problems match that filter.</div>`;
     } else {
-      listEl.innerHTML = data.items.map(p => {
-        lcCatalogItemsCache[p.id] = p;
-        const isAdded = selectedIds.has(String(p.id));
-        const diffColor = p.difficulty === 'Easy' ? '#16a34a' : (p.difficulty === 'Hard' ? '#dc2626' : '#d97706');
-        const topicsBadges = (p.topics || []).slice(0, 3).map(t => `<span class="badge badge-outline" style="font-size:0.62rem; padding:0.08rem 0.35rem;">${escapeHtml(t)}</span>`).join('');
-        return `
+      listEl.innerHTML = data.items
+        .map((p) => {
+          lcCatalogItemsCache[p.id] = p;
+          const isAdded = selectedIds.has(String(p.id));
+          const diffColor =
+            p.difficulty === 'Easy' ? '#16a34a' : p.difficulty === 'Hard' ? '#dc2626' : '#d97706';
+          const topicsBadges = (p.topics || [])
+            .slice(0, 3)
+            .map(
+              (t) =>
+                `<span class="badge badge-outline" style="font-size:0.62rem; padding:0.08rem 0.35rem;">${escapeHtml(t)}</span>`,
+            )
+            .join('');
+          return `
           <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.42rem 0.6rem; border:1px solid ${isAdded ? '#0f172a' : 'var(--border)'}; background:${isAdded ? 'var(--surface-subtle)' : 'var(--surface)'}; border-radius:6px;">
             <div style="min-width:0; flex:1;">
               <div style="display:flex; align-items:center; gap:0.4rem; flex-wrap:wrap;">
@@ -3503,7 +3861,8 @@ window.loadLeetCodeCatalog = async function(page = 1) {
             </button>
           </div>
         `;
-      }).join('');
+        })
+        .join('');
     }
     if (pageEl) {
       pageEl.innerHTML = `
@@ -3519,16 +3878,25 @@ window.loadLeetCodeCatalog = async function(page = 1) {
   }
 };
 
-window.toggleLeetCodeSelection = function(problemId) {
+window.toggleLeetCodeSelection = function (problemId) {
   const idStr = String(problemId);
-  const idx = (window.lcSelectedProblems || []).findIndex(p => String(p.id) === idStr);
+  const idx = (window.lcSelectedProblems || []).findIndex((p) => String(p.id) === idStr);
   if (idx >= 0) {
     if (window.lcSelectedProblems.length > 1) {
       window.lcSelectedProblems.splice(idx, 1);
     }
   } else {
-    const prob = lcCatalogItemsCache[idStr] || { id: idStr, frontend_id: Number(idStr) || 0, title: `Problem #${idStr}`, difficulty: 'Medium', topics: [] };
-    const maxWanted = Math.max(1, parseInt(document.getElementById('wiz-dsa-count')?.value || '1', 10));
+    const prob = lcCatalogItemsCache[idStr] || {
+      id: idStr,
+      frontend_id: Number(idStr) || 0,
+      title: `Problem #${idStr}`,
+      difficulty: 'Medium',
+      topics: [],
+    };
+    const maxWanted = Math.max(
+      1,
+      parseInt(document.getElementById('wiz-dsa-count')?.value || '1', 10),
+    );
     if (maxWanted === 1 && window.lcSelectedProblems.length >= 1) {
       window.lcSelectedProblems = [prob];
     } else {
@@ -3544,56 +3912,100 @@ window.toggleLeetCodeSelection = function(problemId) {
   loadLeetCodeCatalog(lcCatalogPage);
 };
 
-window.removeSelectedLeetCodeProblem = function(problemId) {
-  window.lcSelectedProblems = (window.lcSelectedProblems || []).filter(p => String(p.id) !== String(problemId));
+window.removeSelectedLeetCodeProblem = function (problemId) {
+  window.lcSelectedProblems = (window.lcSelectedProblems || []).filter(
+    (p) => String(p.id) !== String(problemId),
+  );
   if (window.lcSelectedProblems.length === 0) {
-    window.lcSelectedProblems = [{ id: '1', frontend_id: 1, title: 'Two Sum', difficulty: 'Easy', topics: ['Array', 'Hash Table'] }];
+    window.lcSelectedProblems = [
+      {
+        id: '1',
+        frontend_id: 1,
+        title: 'Two Sum',
+        difficulty: 'Easy',
+        topics: ['Array', 'Hash Table'],
+      },
+    ];
   }
   renderSelectedLeetCodeChips();
   updateLeetCodePreview();
   loadLeetCodeCatalog(lcCatalogPage);
 };
 
-window.renderSelectedLeetCodeChips = function() {
+window.renderSelectedLeetCodeChips = function () {
   const container = document.getElementById('lc-selected-chips');
   const countBadge = document.getElementById('lc-selected-count');
   const targetCount = parseInt(document.getElementById('wiz-dsa-count')?.value || '1', 10) || 1;
   if (!window.lcSelectedProblems || window.lcSelectedProblems.length === 0) {
-    window.lcSelectedProblems = [{ id: '1', frontend_id: 1, title: 'Two Sum', difficulty: 'Easy', topics: ['Array', 'Hash Table'] }];
+    window.lcSelectedProblems = [
+      {
+        id: '1',
+        frontend_id: 1,
+        title: 'Two Sum',
+        difficulty: 'Easy',
+        topics: ['Array', 'Hash Table'],
+      },
+    ];
   }
   if (countBadge) countBadge.textContent = `${window.lcSelectedProblems.length} / ${targetCount}`;
   if (!container) return;
-  container.innerHTML = window.lcSelectedProblems.map(p => `
+  container.innerHTML = window.lcSelectedProblems
+    .map(
+      (p) => `
     <span class="badge badge-dark" style="display:inline-flex; align-items:center; gap:0.35rem; font-size:0.7rem; padding:0.25rem 0.55rem;">
       ${p.frontend_id ? `#${p.frontend_id} ` : ''}${escapeHtml(p.title)} (${p.difficulty || 'Med'})
       <button type="button" onclick="removeSelectedLeetCodeProblem('${String(p.id).replace(/'/g, "\\'")}')" style="background:none; border:none; color:#fff; cursor:pointer; font-size:0.75rem; padding:0; line-height:1;">&times;</button>
     </span>
-  `).join('');
+  `,
+    )
+    .join('');
 };
 
-window.selectQuickLeetCodeOption = function() {
+window.selectQuickLeetCodeOption = function () {
   const select = document.getElementById('wiz-leetcode-select');
   if (!select) return;
   const val = select.value;
   if (val && val !== 'custom') {
     if (val.startsWith('cprob_') && window.orgCustomProblemsMap?.[val]) {
       const cp = window.orgCustomProblemsMap[val];
-      window.lcSelectedProblems = [{ id: val, frontend_id: 0, title: cp.title, difficulty: cp.difficulty || 'Medium', topics: ['Custom'], description: cp.description }];
+      window.lcSelectedProblems = [
+        {
+          id: val,
+          frontend_id: 0,
+          title: cp.title,
+          difficulty: cp.difficulty || 'Medium',
+          topics: ['Custom'],
+          description: cp.description,
+        },
+      ];
     } else if (LEETCODE_CATALOG[val]) {
       const p = LEETCODE_CATALOG[val];
-      window.lcSelectedProblems = [{ id: val, frontend_id: Number(val), title: p.title, difficulty: p.difficulty, topics: [], description: p.description, examples: [{ input: p.testcases, output: '' }] }];
+      window.lcSelectedProblems = [
+        {
+          id: val,
+          frontend_id: Number(val),
+          title: p.title,
+          difficulty: p.difficulty,
+          topics: [],
+          description: p.description,
+          examples: [{ input: p.testcases, output: '' }],
+        },
+      ];
     }
     renderSelectedLeetCodeChips();
   }
   updateLeetCodePreview();
 };
 
-window.syncLeetCodeCatalogFromUi = async function(btn) {
-  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="bi bi-arrow-repeat spinning"></i> Syncing...'; }
+window.syncLeetCodeCatalogFromUi = async function (btn) {
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-arrow-repeat spinning"></i> Syncing...';
+  }
   try {
     const res = await apiRequest('/api/leetcode/sync', {
       method: 'POST',
-      body: JSON.stringify({ source: 'full', limit: 4200 })
+      body: JSON.stringify({ source: 'full', limit: 4200 }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Sync failed');
@@ -3608,30 +4020,37 @@ window.syncLeetCodeCatalogFromUi = async function(btn) {
   }
 };
 
-window.toggleDsaSection = function() {
+window.toggleDsaSection = function () {
   const checked = document.getElementById('wiz-dsa-toggle')?.checked;
   const box = document.getElementById('wiz-dsa-picker-box');
   if (box) box.style.display = checked ? 'block' : 'none';
   if (checked) {
     if (typeof loadOrgProblems === 'function') loadOrgProblems();
-    if (!window.lcSelectedProblems || window.lcSelectedProblems.length === 0) resetLeetCodeSelectionDefaults();
+    if (!window.lcSelectedProblems || window.lcSelectedProblems.length === 0)
+      resetLeetCodeSelectionDefaults();
     loadLeetCodeTopics();
     loadLeetCodeCatalog(1);
   }
 };
 
-window.updateLeetCodePreview = function() {
+window.updateLeetCodePreview = function () {
   const select = document.getElementById('wiz-leetcode-select');
   const customBox = document.getElementById('wiz-custom-leetcode-input-box');
   const timeLim = document.getElementById('wiz-dsa-time-limit')?.value || '2000';
   const memLim = document.getElementById('wiz-dsa-memory-limit')?.value || '256';
   const modeVal = document.getElementById('wiz-dsa-mode')?.value || 'solve';
   const limitsBadge = document.getElementById('lc-preview-limits');
-  if (limitsBadge) limitsBadge.textContent = `${timeLim}ms · ${memLim}MB · ${modeVal === 'fix_bug' ? 'Fix Bug Code' : 'Complete Solution'}`;
+  if (limitsBadge)
+    limitsBadge.textContent = `${timeLim}ms · ${memLim}MB · ${modeVal === 'fix_bug' ? 'Fix Bug Code' : 'Complete Solution'}`;
 
   if (!select) return;
   const val = select.value;
-  if (val && val.startsWith('cprob_') && window.orgCustomProblemsMap && window.orgCustomProblemsMap[val]) {
+  if (
+    val &&
+    val.startsWith('cprob_') &&
+    window.orgCustomProblemsMap &&
+    window.orgCustomProblemsMap[val]
+  ) {
     if (customBox) customBox.style.display = 'none';
     const cp = window.orgCustomProblemsMap[val];
     document.getElementById('lc-preview-title').textContent = cp.title || 'Custom Problem';
@@ -3639,33 +4058,50 @@ window.updateLeetCodePreview = function() {
     document.getElementById('lc-preview-desc').textContent = cp.description || '';
     const pub = (cp.test_cases || []).filter((t) => !t.type || t.type === 'public');
     document.getElementById('lc-preview-testcases').textContent = pub.length
-      ? pub.map((t) => `Input: ${JSON.stringify(t.input)} -> Expected: ${JSON.stringify(t.expected)}`).join(' | ')
+      ? pub
+          .map(
+            (t) => `Input: ${JSON.stringify(t.input)} -> Expected: ${JSON.stringify(t.expected)}`,
+          )
+          .join(' | ')
       : `${(cp.test_cases || []).length} automated test case(s) configured`;
     return;
   }
 
   if (val === 'custom') {
     if (customBox) customBox.style.display = 'block';
-    const customVal = document.getElementById('wiz-custom-leetcode-input')?.value || 'Custom DSA Challenge';
+    const customVal =
+      document.getElementById('wiz-custom-leetcode-input')?.value || 'Custom DSA Challenge';
     document.getElementById('lc-preview-title').textContent = customVal;
     document.getElementById('lc-preview-diff').textContent = 'Custom';
-    document.getElementById('lc-preview-desc').textContent = 'Interviewer configured custom algorithmic challenge.';
-    document.getElementById('lc-preview-testcases').textContent = 'Candidate solution evaluated securely on server.';
+    document.getElementById('lc-preview-desc').textContent =
+      'Interviewer configured custom algorithmic challenge.';
+    document.getElementById('lc-preview-testcases').textContent =
+      'Candidate solution evaluated securely on server.';
     return;
   }
 
   if (customBox) customBox.style.display = 'none';
   const activeProb = (window.lcSelectedProblems && window.lcSelectedProblems[0]) || null;
   if (activeProb && activeProb.description) {
-    document.getElementById('lc-preview-title').textContent = activeProb.frontend_id ? `#${activeProb.frontend_id}: ${activeProb.title}` : activeProb.title;
+    document.getElementById('lc-preview-title').textContent = activeProb.frontend_id
+      ? `#${activeProb.frontend_id}: ${activeProb.title}`
+      : activeProb.title;
     document.getElementById('lc-preview-diff').textContent = activeProb.difficulty || 'Medium';
     const topicsEl = document.getElementById('lc-preview-topics');
     if (topicsEl) {
-      topicsEl.innerHTML = (activeProb.topics || []).map(t => `<span class="badge badge-outline" style="font-size:0.65rem;">${escapeHtml(t)}</span>`).join('');
+      topicsEl.innerHTML = (activeProb.topics || [])
+        .map(
+          (t) =>
+            `<span class="badge badge-outline" style="font-size:0.65rem;">${escapeHtml(t)}</span>`,
+        )
+        .join('');
     }
-    document.getElementById('lc-preview-desc').textContent = activeProb.description.slice(0, 320) + (activeProb.description.length > 320 ? '...' : '');
+    document.getElementById('lc-preview-desc').textContent =
+      activeProb.description.slice(0, 320) + (activeProb.description.length > 320 ? '...' : '');
     const ex = (activeProb.examples || [])[0];
-    document.getElementById('lc-preview-testcases').textContent = ex ? `Input: ${ex.input} | Output: ${ex.output}` : 'Automated hidden test suite on server.';
+    document.getElementById('lc-preview-testcases').textContent = ex
+      ? `Input: ${ex.input} | Output: ${ex.output}`
+      : 'Automated hidden test suite on server.';
     return;
   }
 
@@ -3676,8 +4112,9 @@ window.updateLeetCodePreview = function() {
   document.getElementById('lc-preview-testcases').textContent = problem.testcases;
 };
 
-window.updateCustomLeetCodeText = function() {
-  const customVal = document.getElementById('wiz-custom-leetcode-input')?.value || 'Custom Challenge';
+window.updateCustomLeetCodeText = function () {
+  const customVal =
+    document.getElementById('wiz-custom-leetcode-input')?.value || 'Custom Challenge';
   document.getElementById('lc-preview-title').textContent = customVal;
 };
 
@@ -3689,7 +4126,7 @@ function updateWizardSummaryReview() {
     campus: 'Campus Placement Drive',
     freelance: 'Freelance / Contractor',
     trainee: 'Apprenticeship / Trainee',
-    promotion: 'Internal Promotion'
+    promotion: 'Internal Promotion',
   };
 
   const purpose = document.getElementById('wiz-purpose-input')?.value || 'job';
@@ -3703,13 +4140,22 @@ function updateWizardSummaryReview() {
     const lcSelect = document.getElementById('wiz-leetcode-select')?.value;
     const tLim = document.getElementById('wiz-dsa-time-limit')?.value || '2000';
     const mLim = document.getElementById('wiz-dsa-memory-limit')?.value || '256';
-    const qMode = document.getElementById('wiz-dsa-mode')?.value === 'fix_bug' ? 'Fix Buggy Code' : 'Solve Problem';
+    const qMode =
+      document.getElementById('wiz-dsa-mode')?.value === 'fix_bug'
+        ? 'Fix Buggy Code'
+        : 'Solve Problem';
     if (lcSelect === 'custom') {
       dsaText = `${document.getElementById('wiz-custom-leetcode-input')?.value || 'Custom Problem'} (${qMode} · ${tLim}ms / ${mLim}MB)`;
     } else if (window.lcSelectedProblems && window.lcSelectedProblems.length > 0) {
-      const titles = window.lcSelectedProblems.map(p => p.frontend_id ? `#${p.frontend_id} ${p.title}` : p.title).join(', ');
+      const titles = window.lcSelectedProblems
+        .map((p) => (p.frontend_id ? `#${p.frontend_id} ${p.title}` : p.title))
+        .join(', ');
       dsaText = `${titles} (${window.lcSelectedProblems.length} Qs · ${qMode} · ${tLim}ms / ${mLim}MB)`;
-    } else if (lcSelect && lcSelect.startsWith('cprob_') && window.orgCustomProblemsMap?.[lcSelect]) {
+    } else if (
+      lcSelect &&
+      lcSelect.startsWith('cprob_') &&
+      window.orgCustomProblemsMap?.[lcSelect]
+    ) {
       dsaText = `${window.orgCustomProblemsMap[lcSelect].title} (Org Custom)`;
     } else {
       dsaText = LEETCODE_CATALOG[lcSelect]?.title || 'LeetCode Problem';
@@ -3717,7 +4163,8 @@ function updateWizardSummaryReview() {
   }
 
   const tools = [];
-  if (document.getElementById('wiz-tool-terminal')?.checked) tools.push('Online Compiler & Sandbox');
+  if (document.getElementById('wiz-tool-terminal')?.checked)
+    tools.push('Online Compiler & Sandbox');
   if (document.getElementById('wiz-tool-word')?.checked) tools.push('Word Pad Scratchpad');
   if (document.getElementById('wiz-tool-resume')?.checked) tools.push('Resume Fact-Checking');
 
@@ -3730,7 +4177,8 @@ function updateWizardSummaryReview() {
   document.getElementById('sum-experience').textContent = exp;
   document.getElementById('sum-dsa').textContent = dsaText;
   document.getElementById('sum-skills').textContent = skills;
-  document.getElementById('sum-tools').textContent = tools.join(' · ') || 'Standard Voice & Audio Screening';
+  document.getElementById('sum-tools').textContent =
+    tools.join(' · ') || 'Standard Voice & Audio Screening';
 
   const durVal = parseInt(document.getElementById('wiz-target-duration')?.value || '15', 10);
   const showTimer = document.getElementById('wiz-timer-display-toggle')?.checked;
@@ -3756,7 +4204,7 @@ function updateWizardSummaryReview() {
 }
 
 // Wizard Final Form Submission
-window.handleWizardFinalSubmit = async function(e) {
+window.handleWizardFinalSubmit = async function (e) {
   e.preventDefault();
 
   const purpose = document.getElementById('wiz-purpose-input').value;
@@ -3771,7 +4219,8 @@ window.handleWizardFinalSubmit = async function(e) {
   if (document.getElementById('rule-camera').checked) rules.push('Camera & Microphone Active');
   if (document.getElementById('rule-focus').checked) rules.push('Browser Focus & Anti-Tab Switch');
   if (document.getElementById('rule-objective').checked) rules.push('Objective Technical Scoring');
-  if (document.getElementById('rule-privacy').checked) rules.push('DPDP Act 2023 Compliant Privacy');
+  if (document.getElementById('rule-privacy').checked)
+    rules.push('DPDP Act 2023 Compliant Privacy');
   if (document.getElementById('rule-code-exec').checked) rules.push('Verified Code Execution');
   const customRules = document.getElementById('wiz-custom-rules').value.trim();
   if (customRules) rules.push(customRules);
@@ -3783,12 +4232,16 @@ window.handleWizardFinalSubmit = async function(e) {
   const resume_required = document.getElementById('wiz-tool-resume').checked ? 1 : 0;
 
   const compiler_langs = Array.from(document.querySelectorAll('.compiler-lang-check:checked'))
-    .map(c => c.value).join(',');
+    .map((c) => c.value)
+    .join(',');
 
   // Questions & DSA
   const rawQMode = document.getElementById('wiz-question-mode-input')?.value || 'ai_adaptive';
   const custom_questions = document.getElementById('wiz-custom-questions-text')?.value.trim() || '';
-  const question_mode = ((rawQMode === 'company_bank' || rawQMode === 'custom_questions') && custom_questions) ? 'custom_questions' : 'ai_adaptive';
+  const question_mode =
+    (rawQMode === 'company_bank' || rawQMode === 'custom_questions') && custom_questions
+      ? 'custom_questions'
+      : 'ai_adaptive';
 
   let leetcode_problem = '';
   let dsa_time_limit_ms = 2000;
@@ -3797,17 +4250,22 @@ window.handleWizardFinalSubmit = async function(e) {
   let dsa_questions_count = 1;
   let dsa_blind_mode = 1;
   if (document.getElementById('wiz-dsa-toggle').checked) {
-    dsa_time_limit_ms = parseInt(document.getElementById('wiz-dsa-time-limit')?.value || '2000', 10) || 2000;
-    dsa_memory_limit_mb = parseInt(document.getElementById('wiz-dsa-memory-limit')?.value || '256', 10) || 256;
-    dsa_question_mode = document.getElementById('wiz-dsa-mode')?.value === 'fix_bug' ? 'fix_bug' : 'solve';
+    dsa_time_limit_ms =
+      parseInt(document.getElementById('wiz-dsa-time-limit')?.value || '2000', 10) || 2000;
+    dsa_memory_limit_mb =
+      parseInt(document.getElementById('wiz-dsa-memory-limit')?.value || '256', 10) || 256;
+    dsa_question_mode =
+      document.getElementById('wiz-dsa-mode')?.value === 'fix_bug' ? 'fix_bug' : 'solve';
     dsa_questions_count = parseInt(document.getElementById('wiz-dsa-count')?.value || '1', 10) || 1;
     dsa_blind_mode = document.getElementById('wiz-dsa-blind-mode')?.checked ? 1 : 0;
 
     const lcVal = document.getElementById('wiz-leetcode-select').value;
     if (lcVal === 'custom') {
-      leetcode_problem = document.getElementById('wiz-custom-leetcode-input')?.value.trim() || 'Custom LeetCode Challenge';
+      leetcode_problem =
+        document.getElementById('wiz-custom-leetcode-input')?.value.trim() ||
+        'Custom LeetCode Challenge';
     } else if (window.lcSelectedProblems && window.lcSelectedProblems.length > 0) {
-      leetcode_problem = window.lcSelectedProblems.map(p => String(p.id)).join(',');
+      leetcode_problem = window.lcSelectedProblems.map((p) => String(p.id)).join(',');
       dsa_questions_count = Math.max(dsa_questions_count, window.lcSelectedProblems.length);
     } else if (lcVal && lcVal.startsWith('cprob_')) {
       leetcode_problem = lcVal;
@@ -3820,7 +4278,11 @@ window.handleWizardFinalSubmit = async function(e) {
   const show_timer = document.getElementById('wiz-timer-display-toggle')?.checked ? 1 : 0;
   const auto_submit_timer = document.getElementById('wiz-timer-autosubmit-toggle')?.checked ? 1 : 0;
   const link_timer_minutes = parseInt(document.getElementById('wiz-link-timer')?.value, 10) || 60;
-  const interview_type = terminal_required ? 'coding' : (word_editor_required ? 'written' : 'technical');
+  const interview_type = terminal_required
+    ? 'coding'
+    : word_editor_required
+      ? 'written'
+      : 'technical';
   const category = document.getElementById('role-category-select')?.value || 'Software & Tech';
 
   const endpoint = editingJobId ? `/jobs/${editingJobId}` : '/jobs';
@@ -3857,8 +4319,8 @@ window.handleWizardFinalSubmit = async function(e) {
         category,
         show_timer,
         auto_submit_timer,
-        link_timer_minutes
-      })
+        link_timer_minutes,
+      }),
     });
 
     if (res.ok) {
@@ -3869,11 +4331,17 @@ window.handleWizardFinalSubmit = async function(e) {
       if (targetJobId) {
         openShareModalForJob(targetJobId, encodeURIComponent(title));
       } else {
-        alert(editingJobId ? `Interview "${title}" updated successfully!` : `Interview "${title}" created successfully!`);
+        alert(
+          editingJobId
+            ? `Interview "${title}" updated successfully!`
+            : `Interview "${title}" created successfully!`,
+        );
       }
     } else {
       const err = await res.json();
-      alert(err.error || (editingJobId ? 'Failed to update interview' : 'Failed to create interview'));
+      alert(
+        err.error || (editingJobId ? 'Failed to update interview' : 'Failed to create interview'),
+      );
     }
   } catch (err) {
     alert(err.message);
@@ -3898,18 +4366,28 @@ async function loadJobs() {
     if (rosterRoundSelect) {
       rosterRoundSelect.innerHTML = [
         '<option value="">All Interview Rounds (Combined Pipeline)</option>',
-        ...allLoadedJobs.map(j => `<option value="${j.id}" ${j.id === activeJobId ? 'selected' : ''}>${escapeHtml(j.title)}</option>`)
+        ...allLoadedJobs.map(
+          (j) =>
+            `<option value="${j.id}" ${j.id === activeJobId ? 'selected' : ''}>${escapeHtml(j.title)}</option>`,
+        ),
       ].join('');
       if (activeJobId) rosterRoundSelect.value = activeJobId;
     }
 
     if (inviteJobSelect) {
-      inviteJobSelect.innerHTML = allLoadedJobs.map(j => `<option value="${j.id}" ${j.id === activeJobId ? 'selected' : ''}>${escapeHtml(j.title)}</option>`).join('');
+      inviteJobSelect.innerHTML = allLoadedJobs
+        .map(
+          (j) =>
+            `<option value="${j.id}" ${j.id === activeJobId ? 'selected' : ''}>${escapeHtml(j.title)}</option>`,
+        )
+        .join('');
       if (!activeJobId && allLoadedJobs.length > 0) {
         // Keep activeJobId unset so the default view is Combined Pipeline
       }
     }
-    window.dispatchEvent(new CustomEvent('roundone:jobs-loaded', { detail: { jobs: allLoadedJobs } }));
+    window.dispatchEvent(
+      new CustomEvent('roundone:jobs-loaded', { detail: { jobs: allLoadedJobs } }),
+    );
   } catch (err) {
     console.error('Load jobs error:', err);
   }
@@ -3917,7 +4395,7 @@ async function loadJobs() {
 
 window.loadJobs = loadJobs;
 
-window.refreshDashboard = async function(btnEl) {
+window.refreshDashboard = async function (btnEl) {
   let icon = null;
   if (btnEl) {
     icon = btnEl.querySelector('i');
@@ -3941,7 +4419,7 @@ window.refreshDashboard = async function(btnEl) {
   }
 };
 
-window.setCategoryFilter = function(cat) {
+window.setCategoryFilter = function (cat) {
   const catFilter = document.getElementById('dashboard-category-filter');
   if (catFilter) catFilter.value = cat;
   filterDashboardJobs();
@@ -3960,41 +4438,84 @@ function escapeHtml(str) {
 const CATEGORY_STYLES = {
   'Software & Tech': { color: '#e8551a', bg: '#fff4ed', border: '#fed7aa', icon: 'bi-code-slash' },
   'Data, AI & Analytics': { color: '#6d28d9', bg: '#f5f3ff', border: '#ddd6fe', icon: 'bi-cpu' },
-  'Security & Networking': { color: '#b91c1c', bg: '#fef2f2', border: '#fecaca', icon: 'bi-shield-lock' },
+  'Security & Networking': {
+    color: '#b91c1c',
+    bg: '#fef2f2',
+    border: '#fecaca',
+    icon: 'bi-shield-lock',
+  },
   'Design & Creative': { color: '#c2410c', bg: '#fff7ed', border: '#fed7aa', icon: 'bi-palette' },
-  'Marketing & Content': { color: '#b45309', bg: '#fffbeb', border: '#fde68a', icon: 'bi-megaphone' },
-  'Sales & Business': { color: '#047857', bg: '#ecfdf5', border: '#a7f3d0', icon: 'bi-graph-up-arrow' },
+  'Marketing & Content': {
+    color: '#b45309',
+    bg: '#fffbeb',
+    border: '#fde68a',
+    icon: 'bi-megaphone',
+  },
+  'Sales & Business': {
+    color: '#047857',
+    bg: '#ecfdf5',
+    border: '#a7f3d0',
+    icon: 'bi-graph-up-arrow',
+  },
   'HR & Management': { color: '#0e7490', bg: '#ecfeff', border: '#a5f3fc', icon: 'bi-people' },
   'Finance & Legal': { color: '#4338ca', bg: '#eef2ff', border: '#c7d2fe', icon: 'bi-bank' },
-  'Operations & Core Engineering': { color: '#0f766e', bg: '#f0fdfa', border: '#99f6e4', icon: 'bi-gear-wide-connected' },
-  'Education, Healthcare & Others': { color: '#be123c', bg: '#fff1f2', border: '#fecdd3', icon: 'bi-heart-pulse' },
-  'Non-job Interviews': { color: '#475569', bg: '#f8fafc', border: '#cbd5e1', icon: 'bi-mortarboard' }
+  'Operations & Core Engineering': {
+    color: '#0f766e',
+    bg: '#f0fdfa',
+    border: '#99f6e4',
+    icon: 'bi-gear-wide-connected',
+  },
+  'Education, Healthcare & Others': {
+    color: '#be123c',
+    bg: '#fff1f2',
+    border: '#fecdd3',
+    icon: 'bi-heart-pulse',
+  },
+  'Non-job Interviews': {
+    color: '#475569',
+    bg: '#f8fafc',
+    border: '#cbd5e1',
+    icon: 'bi-mortarboard',
+  },
 };
 
-window.getCategoryBadge = function(category) {
+window.getCategoryBadge = function (category) {
   const cat = category || 'Software & Tech';
-  const meta = CATEGORY_STYLES[cat] || { color: '#e8551a', bg: '#fff4ed', border: '#fed7aa', icon: 'bi-tag' };
+  const meta = CATEGORY_STYLES[cat] || {
+    color: '#e8551a',
+    bg: '#fff4ed',
+    border: '#fed7aa',
+    icon: 'bi-tag',
+  };
   return `<span class="category-badge-pill" onclick="event.stopPropagation(); setCategoryFilter('${escapeHtml(cat)}')" style="--cat-color:${meta.color}; --cat-bg:${meta.bg}; --cat-border:${meta.border};" title="Click to filter by ${escapeHtml(cat)}"><i class="bi ${meta.icon}"></i> ${escapeHtml(cat)}</span>`;
 };
 
 function renderConfiguredJobCard(j) {
   const categoryBadge = getCategoryBadge(j.category);
   const purposeBadge = `<span class="badge" style="background:#0f172a; color:#fff; font-size:0.62rem; font-weight:700; padding:0.18rem 0.45rem; border-radius:4px;">${escapeHtml((j.purpose || 'JOB').toUpperCase())}</span>`;
-  const expBadge = j.experience_required ? `<span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #e2e8f0; font-size:0.65rem; font-weight:600; padding:0.18rem 0.45rem; border-radius:4px;">${escapeHtml(j.experience_required)}</span>` : '';
-  const dsaBadge = j.leetcode_problem ? `<span class="badge" style="background:#fefce8; color:#854d0e; border:1px solid #fef08a; font-weight:700; font-size:0.65rem; padding:0.18rem 0.45rem; border-radius:4px;"><i class="bi bi-code-slash"></i> ${escapeHtml(j.leetcode_problem.split(':')[0])}</span>` : '';
+  const expBadge = j.experience_required
+    ? `<span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #e2e8f0; font-size:0.65rem; font-weight:600; padding:0.18rem 0.45rem; border-radius:4px;">${escapeHtml(j.experience_required)}</span>`
+    : '';
+  const dsaBadge = j.leetcode_problem
+    ? `<span class="badge" style="background:#fefce8; color:#854d0e; border:1px solid #fef08a; font-weight:700; font-size:0.65rem; padding:0.18rem 0.45rem; border-radius:4px;"><i class="bi bi-code-slash"></i> ${escapeHtml(j.leetcode_problem.split(':')[0])}</span>`
+    : '';
 
   const tools = [];
-  if (j.terminal_required) tools.push('<i class="bi bi-terminal" style="color:var(--accent);"></i> Compiler');
-  if (j.word_editor_required) tools.push('<i class="bi bi-file-earmark-word" style="color:#059669;"></i> Word Pad');
-  if (j.resume_required) tools.push('<i class="bi bi-file-earmark-person" style="color:#7c3aed;"></i> Resume');
+  if (j.terminal_required)
+    tools.push('<i class="bi bi-terminal" style="color:var(--accent);"></i> Compiler');
+  if (j.word_editor_required)
+    tools.push('<i class="bi bi-file-earmark-word" style="color:#059669;"></i> Word Pad');
+  if (j.resume_required)
+    tools.push('<i class="bi bi-file-earmark-person" style="color:#7c3aed;"></i> Resume');
 
   const skillsList = (j.skills || '')
     .split(',')
-    .map(s => s.trim())
+    .map((s) => s.trim())
     .filter(Boolean);
-  const skillsHtml = skillsList.length > 0
-    ? skillsList.map(s => `<span class="skill-pill">${escapeHtml(s)}</span>`).join('')
-    : '<span style="color:var(--text-muted); font-size:0.75rem;">General Knowledge</span>';
+  const skillsHtml =
+    skillsList.length > 0
+      ? skillsList.map((s) => `<span class="skill-pill">${escapeHtml(s)}</span>`).join('')
+      : '<span style="color:var(--text-muted); font-size:0.75rem;">General Knowledge</span>';
 
   return `
     <div class="configured-job-card">
@@ -4043,18 +4564,29 @@ function renderConfiguredJobCard(j) {
           <span style="display:inline-flex; align-items:center; gap:0.3rem;"><i class="bi bi-robot" style="color:var(--accent);"></i> ${j.question_mode === 'custom_questions' ? 'Custom Questions' : 'Adaptive AI'}</span>
           ${tools.length ? `<span>${tools.join(' · ')}</span>` : ''}
         </div>
-        <span style="display:inline-flex; align-items:center; gap:0.3rem;"><i class="bi bi-calendar3"></i> Created on ${new Date(j.created_at || Date.now()).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'})}</span>
+        <span style="display:inline-flex; align-items:center; gap:0.3rem;"><i class="bi bi-calendar3"></i> Created on ${new Date(j.created_at || Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}</span>
       </div>
     </div>
   `;
 }
 
 function renderCatalogRoleCard(role) {
-  const isConfigured = allLoadedJobs.some(j => (j.title || '').toLowerCase() === role.title.toLowerCase());
+  const isConfigured = allLoadedJobs.some(
+    (j) => (j.title || '').toLowerCase() === role.title.toLowerCase(),
+  );
   const skillsStr = getSkillsForRole(role.title, role.category);
-  const skillsList = skillsStr.split(',').map(s => s.trim()).filter(Boolean);
-  const skillsPills = skillsList.slice(0, 3).map(s => `<span class="skill-pill">${escapeHtml(s)}</span>`).join('');
-  const extraSkillsCount = skillsList.length > 3 ? `<span style="font-size:0.65rem; color:var(--text-muted); font-weight:600;">+${skillsList.length - 3}</span>` : '';
+  const skillsList = skillsStr
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const skillsPills = skillsList
+    .slice(0, 3)
+    .map((s) => `<span class="skill-pill">${escapeHtml(s)}</span>`)
+    .join('');
+  const extraSkillsCount =
+    skillsList.length > 3
+      ? `<span style="font-size:0.65rem; color:var(--text-muted); font-weight:600;">+${skillsList.length - 3}</span>`
+      : '';
   const categoryBadge = getCategoryBadge(role.category);
 
   return `
@@ -4078,8 +4610,10 @@ function renderCatalogRoleCard(role) {
   `;
 }
 
-window.filterDashboardJobs = function() {
-  const searchQ = (document.getElementById('dashboard-job-search')?.value || '').toLowerCase().trim();
+window.filterDashboardJobs = function () {
+  const searchQ = (document.getElementById('dashboard-job-search')?.value || '')
+    .toLowerCase()
+    .trim();
   const categoryQ = document.getElementById('dashboard-category-filter')?.value || '';
   const sortQ = document.getElementById('dashboard-sort-filter')?.value || 'newest';
 
@@ -4087,17 +4621,18 @@ window.filterDashboardJobs = function() {
 
   // Category filter
   if (categoryQ) {
-    filtered = filtered.filter(j => (j.category || 'Software & Tech') === categoryQ);
+    filtered = filtered.filter((j) => (j.category || 'Software & Tech') === categoryQ);
   }
 
   // Search filter
   if (searchQ) {
-    filtered = filtered.filter(j =>
-      (j.title && j.title.toLowerCase().includes(searchQ)) ||
-      (j.skills && j.skills.toLowerCase().includes(searchQ)) ||
-      (j.category && j.category.toLowerCase().includes(searchQ)) ||
-      (j.qualifications && j.qualifications.toLowerCase().includes(searchQ)) ||
-      (j.jd_text && j.jd_text.toLowerCase().includes(searchQ))
+    filtered = filtered.filter(
+      (j) =>
+        (j.title && j.title.toLowerCase().includes(searchQ)) ||
+        (j.skills && j.skills.toLowerCase().includes(searchQ)) ||
+        (j.category && j.category.toLowerCase().includes(searchQ)) ||
+        (j.qualifications && j.qualifications.toLowerCase().includes(searchQ)) ||
+        (j.jd_text && j.jd_text.toLowerCase().includes(searchQ)),
     );
   }
 
@@ -4117,10 +4652,14 @@ window.filterDashboardJobs = function() {
   for (const group of ROLE_CATEGORIES) {
     if (categoryQ && group.category !== categoryQ) continue;
     for (const r of group.roles) {
-      if (!searchQ || r.toLowerCase().includes(searchQ) || group.category.toLowerCase().includes(searchQ)) {
+      if (
+        !searchQ ||
+        r.toLowerCase().includes(searchQ) ||
+        group.category.toLowerCase().includes(searchQ)
+      ) {
         catalogMatches.push({
           title: r,
-          category: group.category
+          category: group.category,
         });
       }
     }
@@ -4152,7 +4691,7 @@ function renderDashboardJobsList(jobs, catalogMatches = [], searchQ = '', catego
             <i class="bi bi-folder-check"></i> Your Configured Interviews (${jobs.length})
           </strong>
         </div>
-        ${jobs.map(j => renderConfiguredJobCard(j)).join('')}
+        ${jobs.map((j) => renderConfiguredJobCard(j)).join('')}
       </div>
     `;
   }
@@ -4174,7 +4713,10 @@ function renderDashboardJobsList(jobs, catalogMatches = [], searchQ = '', catego
           </div>
 
           <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:0.75rem;">
-            ${catalogMatches.slice(0, 40).map(r => renderCatalogRoleCard(r)).join('')}
+            ${catalogMatches
+              .slice(0, 40)
+              .map((r) => renderCatalogRoleCard(r))
+              .join('')}
           </div>
           ${catalogMatches.length > 40 ? `<p style="font-size:0.72rem; color:var(--text-muted); text-align:center; margin-top:0.75rem;">Showing top 40 of ${catalogMatches.length} matching roles. Type more specific keywords to narrow down.</p>` : ''}
         </div>
@@ -4182,7 +4724,7 @@ function renderDashboardJobsList(jobs, catalogMatches = [], searchQ = '', catego
     }
 
     // Custom Query card if exact match isn't in catalog
-    const hasExact = catalogMatches.some(r => r.title.toLowerCase() === searchQ);
+    const hasExact = catalogMatches.some((r) => r.title.toLowerCase() === searchQ);
     if (searchQ && !hasExact) {
       html += `
         <div class="card" style="margin-top:1.25rem; padding:1.25rem; background:var(--surface-subtle); border:2px dashed var(--border-dark); text-align:center;">
@@ -4230,8 +4772,13 @@ function renderDashboardJobsList(jobs, catalogMatches = [], searchQ = '', catego
 
         <!-- Quick Category Selector Pills -->
         <div style="display:flex; flex-wrap:wrap; gap:0.45rem; margin-bottom:1.15rem;">
-          ${ROLE_CATEGORIES.map(g => {
-            const meta = CATEGORY_STYLES[g.category] || { color: '#e8551a', bg: '#fff4ed', border: '#fed7aa', icon: 'bi-tag' };
+          ${ROLE_CATEGORIES.map((g) => {
+            const meta = CATEGORY_STYLES[g.category] || {
+              color: '#e8551a',
+              bg: '#fff4ed',
+              border: '#fed7aa',
+              icon: 'bi-tag',
+            };
             const isActive = categoryQ === g.category;
             return `
               <button type="button" class="btn btn-sm" onclick="document.getElementById('dashboard-category-filter').value='${isActive ? '' : g.category}'; filterDashboardJobs();" style="font-size:0.72rem; padding:0.3rem 0.65rem; border-radius:6px; font-weight:600; display:inline-flex; align-items:center; gap:0.35rem; transition:all 0.15s ease; ${isActive ? 'background:var(--accent); color:#fff; border:1px solid var(--accent);' : 'background:' + meta.bg + '; color:' + meta.color + '; border:1px solid ' + meta.border + ';'}">
@@ -4242,7 +4789,10 @@ function renderDashboardJobsList(jobs, catalogMatches = [], searchQ = '', catego
         </div>
 
         <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(360px, 1fr)); gap:0.75rem;">
-          ${catalogMatches.slice(0, 18).map(r => renderCatalogRoleCard(r)).join('')}
+          ${catalogMatches
+            .slice(0, 18)
+            .map((r) => renderCatalogRoleCard(r))
+            .join('')}
         </div>
         <div style="text-align:center; margin-top:1rem;">
           <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.4rem;">Use the search bar above to instantly find any role across all 11 categories.</p>
@@ -4253,28 +4803,34 @@ function renderDashboardJobsList(jobs, catalogMatches = [], searchQ = '', catego
 
   jobsListEl.innerHTML = html;
   if (window.RoundOneMotion) {
-    window.RoundOneMotion.animateStaggeredEntrance('#dashboard-jobs-list .configured-role-card, #dashboard-jobs-list .catalog-role-card, #dashboard-jobs-list .card', 30);
+    window.RoundOneMotion.animateStaggeredEntrance(
+      '#dashboard-jobs-list .configured-role-card, #dashboard-jobs-list .catalog-role-card, #dashboard-jobs-list .card',
+      30,
+    );
   }
 }
 
-window.selectJobForCandidates = function(jobId) {
+window.selectJobForCandidates = function (jobId) {
   activeJobId = jobId;
   window.location.href = `/results.html?jobId=${jobId}`;
 };
 
 // Quick Demo Job helper
-window.quickCreateDemoJob = async function() {
+window.quickCreateDemoJob = async function () {
   try {
     await apiRequest('/jobs', {
       method: 'POST',
       body: JSON.stringify({
         title: 'Junior Python / Backend Engineer',
-        jd_text: 'Seeking a junior software engineer proficient in Python, SQL databases, API integration, and Git. Candidates will be assessed on foundational problem-solving and clean code execution.',
+        jd_text:
+          'Seeking a junior software engineer proficient in Python, SQL databases, API integration, and Git. Candidates will be assessed on foundational problem-solving and clean code execution.',
         skills: 'Python, SQL, REST APIs, Git, Algorithms',
-        qualifications: 'B.Tech / B.E in Computer Science, Information Technology, or practical equivalent experience',
+        qualifications:
+          'B.Tech / B.E in Computer Science, Information Technology, or practical equivalent experience',
         purpose: 'job',
         experience_required: '0-1 Yrs',
-        assessment_rules: 'Camera & Microphone Active\nBrowser Focus Tracking\nVerified Code Execution',
+        assessment_rules:
+          'Camera & Microphone Active\nBrowser Focus Tracking\nVerified Code Execution',
         leetcode_problem: 'LeetCode #1: Two Sum',
         compiler_languages: 'javascript,python,sql',
         level: 'junior',
@@ -4283,11 +4839,13 @@ window.quickCreateDemoJob = async function() {
         question_mode: 'ai_adaptive',
         terminal_required: 1,
         word_editor_required: 0,
-        resume_required: 1
-      })
+        resume_required: 1,
+      }),
     });
     loadJobs();
-    alert('Sample Role created: Junior Python / Backend Engineer with LeetCode #1 Two Sum attached.');
+    alert(
+      'Sample Role created: Junior Python / Backend Engineer with LeetCode #1 Two Sum attached.',
+    );
   } catch (e) {
     console.error(e);
   }
@@ -4296,21 +4854,21 @@ window.quickCreateDemoJob = async function() {
 // =====================================================================
 // DRAG & DROP RESUME PARSER (PDF, DOCX, TXT)
 // =====================================================================
-window.handleResumeDragOver = function(e) {
+window.handleResumeDragOver = function (e) {
   e.preventDefault();
   e.stopPropagation();
   const dropzone = document.getElementById('resume-dropzone');
   if (dropzone) dropzone.classList.add('dragover');
 };
 
-window.handleResumeDragLeave = function(e) {
+window.handleResumeDragLeave = function (e) {
   e.preventDefault();
   e.stopPropagation();
   const dropzone = document.getElementById('resume-dropzone');
   if (dropzone) dropzone.classList.remove('dragover');
 };
 
-window.handleResumeDrop = function(e) {
+window.handleResumeDrop = function (e) {
   e.preventDefault();
   e.stopPropagation();
   const dropzone = document.getElementById('resume-dropzone');
@@ -4322,7 +4880,7 @@ window.handleResumeDrop = function(e) {
   }
 };
 
-window.handleResumeFileSelect = function(files) {
+window.handleResumeFileSelect = function (files) {
   if (files && files.length > 0) {
     parseResumeFile(files[0]);
   }
@@ -4344,7 +4902,7 @@ async function parseResumeFile(file) {
 
     const res = await fetch('/api/resume/parse', {
       method: 'POST',
-      body: formData
+      body: formData,
     });
 
     const result = await res.json();
@@ -4375,7 +4933,10 @@ async function parseResumeFile(file) {
     if (nameBadge) nameBadge.textContent = data.name || file.name;
 
     const expBadge = document.getElementById('parsed-experience-badge');
-    if (expBadge) expBadge.textContent = data.experienceYears ? `${data.experienceYears} Exp` : 'Experience Extracted';
+    if (expBadge)
+      expBadge.textContent = data.experienceYears
+        ? `${data.experienceYears} Exp`
+        : 'Experience Extracted';
 
     const countBadge = document.getElementById('parsed-skills-count-badge');
     if (countBadge) countBadge.textContent = `${data.skills?.length || 0} Skills Detected`;
@@ -4383,18 +4944,21 @@ async function parseResumeFile(file) {
     const skillsCloud = document.getElementById('parsed-skills-cloud');
     if (skillsCloud) {
       if (data.skills && data.skills.length > 0) {
-        skillsCloud.innerHTML = data.skills.map(sk => `
+        skillsCloud.innerHTML = data.skills
+          .map(
+            (sk) => `
           <span class="resume-skill-pill">
             <i class="bi bi-check2"></i> ${sk}
           </span>
-        `).join('');
+        `,
+          )
+          .join('');
       } else {
         skillsCloud.innerHTML = `<span style="font-size:0.72rem; color:var(--text-muted);">No specific technical keywords matched from skills library.</span>`;
       }
     }
 
     if (parsedCard) parsedCard.style.display = 'block';
-
   } catch (err) {
     alert('Resume parsing error: ' + err.message);
   } finally {
@@ -4405,7 +4969,7 @@ async function parseResumeFile(file) {
   }
 }
 
-window.clearParsedResume = function() {
+window.clearParsedResume = function () {
   const parsedCard = document.getElementById('resume-parsed-card');
   if (parsedCard) parsedCard.style.display = 'none';
   const nameInput = document.getElementById('invite-name');
@@ -4434,82 +4998,88 @@ if (formInviteEl) {
     const email = document.getElementById('invite-email')?.value.trim() || '';
     const phone = document.getElementById('invite-phone')?.value.trim() || '';
     const resume_text = document.getElementById('invite-resume')?.value.trim() || '';
-    const link_timer_minutes = parseInt(document.getElementById('invite-timer-minutes')?.value, 10) || 60;
+    const link_timer_minutes =
+      parseInt(document.getElementById('invite-timer-minutes')?.value, 10) || 60;
     const send_notification = document.getElementById('invite-send-notification')?.checked ?? true;
 
-  if (!jobId) {
-    alert('Please select or create an interview role first.');
-    return;
-  }
-
-  if (!email && !phone) {
-    alert('Please enter either a Candidate Email address or WhatsApp Number.');
-    return;
-  }
-
-  try {
-    const res = await apiRequest(`/jobs/${jobId}/interviews`, {
-      method: 'POST',
-      body: JSON.stringify({ 
-        name, 
-        email, 
-        phone, 
-        resume_text, 
-        link_timer_minutes, 
-        send_notification,
-        dispatch_channel: (email && phone) ? 'both' : (phone ? 'whatsapp' : 'email')
-      })
-    });
-
-    if (res.ok) {
-      const data = await res.json();
-      const fullUrl = `${window.location.origin}${data.inviteUrl}`;
-      document.getElementById('invite-generated-url').value = fullUrl;
-      document.getElementById('invite-test-link').href = fullUrl;
-      
-      const timerLabel = document.getElementById('invite-timer-label');
-      if (timerLabel) {
-        const expTime = data.expiresAt ? new Date(data.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-        timerLabel.innerHTML = `<i class="bi bi-check-circle-fill" style="color:#10b981;"></i> Timed Link Generated (${data.timerMinutes} mins${expTime ? ' · valid until ' + expTime : ''}):`;
-      }
-
-      const waBtn = document.getElementById('invite-whatsapp-btn');
-      if (waBtn) {
-        if (data.whatsappUrl) {
-          waBtn.href = data.whatsappUrl;
-          waBtn.style.display = 'inline-flex';
-        } else if (phone) {
-          const cleanP = phone.replace(/[^0-9]/g, '');
-          waBtn.href = `https://api.whatsapp.com/send?phone=${cleanP}&text=${encodeURIComponent('Here is your interview screening link: ' + fullUrl)}`;
-          waBtn.style.display = 'inline-flex';
-        } else {
-          waBtn.style.display = 'none';
-        }
-      }
-
-      const noteEl = document.getElementById('invite-dispatch-note');
-      if (noteEl) {
-        if (send_notification) {
-          noteEl.innerHTML = `<i class="bi bi-send-check-fill"></i> Dispatched to candidate via ${email && phone ? 'Email & WhatsApp' : (phone ? 'WhatsApp' : 'Email')}.`;
-        } else {
-          noteEl.innerHTML = `<i class="bi bi-info-circle"></i> Link ready for manual sharing.`;
-        }
-      }
-
-      document.getElementById('invite-result-box').style.display = 'block';
-      loadInterviews();
-      updateResponsesBadgeCount();
-    } else {
-      const err = await res.json();
-      alert(err.error || 'Failed to generate link');
+    if (!jobId) {
+      alert('Please select or create an interview role first.');
+      return;
     }
-  } catch (err) {
-    alert(err.message);
-  }
+
+    if (!email && !phone) {
+      alert('Please enter either a Candidate Email address or WhatsApp Number.');
+      return;
+    }
+
+    try {
+      const res = await apiRequest(`/jobs/${jobId}/interviews`, {
+        method: 'POST',
+        body: JSON.stringify({
+          name,
+          email,
+          phone,
+          resume_text,
+          link_timer_minutes,
+          send_notification,
+          dispatch_channel: email && phone ? 'both' : phone ? 'whatsapp' : 'email',
+        }),
+      });
+
+      if (res.ok) {
+        const data = await res.json();
+        const fullUrl = `${window.location.origin}${data.inviteUrl}`;
+        document.getElementById('invite-generated-url').value = fullUrl;
+        document.getElementById('invite-test-link').href = fullUrl;
+
+        const timerLabel = document.getElementById('invite-timer-label');
+        if (timerLabel) {
+          const expTime = data.expiresAt
+            ? new Date(data.expiresAt).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+              })
+            : '';
+          timerLabel.innerHTML = `<i class="bi bi-check-circle-fill" style="color:#10b981;"></i> Timed Link Generated (${data.timerMinutes} mins${expTime ? ' · valid until ' + expTime : ''}):`;
+        }
+
+        const waBtn = document.getElementById('invite-whatsapp-btn');
+        if (waBtn) {
+          if (data.whatsappUrl) {
+            waBtn.href = data.whatsappUrl;
+            waBtn.style.display = 'inline-flex';
+          } else if (phone) {
+            const cleanP = phone.replace(/[^0-9]/g, '');
+            waBtn.href = `https://api.whatsapp.com/send?phone=${cleanP}&text=${encodeURIComponent('Here is your interview screening link: ' + fullUrl)}`;
+            waBtn.style.display = 'inline-flex';
+          } else {
+            waBtn.style.display = 'none';
+          }
+        }
+
+        const noteEl = document.getElementById('invite-dispatch-note');
+        if (noteEl) {
+          if (send_notification) {
+            noteEl.innerHTML = `<i class="bi bi-send-check-fill"></i> Dispatched to candidate via ${email && phone ? 'Email & WhatsApp' : phone ? 'WhatsApp' : 'Email'}.`;
+          } else {
+            noteEl.innerHTML = `<i class="bi bi-info-circle"></i> Link ready for manual sharing.`;
+          }
+        }
+
+        document.getElementById('invite-result-box').style.display = 'block';
+        loadInterviews();
+        updateResponsesBadgeCount();
+      } else {
+        const err = await res.json();
+        alert(err.error || 'Failed to generate link');
+      }
+    } catch (err) {
+      alert(err.message);
+    }
   });
 }
 
-window.copyInviteUrl = function() {
+window.copyInviteUrl = function () {
   const urlEl = document.getElementById('invite-generated-url');
   urlEl.select();
   navigator.clipboard.writeText(urlEl.value);
@@ -4523,94 +5093,217 @@ let candidateViewMode = 'cards';
 
 // Helper to categorize candidates into Selected (Green), Borderline (Amber), Rejected (Red), or Pending
 function getCandidateClassification(item, selectedCutoff, borderlineCutoff) {
-  const activeJob = (allLoadedJobs || []).find(j => j.id === activeJobId);
+  const activeJob = (allLoadedJobs || []).find((j) => j.id === activeJobId);
   const selCut = selectedCutoff ?? activeJob?.selected_threshold ?? 70;
   const brdCut = borderlineCutoff ?? activeJob?.borderline_threshold ?? 50;
   if (item.state === 'disqualified') {
-    return { category: 'rejected', tier: 4, label: 'Disqualified', isSelected: false, isRejected: true };
+    return {
+      category: 'rejected',
+      tier: 4,
+      label: 'Disqualified',
+      isSelected: false,
+      isRejected: true,
+    };
   }
 
   const manual = String(item.manual_decision || '').toLowerCase();
-  if (manual === 'selected') return { category: 'selected', tier: 1, label: 'Selected (Manual)', isSelected: true, isRejected: false };
-  if (manual === 'borderline') return { category: 'borderline', tier: 2, label: 'Review (Manual)', isSelected: false, isRejected: false };
-  if (manual === 'rejected') return { category: 'rejected', tier: 4, label: 'Rejected (Manual)', isSelected: false, isRejected: true };
+  if (manual === 'selected')
+    return {
+      category: 'selected',
+      tier: 1,
+      label: 'Selected (Manual)',
+      isSelected: true,
+      isRejected: false,
+    };
+  if (manual === 'borderline')
+    return {
+      category: 'borderline',
+      tier: 2,
+      label: 'Review (Manual)',
+      isSelected: false,
+      isRejected: false,
+    };
+  if (manual === 'rejected')
+    return {
+      category: 'rejected',
+      tier: 4,
+      label: 'Rejected (Manual)',
+      isSelected: false,
+      isRejected: true,
+    };
 
   const rawScore = item.score;
-  const score = (rawScore !== null && rawScore !== undefined && Number.isFinite(Number(rawScore))) ? Number(rawScore) : null;
-  const verdict = String(item.verdict || '').toUpperCase().trim();
+  const score =
+    rawScore !== null && rawScore !== undefined && Number.isFinite(Number(rawScore))
+      ? Number(rawScore)
+      : null;
+  const verdict = String(item.verdict || '')
+    .toUpperCase()
+    .trim();
 
   if (score !== null) {
     if (score >= selCut) {
-      return { category: 'selected', tier: 1, label: 'Selected (High Score)', isSelected: true, isRejected: false };
+      return {
+        category: 'selected',
+        tier: 1,
+        label: 'Selected (High Score)',
+        isSelected: true,
+        isRejected: false,
+      };
     }
     if (score >= brdCut) {
-      return { category: 'borderline', tier: 2, label: 'Borderline / Review', isSelected: false, isRejected: false };
+      return {
+        category: 'borderline',
+        tier: 2,
+        label: 'Borderline / Review',
+        isSelected: false,
+        isRejected: false,
+      };
     }
-    return { category: 'rejected', tier: 4, label: 'Not Recommended (Low Score)', isSelected: false, isRejected: true };
+    return {
+      category: 'rejected',
+      tier: 4,
+      label: 'Not Recommended (Low Score)',
+      isSelected: false,
+      isRejected: true,
+    };
   }
 
-  if (verdict === 'NOT_RECOMMENDED' || verdict === 'DISQUALIFIED' || verdict === 'DO_NOT_HIRE' || verdict === 'REJECT' || verdict.includes('REJECT')) {
-    return { category: 'rejected', tier: 4, label: 'Not Recommended', isSelected: false, isRejected: true };
+  if (
+    verdict === 'NOT_RECOMMENDED' ||
+    verdict === 'DISQUALIFIED' ||
+    verdict === 'DO_NOT_HIRE' ||
+    verdict === 'REJECT' ||
+    verdict.includes('REJECT')
+  ) {
+    return {
+      category: 'rejected',
+      tier: 4,
+      label: 'Not Recommended',
+      isSelected: false,
+      isRejected: true,
+    };
   }
 
-  if (verdict === 'RECOMMENDED_HIRE' || verdict === 'STRONG_HIRE' || verdict === 'SELECTED' || verdict === 'ADVANCE' || verdict === 'HIRE') {
-    return { category: 'selected', tier: 1, label: 'Selected / Recommended', isSelected: true, isRejected: false };
+  if (
+    verdict === 'RECOMMENDED_HIRE' ||
+    verdict === 'STRONG_HIRE' ||
+    verdict === 'SELECTED' ||
+    verdict === 'ADVANCE' ||
+    verdict === 'HIRE'
+  ) {
+    return {
+      category: 'selected',
+      tier: 1,
+      label: 'Selected / Recommended',
+      isSelected: true,
+      isRejected: false,
+    };
   }
 
-  if (verdict === 'POTENTIAL_HIRE' || verdict === 'MAYBE' || verdict.includes('CONSIDER') || item.state === 'completed' || item.state === 'report_ready') {
-    return { category: 'borderline', tier: 2, label: 'Borderline / Review', isSelected: false, isRejected: false };
+  if (
+    verdict === 'POTENTIAL_HIRE' ||
+    verdict === 'MAYBE' ||
+    verdict.includes('CONSIDER') ||
+    item.state === 'completed' ||
+    item.state === 'report_ready'
+  ) {
+    return {
+      category: 'borderline',
+      tier: 2,
+      label: 'Borderline / Review',
+      isSelected: false,
+      isRejected: false,
+    };
   }
 
-  return { category: 'pending', tier: 3, label: 'Link Sent / In Progress', isSelected: false, isRejected: false };
+  return {
+    category: 'pending',
+    tier: 3,
+    label: 'Link Sent / In Progress',
+    isSelected: false,
+    isRejected: false,
+  };
 }
 
-window.downloadJobCsvDirect = function(jobId, jobTitle) {
+window.downloadJobCsvDirect = function (jobId, jobTitle) {
   if (!jobId) return;
   fetch(`/jobs/${encodeURIComponent(jobId)}/export.csv`, {
-    headers: { Authorization: `Bearer ${authToken}` }
+    headers: { Authorization: `Bearer ${authToken}` },
   })
-  .then(res => {
-    if (!res.ok) throw new Error('CSV export failed');
-    return res.blob();
-  })
-  .then(blob => {
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `candidates_${String(jobTitle || 'round').replace(/[^a-z0-9]/gi, '_')}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.URL.revokeObjectURL(url);
-  })
-  .catch(err => alert('Export error: ' + err.message));
+    .then((res) => {
+      if (!res.ok) throw new Error('CSV export failed');
+      return res.blob();
+    })
+    .then((blob) => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `candidates_${String(jobTitle || 'round').replace(/[^a-z0-9]/gi, '_')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    })
+    .catch((err) => alert('Export error: ' + err.message));
 };
 
-window.exportAllRoundsSummaryCsv = function() {
+window.exportAllRoundsSummaryCsv = function () {
   if (!allLoadedJobs || allLoadedJobs.length === 0) {
     alert('No interview rounds available to export.');
     return;
   }
-  const headers = ['Round Title', 'Level', 'Type', 'Duration (min)', 'Pass Cutoff', 'Review Cutoff', 'Total Candidates', 'Selected', 'Review', 'Rejected', 'Pending', 'Batch Average'];
-  const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const headers = [
+    'Round Title',
+    'Level',
+    'Type',
+    'Duration (min)',
+    'Pass Cutoff',
+    'Review Cutoff',
+    'Total Candidates',
+    'Selected',
+    'Review',
+    'Rejected',
+    'Pending',
+    'Batch Average',
+  ];
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   let csv = '\uFEFF' + headers.join(',') + '\n';
   for (const job of allLoadedJobs) {
-    const borderline = job.borderline_candidates ?? Math.max(0, (job.completed_candidates || 0) - (job.selected_candidates || 0) - (job.rejected_candidates || 0));
-    const pending = job.pending_candidates ?? Math.max(0, (job.total_candidates || 0) - (job.selected_candidates || 0) - borderline - (job.rejected_candidates || 0));
-    csv += [
-      job.title,
-      job.level || job.experience_required || 'Mid-Level',
-      job.interview_type || 'technical',
-      job.max_minutes || 15,
-      job.selected_threshold ?? 70,
-      job.borderline_threshold ?? 50,
-      job.total_candidates || 0,
-      job.selected_candidates || 0,
-      borderline,
-      job.rejected_candidates || 0,
-      pending,
-      job.avg_score !== null && job.avg_score !== undefined ? job.avg_score : ''
-    ].map(esc).join(',') + '\n';
+    const borderline =
+      job.borderline_candidates ??
+      Math.max(
+        0,
+        (job.completed_candidates || 0) -
+          (job.selected_candidates || 0) -
+          (job.rejected_candidates || 0),
+      );
+    const pending =
+      job.pending_candidates ??
+      Math.max(
+        0,
+        (job.total_candidates || 0) -
+          (job.selected_candidates || 0) -
+          borderline -
+          (job.rejected_candidates || 0),
+      );
+    csv +=
+      [
+        job.title,
+        job.level || job.experience_required || 'Mid-Level',
+        job.interview_type || 'technical',
+        job.max_minutes || 15,
+        job.selected_threshold ?? 70,
+        job.borderline_threshold ?? 50,
+        job.total_candidates || 0,
+        job.selected_candidates || 0,
+        borderline,
+        job.rejected_candidates || 0,
+        pending,
+        job.avg_score !== null && job.avg_score !== undefined ? job.avg_score : '',
+      ]
+        .map(esc)
+        .join(',') + '\n';
   }
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -4624,7 +5317,7 @@ window.exportAllRoundsSummaryCsv = function() {
 };
 
 // 1. Render Interview Round Blocks (Results Hub)
-window.renderInterviewBlocks = function() {
+window.renderInterviewBlocks = function () {
   const container = document.getElementById('interview-blocks-grid');
   if (!container) return;
 
@@ -4640,12 +5333,21 @@ window.renderInterviewBlocks = function() {
     return;
   }
 
-  const searchQ = (document.getElementById('pipeline-rounds-search')?.value || '').trim().toLowerCase();
+  const searchQ = (document.getElementById('pipeline-rounds-search')?.value || '')
+    .trim()
+    .toLowerCase();
   const visibleJobs = searchQ
-    ? allLoadedJobs.filter(j =>
-        String(j.title || '').toLowerCase().includes(searchQ) ||
-        String(j.skills || '').toLowerCase().includes(searchQ) ||
-        String(j.interview_type || '').toLowerCase().includes(searchQ)
+    ? allLoadedJobs.filter(
+        (j) =>
+          String(j.title || '')
+            .toLowerCase()
+            .includes(searchQ) ||
+          String(j.skills || '')
+            .toLowerCase()
+            .includes(searchQ) ||
+          String(j.interview_type || '')
+            .toLowerCase()
+            .includes(searchQ),
       )
     : allLoadedJobs;
 
@@ -4654,18 +5356,25 @@ window.renderInterviewBlocks = function() {
     return;
   }
 
-  container.innerHTML = visibleJobs.map(job => {
-    const isActive = (job.id === activeJobId);
-    const total = job.total_candidates || 0;
-    const selected = job.selected_candidates || 0;
-    const rejected = job.rejected_candidates || 0;
-    const borderline = job.borderline_candidates ?? Math.max(0, (job.completed_candidates || 0) - selected - rejected);
-    const pending = job.pending_candidates ?? Math.max(0, total - selected - borderline - rejected);
-    const avgScoreDisplay = (job.avg_score !== null && job.avg_score !== undefined) ? `${job.avg_score} pts` : '--';
-    const passBar = job.selected_threshold ?? 70;
-    const levelLabel = job.level ? String(job.level).replace(/^\w/, c => c.toUpperCase()) : (job.experience_required || 'Mid-Level');
+  container.innerHTML = visibleJobs
+    .map((job) => {
+      const isActive = job.id === activeJobId;
+      const total = job.total_candidates || 0;
+      const selected = job.selected_candidates || 0;
+      const rejected = job.rejected_candidates || 0;
+      const borderline =
+        job.borderline_candidates ??
+        Math.max(0, (job.completed_candidates || 0) - selected - rejected);
+      const pending =
+        job.pending_candidates ?? Math.max(0, total - selected - borderline - rejected);
+      const avgScoreDisplay =
+        job.avg_score !== null && job.avg_score !== undefined ? `${job.avg_score} pts` : '--';
+      const passBar = job.selected_threshold ?? 70;
+      const levelLabel = job.level
+        ? String(job.level).replace(/^\w/, (c) => c.toUpperCase())
+        : job.experience_required || 'Mid-Level';
 
-    return `
+      return `
       <div class="interview-round-block ${isActive ? 'active' : ''}" onclick="selectInterviewRoundBlock('${job.id}')">
         <div>
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; margin-bottom: 0.45rem;">
@@ -4725,11 +5434,12 @@ window.renderInterviewBlocks = function() {
         </div>
       </div>
     `;
-  }).join('');
+    })
+    .join('');
 };
 
 // 2. Select an Interview Round Block
-window.selectInterviewRoundBlock = function(jobId) {
+window.selectInterviewRoundBlock = function (jobId) {
   activeJobId = jobId;
   const rosterRoundSelect = document.getElementById('roster-round-select');
   if (rosterRoundSelect) rosterRoundSelect.value = jobId || '';
@@ -4739,7 +5449,7 @@ window.selectInterviewRoundBlock = function(jobId) {
   loadInterviews();
 };
 
-window.handleRosterRoundChange = function(jobId) {
+window.handleRosterRoundChange = function (jobId) {
   activeJobId = jobId || null;
   if (inviteJobSelect && jobId) {
     inviteJobSelect.value = jobId;
@@ -4748,7 +5458,7 @@ window.handleRosterRoundChange = function(jobId) {
 };
 
 // 3. View Mode Switch (Merit Cards vs Table)
-window.setCandidateViewMode = function(mode) {
+window.setCandidateViewMode = function (mode) {
   candidateViewMode = mode;
   const cardsContainer = document.getElementById('candidates-roster-cards');
   const tableContainer = document.getElementById('candidates-roster-table');
@@ -4756,8 +5466,8 @@ window.setCandidateViewMode = function(mode) {
   const tableBtn = document.getElementById('view-mode-table-btn');
 
   if (cardsContainer && tableContainer) {
-    cardsContainer.style.display = (mode === 'cards') ? 'flex' : 'none';
-    tableContainer.style.display = (mode === 'table') ? 'block' : 'none';
+    cardsContainer.style.display = mode === 'cards' ? 'flex' : 'none';
+    tableContainer.style.display = mode === 'table' ? 'block' : 'none';
   }
 
   if (cardsBtn && tableBtn) {
@@ -4767,9 +5477,9 @@ window.setCandidateViewMode = function(mode) {
 };
 
 // 4. Filter Candidate Roster by Category
-window.filterCandidateRoster = function(filterName) {
+window.filterCandidateRoster = function (filterName) {
   currentRosterFilter = filterName;
-  ['all', 'selected', 'borderline', 'rejected', 'pending'].forEach(name => {
+  ['all', 'selected', 'borderline', 'rejected', 'pending'].forEach((name) => {
     const btn = document.getElementById(`filter-btn-${name}`);
     if (btn) btn.classList.toggle('active', name === filterName);
   });
@@ -4777,7 +5487,7 @@ window.filterCandidateRoster = function(filterName) {
 };
 
 // 5. Apply Search & Category Filters, Strict Point-Wise Sorting, and Render
-window.applyCandidateFilters = function() {
+window.applyCandidateFilters = function () {
   const query = (document.getElementById('roster-search-input')?.value || '').toLowerCase().trim();
   const cardsContainer = document.getElementById('candidates-roster-cards');
   const tableBody = document.getElementById('interviews-table-body');
@@ -4789,7 +5499,7 @@ window.applyCandidateFilters = function() {
   let countRejected = 0;
   let countPending = 0;
 
-  currentRosterCandidates.forEach(cand => {
+  currentRosterCandidates.forEach((cand) => {
     const cls = getCandidateClassification(cand);
     if (cls.category === 'selected') countSelected++;
     else if (cls.category === 'borderline') countBorderline++;
@@ -4826,8 +5536,8 @@ window.applyCandidateFilters = function() {
     }
 
     // Point-wise descending within the tier:
-    const scoreA = typeof a.score === 'number' ? a.score : (a.state === 'disqualified' ? 0 : -1);
-    const scoreB = typeof b.score === 'number' ? b.score : (b.state === 'disqualified' ? 0 : -1);
+    const scoreA = typeof a.score === 'number' ? a.score : a.state === 'disqualified' ? 0 : -1;
+    const scoreB = typeof b.score === 'number' ? b.score : b.state === 'disqualified' ? 0 : -1;
 
     if (scoreB !== scoreA) {
       return scoreB - scoreA;
@@ -4837,7 +5547,7 @@ window.applyCandidateFilters = function() {
   });
 
   // Filter by category & search query
-  const filteredList = sortedCandidates.filter(item => {
+  const filteredList = sortedCandidates.filter((item) => {
     const cls = getCandidateClassification(item);
     if (currentRosterFilter !== 'all' && cls.category !== currentRosterFilter) {
       return false;
@@ -4848,8 +5558,16 @@ window.applyCandidateFilters = function() {
       const email = (item.candidate_email || '').toLowerCase();
       const phone = (item.candidate_phone || '').toLowerCase();
       const role = (item.job_title || '').toLowerCase();
-      const skillsStr = (Array.isArray(item.skills) ? item.skills.map(s => s.skill).join(' ') : '').toLowerCase();
-      if (!name.includes(query) && !email.includes(query) && !phone.includes(query) && !role.includes(query) && !skillsStr.includes(query)) {
+      const skillsStr = (
+        Array.isArray(item.skills) ? item.skills.map((s) => s.skill).join(' ') : ''
+      ).toLowerCase();
+      if (
+        !name.includes(query) &&
+        !email.includes(query) &&
+        !phone.includes(query) &&
+        !role.includes(query) &&
+        !skillsStr.includes(query)
+      ) {
         return false;
       }
     }
@@ -4857,9 +5575,10 @@ window.applyCandidateFilters = function() {
   });
 
   if (filteredList.length === 0) {
-    const emptyMsg = currentRosterCandidates.length === 0
-      ? 'No candidates have been invited or assessed for this interview round yet.'
-      : 'No candidates match the current filter or search criteria.';
+    const emptyMsg =
+      currentRosterCandidates.length === 0
+        ? 'No candidates have been invited or assessed for this interview round yet.'
+        : 'No candidates match the current filter or search criteria.';
 
     cardsContainer.innerHTML = `
       <div style="padding: 2.5rem 1rem; text-align: center; color: var(--text-muted); background: var(--surface-subtle); border-radius: 8px; border: 1.5px dashed var(--border);">
@@ -4875,90 +5594,104 @@ window.applyCandidateFilters = function() {
   }
 
   // Render Merit Cards
-  cardsContainer.innerHTML = filteredList.map((item, idx) => {
-    const cls = getCandidateClassification(item);
-    const rankNum = idx + 1;
+  cardsContainer.innerHTML = filteredList
+    .map((item, idx) => {
+      const cls = getCandidateClassification(item);
+      const rankNum = idx + 1;
 
-    let cardClass = 'candidate-merit-card ';
-    let toneClass = 'roster-tone-pending';
-    let scoreColor = 'var(--text-muted)';
-    let statusBadge = '';
-    let rankBadge = '';
+      let cardClass = 'candidate-merit-card ';
+      let toneClass = 'roster-tone-pending';
+      let scoreColor = 'var(--text-muted)';
+      let statusBadge = '';
+      let rankBadge = '';
 
-    if (cls.category === 'selected') {
-      cardClass += 'candidate-card-selected';
-      toneClass = 'roster-tone-selected';
-      scoreColor = 'var(--success)';
-      statusBadge = `<span class="badge roster-tone-selected" style="font-weight:800; font-size:0.74rem;"><i class="bi bi-check-circle-fill"></i> SELECTED &bull; RECOMMENDED HIRE</span>`;
-      rankBadge = `<span class="badge" style="background:var(--success); color:#fff; font-weight:800; font-size:0.75rem; padding:0.25rem 0.6rem;"><i class="bi bi-trophy-fill" style="color:#fde68a;"></i> #${rankNum} Merit Rank</span>`;
-    } else if (cls.category === 'borderline') {
-      cardClass += 'candidate-card-borderline';
-      toneClass = 'roster-tone-borderline';
-      scoreColor = 'var(--warning)';
-      statusBadge = `<span class="badge roster-tone-borderline" style="font-weight:700; font-size:0.74rem;"><i class="bi bi-exclamation-circle-fill"></i> BORDERLINE &bull; IN REVIEW</span>`;
-      rankBadge = `<span class="badge" style="background:var(--warning); color:#fff; font-weight:700; font-size:0.74rem; padding:0.25rem 0.55rem;">#${rankNum} Rank</span>`;
-    } else if (cls.category === 'rejected') {
-      cardClass += 'candidate-card-rejected';
-      toneClass = 'roster-tone-rejected';
-      scoreColor = 'var(--danger)';
-      statusBadge = `<span class="badge roster-tone-rejected" style="font-weight:800; font-size:0.74rem;"><i class="bi bi-x-circle-fill"></i> NOT SELECTED &bull; REJECTED</span>`;
-      rankBadge = `<span class="badge" style="background:var(--danger); color:#fff; font-weight:700; font-size:0.74rem; padding:0.25rem 0.55rem;">#${rankNum} Rank</span>`;
-    } else {
-      cardClass += 'candidate-card-pending';
-      toneClass = 'roster-tone-pending';
-      scoreColor = 'var(--text-muted)';
-      statusBadge = `<span class="badge roster-tone-pending" style="font-weight:600; font-size:0.74rem;"><i class="bi bi-clock"></i> LINK ACTIVE / PENDING</span>`;
-      rankBadge = `<span class="badge roster-tone-pending" style="font-size:0.74rem;">#${rankNum}</span>`;
-    }
+      if (cls.category === 'selected') {
+        cardClass += 'candidate-card-selected';
+        toneClass = 'roster-tone-selected';
+        scoreColor = 'var(--success)';
+        statusBadge = `<span class="badge roster-tone-selected" style="font-weight:800; font-size:0.74rem;"><i class="bi bi-check-circle-fill"></i> SELECTED &bull; RECOMMENDED HIRE</span>`;
+        rankBadge = `<span class="badge" style="background:var(--success); color:#fff; font-weight:800; font-size:0.75rem; padding:0.25rem 0.6rem;"><i class="bi bi-trophy-fill" style="color:#fde68a;"></i> #${rankNum} Merit Rank</span>`;
+      } else if (cls.category === 'borderline') {
+        cardClass += 'candidate-card-borderline';
+        toneClass = 'roster-tone-borderline';
+        scoreColor = 'var(--warning)';
+        statusBadge = `<span class="badge roster-tone-borderline" style="font-weight:700; font-size:0.74rem;"><i class="bi bi-exclamation-circle-fill"></i> BORDERLINE &bull; IN REVIEW</span>`;
+        rankBadge = `<span class="badge" style="background:var(--warning); color:#fff; font-weight:700; font-size:0.74rem; padding:0.25rem 0.55rem;">#${rankNum} Rank</span>`;
+      } else if (cls.category === 'rejected') {
+        cardClass += 'candidate-card-rejected';
+        toneClass = 'roster-tone-rejected';
+        scoreColor = 'var(--danger)';
+        statusBadge = `<span class="badge roster-tone-rejected" style="font-weight:800; font-size:0.74rem;"><i class="bi bi-x-circle-fill"></i> NOT SELECTED &bull; REJECTED</span>`;
+        rankBadge = `<span class="badge" style="background:var(--danger); color:#fff; font-weight:700; font-size:0.74rem; padding:0.25rem 0.55rem;">#${rankNum} Rank</span>`;
+      } else {
+        cardClass += 'candidate-card-pending';
+        toneClass = 'roster-tone-pending';
+        scoreColor = 'var(--text-muted)';
+        statusBadge = `<span class="badge roster-tone-pending" style="font-weight:600; font-size:0.74rem;"><i class="bi bi-clock"></i> LINK ACTIVE / PENDING</span>`;
+        rankBadge = `<span class="badge roster-tone-pending" style="font-size:0.74rem;">#${rankNum}</span>`;
+      }
 
-    const initials = (item.candidate_name || 'Candidate')
-      .split(' ')
-      .map(p => p[0])
-      .join('')
-      .substring(0, 2)
-      .toUpperCase();
+      const initials = (item.candidate_name || 'Candidate')
+        .split(' ')
+        .map((p) => p[0])
+        .join('')
+        .substring(0, 2)
+        .toUpperCase();
 
-    // Channel badge
-    let sourceBadge = `<span class="badge badge-outline" style="font-size:0.65rem;"><i class="bi bi-link-45deg"></i> Direct Invite</span>`;
-    const src = (item.interview_source || item.candidate_source || '').toLowerCase();
-    if (src.includes('linkedin')) {
-      sourceBadge = `<span class="badge" style="background:#eff6ff; color:#0a66c2; border:1px solid #bfdbfe; font-size:0.65rem; font-weight:700;"><i class="bi bi-linkedin"></i> LinkedIn</span>`;
-    } else if (src.includes('job_board') || src.includes('indeed') || src.includes('naukri')) {
-      sourceBadge = `<span class="badge" style="background:#fffbeb; color:#d97706; border:1px solid #fde68a; font-size:0.65rem; font-weight:700;"><i class="bi bi-briefcase-fill"></i> Job Board</span>`;
-    } else if (src.includes('campus')) {
-      sourceBadge = `<span class="badge" style="background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; font-size:0.65rem; font-weight:700;"><i class="bi bi-mortarboard-fill"></i> Campus Drive</span>`;
-    }
+      // Channel badge
+      let sourceBadge = `<span class="badge badge-outline" style="font-size:0.65rem;"><i class="bi bi-link-45deg"></i> Direct Invite</span>`;
+      const src = (item.interview_source || item.candidate_source || '').toLowerCase();
+      if (src.includes('linkedin')) {
+        sourceBadge = `<span class="badge" style="background:#eff6ff; color:#0a66c2; border:1px solid #bfdbfe; font-size:0.65rem; font-weight:700;"><i class="bi bi-linkedin"></i> LinkedIn</span>`;
+      } else if (src.includes('job_board') || src.includes('indeed') || src.includes('naukri')) {
+        sourceBadge = `<span class="badge" style="background:#fffbeb; color:#d97706; border:1px solid #fde68a; font-size:0.65rem; font-weight:700;"><i class="bi bi-briefcase-fill"></i> Job Board</span>`;
+      } else if (src.includes('campus')) {
+        sourceBadge = `<span class="badge" style="background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; font-size:0.65rem; font-weight:700;"><i class="bi bi-mortarboard-fill"></i> Campus Drive</span>`;
+      }
 
-    // Skills chips
-    let skillsChips = '';
-    if (Array.isArray(item.skills) && item.skills.length > 0) {
-      skillsChips = item.skills.slice(0, 4).map(s => {
-        const sScore = s.score || 0;
-        const sTone = sScore >= 4 ? 'roster-tone-selected' : (sScore >= 3 ? 'roster-tone-borderline' : 'roster-tone-rejected');
-        return `<span class="badge ${sTone}" style="font-size:0.68rem; font-weight:600;">${escapeHtml(s.skill)}: ${sScore}/5</span>`;
-      }).join(' ');
-    }
+      // Skills chips
+      let skillsChips = '';
+      if (Array.isArray(item.skills) && item.skills.length > 0) {
+        skillsChips = item.skills
+          .slice(0, 4)
+          .map((s) => {
+            const sScore = s.score || 0;
+            const sTone =
+              sScore >= 4
+                ? 'roster-tone-selected'
+                : sScore >= 3
+                  ? 'roster-tone-borderline'
+                  : 'roster-tone-rejected';
+            return `<span class="badge ${sTone}" style="font-size:0.68rem; font-weight:600;">${escapeHtml(s.skill)}: ${sScore}/5</span>`;
+          })
+          .join(' ');
+      }
 
-    // Evaluation Note or Disqualification
-    let noteHtml = '';
-    if (item.state === 'disqualified') {
-      noteHtml = `
+      // Evaluation Note or Disqualification
+      let noteHtml = '';
+      if (item.state === 'disqualified') {
+        noteHtml = `
         <div style="font-size:0.75rem; color:#b91c1c; background:rgba(239,68,68,0.08); padding:0.45rem 0.75rem; border-radius:6px; border-left:3px solid #ef4444;">
           <strong><i class="bi bi-shield-x"></i> Disqualification Reason:</strong> ${escapeHtml(item.disqualified_reason || 'Anti-cheat policy violation recorded by proctor engine.')}
         </div>
       `;
-    } else if (item.summary) {
-      noteHtml = `
-        <div style="font-size:0.75rem; color:var(--text); background:var(--surface-subtle); padding:0.45rem 0.75rem; border-radius:6px; line-height:1.45; border-left: 3px solid ${cls.category === 'selected' ? '#10b981' : (cls.category === 'borderline' ? '#f59e0b' : '#ef4444')};">
+      } else if (item.summary) {
+        noteHtml = `
+        <div style="font-size:0.75rem; color:var(--text); background:var(--surface-subtle); padding:0.45rem 0.75rem; border-radius:6px; line-height:1.45; border-left: 3px solid ${cls.category === 'selected' ? '#10b981' : cls.category === 'borderline' ? '#f59e0b' : '#ef4444'};">
           <strong><i class="bi bi-chat-left-quote-fill" style="color:var(--text-muted);"></i> AI Assessment:</strong> ${escapeHtml(item.summary.length > 240 ? item.summary.substring(0, 240) + '...' : item.summary)}
         </div>
       `;
-    }
+      }
 
-    // Action buttons
-    let actionsHtml = '';
-    if (item.report_id || item.state === 'completed' || item.state === 'report_ready' || item.state === 'disqualified') {
-      actionsHtml = `
+      // Action buttons
+      let actionsHtml = '';
+      if (
+        item.report_id ||
+        item.state === 'completed' ||
+        item.state === 'report_ready' ||
+        item.state === 'disqualified'
+      ) {
+        actionsHtml = `
         <button class="btn btn-sm btn-primary" onclick="openReportModal('${item.interview_id}')">
           <i class="bi bi-file-earmark-text"></i> View Full AI Report &amp; Transcript
         </button>
@@ -4966,8 +5699,8 @@ window.applyCandidateFilters = function() {
           <i class="bi bi-play-circle" style="color:var(--accent);"></i> Simulate Room
         </a>
       `;
-    } else {
-      actionsHtml = `
+      } else {
+        actionsHtml = `
         <a href="/interview.html?token=${item.interview_id}" target="_blank" class="btn btn-primary btn-sm">
           <i class="bi bi-play-circle-fill"></i> Open Candidate Room
         </a>
@@ -4975,13 +5708,16 @@ window.applyCandidateFilters = function() {
           <i class="bi bi-clipboard"></i> Copy Link
         </button>
       `;
-    }
+      }
 
-    const scoreDisplay = (typeof item.score === 'number')
-      ? `<span style="font-size: 1.45rem; font-weight: 900; color: ${scoreColor}; line-height: 1;">${item.score}<span style="font-size: 0.75rem; font-weight: 600; color: ${scoreColor}; opacity: 0.85;"> /100 PTS</span></span>`
-      : (item.state === 'disqualified' ? `<span style="font-size: 1.35rem; font-weight: 900; color: #dc2626;">0 <span style="font-size: 0.75rem;">PTS</span></span>` : `<span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;"><i class="bi bi-hourglass-split"></i> Pending</span>`);
+      const scoreDisplay =
+        typeof item.score === 'number'
+          ? `<span style="font-size: 1.45rem; font-weight: 900; color: ${scoreColor}; line-height: 1;">${item.score}<span style="font-size: 0.75rem; font-weight: 600; color: ${scoreColor}; opacity: 0.85;"> /100 PTS</span></span>`
+          : item.state === 'disqualified'
+            ? `<span style="font-size: 1.35rem; font-weight: 900; color: #dc2626;">0 <span style="font-size: 0.75rem;">PTS</span></span>`
+            : `<span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 600;"><i class="bi bi-hourglass-split"></i> Pending</span>`;
 
-    return `
+      return `
       <div class="${cardClass}">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap;">
           <div style="display: flex; align-items: center; gap: 0.85rem; flex: 1; min-width: 250px;">
@@ -5028,35 +5764,52 @@ window.applyCandidateFilters = function() {
         </div>
       </div>
     `;
-  }).join('');
+    })
+    .join('');
 
   // Render Table View (Synchronized with same ranking & sorting)
-  tableBody.innerHTML = filteredList.map((item, idx) => {
-    const cls = getCandidateClassification(item);
-    const rankNum = idx + 1;
+  tableBody.innerHTML = filteredList
+    .map((item, idx) => {
+      const cls = getCandidateClassification(item);
+      const rankNum = idx + 1;
 
-    let scoreBadge = `<span class="badge" style="background:var(--surface-subtle); color:var(--text-muted); border:1px solid var(--border-dark);">Pending</span>`;
-    if (typeof item.score === 'number') {
-      const color = cls.category === 'selected' ? 'var(--success)' : (cls.category === 'borderline' ? 'var(--warning)' : 'var(--danger)');
-      const bg = cls.category === 'selected' ? 'var(--success-light)' : (cls.category === 'borderline' ? 'var(--warning-light)' : 'var(--danger-light)');
-      const border = cls.category === 'selected' ? 'rgba(16,185,129,0.34)' : (cls.category === 'borderline' ? 'rgba(245,158,11,0.34)' : 'rgba(239,68,68,0.34)');
-      scoreBadge = `<span class="badge" style="background:${bg}; color:${color}; border:1px solid ${border}; font-weight:700; font-size:0.78rem;">${item.score}/100 PTS</span>`;
-    } else if (item.state === 'disqualified') {
-      scoreBadge = `<span class="badge" style="background:var(--danger-light); color:var(--danger); border:1px solid rgba(239,68,68,0.34); font-weight:700;">0/100 PTS</span>`;
-    }
+      let scoreBadge = `<span class="badge" style="background:var(--surface-subtle); color:var(--text-muted); border:1px solid var(--border-dark);">Pending</span>`;
+      if (typeof item.score === 'number') {
+        const color =
+          cls.category === 'selected'
+            ? 'var(--success)'
+            : cls.category === 'borderline'
+              ? 'var(--warning)'
+              : 'var(--danger)';
+        const bg =
+          cls.category === 'selected'
+            ? 'var(--success-light)'
+            : cls.category === 'borderline'
+              ? 'var(--warning-light)'
+              : 'var(--danger-light)';
+        const border =
+          cls.category === 'selected'
+            ? 'rgba(16,185,129,0.34)'
+            : cls.category === 'borderline'
+              ? 'rgba(245,158,11,0.34)'
+              : 'rgba(239,68,68,0.34)';
+        scoreBadge = `<span class="badge" style="background:${bg}; color:${color}; border:1px solid ${border}; font-weight:700; font-size:0.78rem;">${item.score}/100 PTS</span>`;
+      } else if (item.state === 'disqualified') {
+        scoreBadge = `<span class="badge" style="background:var(--danger-light); color:var(--danger); border:1px solid rgba(239,68,68,0.34); font-weight:700;">0/100 PTS</span>`;
+      }
 
-    let statusPill = '';
-    if (cls.category === 'selected') {
-      statusPill = `<span class="badge" style="background:var(--success-light); color:var(--success); border:1px solid rgba(16,185,129,0.34); font-weight:700;"><i class="bi bi-check-circle-fill"></i> Selected</span>`;
-    } else if (cls.category === 'borderline') {
-      statusPill = `<span class="badge" style="background:var(--warning-light); color:var(--warning); border:1px solid rgba(245,158,11,0.34); font-weight:700;"><i class="bi bi-exclamation-circle-fill"></i> Borderline</span>`;
-    } else if (cls.category === 'rejected') {
-      statusPill = `<span class="badge" style="background:var(--danger-light); color:var(--danger); border:1px solid rgba(239,68,68,0.34); font-weight:700;"><i class="bi bi-x-circle-fill"></i> Rejected</span>`;
-    } else {
-      statusPill = `<span class="badge" style="background:var(--surface-subtle); color:var(--text-muted); border:1px solid var(--border-dark);"><i class="bi bi-clock"></i> Link Sent</span>`;
-    }
+      let statusPill = '';
+      if (cls.category === 'selected') {
+        statusPill = `<span class="badge" style="background:var(--success-light); color:var(--success); border:1px solid rgba(16,185,129,0.34); font-weight:700;"><i class="bi bi-check-circle-fill"></i> Selected</span>`;
+      } else if (cls.category === 'borderline') {
+        statusPill = `<span class="badge" style="background:var(--warning-light); color:var(--warning); border:1px solid rgba(245,158,11,0.34); font-weight:700;"><i class="bi bi-exclamation-circle-fill"></i> Borderline</span>`;
+      } else if (cls.category === 'rejected') {
+        statusPill = `<span class="badge" style="background:var(--danger-light); color:var(--danger); border:1px solid rgba(239,68,68,0.34); font-weight:700;"><i class="bi bi-x-circle-fill"></i> Rejected</span>`;
+      } else {
+        statusPill = `<span class="badge" style="background:var(--surface-subtle); color:var(--text-muted); border:1px solid var(--border-dark);"><i class="bi bi-clock"></i> Link Sent</span>`;
+      }
 
-    return `
+      return `
       <tr>
         <td>
           <div style="display:flex; align-items:center; gap:0.55rem;">
@@ -5072,24 +5825,35 @@ window.applyCandidateFilters = function() {
         <td>${statusPill}</td>
         <td><span class="badge badge-outline" style="font-size:0.68rem;">${escapeHtml(item.candidate_source || item.interview_source || 'Direct')}</span></td>
         <td>
-          ${item.report_id || item.state === 'completed' || item.state === 'report_ready' || item.state === 'disqualified'
-            ? `<button class="btn btn-sm btn-primary" onclick="openReportModal('${item.interview_id}')"><i class="bi bi-file-earmark-text"></i> View Report</button>`
-            : `<a href="/interview.html?token=${item.interview_id}" target="_blank" class="btn btn-outline btn-sm"><i class="bi bi-play-circle"></i> Test Room</a>`
+          ${
+            item.report_id ||
+            item.state === 'completed' ||
+            item.state === 'report_ready' ||
+            item.state === 'disqualified'
+              ? `<button class="btn btn-sm btn-primary" onclick="openReportModal('${item.interview_id}')"><i class="bi bi-file-earmark-text"></i> View Report</button>`
+              : `<a href="/interview.html?token=${item.interview_id}" target="_blank" class="btn btn-outline btn-sm"><i class="bi bi-play-circle"></i> Test Room</a>`
           }
         </td>
       </tr>
     `;
-  }).join('');
+    })
+    .join('');
 
   if (window.RoundOneMotion) {
-    window.RoundOneMotion.animateStaggeredEntrance('#candidates-roster-cards .candidate-merit-card', 35);
+    window.RoundOneMotion.animateStaggeredEntrance(
+      '#candidates-roster-cards .candidate-merit-card',
+      35,
+    );
   }
 };
 
 // 6. Load Interviews for the Active Job Round (or all organization responses if no job specified)
 async function loadInterviews() {
   const rosterRoundSelect = document.getElementById('roster-round-select');
-  const jobId = (rosterRoundSelect && rosterRoundSelect.value !== undefined) ? rosterRoundSelect.value : (activeJobId || '');
+  const jobId =
+    rosterRoundSelect && rosterRoundSelect.value !== undefined
+      ? rosterRoundSelect.value
+      : activeJobId || '';
   const titleEl = document.getElementById('active-round-title');
   const statsEl = document.getElementById('active-round-stats');
   const roundsCountEl = document.getElementById('pipeline-rounds-count');
@@ -5101,7 +5865,7 @@ async function loadInterviews() {
   try {
     let list = [];
     if (jobId) {
-      const activeJob = allLoadedJobs.find(j => j.id === jobId);
+      const activeJob = allLoadedJobs.find((j) => j.id === jobId);
       if (titleEl) {
         titleEl.textContent = activeJob ? activeJob.title : 'Interview Assessment Round';
       }
@@ -5113,7 +5877,7 @@ async function loadInterviews() {
       }
       const res = await apiRequest('/org/responses');
       const orgResponses = await res.json();
-      list = (orgResponses || []).map(r => ({
+      list = (orgResponses || []).map((r) => ({
         interview_id: r.interview_id,
         state: r.state,
         started_at: r.started_at,
@@ -5126,13 +5890,21 @@ async function loadInterviews() {
         interview_source: r.interview_source || r.candidate_source || 'direct',
         candidate_source: r.candidate_source || r.interview_source || 'Direct Link',
         report_id: r.report_id,
-        score: (r.score !== undefined && r.score !== null) ? r.score : (r.report?.overall_score ?? (r.state === 'disqualified' ? 0 : null)),
+        score:
+          r.score !== undefined && r.score !== null
+            ? r.score
+            : (r.report?.overall_score ?? (r.state === 'disqualified' ? 0 : null)),
         verdict: r.verdict || r.report?.candidate_verdict || r.report?.recommendation || null,
         category: r.category,
         manual_decision: r.manual_decision,
         duration_seconds: r.duration_seconds,
         summary: r.summary || r.report?.hiring_clarification || r.report?.summary || '',
-        skills: Array.isArray(r.skills) && r.skills.length > 0 ? r.skills : (Array.isArray(r.report?.skills) ? r.report.skills : [])
+        skills:
+          Array.isArray(r.skills) && r.skills.length > 0
+            ? r.skills
+            : Array.isArray(r.report?.skills)
+              ? r.report.skills
+              : [],
       }));
     }
 
@@ -5144,20 +5916,24 @@ async function loadInterviews() {
     if (typeof applyCandidateFilters === 'function') {
       applyCandidateFilters();
     }
-    window.dispatchEvent(new CustomEvent('roundone:interviews-loaded', { detail: { interviews: currentRosterCandidates } }));
+    window.dispatchEvent(
+      new CustomEvent('roundone:interviews-loaded', {
+        detail: { interviews: currentRosterCandidates },
+      }),
+    );
   } catch (err) {
     console.error('Load interviews error:', err);
   }
 }
 
 // Subtab switcher for Candidate Pipeline
-window.switchPipelineSubtab = function(subtabName) {
+window.switchPipelineSubtab = function (subtabName) {
   const panes = ['roster', 'rounds', 'invite'];
-  panes.forEach(name => {
+  panes.forEach((name) => {
     const pane = document.getElementById(`pipeline-subtab-name`);
     const paneEl = document.getElementById(`pipeline-subtab-${name}`);
     const btnEl = document.getElementById(`btn-pipeline-subtab-${name}`);
-    if (paneEl) paneEl.style.display = (name === subtabName) ? 'block' : 'none';
+    if (paneEl) paneEl.style.display = name === subtabName ? 'block' : 'none';
     if (btnEl) btnEl.classList.toggle('active', name === subtabName);
   });
 
@@ -5168,7 +5944,7 @@ window.switchPipelineSubtab = function(subtabName) {
   }
 };
 
-window.refreshPipelineData = async function(btnEl) {
+window.refreshPipelineData = async function (btnEl) {
   let icon = null;
   if (btnEl) {
     icon = btnEl.querySelector('i');
@@ -5189,16 +5965,16 @@ window.loadInterviews = loadInterviews;
 // --- Top Right Drawer: Candidate Responses, Scores & Clarifications ---
 let allResponsesCache = [];
 
-window.openResponsesDrawer = function() {
+window.openResponsesDrawer = function () {
   document.getElementById('responses-drawer').style.display = 'flex';
   loadOrgResponses();
 };
 
-window.closeResponsesDrawer = function() {
+window.closeResponsesDrawer = function () {
   document.getElementById('responses-drawer').style.display = 'none';
 };
 
-window.closeResponsesDrawerOnBackdrop = function(e) {
+window.closeResponsesDrawerOnBackdrop = function (e) {
   if (e.target.id === 'responses-drawer') {
     closeResponsesDrawer();
   }
@@ -5217,7 +5993,7 @@ async function updateResponsesBadgeCount() {
   } catch (e) {}
 }
 
-window.loadOrgResponses = async function(btnEl) {
+window.loadOrgResponses = async function (btnEl) {
   let icon = null;
   if (btnEl) {
     icon = btnEl.querySelector('i');
@@ -5228,7 +6004,8 @@ window.loadOrgResponses = async function(btnEl) {
   const listEl = document.getElementById('responses-drawer-list');
   const countBadge = document.getElementById('responses-count-badge');
   if (listEl) {
-    listEl.innerHTML = '<p style="color:var(--text-muted); font-size:0.775rem;"><i class="bi bi-hourglass-split"></i> Loading responses and AI scores...</p>';
+    listEl.innerHTML =
+      '<p style="color:var(--text-muted); font-size:0.775rem;"><i class="bi bi-hourglass-split"></i> Loading responses and AI scores...</p>';
   }
 
   try {
@@ -5239,26 +6016,30 @@ window.loadOrgResponses = async function(btnEl) {
     if (countBadge) countBadge.textContent = responses.length;
     renderResponsesList(responses);
   } catch (err) {
-    if (listEl) listEl.innerHTML = `<p style="color:var(--text); font-size:0.775rem;">Error: ${err.message}</p>`;
+    if (listEl)
+      listEl.innerHTML = `<p style="color:var(--text); font-size:0.775rem;">Error: ${err.message}</p>`;
   } finally {
     if (icon) icon.classList.remove('spinning');
     if (btnEl) btnEl.disabled = false;
   }
 };
 
-window.filterResponsesList = function() {
+window.filterResponsesList = function () {
   const query = (document.getElementById('responses-search')?.value || '').toLowerCase().trim();
   const verdictFilter = document.getElementById('responses-filter-verdict')?.value || 'all';
 
-  const filtered = allResponsesCache.filter(item => {
-    const matchQuery = !query || 
+  const filtered = allResponsesCache.filter((item) => {
+    const matchQuery =
+      !query ||
       (item.candidate_name && item.candidate_name.toLowerCase().includes(query)) ||
       (item.candidate_email && item.candidate_email.toLowerCase().includes(query)) ||
       (item.job_title && item.job_title.toLowerCase().includes(query));
 
     const report = item.report || {};
-    const itemVerdict = report.candidate_verdict || (report.recommendation === 'advance' ? 'RECOMMENDED_HIRE' : 'POTENTIAL_HIRE');
-    const matchVerdict = (verdictFilter === 'all') || (itemVerdict === verdictFilter);
+    const itemVerdict =
+      report.candidate_verdict ||
+      (report.recommendation === 'advance' ? 'RECOMMENDED_HIRE' : 'POTENTIAL_HIRE');
+    const matchVerdict = verdictFilter === 'all' || itemVerdict === verdictFilter;
 
     return matchQuery && matchVerdict;
   });
@@ -5273,44 +6054,61 @@ function renderResponsesList(list) {
     return;
   }
 
-  listEl.innerHTML = list.map(item => {
-    const report = item.report;
-    const isCompleted = item.state === 'completed' || item.state === 'report_ready' || item.state === 'disqualified' || Boolean(report);
+  listEl.innerHTML = list
+    .map((item) => {
+      const report = item.report;
+      const isCompleted =
+        item.state === 'completed' ||
+        item.state === 'report_ready' ||
+        item.state === 'disqualified' ||
+        Boolean(report);
 
-    let verdictBadge = `<span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;"><i class="bi bi-clock"></i> Session Created</span>`;
-    let scoreDisplay = `<span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Score Pending</span>`;
-    let clarificationText = `Interview link active (Expires in ${item.link_timer_minutes || 60}m). Candidate has not finished the screening evaluation yet.`;
-    let cardLeftColor = '#94a3b8';
+      let verdictBadge = `<span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1;"><i class="bi bi-clock"></i> Session Created</span>`;
+      let scoreDisplay = `<span style="font-size:0.75rem; color:var(--text-muted); font-weight:600;">Score Pending</span>`;
+      let clarificationText = `Interview link active (Expires in ${item.link_timer_minutes || 60}m). Candidate has not finished the screening evaluation yet.`;
+      let cardLeftColor = '#94a3b8';
 
-    if (item.state === 'disqualified' || (report && (report.disqualified || report.candidate_verdict === 'DISQUALIFIED'))) {
-      cardLeftColor = '#dc2626';
-      verdictBadge = `<span class="badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-weight:700;"><i class="bi bi-shield-x-fill" style="color:#dc2626;"></i> DISQUALIFIED (CHEATING)</span>`;
-      scoreDisplay = `<strong style="font-size:1.25rem; color:#dc2626; font-weight:800;">0</strong><span style="font-size:0.75rem; color:#dc2626;"> / 100</span>`;
-      clarificationText = `SECURITY TERMINATION: Candidate was disqualified by Vision AI Proctoring for cheating: ${item.disqualified_reason || report?.disqualified_reason || 'Anti-cheating policy violation'}.`;
-    } else if (report) {
-      const verdict = report.candidate_verdict || (report.recommendation === 'advance' ? 'RECOMMENDED_HIRE' : (report.recommendation === 'reject' ? 'NOT_RECOMMENDED' : 'POTENTIAL_HIRE'));
-      const score = report.overall_score || (report.recommendation === 'advance' ? 84 : 68);
+      if (
+        item.state === 'disqualified' ||
+        (report && (report.disqualified || report.candidate_verdict === 'DISQUALIFIED'))
+      ) {
+        cardLeftColor = '#dc2626';
+        verdictBadge = `<span class="badge" style="background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; font-weight:700;"><i class="bi bi-shield-x-fill" style="color:#dc2626;"></i> DISQUALIFIED (CHEATING)</span>`;
+        scoreDisplay = `<strong style="font-size:1.25rem; color:#dc2626; font-weight:800;">0</strong><span style="font-size:0.75rem; color:#dc2626;"> / 100</span>`;
+        clarificationText = `SECURITY TERMINATION: Candidate was disqualified by Vision AI Proctoring for cheating: ${item.disqualified_reason || report?.disqualified_reason || 'Anti-cheating policy violation'}.`;
+      } else if (report) {
+        const verdict =
+          report.candidate_verdict ||
+          (report.recommendation === 'advance'
+            ? 'RECOMMENDED_HIRE'
+            : report.recommendation === 'reject'
+              ? 'NOT_RECOMMENDED'
+              : 'POTENTIAL_HIRE');
+        const score = report.overall_score || (report.recommendation === 'advance' ? 84 : 68);
 
-      if (verdict === 'RECOMMENDED_HIRE') {
-        cardLeftColor = '#10b981';
-        verdictBadge = `<span class="badge" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-weight:700;"><i class="bi bi-check-circle-fill" style="color:#10b981;"></i> RECOMMENDED HIRE</span>`;
-        scoreDisplay = `<strong style="font-size:1.25rem; color:#059669; font-weight:800;">${score}</strong><span style="font-size:0.75rem; color:var(--text-muted);"> / 100</span>`;
-      } else if (verdict === 'POTENTIAL_HIRE') {
-        cardLeftColor = '#f59e0b';
-        verdictBadge = `<span class="badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a; font-weight:700;"><i class="bi bi-question-circle-fill" style="color:#d97706;"></i> POTENTIAL HIRE</span>`;
-        scoreDisplay = `<strong style="font-size:1.25rem; color:#d97706; font-weight:800;">${score}</strong><span style="font-size:0.75rem; color:var(--text-muted);"> / 100</span>`;
-      } else {
-        cardLeftColor = '#64748b';
-        verdictBadge = `<span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; font-weight:700;"><i class="bi bi-x-circle-fill" style="color:#64748b;"></i> NOT RECOMMENDED</span>`;
-        scoreDisplay = `<strong style="font-size:1.25rem; color:#475569; font-weight:800;">${score}</strong><span style="font-size:0.75rem; color:var(--text-muted);"> / 100</span>`;
+        if (verdict === 'RECOMMENDED_HIRE') {
+          cardLeftColor = '#10b981';
+          verdictBadge = `<span class="badge" style="background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-weight:700;"><i class="bi bi-check-circle-fill" style="color:#10b981;"></i> RECOMMENDED HIRE</span>`;
+          scoreDisplay = `<strong style="font-size:1.25rem; color:#059669; font-weight:800;">${score}</strong><span style="font-size:0.75rem; color:var(--text-muted);"> / 100</span>`;
+        } else if (verdict === 'POTENTIAL_HIRE') {
+          cardLeftColor = '#f59e0b';
+          verdictBadge = `<span class="badge" style="background:#fffbeb; color:#b45309; border:1px solid #fde68a; font-weight:700;"><i class="bi bi-question-circle-fill" style="color:#d97706;"></i> POTENTIAL HIRE</span>`;
+          scoreDisplay = `<strong style="font-size:1.25rem; color:#d97706; font-weight:800;">${score}</strong><span style="font-size:0.75rem; color:var(--text-muted);"> / 100</span>`;
+        } else {
+          cardLeftColor = '#64748b';
+          verdictBadge = `<span class="badge" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; font-weight:700;"><i class="bi bi-x-circle-fill" style="color:#64748b;"></i> NOT RECOMMENDED</span>`;
+          scoreDisplay = `<strong style="font-size:1.25rem; color:#475569; font-weight:800;">${score}</strong><span style="font-size:0.75rem; color:var(--text-muted);"> / 100</span>`;
+        }
+
+        clarificationText =
+          report.hiring_clarification || report.overall_summary || 'Evaluation report ready.';
       }
 
-      clarificationText = report.hiring_clarification || report.overall_summary || 'Evaluation report ready.';
-    }
+      const typeBadge = item.interview_type
+        ? `<span class="badge" style="background:var(--accent-light); color:var(--accent); border:1px solid rgba(232,85,26,0.3); font-size:0.65rem; font-weight:700;">${item.interview_type.toUpperCase()}</span>`
+        : '';
 
-    const typeBadge = item.interview_type ? `<span class="badge" style="background:var(--accent-light); color:var(--accent); border:1px solid rgba(232,85,26,0.3); font-size:0.65rem; font-weight:700;">${item.interview_type.toUpperCase()}</span>` : '';
-
-    return `
+      return `
       <div class="response-card" style="border-left: 4px solid ${cardLeftColor};">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:0.5rem; gap:0.5rem;">
           <div>
@@ -5337,26 +6135,29 @@ function renderResponsesList(list) {
             <i class="bi bi-calendar3"></i> ${item.ended_at ? 'Completed on ' + new Date(item.ended_at).toLocaleDateString() : 'Awaiting completion'}
           </span>
           <div style="display:flex; gap:0.4rem;">
-            ${isCompleted
-              ? `<button class="btn btn-sm btn-primary" onclick="openReportModal('${item.interview_id}')"><i class="bi bi-journal-text"></i> Full Conversation & Analysis</button>`
-              : `<a href="/interview.html?token=${item.interview_id}" target="_blank" class="btn btn-outline btn-sm"><i class="bi bi-play-circle" style="color:var(--accent);"></i> Open Room</a>`
+            ${
+              isCompleted
+                ? `<button class="btn btn-sm btn-primary" onclick="openReportModal('${item.interview_id}')"><i class="bi bi-journal-text"></i> Full Conversation & Analysis</button>`
+                : `<a href="/interview.html?token=${item.interview_id}" target="_blank" class="btn btn-outline btn-sm"><i class="bi bi-play-circle" style="color:var(--accent);"></i> Open Room</a>`
             }
           </div>
         </div>
       </div>
     `;
-  }).join('');
+    })
+    .join('');
 }
 
 // Evidence-Backed Report Modal with AI Hiring Clarification & Verdict
-window.openReportModal = async function(interviewId) {
+window.openReportModal = async function (interviewId) {
   const modal = document.getElementById('report-modal');
   const modalCandidate = document.getElementById('modal-report-candidate');
   const modalMeta = document.getElementById('modal-report-meta');
   const modalBody = document.getElementById('modal-report-body');
 
   modal.style.display = 'flex';
-  modalBody.innerHTML = '<p style="color:var(--text-muted); font-size:0.775rem;">Loading report and validating quotes against transcript...</p>';
+  modalBody.innerHTML =
+    '<p style="color:var(--text-muted); font-size:0.775rem;">Loading report and validating quotes against transcript...</p>';
 
   try {
     const res = await apiRequest(`/interviews/${interviewId}/report`);
@@ -5368,27 +6169,38 @@ window.openReportModal = async function(interviewId) {
     modalMeta.textContent = `${interview.job_title} · Candidate: ${interview.candidate_email}`;
 
     if (!report) {
-      modalBody.innerHTML = '<p style="color:var(--text); font-size:0.775rem;">Report is generating or session has not ended.</p>';
+      modalBody.innerHTML =
+        '<p style="color:var(--text); font-size:0.775rem;">Report is generating or session has not ended.</p>';
       return;
     }
 
-    const verdict = report.candidate_verdict || (report.recommendation === 'advance' ? 'RECOMMENDED_HIRE' : 'POTENTIAL_HIRE');
+    const verdict =
+      report.candidate_verdict ||
+      (report.recommendation === 'advance' ? 'RECOMMENDED_HIRE' : 'POTENTIAL_HIRE');
     const score = report.overall_score || (report.recommendation === 'advance' ? 84 : 68);
-    const clarification = report.hiring_clarification || report.overall_summary || 'Evaluation complete.';
+    const clarification =
+      report.hiring_clarification || report.overall_summary || 'Evaluation complete.';
 
-    const skillsHtml = (report.skills || []).map(s => {
-      const evidenceHtml = (s.evidence || []).map(e => `
+    const skillsHtml = (report.skills || [])
+      .map((s) => {
+        const evidenceHtml = (s.evidence || [])
+          .map(
+            (e) => `
         <div class="quote-box">
           <div style="font-size:0.7rem; font-weight:600; color:var(--text); margin-bottom:0.15rem;">
             Turn ${e.turn || '?'} ${e.verified_in_transcript ? '· Verified in Transcript' : '· Captured Response'}
           </div>
           "${e.quote}"
         </div>
-      `).join('');
+      `,
+          )
+          .join('');
 
-      const gapsHtml = (s.gaps || []).map(g => `<li style="font-size:0.75rem; color:var(--text-muted);">${g}</li>`).join('');
+        const gapsHtml = (s.gaps || [])
+          .map((g) => `<li style="font-size:0.75rem; color:var(--text-muted);">${g}</li>`)
+          .join('');
 
-      return `
+        return `
         <div class="card" style="padding:0.85rem 1rem; margin-bottom:0.75rem;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <strong style="font-size:0.825rem; color:var(--text);">${s.skill}</strong>
@@ -5401,29 +6213,42 @@ window.openReportModal = async function(interviewId) {
             <span style="font-size:0.7rem; text-transform:uppercase; color:var(--text-muted); font-weight:700;">Direct Candidate Evidence:</span>
             ${evidenceHtml || '<div style="color:var(--text-muted); font-size:0.75rem;">No direct quote captured</div>'}
           </div>
-          ${gapsHtml ? `
+          ${
+            gapsHtml
+              ? `
             <div style="margin-top:0.5rem;">
               <span style="font-size:0.7rem; text-transform:uppercase; color:var(--text); font-weight:700;">Identified Gaps:</span>
               <ul style="padding-left:1.25rem; margin-top:0.2rem;">${gapsHtml}</ul>
             </div>
-          ` : ''}
+          `
+              : ''
+          }
         </div>
       `;
-    }).join('');
+      })
+      .join('');
 
-    const claimsHtml = (report.resume_claims || []).map(c => `
+    const claimsHtml = (report.resume_claims || [])
+      .map(
+        (c) => `
       <div style="display:flex; justify-content:space-between; padding:0.4rem 0; border-bottom:1px solid var(--border); font-size:0.75rem;">
         <span>${c.claim}</span>
         <span class="badge ${c.status === 'verified' ? 'badge-dark' : 'badge-outline'}">${c.status}</span>
       </div>
-    `).join('');
+    `,
+      )
+      .join('');
 
-    const turnsHtml = turns.map(t => `
+    const turnsHtml = turns
+      .map(
+        (t) => `
       <div style="margin-bottom:0.5rem; font-size:0.775rem; padding:0.5rem; border-radius:4px; background:var(--surface-subtle); border:1px solid var(--border);">
         <strong style="color:var(--text);">[Turn ${t.idx}] ${t.role.toUpperCase()}:</strong>
         <p style="margin-top:0.15rem; line-height:1.4; color:var(--text);">${t.text}</p>
       </div>
-    `).join('');
+    `,
+      )
+      .join('');
 
     modalBody.innerHTML = `
       <!-- Verdict & Overall Score Bar -->
@@ -5432,13 +6257,15 @@ window.openReportModal = async function(interviewId) {
           <div style="font-size:0.7rem; text-transform:uppercase; color:var(--text-muted); font-weight:700;">AI Hiring Verdict</div>
           <div style="margin-top:0.25rem;">
             ${
-              report.disqualified || verdict === 'DISQUALIFIED' || interview.state === 'disqualified'
+              report.disqualified ||
+              verdict === 'DISQUALIFIED' ||
+              interview.state === 'disqualified'
                 ? '<span class="badge" style="background:#dc2626; color:#fff; font-size:0.85rem; padding:0.4rem 0.85rem; font-weight:700;"><i class="bi bi-shield-x-fill"></i> DISQUALIFIED (CHEATING DETECTED)</span>'
-                : (verdict === 'NOT_RECOMMENDED' || report.recommendation === 'reject'
-                    ? '<span class="badge" style="background:#dc2626; color:#fff; font-size:0.85rem; padding:0.4rem 0.85rem; font-weight:700;"><i class="bi bi-x-circle-fill"></i> NOT RECOMMENDED (REJECT)</span>'
-                    : (verdict === 'POTENTIAL_HIRE' || report.recommendation === 'maybe'
-                        ? '<span class="badge" style="background:#d97706; color:#fff; font-size:0.85rem; padding:0.4rem 0.85rem; font-weight:700;"><i class="bi bi-question-circle-fill"></i> POTENTIAL HIRE (BORDERLINE)</span>'
-                        : '<span class="badge badge-dark" style="font-size:0.85rem; padding:0.4rem 0.85rem; font-weight:700;"><i class="bi bi-check-circle-fill"></i> RECOMMENDED HIRE</span>'))
+                : verdict === 'NOT_RECOMMENDED' || report.recommendation === 'reject'
+                  ? '<span class="badge" style="background:#dc2626; color:#fff; font-size:0.85rem; padding:0.4rem 0.85rem; font-weight:700;"><i class="bi bi-x-circle-fill"></i> NOT RECOMMENDED (REJECT)</span>'
+                  : verdict === 'POTENTIAL_HIRE' || report.recommendation === 'maybe'
+                    ? '<span class="badge" style="background:#d97706; color:#fff; font-size:0.85rem; padding:0.4rem 0.85rem; font-weight:700;"><i class="bi bi-question-circle-fill"></i> POTENTIAL HIRE (BORDERLINE)</span>'
+                    : '<span class="badge badge-dark" style="font-size:0.85rem; padding:0.4rem 0.85rem; font-weight:700;"><i class="bi bi-check-circle-fill"></i> RECOMMENDED HIRE</span>'
             }
           </div>
         </div>
@@ -5450,7 +6277,11 @@ window.openReportModal = async function(interviewId) {
         </div>
       </div>
 
-      ${(report.disqualified || (report.proctor_violations && report.proctor_violations.length > 0) || interview.disqualified_reason) ? `
+      ${
+        report.disqualified ||
+        (report.proctor_violations && report.proctor_violations.length > 0) ||
+        interview.disqualified_reason
+          ? `
         <!-- Anti-Cheating & Proctoring Security Incident Box -->
         <div style="background: rgba(220, 38, 38, 0.08); border: 2px solid #dc2626; border-radius: 6px; padding: 1rem; margin-bottom: 1.25rem;">
           <strong style="color: #dc2626; font-size: 0.85rem; text-transform: uppercase; display: flex; align-items: center; gap: 0.4rem;">
@@ -5462,11 +6293,13 @@ window.openReportModal = async function(interviewId) {
           <div style="font-family: monospace; font-size: 0.725rem; color: #991b1b; background: #fff; padding: 0.6rem 0.75rem; border-radius: 4px; border: 1px solid #fca5a5;">
             <strong style="color: #dc2626;">Recorded Security Violations (${(report.proctor_violations || []).length}):</strong>
             <ul style="margin: 0.35rem 0 0 1rem; padding: 0;">
-              ${(report.proctor_violations || []).map(v => `<li>[${v.time || 'Logged'}] Warning ${v.warningNumber || '!'}: ${v.reason}</li>`).join('')}
+              ${(report.proctor_violations || []).map((v) => `<li>[${v.time || 'Logged'}] Warning ${v.warningNumber || '!'}: ${v.reason}</li>`).join('')}
             </ul>
           </div>
         </div>
-      ` : ''}
+      `
+          : ''
+      }
 
       <!-- Hiring Clarification Box -->
       <div class="clarification-box" style="margin-bottom:1.25rem; padding:1rem; border-radius:6px; ${verdict === 'NOT_RECOMMENDED' || report.recommendation === 'reject' ? 'border-left: 4px solid #dc2626; background: rgba(220,38,38,0.04);' : ''}">
@@ -5478,17 +6311,21 @@ window.openReportModal = async function(interviewId) {
         </p>
       </div>
 
-      ${(report.red_flags && report.red_flags.length > 0) ? `
+      ${
+        report.red_flags && report.red_flags.length > 0
+          ? `
         <!-- Critical Red Flags Alert Box -->
         <div style="background: rgba(220, 38, 38, 0.08); border: 1px solid #dc2626; border-radius: 6px; padding: 0.85rem 1rem; margin-bottom: 1.25rem;">
           <strong style="color: #dc2626; font-size: 0.8rem; text-transform: uppercase; display: flex; align-items: center; gap: 0.4rem;">
             <i class="bi bi-exclamation-triangle-fill"></i> Critical Red Flags (${report.red_flags.length}):
           </strong>
           <ul style="padding-left: 1.25rem; margin-top: 0.4rem; margin-bottom: 0;">
-            ${report.red_flags.map(rf => `<li style="font-size: 0.775rem; color: #dc2626; font-weight: 600; margin-bottom: 0.2rem;">${rf}</li>`).join('')}
+            ${report.red_flags.map((rf) => `<li style="font-size: 0.775rem; color: #dc2626; font-weight: 600; margin-bottom: 0.2rem;">${rf}</li>`).join('')}
           </ul>
         </div>
-      ` : ''}
+      `
+          : ''
+      }
 
       <div style="margin-bottom:1rem;">
         <h4 style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); margin-bottom:0.35rem; font-weight:700;">Executive Summary</h4>
@@ -5497,21 +6334,30 @@ window.openReportModal = async function(interviewId) {
         </p>
       </div>
 
-      ${report.dsa_evaluation ? (() => {
-        const dsa = report.dsa_evaluation;
-        const isOk = dsa.verdict === 'ACCEPTED';
-        const isLimit = dsa.verdict === 'TIME_LIMIT_EXCEEDED' || dsa.verdict === 'MEMORY_LIMIT_EXCEEDED';
-        const bg = isOk ? '#f0fdf4' : (isLimit ? '#fffbeb' : '#fef2f2');
-        const bd = isOk ? '#86efac' : (isLimit ? '#fcd34d' : '#fca5a5');
-        const fg = isOk ? '#166534' : (isLimit ? '#92400e' : '#991b1b');
-        const badgeBg = isOk ? '#16a34a' : (isLimit ? '#d97706' : '#dc2626');
-        const subRows = dsa.submissions ? Object.values(dsa.submissions).map(s => `
+      ${
+        report.dsa_evaluation
+          ? (() => {
+              const dsa = report.dsa_evaluation;
+              const isOk = dsa.verdict === 'ACCEPTED';
+              const isLimit =
+                dsa.verdict === 'TIME_LIMIT_EXCEEDED' || dsa.verdict === 'MEMORY_LIMIT_EXCEEDED';
+              const bg = isOk ? '#f0fdf4' : isLimit ? '#fffbeb' : '#fef2f2';
+              const bd = isOk ? '#86efac' : isLimit ? '#fcd34d' : '#fca5a5';
+              const fg = isOk ? '#166534' : isLimit ? '#92400e' : '#991b1b';
+              const badgeBg = isOk ? '#16a34a' : isLimit ? '#d97706' : '#dc2626';
+              const subRows = dsa.submissions
+                ? Object.values(dsa.submissions)
+                    .map(
+                      (s) => `
           <div style="display:flex; justify-content:space-between; font-size:0.72rem; padding:0.3rem 0.5rem; background:#fff; border:1px solid ${bd}; border-radius:4px; margin-top:0.3rem;">
             <span><strong>${escapeHtml(s.problemTitle || `Problem #${s.problemId}`)}</strong> (${escapeHtml((s.lang || '').toUpperCase())})</span>
             <span><strong>${escapeHtml(s.verdict)}</strong> · ${s.passedCount}/${s.totalCount} · ${s.runtimeMs}ms/${s.timeLimitMs}ms · ${s.memoryMb}MB/${s.memoryLimitMb}MB</span>
           </div>
-        `).join('') : '';
-        return `
+        `,
+                    )
+                    .join('')
+                : '';
+              return `
         <!-- LeetCode Server Judge & Performance Card -->
         <div style="background: ${bg}; border: 1.5px solid ${bd}; border-radius: 8px; padding: 1rem 1.15rem; margin-bottom: 1.25rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.45rem; flex-wrap: wrap; gap: 0.5rem;">
@@ -5535,7 +6381,9 @@ window.openReportModal = async function(interviewId) {
           </div>
           ${subRows}
         </div>`;
-      })() : ''}
+            })()
+          : ''
+      }
 
       
       <!-- Question-by-Question Technical Correctness & Coverage Audit -->
@@ -5551,15 +6399,16 @@ window.openReportModal = async function(interviewId) {
         </p>
 
         <div style="display: flex; flex-direction: column; gap: 0.65rem;">
-          ${(report.question_evaluations || []).map(q => {
-            const isGood = q.correctness_level >= 3;
-            const isPartial = q.correctness_level === 2;
-            const isBad = q.correctness_level <= 1;
+          ${(report.question_evaluations || [])
+            .map((q) => {
+              const isGood = q.correctness_level >= 3;
+              const isPartial = q.correctness_level === 2;
+              const isBad = q.correctness_level <= 1;
 
-            const badgeBg = isGood ? '#16a34a' : (isPartial ? '#d97706' : '#dc2626');
-            const covColor = isGood ? '#16a34a' : (isPartial ? '#d97706' : '#dc2626');
+              const badgeBg = isGood ? '#16a34a' : isPartial ? '#d97706' : '#dc2626';
+              const covColor = isGood ? '#16a34a' : isPartial ? '#d97706' : '#dc2626';
 
-            return `
+              return `
               <div class="card" style="padding: 0.85rem 1rem; margin-bottom: 0; border: 1px solid var(--border);">
                 <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.35rem; flex-wrap: wrap; gap: 0.4rem;">
                   <div style="display: flex; align-items: center; gap: 0.35rem;">
@@ -5582,12 +6431,12 @@ window.openReportModal = async function(interviewId) {
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.725rem; margin-top: 0.4rem;">
                   <div style="background: rgba(22, 163, 74, 0.05); border: 1px solid #16a34a; border-radius: 4px; padding: 0.45rem 0.6rem;">
                     <strong style="color: #16a34a; display: block; margin-bottom: 0.25rem;"><i class="bi bi-check2-circle"></i> Covered Concepts (${q.covered_points.length}):</strong>
-                    ${q.covered_points.map(p => `<div style="color: #15803d; margin-bottom: 0.15rem;">✔ ${p}</div>`).join('') || '<div style="color: var(--text-muted); font-style: italic;">None covered</div>'}
+                    ${q.covered_points.map((p) => `<div style="color: #15803d; margin-bottom: 0.15rem;">✔ ${p}</div>`).join('') || '<div style="color: var(--text-muted); font-style: italic;">None covered</div>'}
                   </div>
 
                   <div style="background: rgba(220, 38, 38, 0.05); border: 1px solid #dc2626; border-radius: 4px; padding: 0.45rem 0.6rem;">
                     <strong style="color: #dc2626; display: block; margin-bottom: 0.25rem;"><i class="bi bi-x-circle"></i> Missing Requirements (${q.missing_points.length}):</strong>
-                    ${q.missing_points.map(p => `<div style="color: #b91c1c; margin-bottom: 0.15rem;">✖ ${p}</div>`).join('') || '<div style="color: #16a34a; font-weight: 600;">All key requirements covered!</div>'}
+                    ${q.missing_points.map((p) => `<div style="color: #b91c1c; margin-bottom: 0.15rem;">✖ ${p}</div>`).join('') || '<div style="color: #16a34a; font-weight: 600;">All key requirements covered!</div>'}
                   </div>
                 </div>
 
@@ -5596,7 +6445,8 @@ window.openReportModal = async function(interviewId) {
                 </div>
               </div>
             `;
-          }).join('')}
+            })
+            .join('')}
         </div>
       </div>
 
@@ -5629,14 +6479,18 @@ window.openReportModal = async function(interviewId) {
   }
 };
 
-window.closeReportModal = function() {
+window.closeReportModal = function () {
   document.getElementById('report-modal').style.display = 'none';
 };
 
 // DPDP Right to Erasure
 document.getElementById('btn-erase-candidate').addEventListener('click', async () => {
   if (!currentReportCandidateId) return;
-  if (!confirm('DPDP Act: Permanently erase this candidate’s personal details? This action cannot be undone.')) {
+  if (
+    !confirm(
+      'DPDP Act: Permanently erase this candidate’s personal details? This action cannot be undone.',
+    )
+  ) {
     return;
   }
 
@@ -5692,7 +6546,7 @@ document.getElementById('form-key').addEventListener('submit', async (e) => {
   try {
     const res = await apiRequest('/org/provider-key', {
       method: 'POST',
-      body: JSON.stringify({ provider: 'gemini', apiKey })
+      body: JSON.stringify({ provider: 'gemini', apiKey }),
     });
     if (res.ok) {
       alert('Gemini API key validated and stored in encrypted vault.');
@@ -5707,7 +6561,7 @@ document.getElementById('form-key').addEventListener('submit', async (e) => {
   }
 });
 
-window.deleteProviderKey = async function() {
+window.deleteProviderKey = async function () {
   if (!confirm('Remove your stored provider API key?')) return;
   try {
     const res = await apiRequest('/org/provider-key', { method: 'DELETE' });
@@ -5757,7 +6611,9 @@ async function loadOrgTeam() {
         </div>
       `);
     });
-    listEl.innerHTML = rows.join('') || '<div style="font-size:0.78rem; color:var(--text-muted);">No team members yet.</div>';
+    listEl.innerHTML =
+      rows.join('') ||
+      '<div style="font-size:0.78rem; color:var(--text-muted);">No team members yet.</div>';
   } catch (err) {
     listEl.innerHTML = `<div style="font-size:0.75rem; color:var(--text-muted);">Could not load team: ${escapeHtml(err.message)}</div>`;
   }
@@ -5771,7 +6627,7 @@ document.getElementById('form-team-invite')?.addEventListener('submit', async (e
   try {
     const res = await apiRequest('/org/team/invite', {
       method: 'POST',
-      body: JSON.stringify({ email, org_role: orgRole })
+      body: JSON.stringify({ email, org_role: orgRole }),
     });
     const data = await res.json();
     if (!res.ok) return alert(data.error || 'Invite failed');
@@ -5786,7 +6642,7 @@ document.getElementById('form-team-invite')?.addEventListener('submit', async (e
   }
 });
 
-window.removeOrgTeamItem = async function(id) {
+window.removeOrgTeamItem = async function (id) {
   if (!confirm('Remove this member or revoke invite?')) return;
   try {
     const res = await apiRequest(`/org/team/${encodeURIComponent(id)}`, { method: 'DELETE' });
@@ -5805,11 +6661,14 @@ async function loadOrgWebhooks() {
   try {
     const [hooksRes, delivRes] = await Promise.all([
       apiRequest('/org/webhooks'),
-      apiRequest('/org/webhooks/deliveries')
+      apiRequest('/org/webhooks/deliveries'),
     ]);
     if (hooksRes.ok) {
       const { webhooks } = await hooksRes.json();
-      listEl.innerHTML = (webhooks || []).map((w) => `
+      listEl.innerHTML =
+        (webhooks || [])
+          .map(
+            (w) => `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.5rem 0.7rem; border:1px solid var(--border); border-radius:var(--radius-sm);">
           <div style="min-width:0; flex:1;">
             <div style="font-size:0.8rem; font-weight:700;">${escapeHtml(w.name)}</div>
@@ -5820,16 +6679,25 @@ async function loadOrgWebhooks() {
             <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626;" onclick="deleteOrgWebhook('${w.id}')"><i class="bi bi-trash"></i></button>
           </div>
         </div>
-      `).join('') || '<div style="font-size:0.78rem; color:var(--text-muted);">No outbound webhooks configured.</div>';
+      `,
+          )
+          .join('') ||
+        '<div style="font-size:0.78rem; color:var(--text-muted);">No outbound webhooks configured.</div>';
     }
     if (delivRes.ok && delivEl) {
       const { deliveries } = await delivRes.json();
-      delivEl.innerHTML = (deliveries || []).slice(0, 8).map((d) => `
+      delivEl.innerHTML =
+        (deliveries || [])
+          .slice(0, 8)
+          .map(
+            (d) => `
         <div style="display:flex; justify-content:space-between; padding:0.28rem 0; border-bottom:1px dashed var(--border);">
           <span><strong>${escapeHtml(d.event)}</strong> &middot; HTTP ${d.status_code || 0}</span>
           <span style="color:${d.success ? '#16a34a' : '#dc2626'}; font-weight:600;">${d.success ? 'OK' : 'FAIL'} (${d.duration_ms || 0}ms)</span>
         </div>
-      `).join('') || 'No deliveries yet.';
+      `,
+          )
+          .join('') || 'No deliveries yet.';
     }
   } catch (err) {
     listEl.innerHTML = `<div style="font-size:0.75rem; color:var(--text-muted);">Error loading webhooks: ${escapeHtml(err.message)}</div>`;
@@ -5843,7 +6711,7 @@ document.getElementById('form-org-webhook')?.addEventListener('submit', async (e
   try {
     const res = await apiRequest('/org/webhooks', {
       method: 'POST',
-      body: JSON.stringify({ name, url })
+      body: JSON.stringify({ name, url }),
     });
     const data = await res.json();
     if (!res.ok) return alert(data.error || 'Webhook creation failed');
@@ -5856,18 +6724,24 @@ document.getElementById('form-org-webhook')?.addEventListener('submit', async (e
   }
 });
 
-window.testOrgWebhook = async function(id) {
+window.testOrgWebhook = async function (id) {
   try {
-    const res = await apiRequest(`/org/webhooks/${encodeURIComponent(id)}/test`, { method: 'POST' });
+    const res = await apiRequest(`/org/webhooks/${encodeURIComponent(id)}/test`, {
+      method: 'POST',
+    });
     const data = await res.json();
-    alert(data.success ? `Test ping delivered (HTTP ${data.delivery.statusCode}, ${data.delivery.durationMs}ms)` : `Delivery failed (HTTP ${data.delivery?.statusCode || 0}): ${data.delivery?.responseBody || data.error || 'Unknown error'}`);
+    alert(
+      data.success
+        ? `Test ping delivered (HTTP ${data.delivery.statusCode}, ${data.delivery.durationMs}ms)`
+        : `Delivery failed (HTTP ${data.delivery?.statusCode || 0}): ${data.delivery?.responseBody || data.error || 'Unknown error'}`,
+    );
     loadOrgWebhooks();
   } catch (err) {
     alert(err.message);
   }
 };
 
-window.deleteOrgWebhook = async function(id) {
+window.deleteOrgWebhook = async function (id) {
   if (!confirm('Delete this outbound webhook?')) return;
   try {
     const res = await apiRequest(`/org/webhooks/${encodeURIComponent(id)}`, { method: 'DELETE' });
@@ -5878,7 +6752,7 @@ window.deleteOrgWebhook = async function(id) {
 };
 
 // --- Public Careers Portal Helper ---
-window.openOrgCareersPage = function() {
+window.openOrgCareersPage = function () {
   const orgId = currentOrg?.id || currentUser?.org_id;
   if (!orgId) return alert('Sign in to an organization first to open its Public Careers Page.');
   const careersUrl = `${window.location.origin}/careers/${encodeURIComponent(orgId)}`;
@@ -5901,16 +6775,24 @@ async function loadOrgProblems() {
     const { problems } = await res.json();
     window.orgCustomProblems = Array.isArray(problems) ? problems : [];
     window.orgCustomProblemsMap = {};
-    window.orgCustomProblems.forEach((p) => { window.orgCustomProblemsMap[p.id] = p; });
+    window.orgCustomProblems.forEach((p) => {
+      window.orgCustomProblemsMap[p.id] = p;
+    });
 
     if (optGroup) {
       optGroup.innerHTML = window.orgCustomProblems
-        .map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.title)} (${escapeHtml(p.difficulty || 'Medium')} - Custom)</option>`)
+        .map(
+          (p) =>
+            `<option value="${escapeHtml(p.id)}">${escapeHtml(p.title)} (${escapeHtml(p.difficulty || 'Medium')} - Custom)</option>`,
+        )
         .join('');
     }
 
     if (listEl) {
-      listEl.innerHTML = window.orgCustomProblems.map((p) => `
+      listEl.innerHTML =
+        window.orgCustomProblems
+          .map(
+            (p) => `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; padding:0.65rem 0.85rem; border:1px solid var(--border); border-radius:var(--radius-sm);">
           <div style="min-width:0; flex:1;">
             <div style="font-size:0.84rem; font-weight:700;">${escapeHtml(p.title)} <span class="badge badge-neutral" style="font-size:0.68rem;">${escapeHtml(p.difficulty || 'Medium')}</span></div>
@@ -5918,10 +6800,14 @@ async function loadOrgProblems() {
           </div>
           <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626;" onclick="deleteOrgProblem('${escapeHtml(p.id)}')"><i class="bi bi-trash"></i> Delete</button>
         </div>
-      `).join('') || '<div style="font-size:0.78rem; color:var(--text-muted);">No custom problems authored yet. Create one above!</div>';
+      `,
+          )
+          .join('') ||
+        '<div style="font-size:0.78rem; color:var(--text-muted);">No custom problems authored yet. Create one above!</div>';
     }
   } catch (err) {
-    if (listEl) listEl.innerHTML = `<div style="font-size:0.75rem; color:var(--text-muted);">Error loading custom problems: ${escapeHtml(err.message)}</div>`;
+    if (listEl)
+      listEl.innerHTML = `<div style="font-size:0.75rem; color:var(--text-muted);">Error loading custom problems: ${escapeHtml(err.message)}</div>`;
   }
 }
 
@@ -5945,17 +6831,19 @@ document.getElementById('form-custom-problem')?.addEventListener('submit', async
     function_name_py: document.getElementById('cp-fn-py')?.value.trim() || 'solve',
     starter_js: document.getElementById('cp-starter-js')?.value || '',
     starter_py: document.getElementById('cp-starter-py')?.value || '',
-    test_cases: testCases
+    test_cases: testCases,
   };
 
   try {
     const res = await apiRequest('/org/problems', {
       method: 'POST',
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
     });
     const data = await res.json();
     if (!res.ok) return alert(data.error || 'Failed to save custom problem.');
-    alert(`Custom problem "${data.problem.title}" saved and added to your Interview Creation wizard!`);
+    alert(
+      `Custom problem "${data.problem.title}" saved and added to your Interview Creation wizard!`,
+    );
     e.target.reset();
     loadOrgProblems();
   } catch (err) {
@@ -5963,7 +6851,7 @@ document.getElementById('form-custom-problem')?.addEventListener('submit', async
   }
 });
 
-window.deleteOrgProblem = async function(id) {
+window.deleteOrgProblem = async function (id) {
   if (!confirm('Delete this custom coding problem?')) return;
   try {
     const res = await apiRequest(`/org/problems/${encodeURIComponent(id)}`, { method: 'DELETE' });
@@ -5981,7 +6869,8 @@ async function loadMetrics() {
     const stats = data.stats || {};
 
     const interviewsEl = document.getElementById('metric-interviews');
-    if (interviewsEl) interviewsEl.textContent = stats.total_interviews || data.completedInterviews || 0;
+    if (interviewsEl)
+      interviewsEl.textContent = stats.total_interviews || data.completedInterviews || 0;
     const inTokEl = document.getElementById('metric-in-tokens');
     if (inTokEl) inTokEl.textContent = (stats.total_input_tokens || 0).toLocaleString();
     const outTokEl = document.getElementById('metric-out-tokens');
@@ -5994,37 +6883,37 @@ async function loadMetrics() {
 }
 
 // --- CSV Export for Candidates ---
-window.exportCandidatesCsv = function() {
+window.exportCandidatesCsv = function () {
   const jobId = (inviteJobSelect ? inviteJobSelect.value : null) || activeJobId;
   if (!jobId) {
     alert('Please select a job role first to export candidates.');
     return;
   }
   fetch(`/jobs/${jobId}/export.csv`, {
-    headers: { Authorization: `Bearer ${authToken}` }
+    headers: { Authorization: `Bearer ${authToken}` },
   })
-  .then(res => {
-    if (!res.ok) throw new Error('Export failed');
-    return res.blob();
-  })
-  .then(blob => {
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `candidates_export_${new Date().toISOString().slice(0,10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  })
-  .catch(err => alert('CSV Export Error: ' + err.message));
+    .then((res) => {
+      if (!res.ok) throw new Error('Export failed');
+      return res.blob();
+    })
+    .then((blob) => {
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `candidates_export_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    })
+    .catch((err) => alert('CSV Export Error: ' + err.message));
 };
 
 // --- VIP Pilot Waitlist Modal ---
-window.openWaitlistModal = function() {
+window.openWaitlistModal = function () {
   document.getElementById('waitlist-modal').style.display = 'flex';
 };
 
-window.closeWaitlistModal = function() {
+window.closeWaitlistModal = function () {
   document.getElementById('waitlist-modal').style.display = 'none';
 };
 
@@ -6040,7 +6929,7 @@ document.getElementById('form-waitlist')?.addEventListener('submit', async (e) =
     const res = await fetch('/api/waitlist', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, company, email, phone, vacancies })
+      body: JSON.stringify({ name, company, email, phone, vacancies }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed to submit waitlist request');
@@ -6053,7 +6942,7 @@ document.getElementById('form-waitlist')?.addEventListener('submit', async (e) =
 });
 
 // --- Platform Feedback Modal (Automated Thank-You Email) ---
-window.openFeedbackModal = function() {
+window.openFeedbackModal = function () {
   const modal = document.getElementById('feedback-modal');
   if (!modal) return;
   const nameEl = document.getElementById('fb-name');
@@ -6072,7 +6961,7 @@ window.openFeedbackModal = function() {
   modal.style.display = 'flex';
 };
 
-window.closeFeedbackModal = function() {
+window.closeFeedbackModal = function () {
   const modal = document.getElementById('feedback-modal');
   if (modal) modal.style.display = 'none';
 };
@@ -6096,7 +6985,7 @@ document.getElementById('form-feedback')?.addEventListener('submit', async (e) =
     const res = await fetch('/api/feedback', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, rating, category, message, sourcePage: 'dashboard' })
+      body: JSON.stringify({ name, email, rating, category, message, sourcePage: 'dashboard' }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed to submit feedback');
@@ -6128,10 +7017,9 @@ document.getElementById('form-feedback')?.addEventListener('submit', async (e) =
 });
 
 // Initial boot
-(async function() {
+(async function () {
   await checkAuthSession();
 })();
-
 
 // --- Duration, Question Limits, Preview & Share Link Handlers ---
 const DURATION_QUESTION_MAP = {
@@ -6142,10 +7030,10 @@ const DURATION_QUESTION_MAP = {
   20: 8,
   30: 10,
   45: 14,
-  60: 18
+  60: 18,
 };
 
-window.selectWizardDuration = function(mins) {
+window.selectWizardDuration = function (mins) {
   let m = parseInt(mins, 10);
   if (isNaN(m) || m <= 0) m = 15;
   if (m > 180) m = 180;
@@ -6153,7 +7041,7 @@ window.selectWizardDuration = function(mins) {
   // 1. Update target duration select if present
   const targetSelect = document.getElementById('wiz-target-duration');
   if (targetSelect) {
-    let opt = Array.from(targetSelect.options).find(o => parseInt(o.value, 10) === m);
+    let opt = Array.from(targetSelect.options).find((o) => parseInt(o.value, 10) === m);
     if (!opt) {
       opt = document.createElement('option');
       opt.value = String(m);
@@ -6170,7 +7058,7 @@ window.selectWizardDuration = function(mins) {
   }
 
   // 3. Highlight preset pill buttons via theme-aware CSS
-  document.querySelectorAll('.duration-pill-btn').forEach(btn => {
+  document.querySelectorAll('.duration-pill-btn').forEach((btn) => {
     const btnMins = parseInt(btn.getAttribute('data-mins'), 10);
     btn.classList.toggle('active', btnMins === m);
     btn.style.background = '';
@@ -6198,7 +7086,7 @@ window.selectWizardDuration = function(mins) {
   refreshQuestionsPreview();
 };
 
-window.syncTimerSettings = function() {
+window.syncTimerSettings = function () {
   const displayToggle = document.getElementById('wiz-timer-display-toggle');
   const autosubmitToggle = document.getElementById('wiz-timer-autosubmit-toggle');
 
@@ -6211,7 +7099,8 @@ window.syncTimerSettings = function() {
   if (displayBadge) {
     if (showTimer) {
       displayBadge.style.color = '#16a34a';
-      displayBadge.innerHTML = '<i class="bi bi-check-circle-fill"></i> Live Clock Visible to Candidate';
+      displayBadge.innerHTML =
+        '<i class="bi bi-check-circle-fill"></i> Live Clock Visible to Candidate';
     } else {
       displayBadge.style.color = '#e11d48';
       displayBadge.innerHTML = '<i class="bi bi-dash-circle"></i> Live Clock Hidden from Candidate';
@@ -6221,10 +7110,12 @@ window.syncTimerSettings = function() {
   if (autosubmitBadge) {
     if (autoSubmit) {
       autosubmitBadge.style.color = '#16a34a';
-      autosubmitBadge.innerHTML = '<i class="bi bi-check-circle-fill"></i> Auto-Submit on Expiry Active';
+      autosubmitBadge.innerHTML =
+        '<i class="bi bi-check-circle-fill"></i> Auto-Submit on Expiry Active';
     } else {
       autosubmitBadge.style.color = '#f59e0b';
-      autosubmitBadge.innerHTML = '<i class="bi bi-exclamation-circle-fill"></i> Grace Period Allowed (No Auto-Submit)';
+      autosubmitBadge.innerHTML =
+        '<i class="bi bi-exclamation-circle-fill"></i> Grace Period Allowed (No Auto-Submit)';
     }
   }
 
@@ -6242,12 +7133,12 @@ window.syncTimerSettings = function() {
   }
 };
 
-window.handleWizardDurationChange = function() {
+window.handleWizardDurationChange = function () {
   const durVal = parseInt(document.getElementById('wiz-target-duration')?.value || '15', 10);
   selectWizardDuration(durVal);
 };
 
-window.handleWizardQuestionCountChange = function() {
+window.handleWizardQuestionCountChange = function () {
   const qInput = document.getElementById('wiz-max-questions');
   if (qInput) {
     let val = parseInt(qInput.value, 10);
@@ -6258,7 +7149,7 @@ window.handleWizardQuestionCountChange = function() {
   refreshQuestionsPreview();
 };
 
-window.refreshQuestionsPreview = async function(btnEl) {
+window.refreshQuestionsPreview = async function (btnEl) {
   let icon = null;
   if (btnEl) {
     icon = btnEl.querySelector('i');
@@ -6286,7 +7177,8 @@ window.refreshQuestionsPreview = async function(btnEl) {
     if (lcSelect && lcSelect.startsWith('cprob_') && window.orgCustomProblemsMap?.[lcSelect]) {
       leetcode = window.orgCustomProblemsMap[lcSelect].title;
     } else if (lcSelect === 'custom') {
-      leetcode = document.getElementById('wiz-custom-leetcode-input')?.value || 'Custom DSA Problem';
+      leetcode =
+        document.getElementById('wiz-custom-leetcode-input')?.value || 'Custom DSA Problem';
     } else if (typeof LEETCODE_CATALOG !== 'undefined' && LEETCODE_CATALOG[lcSelect]) {
       leetcode = LEETCODE_CATALOG[lcSelect].title;
     }
@@ -6296,7 +7188,8 @@ window.refreshQuestionsPreview = async function(btnEl) {
     countBadge.textContent = `${maxQuestions} Target Questions`;
   }
 
-  listEl.innerHTML = '<div style="color: var(--text-muted); font-size: 0.75rem;"><div class="spinner-border spinner-border-sm" role="status" style="width:0.8rem;height:0.8rem;"></div> Generating company questions preview...</div>';
+  listEl.innerHTML =
+    '<div style="color: var(--text-muted); font-size: 0.75rem;"><div class="spinner-border spinner-border-sm" role="status" style="width:0.8rem;height:0.8rem;"></div> Generating company questions preview...</div>';
 
   try {
     const res = await apiRequest('/api/questions/preview', {
@@ -6307,12 +7200,13 @@ window.refreshQuestionsPreview = async function(btnEl) {
         skills,
         leetcode,
         maxQuestions,
-        customQuestions
-      })
+        customQuestions,
+      }),
     });
 
     if (!res.ok) {
-      listEl.innerHTML = '<div style="color: var(--text-muted); font-size: 0.75rem;">Preview unavailable</div>';
+      listEl.innerHTML =
+        '<div style="color: var(--text-muted); font-size: 0.75rem;">Preview unavailable</div>';
       return;
     }
 
@@ -6320,18 +7214,21 @@ window.refreshQuestionsPreview = async function(btnEl) {
     const questions = data.questions || [];
 
     if (questions.length === 0) {
-      listEl.innerHTML = '<div style="color: var(--text-muted); font-size: 0.75rem;">No specific questions planned. Dynamic adaptive mode active.</div>';
+      listEl.innerHTML =
+        '<div style="color: var(--text-muted); font-size: 0.75rem;">No specific questions planned. Dynamic adaptive mode active.</div>';
       return;
     }
 
-    listEl.innerHTML = questions.map((q, idx) => {
-      const typeBadge = q.type === 'dsa' 
-        ? '<span class="badge badge-dark" style="font-size:0.65rem;">DSA Problem</span>' 
-        : (q.type === 'custom' 
-            ? '<span class="badge badge-outline" style="font-size:0.65rem;">Custom Q</span>' 
-            : `<span class="badge badge-outline" style="font-size:0.65rem;">${q.skill || 'Core'}</span>`);
+    listEl.innerHTML = questions
+      .map((q, idx) => {
+        const typeBadge =
+          q.type === 'dsa'
+            ? '<span class="badge badge-dark" style="font-size:0.65rem;">DSA Problem</span>'
+            : q.type === 'custom'
+              ? '<span class="badge badge-outline" style="font-size:0.65rem;">Custom Q</span>'
+              : `<span class="badge badge-outline" style="font-size:0.65rem;">${q.skill || 'Core'}</span>`;
 
-      return `
+        return `
         <div style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 5px; padding: 0.5rem 0.65rem; font-size: 0.725rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.2rem;">
             <strong style="color: var(--text);">Q${idx + 1}</strong>
@@ -6340,7 +7237,8 @@ window.refreshQuestionsPreview = async function(btnEl) {
           <div style="color: var(--text); line-height: 1.4;">${q.question || q.text}</div>
         </div>
       `;
-    }).join('');
+      })
+      .join('');
   } catch (err) {
     listEl.innerHTML = `<div style="color: var(--text-muted); font-size: 0.75rem;">Preview loaded with adaptive fallback.</div>`;
   } finally {
@@ -6353,7 +7251,7 @@ let currentShareJobId = null;
 let currentShareJobData = null;
 let dispatchQueue = [];
 
-window.openShareModalForJob = function(jobId, rawTitle) {
+window.openShareModalForJob = function (jobId, rawTitle) {
   currentShareJobId = jobId;
   const title = decodeURIComponent(rawTitle || 'Interview Round');
   const titleEl = document.getElementById('share-modal-job-title');
@@ -6368,7 +7266,10 @@ window.openShareModalForJob = function(jobId, rawTitle) {
   if (titleEl) titleEl.textContent = title;
 
   // Retrieve job details to build resilient portable configuration (&d=...)
-  const currentJob = (typeof allLoadedJobs !== 'undefined' && allLoadedJobs) ? allLoadedJobs.find(j => j.id === jobId) : null;
+  const currentJob =
+    typeof allLoadedJobs !== 'undefined' && allLoadedJobs
+      ? allLoadedJobs.find((j) => j.id === jobId)
+      : null;
   currentShareJobData = currentJob;
   let portableParam = '';
   if (currentJob) {
@@ -6382,8 +7283,13 @@ window.openShareModalForJob = function(jobId, rawTitle) {
       question_mode: currentJob.question_mode,
       custom_questions: currentJob.custom_questions,
       leetcode_problem: currentJob.leetcode_problem,
-      org_id: currentJob.org_id || (typeof currentOrg !== 'undefined' && currentOrg ? currentOrg.id : 'org_default'),
-      company_name: (typeof currentOrg !== 'undefined' && currentOrg?.name) ? currentOrg.name : 'Technical Hiring Team'
+      org_id:
+        currentJob.org_id ||
+        (typeof currentOrg !== 'undefined' && currentOrg ? currentOrg.id : 'org_default'),
+      company_name:
+        typeof currentOrg !== 'undefined' && currentOrg?.name
+          ? currentOrg.name
+          : 'Technical Hiring Team',
     };
     try {
       portableParam = '&d=' + btoa(unescape(encodeURIComponent(JSON.stringify(compactObj))));
@@ -6400,12 +7306,12 @@ window.openShareModalForJob = function(jobId, rawTitle) {
   if (modal) modal.style.display = 'flex';
 };
 
-window.closeShareModal = function() {
+window.closeShareModal = function () {
   const modal = document.getElementById('modal-share-link');
   if (modal) modal.style.display = 'none';
 };
 
-window.switchShareModalTab = function(tab) {
+window.switchShareModalTab = function (tab) {
   const btnDirect = document.getElementById('tab-btn-share-direct');
   const btnDispatch = document.getElementById('tab-btn-share-dispatch');
   const subtabDirect = document.getElementById('share-subtab-direct');
@@ -6440,7 +7346,7 @@ window.switchShareModalTab = function(tab) {
   }
 };
 
-window.copyShareModalUrl = async function() {
+window.copyShareModalUrl = async function () {
   const urlInput = document.getElementById('share-modal-url');
   const toast = document.getElementById('share-copy-toast');
   if (!urlInput) return;
@@ -6455,7 +7361,9 @@ window.copyShareModalUrl = async function() {
     if (toast) {
       toast.textContent = '✓ Direct candidate link copied to clipboard!';
       toast.style.display = 'block';
-      setTimeout(() => { toast.style.display = 'none'; }, 3500);
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 3500);
     }
   } catch (err) {
     urlInput.select();
@@ -6463,12 +7371,14 @@ window.copyShareModalUrl = async function() {
     if (toast) {
       toast.textContent = '✓ Direct candidate link copied to clipboard!';
       toast.style.display = 'block';
-      setTimeout(() => { toast.style.display = 'none'; }, 3500);
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 3500);
     }
   }
 };
 
-window.copyTrackingUrl = async function(source) {
+window.copyTrackingUrl = async function (source) {
   if (!currentShareJobId) {
     alert('Please select an active interview round.');
     return;
@@ -6485,8 +7395,13 @@ window.copyTrackingUrl = async function(source) {
         interview_type: currentShareJobData.interview_type,
         question_mode: currentShareJobData.question_mode,
         leetcode_problem: currentShareJobData.leetcode_problem,
-        org_id: currentShareJobData.org_id || (typeof currentOrg !== 'undefined' && currentOrg ? currentOrg.id : 'org_default'),
-        company_name: (typeof currentOrg !== 'undefined' && currentOrg?.name) ? currentOrg.name : 'Technical Hiring Team'
+        org_id:
+          currentShareJobData.org_id ||
+          (typeof currentOrg !== 'undefined' && currentOrg ? currentOrg.id : 'org_default'),
+        company_name:
+          typeof currentOrg !== 'undefined' && currentOrg?.name
+            ? currentOrg.name
+            : 'Technical Hiring Team',
       };
       portableParam = '&d=' + btoa(unescape(encodeURIComponent(JSON.stringify(compactObj))));
     } catch (e) {}
@@ -6506,17 +7421,20 @@ window.copyTrackingUrl = async function(source) {
       document.body.removeChild(tempInput);
     }
     if (toast) {
-      const sourceName = source === 'linkedin' ? 'LinkedIn' : (source === 'job_board' ? 'Job Board' : 'Campus');
+      const sourceName =
+        source === 'linkedin' ? 'LinkedIn' : source === 'job_board' ? 'Job Board' : 'Campus';
       toast.innerHTML = `<i class="bi bi-check-circle-fill"></i> Copied ${sourceName} tracking link! Applicants will be recorded with source: <strong>${source}</strong>`;
       toast.style.display = 'block';
-      setTimeout(() => { toast.style.display = 'none'; }, 4000);
+      setTimeout(() => {
+        toast.style.display = 'none';
+      }, 4000);
     }
   } catch (err) {
     alert(`Tracking URL copied:\n${trackingUrl}`);
   }
 };
 
-window.addCandidateToDispatchQueue = function() {
+window.addCandidateToDispatchQueue = function () {
   const nameInput = document.getElementById('dispatch-input-name');
   const emailInput = document.getElementById('dispatch-input-email');
   const phoneInput = document.getElementById('dispatch-input-phone');
@@ -6526,13 +7444,15 @@ window.addCandidateToDispatchQueue = function() {
   const phone = phoneInput ? phoneInput.value.trim() : '';
 
   if (!name) {
-    alert('Please enter the candidate\'s full name.');
+    alert("Please enter the candidate's full name.");
     if (nameInput) nameInput.focus();
     return;
   }
 
   if (!email && !phone) {
-    alert('Please enter at least an Email address OR a WhatsApp/phone number. (Either one is sufficient)');
+    alert(
+      'Please enter at least an Email address OR a WhatsApp/phone number. (Either one is sufficient)',
+    );
     if (emailInput) emailInput.focus();
     return;
   }
@@ -6541,7 +7461,7 @@ window.addCandidateToDispatchQueue = function() {
     id: 'disp_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
     name,
     email,
-    phone
+    phone,
   });
 
   if (nameInput) nameInput.value = '';
@@ -6552,19 +7472,19 @@ window.addCandidateToDispatchQueue = function() {
   if (nameInput) nameInput.focus();
 };
 
-window.removeCandidateFromDispatchQueue = function(id) {
-  dispatchQueue = dispatchQueue.filter(c => c.id !== id);
+window.removeCandidateFromDispatchQueue = function (id) {
+  dispatchQueue = dispatchQueue.filter((c) => c.id !== id);
   renderDispatchQueue();
 };
 
-window.clearDispatchQueue = function() {
+window.clearDispatchQueue = function () {
   dispatchQueue = [];
   renderDispatchQueue();
   const resultsContainer = document.getElementById('dispatch-results-container');
   if (resultsContainer) resultsContainer.style.display = 'none';
 };
 
-window.renderDispatchQueue = function() {
+window.renderDispatchQueue = function () {
   const countEl = document.getElementById('dispatch-queue-count');
   const tbody = document.getElementById('dispatch-queue-tbody');
 
@@ -6582,7 +7502,9 @@ window.renderDispatchQueue = function() {
     return;
   }
 
-  tbody.innerHTML = dispatchQueue.map(c => `
+  tbody.innerHTML = dispatchQueue
+    .map(
+      (c) => `
     <tr style="border-bottom: 1px solid var(--border);">
       <td style="font-weight: 600; color: var(--text); padding: 0.5rem 0.65rem;">
         ${c.name}
@@ -6602,10 +7524,12 @@ window.renderDispatchQueue = function() {
         </button>
       </td>
     </tr>
-  `).join('');
+  `,
+    )
+    .join('');
 };
 
-window.submitBatchDispatch = async function() {
+window.submitBatchDispatch = async function () {
   if (!currentShareJobId) {
     alert('Please select an active interview round first.');
     return;
@@ -6618,7 +7542,10 @@ window.submitBatchDispatch = async function() {
 
   const sendEmail = document.getElementById('dispatch-channel-email')?.checked;
   const sendWa = document.getElementById('dispatch-channel-wa')?.checked;
-  const expiresInMinutes = parseInt(document.getElementById('dispatch-link-timer')?.value || '1440', 10);
+  const expiresInMinutes = parseInt(
+    document.getElementById('dispatch-link-timer')?.value || '1440',
+    10,
+  );
 
   let channel = 'both';
   if (sendEmail && !sendWa) channel = 'email';
@@ -6632,7 +7559,10 @@ window.submitBatchDispatch = async function() {
   const originalHtml = btn ? btn.innerHTML : '';
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" style="width:0.8rem;height:0.8rem;"></span> Dispatching to ' + dispatchQueue.length + ' Candidate(s)...';
+    btn.innerHTML =
+      '<span class="spinner-border spinner-border-sm" role="status" style="width:0.8rem;height:0.8rem;"></span> Dispatching to ' +
+      dispatchQueue.length +
+      ' Candidate(s)...';
   }
 
   try {
@@ -6642,8 +7572,8 @@ window.submitBatchDispatch = async function() {
         candidates: dispatchQueue,
         channel,
         link_timer_minutes: expiresInMinutes,
-        expiresInMinutes
-      })
+        expiresInMinutes,
+      }),
     });
 
     if (!res.ok) {
@@ -6661,14 +7591,14 @@ window.submitBatchDispatch = async function() {
 
       if (data.results && data.results.length > 0) {
         // If single WhatsApp recipient, open WhatsApp Web immediately in a new tab!
-        const waRecipients = data.results.filter(r => r.wa_direct_link);
+        const waRecipients = data.results.filter((r) => r.wa_direct_link);
         if (waRecipients.length === 1) {
           try {
             window.open(waRecipients[0].wa_direct_link, '_blank');
           } catch (e) {}
         }
 
-        data.results.forEach(r => {
+        data.results.forEach((r) => {
           if (r.wa_direct_link) {
             html += `
               <div style="background: #ffffff; border: 1.5px solid #10b981; border-radius: 8px; padding: 0.65rem 0.85rem; margin-bottom: 0.5rem;">
@@ -6696,13 +7626,17 @@ window.submitBatchDispatch = async function() {
                     ${r.email_method === 'live_smtp' ? 'Sent via Live SMTP' : 'Email Invitation Ready'}
                   </span>
                 </div>
-                ${r.mailto_url ? `
+                ${
+                  r.mailto_url
+                    ? `
                   <div style="margin-top: 0.4rem;">
                     <a href="${r.mailto_url}" target="_blank" class="btn btn-sm btn-outline" style="padding: 0.25rem 0.6rem; font-size: 0.7rem;">
                       <i class="bi bi-send"></i> Open in Mail Client (Gmail / Outlook)
                     </a>
                   </div>
-                ` : ''}
+                `
+                    : ''
+                }
               </div>
             `;
           }
@@ -6710,7 +7644,8 @@ window.submitBatchDispatch = async function() {
       }
 
       if (!html) {
-        html = '<div style="font-size:0.75rem; color:#065f46; font-weight: 600;"><i class="bi bi-check-all"></i> All invitations and assessment rules successfully dispatched.</div>';
+        html =
+          '<div style="font-size:0.75rem; color:#065f46; font-weight: 600;"><i class="bi bi-check-all"></i> All invitations and assessment rules successfully dispatched.</div>';
       }
 
       waLinksDiv.innerHTML = html;
@@ -6734,7 +7669,7 @@ window.submitBatchDispatch = async function() {
   }
 };
 
-window.previewJobQuestions = async function(jobId, rawTitle) {
+window.previewJobQuestions = async function (jobId, rawTitle) {
   const title = decodeURIComponent(rawTitle || 'Interview Round');
   const modal = document.getElementById('modal-questions-preview');
   const titleEl = document.getElementById('card-preview-job-title');
@@ -6742,7 +7677,9 @@ window.previewJobQuestions = async function(jobId, rawTitle) {
 
   if (titleEl) titleEl.textContent = title;
   if (modal) modal.style.display = 'flex';
-  if (listEl) listEl.innerHTML = '<div style="color: var(--text-muted); font-size: 0.775rem;"><div class="spinner-border spinner-border-sm" role="status" style="width:0.85rem;height:0.85rem;"></div> Loading planned questions...</div>';
+  if (listEl)
+    listEl.innerHTML =
+      '<div style="color: var(--text-muted); font-size: 0.775rem;"><div class="spinner-border spinner-border-sm" role="status" style="width:0.85rem;height:0.85rem;"></div> Loading planned questions...</div>';
 
   try {
     const jobRes = await apiRequest(`/public/jobs/${jobId}`);
@@ -6757,8 +7694,8 @@ window.previewJobQuestions = async function(jobId, rawTitle) {
         skills: job.skills,
         leetcode: job.leetcode_problem,
         maxQuestions: job.max_questions || 6,
-        customQuestions: job.custom_questions || ''
-      })
+        customQuestions: job.custom_questions || '',
+      }),
     });
 
     if (!qRes.ok) throw new Error('Could not fetch question preview');
@@ -6766,18 +7703,21 @@ window.previewJobQuestions = async function(jobId, rawTitle) {
     const questions = qData.questions || [];
 
     if (questions.length === 0) {
-      listEl.innerHTML = '<div style="color: var(--text-muted); font-size: 0.775rem;">No static questions. AI generates adaptive questions dynamically based on candidate responses.</div>';
+      listEl.innerHTML =
+        '<div style="color: var(--text-muted); font-size: 0.775rem;">No static questions. AI generates adaptive questions dynamically based on candidate responses.</div>';
       return;
     }
 
-    listEl.innerHTML = questions.map((q, idx) => {
-      const typeBadge = q.type === 'dsa' 
-        ? '<span class="badge badge-dark" style="font-size:0.65rem;">Coding / DSA</span>' 
-        : (q.type === 'custom' 
-            ? '<span class="badge badge-outline" style="font-size:0.65rem;">Custom Q</span>' 
-            : `<span class="badge badge-outline" style="font-size:0.65rem;">${q.skill || 'Core'}</span>`);
+    listEl.innerHTML = questions
+      .map((q, idx) => {
+        const typeBadge =
+          q.type === 'dsa'
+            ? '<span class="badge badge-dark" style="font-size:0.65rem;">Coding / DSA</span>'
+            : q.type === 'custom'
+              ? '<span class="badge badge-outline" style="font-size:0.65rem;">Custom Q</span>'
+              : `<span class="badge badge-outline" style="font-size:0.65rem;">${q.skill || 'Core'}</span>`;
 
-      return `
+        return `
         <div style="background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 6px; padding: 0.65rem 0.85rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
             <strong style="color: var(--text); font-size: 0.8rem;">Question ${idx + 1}</strong>
@@ -6786,37 +7726,119 @@ window.previewJobQuestions = async function(jobId, rawTitle) {
           <div style="color: var(--text); font-size: 0.775rem; line-height: 1.45;">${q.question || q.text}</div>
         </div>
       `;
-    }).join('');
+      })
+      .join('');
   } catch (err) {
-    if (listEl) listEl.innerHTML = `<div style="color: #ef4444; font-size: 0.775rem;">Error loading questions: ${err.message}</div>`;
+    if (listEl)
+      listEl.innerHTML = `<div style="color: #ef4444; font-size: 0.775rem;">Error loading questions: ${err.message}</div>`;
   }
 };
 
-window.closeQuestionsPreviewModal = function() {
+window.closeQuestionsPreviewModal = function () {
   const modal = document.getElementById('modal-questions-preview');
   if (modal) modal.style.display = 'none';
 };
-
 
 // ═══════════════════════════════════════════════════════════════════════════
 // BILLING & PRICING SECTION
 // ═══════════════════════════════════════════════════════════════════════════
 
 let DURATION_TIERS = [
-  { minutes: 10, priceUsd: 0.50, label: '10 Min', subtitle: 'Rapid Screening', desc: 'Short initial filter round' },
-  { minutes: 20, priceUsd: 0.75, label: '20 Min', subtitle: 'Core Technical', desc: 'Standard technical filter' },
-  { minutes: 30, priceUsd: 1.00, label: '30 Min', subtitle: 'Standard Full Round', desc: 'Balanced Q&A + Coding' },
-  { minutes: 40, priceUsd: 1.25, label: '40 Min', subtitle: 'Architecture & System', desc: 'Deep dive + System concepts' },
-  { minutes: 50, priceUsd: 1.50, label: '50 Min', subtitle: 'Staff / Senior', desc: 'Advanced engineering assessment' },
-  { minutes: 60, priceUsd: 1.75, label: '60 Min', subtitle: 'Master 1-Hour', desc: 'Full length evaluation round' },
+  {
+    minutes: 10,
+    priceUsd: 0.5,
+    label: '10 Min',
+    subtitle: 'Rapid Screening',
+    desc: 'Short initial filter round',
+  },
+  {
+    minutes: 20,
+    priceUsd: 0.75,
+    label: '20 Min',
+    subtitle: 'Core Technical',
+    desc: 'Standard technical filter',
+  },
+  {
+    minutes: 30,
+    priceUsd: 1.0,
+    label: '30 Min',
+    subtitle: 'Standard Full Round',
+    desc: 'Balanced Q&A + Coding',
+  },
+  {
+    minutes: 40,
+    priceUsd: 1.25,
+    label: '40 Min',
+    subtitle: 'Architecture & System',
+    desc: 'Deep dive + System concepts',
+  },
+  {
+    minutes: 50,
+    priceUsd: 1.5,
+    label: '50 Min',
+    subtitle: 'Staff / Senior',
+    desc: 'Advanced engineering assessment',
+  },
+  {
+    minutes: 60,
+    priceUsd: 1.75,
+    label: '60 Min',
+    subtitle: 'Master 1-Hour',
+    desc: 'Full length evaluation round',
+  },
 ];
 
 let SUBSCRIPTION_PLANS = [
-  { id: 'monthly_1', label: '1 Month',  months: 1,  priceUsd: 49,  includedInterviews: 150,  popular: false, savingsLabel: null, subtitle: 'Individual hiring' },
-  { id: 'monthly_2', label: '2 Months', months: 2,  priceUsd: 79,  includedInterviews: 280,  popular: false, savingsLabel: 'Save $19', subtitle: 'Growing startup' },
-  { id: 'quarterly', label: '3 Months', months: 3,  priceUsd: 109, includedInterviews: 420,  popular: false, savingsLabel: 'Save $38', subtitle: 'Quarterly hiring' },
-  { id: 'biannual',  label: '6 Months', months: 6,  priceUsd: 219, includedInterviews: 900,  popular: true,  savingsLabel: 'Save $75 (Popular)', subtitle: 'Recruiting agency' },
-  { id: 'annual',    label: '1 Year',   months: 12, priceUsd: 399, includedInterviews: 1800, popular: false, savingsLabel: 'Save $189 (Best Value)', subtitle: 'Enterprise scale' },
+  {
+    id: 'monthly_1',
+    label: '1 Month',
+    months: 1,
+    priceUsd: 49,
+    includedInterviews: 150,
+    popular: false,
+    savingsLabel: null,
+    subtitle: 'Individual hiring',
+  },
+  {
+    id: 'monthly_2',
+    label: '2 Months',
+    months: 2,
+    priceUsd: 79,
+    includedInterviews: 280,
+    popular: false,
+    savingsLabel: 'Save $19',
+    subtitle: 'Growing startup',
+  },
+  {
+    id: 'quarterly',
+    label: '3 Months',
+    months: 3,
+    priceUsd: 109,
+    includedInterviews: 420,
+    popular: false,
+    savingsLabel: 'Save $38',
+    subtitle: 'Quarterly hiring',
+  },
+  {
+    id: 'biannual',
+    label: '6 Months',
+    months: 6,
+    priceUsd: 219,
+    includedInterviews: 900,
+    popular: true,
+    savingsLabel: 'Save $75 (Popular)',
+    subtitle: 'Recruiting agency',
+  },
+  {
+    id: 'annual',
+    label: '1 Year',
+    months: 12,
+    priceUsd: 399,
+    includedInterviews: 1800,
+    popular: false,
+    savingsLabel: 'Save $189 (Best Value)',
+    subtitle: 'Enterprise scale',
+  },
 ];
 
 let billingSelectedDuration = 10;
@@ -6839,7 +7861,9 @@ async function loadBillingPricing() {
     renderSubPlans();
     renderSubCompare();
     updatePPUQuote();
-  } catch { /* ignore fallback to defaults */ }
+  } catch {
+    /* ignore fallback to defaults */
+  }
 }
 
 // ── Init billing UI when switching to metrics tab ─────────────────────────
@@ -6860,7 +7884,7 @@ function initBillingTab() {
 function renderDurGrid() {
   const grid = document.getElementById('dur-grid');
   if (!grid) return;
-  grid.innerHTML = DURATION_TIERS.map(t => {
+  grid.innerHTML = DURATION_TIERS.map((t) => {
     const isSelected = t.minutes === billingSelectedDuration;
     return `
       <div onclick="selectDuration(${t.minutes})" class="dur-tier-card${isSelected ? ' selected' : ''}">
@@ -6876,14 +7900,14 @@ function renderDurGrid() {
   }).join('');
 }
 
-window.selectDuration = function(minutes) {
+window.selectDuration = function (minutes) {
   billingSelectedDuration = minutes;
   renderDurGrid();
   renderPriceTable();
   updatePPUQuote();
 };
 
-window.setPPUQuantityPreset = function(qty) {
+window.setPPUQuantityPreset = function (qty) {
   const input = document.getElementById('ppu-qty');
   if (input) {
     input.value = qty;
@@ -6891,7 +7915,7 @@ window.setPPUQuantityPreset = function(qty) {
   }
 };
 
-window.stepPPUQuantity = function(delta) {
+window.stepPPUQuantity = function (delta) {
   const input = document.getElementById('ppu-qty');
   if (input) {
     let curr = parseInt(input.value, 10) || 1;
@@ -6905,7 +7929,7 @@ window.stepPPUQuantity = function(delta) {
 function renderPriceTable() {
   const tbody = document.getElementById('price-table-body');
   if (!tbody) return;
-  tbody.innerHTML = DURATION_TIERS.map(t => {
+  tbody.innerHTML = DURATION_TIERS.map((t) => {
     const isSelected = t.minutes === billingSelectedDuration;
     const hrRate = (t.priceUsd * (60 / t.minutes)).toFixed(2);
     return `<tr style="border-bottom:1px solid var(--border); ${isSelected ? 'background:var(--surface-subtle);' : ''}">
@@ -6920,10 +7944,11 @@ function renderPriceTable() {
 }
 
 // ── Quote calculator ──────────────────────────────────────────────────────
-window.updatePPUQuote = function() {
+window.updatePPUQuote = function () {
   const input = document.getElementById('ppu-qty');
   const qty = Math.max(1, parseInt(input?.value, 10) || 1);
-  const tier = DURATION_TIERS.find(t => t.minutes === billingSelectedDuration) || DURATION_TIERS[0];
+  const tier =
+    DURATION_TIERS.find((t) => t.minutes === billingSelectedDuration) || DURATION_TIERS[0];
   const freeInterviews = Math.floor(qty / 10);
   const billedFor = qty - freeInterviews;
   const baseCost = (qty * tier.priceUsd).toFixed(2);
@@ -6931,7 +7956,10 @@ window.updatePPUQuote = function() {
   const totalUsd = (billedFor * tier.priceUsd).toFixed(2);
   const effectivePerInterview = (parseFloat(totalUsd) / qty).toFixed(2);
 
-  const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  const setEl = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
 
   setEl('q-dur-show', `${tier.label} (${tier.subtitle || ''})`);
   setEl('q-price-per', `$${tier.priceUsd.toFixed(2)}`);
@@ -6961,7 +7989,7 @@ window.updatePPUQuote = function() {
   }
 
   // Highlight active preset chip via theme-aware CSS
-  document.querySelectorAll('.ppu-preset-chip').forEach(chip => {
+  document.querySelectorAll('.ppu-preset-chip').forEach((chip) => {
     const chipQty = parseInt(chip.getAttribute('data-qty'), 10);
     chip.classList.toggle('active', chipQty === qty);
     chip.style.background = '';
@@ -6979,7 +8007,7 @@ window.updatePPUQuote = function() {
 function renderSubPlans() {
   const grid = document.getElementById('sub-plans-grid');
   if (!grid) return;
-  grid.innerHTML = SUBSCRIPTION_PLANS.map(p => {
+  grid.innerHTML = SUBSCRIPTION_PLANS.map((p) => {
     const cpi = (p.priceUsd / p.includedInterviews).toFixed(2);
     const isPopular = p.popular;
     return `
@@ -7005,10 +8033,14 @@ function renderSubPlans() {
             <div style="font-size:0.72rem; color:var(--text-muted); font-weight:600;">Only <strong>$${cpi}</strong> per interview</div>
           </div>
 
-          ${p.savingsLabel ? `
+          ${
+            p.savingsLabel
+              ? `
             <div style="display:inline-flex; align-items:center; gap:0.3rem; font-size:0.7rem; color:var(--success); background:var(--success-light); border:1px solid rgba(16,185,129,0.3); font-weight:700; padding:0.2rem 0.55rem; border-radius:6px; margin-bottom:0.75rem;">
               <i class="bi bi-tag-fill"></i> ${p.savingsLabel}
-            </div>` : '<div style="height:1.6rem;"></div>'}
+            </div>`
+              : '<div style="height:1.6rem;"></div>'
+          }
 
           <ul style="list-style:none; padding:0; margin:0 0 1rem 0; font-size:0.75rem; color:var(--text-muted); line-height:1.75;">
             <li><i class="bi bi-check2" style="color:var(--success);"></i> Full AI Voice &amp; Screening</li>
@@ -7025,12 +8057,17 @@ function renderSubPlans() {
   }).join('');
 }
 
-window.selectSubPlan = function(planId) {
-  billingCheckoutPlan = SUBSCRIPTION_PLANS.find(p => p.id === planId);
-  SUBSCRIPTION_PLANS.forEach(p => {
+window.selectSubPlan = function (planId) {
+  billingCheckoutPlan = SUBSCRIPTION_PLANS.find((p) => p.id === planId);
+  SUBSCRIPTION_PLANS.forEach((p) => {
     const card = document.getElementById(`subcard-${p.id}`);
     if (card) {
-      card.style.border = p.id === planId ? '2px solid var(--accent)' : (p.popular ? '2px solid var(--accent)' : '1px solid var(--border)');
+      card.style.border =
+        p.id === planId
+          ? '2px solid var(--accent)'
+          : p.popular
+            ? '2px solid var(--accent)'
+            : '1px solid var(--border)';
       card.style.background = p.id === planId ? 'var(--accent-light)' : 'var(--surface)';
     }
   });
@@ -7041,9 +8078,9 @@ window.selectSubPlan = function(planId) {
 function renderSubCompare() {
   const tbody = document.getElementById('sub-compare-body');
   if (!tbody) return;
-  tbody.innerHTML = SUBSCRIPTION_PLANS.map(p => {
+  tbody.innerHTML = SUBSCRIPTION_PLANS.map((p) => {
     const cpi = (p.priceUsd / p.includedInterviews).toFixed(3);
-    const saved = p.months > 1 ? `$${(p.months * SUBSCRIPTION_PLANS[0].priceUsd - p.priceUsd)}` : '—';
+    const saved = p.months > 1 ? `$${p.months * SUBSCRIPTION_PLANS[0].priceUsd - p.priceUsd}` : '—';
     return `<tr style="border-bottom:1px solid var(--border); ${p.popular ? 'background:var(--surface-subtle);' : ''}">
       <td style="padding:0.6rem 0.5rem;">
         <strong>${p.label}</strong>
@@ -7059,8 +8096,8 @@ function renderSubCompare() {
 }
 
 // ── Inner tab switcher ────────────────────────────────────────────────────
-window.switchBillingTab = function(tab) {
-  ['ppu', 'sub', 'history'].forEach(t => {
+window.switchBillingTab = function (tab) {
+  ['ppu', 'sub', 'history'].forEach((t) => {
     const btn = document.getElementById(`btab-${t}`);
     const content = document.getElementById(`btab-content-${t}`);
     if (btn) btn.classList.toggle('active', t === tab);
@@ -7074,24 +8111,46 @@ async function loadBillingBalance() {
     const res = await apiRequest('/billing/balance');
     if (!res.ok) return;
     const data = await res.json();
-    const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const setEl = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
     setEl('billing-credits-remaining', (data.creditsRemaining || 0).toLocaleString());
-    setEl('billing-plan-name', data.plan ? data.plan.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : 'Free Trial');
-    setEl('billing-plan-label', data.subscriptionPlan ? `${data.subscriptionPlan.label} Subscription` : 'Pay-as-you-go');
+    setEl(
+      'billing-plan-name',
+      data.plan
+        ? data.plan.replace(/_/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase())
+        : 'Free Trial',
+    );
+    setEl(
+      'billing-plan-label',
+      data.subscriptionPlan ? `${data.subscriptionPlan.label} Subscription` : 'Pay-as-you-go',
+    );
     if (data.subscriptionExpiresAt) {
-      const exp = new Date(data.subscriptionExpiresAt).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
-      const statusNote = data.stripeSubscriptionStatus ? ` · ${data.stripeSubscriptionStatus.replace(/_/g, ' ')}` : '';
+      const exp = new Date(data.subscriptionExpiresAt).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
+      const statusNote = data.stripeSubscriptionStatus
+        ? ` · ${data.stripeSubscriptionStatus.replace(/_/g, ' ')}`
+        : '';
       setEl('billing-expiry-label', `Renews / Expires ${exp}${statusNote}`);
     }
     const portalBtn = document.getElementById('btn-stripe-portal');
     if (portalBtn) portalBtn.style.display = data.stripeConfigured ? 'inline-flex' : 'none';
-  } catch (e) { /* silently fail */ }
+  } catch (e) {
+    /* silently fail */
+  }
 }
 
-window.openBillingPortal = async function() {
+window.openBillingPortal = async function () {
   const btn = document.getElementById('btn-stripe-portal');
   const orig = btn ? btn.innerHTML : '';
-  if (btn) { btn.disabled = true; btn.textContent = 'Opening Portal...'; }
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Opening Portal...';
+  }
   try {
     const res = await apiRequest('/billing/portal', { method: 'POST' });
     const data = await res.json();
@@ -7099,11 +8158,14 @@ window.openBillingPortal = async function() {
     window.location.href = data.url;
   } catch (err) {
     alert(err.message);
-    if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
   }
 };
 
-window.fetchOrderInvoice = async function(orderId) {
+window.fetchOrderInvoice = async function (orderId) {
   try {
     const res = await apiRequest(`/billing/orders/${encodeURIComponent(orderId)}/invoice`);
     const data = await res.json();
@@ -7118,15 +8180,20 @@ window.fetchOrderInvoice = async function(orderId) {
 };
 
 // ── Load order history ────────────────────────────────────────────────────
-window.loadBillingHistory = async function() {
+window.loadBillingHistory = async function () {
   const listEl = document.getElementById('billing-history-list');
   if (!listEl) return;
   try {
     const res = await apiRequest('/billing/history');
-    if (!res.ok) { listEl.innerHTML = '<p style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:2rem 0;">Sign in to view history.</p>'; return; }
+    if (!res.ok) {
+      listEl.innerHTML =
+        '<p style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:2rem 0;">Sign in to view history.</p>';
+      return;
+    }
     const data = await res.json();
     if (!data.orders || data.orders.length === 0) {
-      listEl.innerHTML = '<p style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:2rem 0;">No orders yet. Purchase interviews or a plan to get started.</p>';
+      listEl.innerHTML =
+        '<p style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:2rem 0;">No orders yet. Purchase interviews or a plan to get started.</p>';
       return;
     }
     listEl.innerHTML = `
@@ -7142,20 +8209,21 @@ window.loadBillingHistory = async function() {
           </tr>
         </thead>
         <tbody>
-          ${data.orders.map(o => {
-            const safeOrderId = escapeHtml(o.id);
-            let invoiceHtml = '<span style="color:var(--text-muted);font-size:0.72rem;">—</span>';
-            if (o.invoice_pdf_url) {
-              invoiceHtml = `<a href="${escapeHtml(o.invoice_pdf_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="padding:0.2rem 0.5rem;font-size:0.7rem;"><i class="bi bi-file-earmark-pdf"></i> PDF</a>`;
-            } else if (o.hosted_invoice_url) {
-              invoiceHtml = `<a href="${escapeHtml(o.hosted_invoice_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="padding:0.2rem 0.5rem;font-size:0.7rem;"><i class="bi bi-receipt"></i> View</a>`;
-            } else if (o.status === 'paid' && o.stripe_invoice_id) {
-              invoiceHtml = `<button type="button" class="btn btn-outline btn-sm" style="padding:0.2rem 0.5rem;font-size:0.7rem;" onclick="fetchOrderInvoice('${safeOrderId}')"><i class="bi bi-download"></i> PDF</button>`;
-            }
-            return `
+          ${data.orders
+            .map((o) => {
+              const safeOrderId = escapeHtml(o.id);
+              let invoiceHtml = '<span style="color:var(--text-muted);font-size:0.72rem;">—</span>';
+              if (o.invoice_pdf_url) {
+                invoiceHtml = `<a href="${escapeHtml(o.invoice_pdf_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="padding:0.2rem 0.5rem;font-size:0.7rem;"><i class="bi bi-file-earmark-pdf"></i> PDF</a>`;
+              } else if (o.hosted_invoice_url) {
+                invoiceHtml = `<a href="${escapeHtml(o.hosted_invoice_url)}" target="_blank" rel="noopener" class="btn btn-outline btn-sm" style="padding:0.2rem 0.5rem;font-size:0.7rem;"><i class="bi bi-receipt"></i> View</a>`;
+              } else if (o.status === 'paid' && o.stripe_invoice_id) {
+                invoiceHtml = `<button type="button" class="btn btn-outline btn-sm" style="padding:0.2rem 0.5rem;font-size:0.7rem;" onclick="fetchOrderInvoice('${safeOrderId}')"><i class="bi bi-download"></i> PDF</button>`;
+              }
+              return `
             <tr style="border-bottom:1px solid var(--border);">
               <td style="padding:0.5rem; color:var(--text-muted); font-size:0.72rem;">${safeOrderId.substring(0, 14)}…${o.payment_method ? `<div style="font-size:0.66rem;text-transform:uppercase;">${escapeHtml(o.payment_method)}</div>` : ''}</td>
-              <td style="padding:0.5rem;">${o.type === 'pay_per_use' ? `${o.quantity} interviews (${o.duration_minutes}min)` : (o.plan_id ? escapeHtml(o.plan_id.replace(/_/g,' ')) : 'Subscription')}${o.coupon_code ? ` <span class="badge badge-outline" style="font-size:0.62rem;">${escapeHtml(o.coupon_code)}</span>` : ''}</td>
+              <td style="padding:0.5rem;">${o.type === 'pay_per_use' ? `${o.quantity} interviews (${o.duration_minutes}min)` : o.plan_id ? escapeHtml(o.plan_id.replace(/_/g, ' ')) : 'Subscription'}${o.coupon_code ? ` <span class="badge badge-outline" style="font-size:0.62rem;">${escapeHtml(o.coupon_code)}</span>` : ''}</td>
               <td style="text-align:right; padding:0.5rem; font-weight:700;">$${parseFloat(o.amount_usd).toFixed(2)}</td>
               <td style="text-align:right; padding:0.5rem;">
                 <span class="badge ${o.status === 'paid' ? 'badge-dark' : 'badge-outline'}" style="font-size:0.65rem;">${escapeHtml(o.status)}</span>
@@ -7164,11 +8232,13 @@ window.loadBillingHistory = async function() {
               <td style="text-align:right; padding:0.5rem;">${invoiceHtml}</td>
               <td style="text-align:right; padding:0.5rem; color:var(--text-muted);">${new Date(o.created_at).toLocaleDateString('en-IN')}</td>
             </tr>`;
-          }).join('')}
+            })
+            .join('')}
         </tbody>
       </table>`;
   } catch (e) {
-    listEl.innerHTML = '<p style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:1rem 0;">Could not load order history.</p>';
+    listEl.innerHTML =
+      '<p style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:1rem 0;">Could not load order history.</p>';
   }
 };
 
@@ -7192,7 +8262,7 @@ function startOrderStatusPoller(orderId) {
   orderStatusPoller = setInterval(async () => {
     try {
       const res = await fetch(`/billing/order/${encodeURIComponent(orderId)}/status`, {
-        headers: { 'Authorization': `Bearer ${authToken}` }
+        headers: { Authorization: `Bearer ${authToken}` },
       });
       if (!res.ok) return;
       const data = await res.json();
@@ -7214,7 +8284,7 @@ function renderCheckoutSummaryBox() {
 
   if (billingCheckoutType === 'ppu') {
     const qty = Math.max(1, parseInt(document.getElementById('ppu-qty')?.value) || 1);
-    const tier = DURATION_TIERS.find(t => t.minutes === billingSelectedDuration);
+    const tier = DURATION_TIERS.find((t) => t.minutes === billingSelectedDuration);
     const freeInterviews = Math.floor(qty / 10);
     const billedFor = qty - freeInterviews;
     baseUsd = +(billedFor * tier.priceUsd).toFixed(2);
@@ -7236,9 +8306,10 @@ function renderCheckoutSummaryBox() {
   let finalUsd = baseUsd;
   let couponRow = '';
   if (appliedCheckoutCoupon && appliedCheckoutCoupon.valid) {
-    const disc = appliedCheckoutCoupon.discountPercent > 0
-      ? +(baseUsd * (appliedCheckoutCoupon.discountPercent / 100)).toFixed(2)
-      : Math.min(baseUsd, Number(appliedCheckoutCoupon.discountUsd || 0));
+    const disc =
+      appliedCheckoutCoupon.discountPercent > 0
+        ? +(baseUsd * (appliedCheckoutCoupon.discountPercent / 100)).toFixed(2)
+        : Math.min(baseUsd, Number(appliedCheckoutCoupon.discountUsd || 0));
     finalUsd = +Math.max(0, baseUsd - disc).toFixed(2);
     couponRow = `<div style="display:flex; justify-content:space-between; margin-bottom:0.4rem; color:#16a34a;"><span>Coupon (${escapeHtml(appliedCheckoutCoupon.code)})</span><span>-$${disc.toFixed(2)}</span></div>`;
   }
@@ -7282,10 +8353,12 @@ function finishImmediateBillingSuccess(data, fallbackMsg) {
   loadBillingBalance();
   if (typeof loadBillingHistory === 'function') loadBillingHistory();
   closeBillingModal();
-  alert(`Success! ${data.message || fallbackMsg}\nTotal Available Credits: ${data.creditsRemaining}`);
+  alert(
+    `Success! ${data.message || fallbackMsg}\nTotal Available Credits: ${data.creditsRemaining}`,
+  );
 }
 
-window.selectPaymentMethodTab = function(tab) {
+window.selectPaymentMethodTab = function (tab) {
   ['card', 'upi', 'bank'].forEach((t) => {
     const panel = document.getElementById(`pay-panel-${t}`);
     const btn = document.getElementById(`pay-tab-${t}`);
@@ -7297,14 +8370,17 @@ window.selectPaymentMethodTab = function(tab) {
   });
 };
 
-window.openBillingCheckout = async function(type) {
+window.openBillingCheckout = async function (type) {
   billingCheckoutType = type;
   appliedCheckoutCoupon = null;
   activeDirectOrderId = null;
 
   const modal = document.getElementById('billing-checkout-modal');
   if (!modal) return;
-  if (type !== 'ppu' && !billingCheckoutPlan) { alert('Please select a plan first'); return; }
+  if (type !== 'ppu' && !billingCheckoutPlan) {
+    alert('Please select a plan first');
+    return;
+  }
 
   const couponInput = document.getElementById('checkout-coupon-input');
   const couponStatus = document.getElementById('checkout-coupon-status');
@@ -7317,8 +8393,12 @@ window.openBillingCheckout = async function(type) {
   const bankBody = document.getElementById('pay-bank-body');
   if (upiUtrBox) upiUtrBox.style.display = 'none';
   if (bankUtrBox) bankUtrBox.style.display = 'none';
-  if (upiBody) upiBody.innerHTML = '<div style="font-size:0.78rem; color:var(--text-muted);">Click below to generate your UPI QR code &amp; exact INR total.</div>';
-  if (bankBody) bankBody.innerHTML = '<div style="font-size:0.78rem; color:var(--text-muted);">Click below to lock your order total and display bank transfer details.</div>';
+  if (upiBody)
+    upiBody.innerHTML =
+      '<div style="font-size:0.78rem; color:var(--text-muted);">Click below to generate your UPI QR code &amp; exact INR total.</div>';
+  if (bankBody)
+    bankBody.innerHTML =
+      '<div style="font-size:0.78rem; color:var(--text-muted);">Click below to lock your order total and display bank transfer details.</div>';
 
   selectPaymentMethodTab('card');
   modal.style.display = 'flex';
@@ -7336,14 +8416,19 @@ window.openBillingCheckout = async function(type) {
           banner.style.background = 'var(--accent-light)';
           banner.style.borderColor = 'rgba(59,130,246,0.32)';
           banner.style.color = 'var(--accent)';
-          banner.innerHTML = '<i class="bi bi-shield-lock-fill"></i> Secured by <strong>Stripe</strong> — Pay with Credit/Debit Card, Apple Pay, or Google Pay.';
+          banner.innerHTML =
+            '<i class="bi bi-shield-lock-fill"></i> Secured by <strong>Stripe</strong> — Pay with Credit/Debit Card, Apple Pay, or Google Pay.';
         }
         if (demoFields) demoFields.style.display = 'none';
       } else {
         if (demoFields) demoFields.style.display = 'block';
       }
 
-      const em = checkoutMethodsCache.enabledMethods || { card: true, upiDirect: true, bankTransfer: true };
+      const em = checkoutMethodsCache.enabledMethods || {
+        card: true,
+        upiDirect: true,
+        bankTransfer: true,
+      };
       const tabCard = document.getElementById('pay-tab-card');
       const tabUpi = document.getElementById('pay-tab-upi');
       const tabBank = document.getElementById('pay-tab-bank');
@@ -7355,11 +8440,16 @@ window.openBillingCheckout = async function(type) {
         else if (em.bankTransfer !== false) selectPaymentMethodTab('bank');
       }
     }
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 };
 
-window.applyCheckoutCoupon = async function() {
-  if (!authToken) { alert('Please sign in first to validate a coupon.'); return; }
+window.applyCheckoutCoupon = async function () {
+  if (!authToken) {
+    alert('Please sign in first to validate a coupon.');
+    return;
+  }
   const code = (document.getElementById('checkout-coupon-input')?.value || '').trim().toUpperCase();
   const statusEl = document.getElementById('checkout-coupon-status');
   if (!code) {
@@ -7372,28 +8462,30 @@ window.applyCheckoutCoupon = async function() {
     const payload = buildActiveOrderPayload('stripe');
     const res = await fetch('/billing/coupon/validate', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
-      body: JSON.stringify({ ...payload, code })
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+      body: JSON.stringify({ ...payload, code }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Invalid coupon code');
     appliedCheckoutCoupon = data;
-    if (statusEl) statusEl.innerHTML = `<span style="color:#16a34a; font-weight:600;"><i class="bi bi-check-circle-fill"></i> ${escapeHtml(data.label)} applied!</span>`;
+    if (statusEl)
+      statusEl.innerHTML = `<span style="color:#16a34a; font-weight:600;"><i class="bi bi-check-circle-fill"></i> ${escapeHtml(data.label)} applied!</span>`;
     renderCheckoutSummaryBox();
   } catch (err) {
     appliedCheckoutCoupon = null;
-    if (statusEl) statusEl.innerHTML = `<span style="color:#dc2626;"><i class="bi bi-exclamation-circle"></i> ${escapeHtml(err.message)}</span>`;
+    if (statusEl)
+      statusEl.innerHTML = `<span style="color:#dc2626;"><i class="bi bi-exclamation-circle"></i> ${escapeHtml(err.message)}</span>`;
     renderCheckoutSummaryBox();
   }
 };
 
-window.closeBillingModal = function() {
+window.closeBillingModal = function () {
   stopOrderStatusPoller();
   const modal = document.getElementById('billing-checkout-modal');
   if (modal) modal.style.display = 'none';
 };
 
-window.confirmBillingPayment = async function() {
+window.confirmBillingPayment = async function () {
   const btn = document.getElementById('pay-btn');
   if (!authToken) {
     alert('Please sign in to complete purchase.');
@@ -7401,7 +8493,10 @@ window.confirmBillingPayment = async function() {
     return;
   }
 
-  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Processing Payment…'; }
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Processing Payment…';
+  }
 
   try {
     const orderPayload = buildActiveOrderPayload('stripe');
@@ -7411,9 +8506,9 @@ window.confirmBillingPayment = async function() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${authToken}`
+        Authorization: `Bearer ${authToken}`,
       },
-      body: JSON.stringify(orderPayload)
+      body: JSON.stringify(orderPayload),
     });
 
     const orderData = await orderRes.json();
@@ -7427,7 +8522,11 @@ window.confirmBillingPayment = async function() {
     }
 
     // Redirect to Stripe Hosted Checkout when configured in production
-    if (orderData.provider === 'stripe' && orderData.checkoutUrl && orderData.checkoutUrl.startsWith('http')) {
+    if (
+      orderData.provider === 'stripe' &&
+      orderData.checkoutUrl &&
+      orderData.checkoutUrl.startsWith('http')
+    ) {
       window.location.href = orderData.checkoutUrl;
       return;
     }
@@ -7437,8 +8536,8 @@ window.confirmBillingPayment = async function() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${authToken}`
-      }
+        Authorization: `Bearer ${authToken}`,
+      },
     });
 
     const confirmData = await confirmRes.json();
@@ -7450,24 +8549,36 @@ window.confirmBillingPayment = async function() {
   } catch (err) {
     alert(`❌ Purchase failed: ${err.message}`);
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-check-circle"></i> Pay Now'; }
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-check-circle"></i> Pay Now';
+    }
   }
 };
 
-window.startUpiCheckout = async function() {
-  if (!authToken) { alert('Please sign in first.'); if (typeof openAuthModal === 'function') openAuthModal(); return; }
+window.startUpiCheckout = async function () {
+  if (!authToken) {
+    alert('Please sign in first.');
+    if (typeof openAuthModal === 'function') openAuthModal();
+    return;
+  }
   const btn = document.getElementById('pay-upi-btn');
   const body = document.getElementById('pay-upi-body');
   const utrBox = document.getElementById('pay-upi-utr-box');
-  if (btn) { btn.disabled = true; btn.textContent = 'Generating QR...'; }
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Generating QR...';
+  }
 
   try {
-    const useRazorpay = Boolean(checkoutMethodsCache?.razorpayConfigured && !checkoutMethodsCache?.upiDirectConfigured);
+    const useRazorpay = Boolean(
+      checkoutMethodsCache?.razorpayConfigured && !checkoutMethodsCache?.upiDirectConfigured,
+    );
     const payload = buildActiveOrderPayload(useRazorpay ? 'razorpay' : 'upi_direct');
     const res = await fetch('/billing/order', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
-      body: JSON.stringify(payload)
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+      body: JSON.stringify(payload),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Could not start UPI order');
@@ -7495,13 +8606,13 @@ window.startUpiCheckout = async function() {
         handler: async (rzpResp) => {
           const vRes = await fetch(`/billing/order/${data.orderId}/verify-razorpay`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
-            body: JSON.stringify(rzpResp)
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+            body: JSON.stringify(rzpResp),
           });
           const vData = await vRes.json();
           if (!vRes.ok) return alert(vData.error || 'Razorpay verification failed');
           finishImmediateBillingSuccess(vData, 'UPI / Razorpay payment verified!');
-        }
+        },
       });
       rzp.open();
       return;
@@ -7535,23 +8646,33 @@ window.startUpiCheckout = async function() {
   } catch (err) {
     alert(err.message);
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-qr-code"></i> Regenerate UPI QR'; }
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-qr-code"></i> Regenerate UPI QR';
+    }
   }
 };
 
-window.startBankCheckout = async function() {
-  if (!authToken) { alert('Please sign in first.'); if (typeof openAuthModal === 'function') openAuthModal(); return; }
+window.startBankCheckout = async function () {
+  if (!authToken) {
+    alert('Please sign in first.');
+    if (typeof openAuthModal === 'function') openAuthModal();
+    return;
+  }
   const btn = document.getElementById('pay-bank-btn');
   const body = document.getElementById('pay-bank-body');
   const utrBox = document.getElementById('pay-bank-utr-box');
-  if (btn) { btn.disabled = true; btn.textContent = 'Loading Details...'; }
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Loading Details...';
+  }
 
   try {
     const payload = buildActiveOrderPayload('bank_transfer');
     const res = await fetch('/billing/order', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
-      body: JSON.stringify(payload)
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+      body: JSON.stringify(payload),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Could not create bank transfer order');
@@ -7584,21 +8705,32 @@ window.startBankCheckout = async function() {
   } catch (err) {
     alert(err.message);
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="bi bi-bank2"></i> Refresh Bank Details'; }
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="bi bi-bank2"></i> Refresh Bank Details';
+    }
   }
 };
 
-window.triggerAutoDetectPayment = async function() {
+window.triggerAutoDetectPayment = async function () {
   if (!activeDirectOrderId) return alert('No active order. Please click Generate UPI QR first.');
   const btnUpi = document.getElementById('btn-upi-auto-detect');
   const btnBank = document.getElementById('btn-bank-auto-detect');
-  [btnUpi, btnBank].forEach(b => { if (b) { b.disabled = true; b.innerHTML = '<i class="bi bi-hourglass-split"></i> Verifying payment detection...'; } });
+  [btnUpi, btnBank].forEach((b) => {
+    if (b) {
+      b.disabled = true;
+      b.innerHTML = '<i class="bi bi-hourglass-split"></i> Verifying payment detection...';
+    }
+  });
 
   try {
-    const res = await fetch(`/billing/order/${encodeURIComponent(activeDirectOrderId)}/auto-detect`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` }
-    });
+    const res = await fetch(
+      `/billing/order/${encodeURIComponent(activeDirectOrderId)}/auto-detect`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+      },
+    );
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Auto-detection failed');
 
@@ -7607,27 +8739,31 @@ window.triggerAutoDetectPayment = async function() {
   } catch (err) {
     alert(`Payment Detection Notice: ${err.message}`);
   } finally {
-    [btnUpi, btnBank].forEach(b => {
+    [btnUpi, btnBank].forEach((b) => {
       if (b) {
         b.disabled = false;
-        b.innerHTML = '<i class="bi bi-lightning-charge-fill" style="color:#f59e0b;"></i> I Have Paid — Auto-Detect &amp; Unlock Credits';
+        b.innerHTML =
+          '<i class="bi bi-lightning-charge-fill" style="color:#f59e0b;"></i> I Have Paid — Auto-Detect &amp; Unlock Credits';
       }
     });
   }
 };
 
-window.submitDirectUtrPayment = async function(method) {
+window.submitDirectUtrPayment = async function (method) {
   if (!activeDirectOrderId) return alert('Generate an order first.');
   const inputId = method === 'bank_transfer' ? 'pay-bank-utr' : 'pay-upi-utr';
   const utrNumber = (document.getElementById(inputId)?.value || '').trim();
   if (!utrNumber) return alert('Please enter your UTR / Bank Reference ID.');
 
   try {
-    const res = await fetch(`/billing/order/${encodeURIComponent(activeDirectOrderId)}/submit-utr`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${authToken}` },
-      body: JSON.stringify({ utrNumber, paymentMethod: method })
-    });
+    const res = await fetch(
+      `/billing/order/${encodeURIComponent(activeDirectOrderId)}/submit-utr`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({ utrNumber, paymentMethod: method }),
+      },
+    );
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'UTR submission failed');
 
@@ -7645,19 +8781,19 @@ window.submitDirectUtrPayment = async function(method) {
 };
 
 // Card input formatting
-window.fmtCard = function(el) {
-  let v = el.value.replace(/\D/g,'').substring(0,16);
-  el.value = v.replace(/(.{4})/g,'$1 ').trim();
+window.fmtCard = function (el) {
+  let v = el.value.replace(/\D/g, '').substring(0, 16);
+  el.value = v.replace(/(.{4})/g, '$1 ').trim();
 };
-window.fmtExp = function(el) {
-  let v = el.value.replace(/\D/g,'').substring(0,4);
-  if (v.length >= 2) v = v.substring(0,2) + ' / ' + v.substring(2);
+window.fmtExp = function (el) {
+  let v = el.value.replace(/\D/g, '').substring(0, 4);
+  if (v.length >= 2) v = v.substring(0, 2) + ' / ' + v.substring(2);
   el.value = v;
 };
 
 // ── Hook into existing switchTab function ─────────────────────────────────
 const _origSwitchTab = window.switchTab;
-window.switchTab = function(tab) {
+window.switchTab = function (tab) {
   if (_origSwitchTab) _origSwitchTab(tab);
   if (tab === 'metrics') {
     initBillingTab();
@@ -7667,7 +8803,7 @@ window.switchTab = function(tab) {
 // ── Platform Admin: Registered Users & Organizations Directory ─────────────
 let allLoadedRegisteredUsers = [];
 
-window.openRegisteredUsersModal = function() {
+window.openRegisteredUsersModal = function () {
   const modal = document.getElementById('modal-registered-users');
   if (modal) {
     modal.style.display = 'flex';
@@ -7675,15 +8811,15 @@ window.openRegisteredUsersModal = function() {
   }
 };
 
-window.closeRegisteredUsersModal = function() {
+window.closeRegisteredUsersModal = function () {
   const modal = document.getElementById('modal-registered-users');
   if (modal) modal.style.display = 'none';
 };
 
-window.loadRegisteredUsers = async function(isManualRefresh = false) {
+window.loadRegisteredUsers = async function (isManualRefresh = false) {
   const refreshBtn = document.getElementById('btn-refresh-users');
   const tbody = document.getElementById('registered-users-tbody');
-  
+
   if (isManualRefresh && refreshBtn) {
     refreshBtn.classList.add('spinning');
   }
@@ -7707,7 +8843,8 @@ window.loadRegisteredUsers = async function(isManualRefresh = false) {
     const totalCountEl = document.getElementById('users-total-count');
 
     if (navCountEl) navCountEl.textContent = totalCount;
-    if (modalBadge) modalBadge.textContent = `${totalCount} Registered User${totalCount === 1 ? '' : 's'}`;
+    if (modalBadge)
+      modalBadge.textContent = `${totalCount} Registered User${totalCount === 1 ? '' : 's'}`;
     if (statUsers) statUsers.textContent = totalCount;
     if (statOrgs) statOrgs.textContent = data.stats?.totalOrgs ?? 0;
     if (statJobs) statJobs.textContent = data.stats?.totalJobs ?? 0;
@@ -7716,9 +8853,21 @@ window.loadRegisteredUsers = async function(isManualRefresh = false) {
 
     if (window.RoundOneMotion) {
       window.RoundOneMotion.animateScoreCounter('stat-modal-users-count', totalCount, 1000);
-      window.RoundOneMotion.animateScoreCounter('stat-modal-orgs-count', data.stats?.totalOrgs ?? 0, 1000);
-      window.RoundOneMotion.animateScoreCounter('stat-modal-jobs-count', data.stats?.totalJobs ?? 0, 1000);
-      window.RoundOneMotion.animateScoreCounter('stat-modal-interviews-count', data.stats?.totalInterviews ?? 0, 1000);
+      window.RoundOneMotion.animateScoreCounter(
+        'stat-modal-orgs-count',
+        data.stats?.totalOrgs ?? 0,
+        1000,
+      );
+      window.RoundOneMotion.animateScoreCounter(
+        'stat-modal-jobs-count',
+        data.stats?.totalJobs ?? 0,
+        1000,
+      );
+      window.RoundOneMotion.animateScoreCounter(
+        'stat-modal-interviews-count',
+        data.stats?.totalInterviews ?? 0,
+        1000,
+      );
     }
 
     renderRegisteredUsersTable(allLoadedRegisteredUsers);
@@ -7738,7 +8887,7 @@ window.loadRegisteredUsers = async function(isManualRefresh = false) {
   }
 };
 
-window.renderRegisteredUsersTable = function(users) {
+window.renderRegisteredUsersTable = function (users) {
   const tbody = document.getElementById('registered-users-tbody');
   const filteredCountEl = document.getElementById('users-filtered-count');
   if (filteredCountEl) filteredCountEl.textContent = users.length;
@@ -7756,32 +8905,43 @@ window.renderRegisteredUsersTable = function(users) {
     return;
   }
 
-  tbody.innerHTML = users.map(u => {
-    const name = u.full_name || 'Hiring Manager';
-    const initials = name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase() || 'U';
-    
-    // Deterministic avatar color based on name
-    const colors = ['#e8551a', '#7c3aed', '#059669', '#d97706', '#dc2626', '#0891b2', '#4f46e5'];
-    let hash = 0;
-    for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
-    const avatarBg = colors[Math.abs(hash) % colors.length];
+  tbody.innerHTML = users
+    .map((u) => {
+      const name = u.full_name || 'Hiring Manager';
+      const initials =
+        name
+          .split(' ')
+          .map((n) => n[0])
+          .slice(0, 2)
+          .join('')
+          .toUpperCase() || 'U';
 
-    const joinedDate = u.created_at ? new Date(u.created_at).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    }) : 'Recent';
+      // Deterministic avatar color based on name
+      const colors = ['#e8551a', '#7c3aed', '#059669', '#d97706', '#dc2626', '#0891b2', '#4f46e5'];
+      let hash = 0;
+      for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+      const avatarBg = colors[Math.abs(hash) % colors.length];
 
-    const joinedTime = u.created_at ? new Date(u.created_at).toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit'
-    }) : '';
+      const joinedDate = u.created_at
+        ? new Date(u.created_at).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          })
+        : 'Recent';
 
-    const planLabel = (u.org_plan || 'free_trial').replace('_', ' ').toUpperCase();
-    const isOwner = u.role === 'owner';
-    const isVerified = Boolean(u.is_verified);
+      const joinedTime = u.created_at
+        ? new Date(u.created_at).toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+          })
+        : '';
 
-    return `
+      const planLabel = (u.org_plan || 'free_trial').replace('_', ' ').toUpperCase();
+      const isOwner = u.role === 'owner';
+      const isVerified = Boolean(u.is_verified);
+
+      return `
       <tr style="border-bottom: 1px solid var(--border); transition: background 0.15s ease;">
         <!-- User & Role -->
         <td style="padding: 0.75rem 0.85rem; vertical-align: middle;">
@@ -7810,10 +8970,14 @@ window.renderRegisteredUsersTable = function(users) {
             <a href="mailto:${escapeHtml(u.email)}" style="color: var(--accent); text-decoration: none; font-weight: 600;">
               <i class="bi bi-envelope"></i> ${escapeHtml(u.email)}
             </a>
-            ${u.phone ? `
+            ${
+              u.phone
+                ? `
               <span style="font-size: 0.7rem; color: var(--text-muted);">
                 <i class="bi bi-telephone"></i> ${escapeHtml(u.phone)}
-              </span>` : '<span style="font-size: 0.7rem; color: var(--text-muted); font-style: italic;">No phone</span>'}
+              </span>`
+                : '<span style="font-size: 0.7rem; color: var(--text-muted); font-style: italic;">No phone</span>'
+            }
           </div>
         </td>
 
@@ -7861,43 +9025,62 @@ window.renderRegisteredUsersTable = function(users) {
         </td>
       </tr>
     `;
-  }).join('');
+    })
+    .join('');
 
   if (window.RoundOneMotion) {
     window.RoundOneMotion.animateStaggeredEntrance('#registered-users-tbody tr', 25);
   }
 };
 
-window.handleSearchUsersInput = function() {
+window.handleSearchUsersInput = function () {
   const query = (document.getElementById('input-search-users')?.value || '').trim().toLowerCase();
   if (!query) {
     renderRegisteredUsersTable(allLoadedRegisteredUsers);
     return;
   }
 
-  const filtered = allLoadedRegisteredUsers.filter(u => {
-    return (u.full_name && u.full_name.toLowerCase().includes(query)) ||
-           (u.email && u.email.toLowerCase().includes(query)) ||
-           (u.phone && u.phone.toLowerCase().includes(query)) ||
-           (u.job_title && u.job_title.toLowerCase().includes(query)) ||
-           (u.org_name && u.org_name.toLowerCase().includes(query)) ||
-           (u.org_country && u.org_country.toLowerCase().includes(query)) ||
-           (u.org_industry && u.org_industry.toLowerCase().includes(query)) ||
-           (u.org_plan && u.org_plan.toLowerCase().includes(query));
+  const filtered = allLoadedRegisteredUsers.filter((u) => {
+    return (
+      (u.full_name && u.full_name.toLowerCase().includes(query)) ||
+      (u.email && u.email.toLowerCase().includes(query)) ||
+      (u.phone && u.phone.toLowerCase().includes(query)) ||
+      (u.job_title && u.job_title.toLowerCase().includes(query)) ||
+      (u.org_name && u.org_name.toLowerCase().includes(query)) ||
+      (u.org_country && u.org_country.toLowerCase().includes(query)) ||
+      (u.org_industry && u.org_industry.toLowerCase().includes(query)) ||
+      (u.org_plan && u.org_plan.toLowerCase().includes(query))
+    );
   });
 
   renderRegisteredUsersTable(filtered);
 };
 
-window.exportRegisteredUsersCsv = function() {
+window.exportRegisteredUsersCsv = function () {
   if (!allLoadedRegisteredUsers || allLoadedRegisteredUsers.length === 0) {
     alert('No registered users available to export.');
     return;
   }
 
-  const headers = ['User ID', 'Full Name', 'Role', 'Email', 'Phone', 'Job Title', 'Organization', 'Industry', 'Size', 'Country', 'Plan', 'Credits', 'Jobs Created', 'Interviews Taken', 'Registered At'];
-  
-  const rows = allLoadedRegisteredUsers.map(u => [
+  const headers = [
+    'User ID',
+    'Full Name',
+    'Role',
+    'Email',
+    'Phone',
+    'Job Title',
+    'Organization',
+    'Industry',
+    'Size',
+    'Country',
+    'Plan',
+    'Credits',
+    'Jobs Created',
+    'Interviews Taken',
+    'Registered At',
+  ];
+
+  const rows = allLoadedRegisteredUsers.map((u) => [
     `"${u.id || ''}"`,
     `"${(u.full_name || '').replace(/"/g, '""')}"`,
     `"${u.role || ''}"`,
@@ -7912,10 +9095,12 @@ window.exportRegisteredUsersCsv = function() {
     u.org_credits ?? 10,
     u.total_jobs || 0,
     u.total_interviews || 0,
-    `"${u.created_at || ''}"`
+    `"${u.created_at || ''}"`,
   ]);
 
-  const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const csvContent =
+    'data:text/csv;charset=utf-8,' +
+    [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
   const encodedUri = encodeURI(csvContent);
   const link = document.createElement('a');
   link.setAttribute('href', encodedUri);
@@ -7925,29 +9110,25 @@ window.exportRegisteredUsersCsv = function() {
   document.body.removeChild(link);
 };
 
-
 // ============================================================
 // UX IMPROVEMENTS: Click-outside-to-close, ESC, Back Button
 // ============================================================
 
 (function initUX() {
-
   // ---- 1. MODAL CONFIG ----
   // Map: overlay element ID -> close function name
   const MODAL_MAP = [
-    { id: 'auth-modal',              close: 'closeAuthModal',               safe: false }, // don't close on outside click (auth flow)
-    { id: 'billing-checkout-modal',  close: 'closeBillingModal',            safe: true  },
-    { id: 'report-modal',            close: 'closeReportModal',             safe: true  },
-    { id: 'waitlist-modal',          close: 'closeWaitlistModal',           safe: true  },
-    { id: 'modal-share-link',        close: 'closeShareModal',              safe: true  },
-    { id: 'modal-questions-preview', close: 'closeQuestionsPreviewModal',   safe: true  },
-    { id: 'modal-question-bank',     close: 'closeQuestionBankModal',       safe: true  },
-    { id: 'modal-registered-users',  close: 'closeRegisteredUsersModal',    safe: true  },
+    { id: 'auth-modal', close: 'closeAuthModal', safe: false }, // don't close on outside click (auth flow)
+    { id: 'billing-checkout-modal', close: 'closeBillingModal', safe: true },
+    { id: 'report-modal', close: 'closeReportModal', safe: true },
+    { id: 'waitlist-modal', close: 'closeWaitlistModal', safe: true },
+    { id: 'modal-share-link', close: 'closeShareModal', safe: true },
+    { id: 'modal-questions-preview', close: 'closeQuestionsPreviewModal', safe: true },
+    { id: 'modal-question-bank', close: 'closeQuestionBankModal', safe: true },
+    { id: 'modal-registered-users', close: 'closeRegisteredUsersModal', safe: true },
   ];
 
-  const DRAWER_MAP = [
-    { id: 'responses-drawer', close: 'closeResponsesDrawer', safe: true },
-  ];
+  const DRAWER_MAP = [{ id: 'responses-drawer', close: 'closeResponsesDrawer', safe: true }];
 
   // ---- 2. CLICK OUTSIDE TO CLOSE ----
   function getCloseFunction(name) {
@@ -7959,35 +9140,39 @@ window.exportRegisteredUsersCsv = function() {
     return el && el.style.display !== 'none' && el.style.display !== '';
   }
 
-  document.addEventListener('click', function(e) {
-    // Modals: overlay is the backdrop, inner .modal-content is the actual box
-    for (const m of MODAL_MAP) {
-      if (!m.safe) continue;
-      const overlay = document.getElementById(m.id);
-      if (!overlay || overlay.style.display === 'none') continue;
-      // If click landed directly on the overlay (backdrop), not on content inside
-      if (e.target === overlay) {
-        const fn = getCloseFunction(m.close);
-        if (fn) fn();
-        break;
+  document.addEventListener(
+    'click',
+    function (e) {
+      // Modals: overlay is the backdrop, inner .modal-content is the actual box
+      for (const m of MODAL_MAP) {
+        if (!m.safe) continue;
+        const overlay = document.getElementById(m.id);
+        if (!overlay || overlay.style.display === 'none') continue;
+        // If click landed directly on the overlay (backdrop), not on content inside
+        if (e.target === overlay) {
+          const fn = getCloseFunction(m.close);
+          if (fn) fn();
+          break;
+        }
       }
-    }
-    // Drawers
-    for (const d of DRAWER_MAP) {
-      if (!d.safe) continue;
-      const overlay = document.getElementById(d.id);
-      if (!overlay || overlay.style.display === 'none') continue;
-      const content = overlay.querySelector('.drawer-content');
-      if (content && !content.contains(e.target)) {
-        const fn = getCloseFunction(d.close);
-        if (fn) fn();
-        break;
+      // Drawers
+      for (const d of DRAWER_MAP) {
+        if (!d.safe) continue;
+        const overlay = document.getElementById(d.id);
+        if (!overlay || overlay.style.display === 'none') continue;
+        const content = overlay.querySelector('.drawer-content');
+        if (content && !content.contains(e.target)) {
+          const fn = getCloseFunction(d.close);
+          if (fn) fn();
+          break;
+        }
       }
-    }
-  }, true);
+    },
+    true,
+  );
 
   // ---- 3. ESC KEY TO CLOSE ----
-  document.addEventListener('keydown', function(e) {
+  document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     // Close topmost visible modal/drawer
     // Drawers first (highest z-index typically)
@@ -7995,14 +9180,20 @@ window.exportRegisteredUsersCsv = function() {
       const overlay = document.getElementById(d.id);
       if (overlay && overlay.style.display !== 'none') {
         const fn = getCloseFunction(d.close);
-        if (fn) { fn(); return; }
+        if (fn) {
+          fn();
+          return;
+        }
       }
     }
     for (const m of [...MODAL_MAP].reverse()) {
       const overlay = document.getElementById(m.id);
       if (overlay && overlay.style.display !== 'none') {
         const fn = getCloseFunction(m.close);
-        if (fn) { fn(); return; }
+        if (fn) {
+          fn();
+          return;
+        }
       }
     }
   });
@@ -8010,38 +9201,38 @@ window.exportRegisteredUsersCsv = function() {
   // ---- 4. BROWSER BACK BUTTON (History API) ----
   // Push a state whenever a modal/drawer opens so back button closes it.
   const _origOpen = {
-    openAuthModal:              window.openAuthModal,
-    openBillingCheckout:        window.openBillingCheckout,
-    openReportModal:            window.openReportModal,
-    openWaitlistModal:          window.openWaitlistModal,
-    openFeedbackModal:          window.openFeedbackModal,
-    openShareModalForJob:       window.openShareModalForJob,
-    openQuestionsPreviewModal:  window.openQuestionsPreviewModal,
-    openQuestionBankModal:      window.openQuestionBankModal,
-    openRegisteredUsersModal:   window.openRegisteredUsersModal,
-    openResponsesDrawer:        window.openResponsesDrawer,
+    openAuthModal: window.openAuthModal,
+    openBillingCheckout: window.openBillingCheckout,
+    openReportModal: window.openReportModal,
+    openWaitlistModal: window.openWaitlistModal,
+    openFeedbackModal: window.openFeedbackModal,
+    openShareModalForJob: window.openShareModalForJob,
+    openQuestionsPreviewModal: window.openQuestionsPreviewModal,
+    openQuestionBankModal: window.openQuestionBankModal,
+    openRegisteredUsersModal: window.openRegisteredUsersModal,
+    openResponsesDrawer: window.openResponsesDrawer,
   };
 
   function wrapOpen(fnName, closeFnName) {
     if (!window[fnName]) return;
     const orig = window[fnName];
-    window[fnName] = function(...args) {
+    window[fnName] = function (...args) {
       history.pushState({ modal: closeFnName }, '');
       return orig.apply(this, args);
     };
   }
 
-  wrapOpen('openBillingCheckout',       'closeBillingModal');
-  wrapOpen('openReportModal',           'closeReportModal');
-  wrapOpen('openWaitlistModal',         'closeWaitlistModal');
-  wrapOpen('openFeedbackModal',         'closeFeedbackModal');
-  wrapOpen('openShareModalForJob',      'closeShareModal');
+  wrapOpen('openBillingCheckout', 'closeBillingModal');
+  wrapOpen('openReportModal', 'closeReportModal');
+  wrapOpen('openWaitlistModal', 'closeWaitlistModal');
+  wrapOpen('openFeedbackModal', 'closeFeedbackModal');
+  wrapOpen('openShareModalForJob', 'closeShareModal');
   wrapOpen('openQuestionsPreviewModal', 'closeQuestionsPreviewModal');
-  wrapOpen('openQuestionBankModal',     'closeQuestionBankModal');
-  wrapOpen('openRegisteredUsersModal',  'closeRegisteredUsersModal');
-  wrapOpen('openResponsesDrawer',       'closeResponsesDrawer');
+  wrapOpen('openQuestionBankModal', 'closeQuestionBankModal');
+  wrapOpen('openRegisteredUsersModal', 'closeRegisteredUsersModal');
+  wrapOpen('openResponsesDrawer', 'closeResponsesDrawer');
 
-  window.addEventListener('popstate', function(e) {
+  window.addEventListener('popstate', function (e) {
     if (e.state && e.state.modal) {
       const fn = getCloseFunction(e.state.modal);
       if (fn) fn();
@@ -8094,8 +9285,8 @@ window.exportRegisteredUsersCsv = function() {
   // ---- 6. BODY SCROLL LOCK ----
   // Lock scroll when any modal is open
   function anyModalOpen() {
-    const allIds = [...MODAL_MAP.map(m => m.id), ...DRAWER_MAP.map(d => d.id)];
-    return allIds.some(id => {
+    const allIds = [...MODAL_MAP.map((m) => m.id), ...DRAWER_MAP.map((d) => d.id)];
+    return allIds.some((id) => {
       const el = document.getElementById(id);
       return el && el.style.display !== 'none';
     });
@@ -8111,8 +9302,8 @@ window.exportRegisteredUsersCsv = function() {
 
   // Observe display changes on modals using MutationObserver
   const observer = new MutationObserver(updateScrollLock);
-  const allModalIds = [...MODAL_MAP.map(m => m.id), ...DRAWER_MAP.map(d => d.id)];
-  allModalIds.forEach(id => {
+  const allModalIds = [...MODAL_MAP.map((m) => m.id), ...DRAWER_MAP.map((d) => d.id)];
+  allModalIds.forEach((id) => {
     const el = document.getElementById(id);
     if (el) observer.observe(el, { attributes: true, attributeFilter: ['style'] });
   });
@@ -8121,7 +9312,7 @@ window.exportRegisteredUsersCsv = function() {
   // So that browser back button works between tabs too
   const _origSwitchTab = window.switchTab;
   if (_origSwitchTab) {
-    window.switchTab = function(tabName) {
+    window.switchTab = function (tabName) {
       const currentState = history.state;
       // Only push if switching to a different tab (not a modal back)
       if (!currentState || currentState.tab !== tabName) {
@@ -8131,7 +9322,7 @@ window.exportRegisteredUsersCsv = function() {
     };
   }
 
-  window.addEventListener('popstate', function(e) {
+  window.addEventListener('popstate', function (e) {
     if (e.state && e.state.tab && _origSwitchTab) {
       _origSwitchTab(e.state.tab);
     }
@@ -8186,13 +9377,14 @@ async function loadPublicSiteConfig() {
     if (bar) {
       if (cfg.announcement && cfg.announcement.enabled && cfg.announcement.text) {
         const tone = cfg.announcement.tone || 'info';
-        const palette = tone === 'warning'
-          ? { bg: 'rgba(245,158,11,0.16)', fg: '#fbbf24' }
-          : tone === 'success'
-            ? { bg: 'rgba(16,185,129,0.16)', fg: '#34d399' }
-            : tone === 'danger'
-              ? { bg: 'rgba(239,68,68,0.18)', fg: '#f87171' }
-              : { bg: 'rgba(99,102,241,0.18)', fg: '#a5b4fc' };
+        const palette =
+          tone === 'warning'
+            ? { bg: 'rgba(245,158,11,0.16)', fg: '#fbbf24' }
+            : tone === 'success'
+              ? { bg: 'rgba(16,185,129,0.16)', fg: '#34d399' }
+              : tone === 'danger'
+                ? { bg: 'rgba(239,68,68,0.18)', fg: '#f87171' }
+                : { bg: 'rgba(99,102,241,0.18)', fg: '#a5b4fc' };
         bar.style.background = palette.bg;
         bar.style.color = palette.fg;
         bar.textContent = cfg.announcement.text;
@@ -8218,26 +9410,37 @@ async function loadPublicSiteConfig() {
     const pages = Array.isArray(cfg.pages) ? cfg.pages : [];
     const headerWrap = document.getElementById('dynamic-header-links');
     const footerWrap = document.getElementById('dynamic-footer-links');
-    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const esc = (s) =>
+      String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
     const toHref = (p) => (p.link_url ? p.link_url : `/p/${encodeURIComponent(p.slug)}`);
 
     if (headerWrap) {
       const headerItems = pages.filter((p) => p.placement === 'header' || p.placement === 'both');
-      headerWrap.innerHTML = headerItems.map((p) => {
-        const href = esc(toHref(p));
-        const ext = p.link_url ? ' target="_blank" rel="noopener noreferrer"' : '';
-        return `<a class="nav-btn" href="${href}"${ext} style="text-decoration:none;display:inline-flex;align-items:center;gap:4px;">${esc(p.title)}</a>`;
-      }).join('');
+      headerWrap.innerHTML = headerItems
+        .map((p) => {
+          const href = esc(toHref(p));
+          const ext = p.link_url ? ' target="_blank" rel="noopener noreferrer"' : '';
+          return `<a class="nav-btn" href="${href}"${ext} style="text-decoration:none;display:inline-flex;align-items:center;gap:4px;">${esc(p.title)}</a>`;
+        })
+        .join('');
     }
     if (footerWrap) {
       const footerItems = pages.filter((p) => p.placement === 'footer' || p.placement === 'both');
-      footerWrap.innerHTML = footerItems.map((p) => {
-        const href = esc(toHref(p));
-        const ext = p.link_url ? ' target="_blank" rel="noopener noreferrer"' : '';
-        return `<a href="${href}"${ext} style="color:#cbd5e1;text-decoration:none;">${esc(p.title)}</a>`;
-      }).join('');
+      footerWrap.innerHTML = footerItems
+        .map((p) => {
+          const href = esc(toHref(p));
+          const ext = p.link_url ? ' target="_blank" rel="noopener noreferrer"' : '';
+          return `<a href="${href}"${ext} style="color:#cbd5e1;text-decoration:none;">${esc(p.title)}</a>`;
+        })
+        .join('');
     }
-  } catch { /* ignore live site config errors */ }
+  } catch {
+    /* ignore live site config errors */
+  }
 }
 
 if (document.readyState === 'loading') {
@@ -8246,16 +9449,15 @@ if (document.readyState === 'loading') {
   loadPublicSiteConfig();
 }
 
-
 // --- Interactive Live Assessment Simulator Helpers ---
-window.switchSimTab = function(tabName) {
-  document.querySelectorAll('.sim-tab-panel').forEach(p => p.style.display = 'none');
-  document.querySelectorAll('.sim-tab-btn').forEach(b => b.classList.remove('active'));
+window.switchSimTab = function (tabName) {
+  document.querySelectorAll('.sim-tab-panel').forEach((p) => (p.style.display = 'none'));
+  document.querySelectorAll('.sim-tab-btn').forEach((b) => b.classList.remove('active'));
 
   const activePanel = document.getElementById('sim-panel-' + tabName);
   const activeBtn = document.getElementById('sim-btn-' + tabName);
   if (activePanel) {
-    activePanel.style.display = (tabName === 'voice' || tabName === 'scorecard') ? 'flex' : 'block';
+    activePanel.style.display = tabName === 'voice' || tabName === 'scorecard' ? 'flex' : 'block';
   }
   if (activeBtn) activeBtn.classList.add('active');
 };
@@ -8263,20 +9465,20 @@ window.switchSimTab = function(tabName) {
 let simFollowupState = 0;
 const SIM_FOLLOWUPS = [
   {
-    q: "How would your two-pointer logic handle edge cases like empty arrays, negative integers, or duplicate elements?",
-    a: "Empty or single-element arrays return [] immediately in O(1). Negative numbers work identically since sorted order preserves directionality. Duplicates are handled naturally by pointer comparison without skipping valid pairs."
+    q: 'How would your two-pointer logic handle edge cases like empty arrays, negative integers, or duplicate elements?',
+    a: 'Empty or single-element arrays return [] immediately in O(1). Negative numbers work identically since sorted order preserves directionality. Duplicates are handled naturally by pointer comparison without skipping valid pairs.',
   },
   {
-    q: "If this service had to screen 100,000 candidates concurrently during campus hiring season, how would you architect the proctoring pipeline?",
-    a: "I'd use WebSockets terminating at an edge ingress, push keystroke dynamics and webcam heartbeats into Kafka, and run lightweight ONNX models on workers for instant anomaly detection without overloading GPU clusters."
+    q: 'If this service had to screen 100,000 candidates concurrently during campus hiring season, how would you architect the proctoring pipeline?',
+    a: "I'd use WebSockets terminating at an edge ingress, push keystroke dynamics and webcam heartbeats into Kafka, and run lightweight ONNX models on workers for instant anomaly detection without overloading GPU clusters.",
   },
   {
-    q: "Great architectural breakdown! You demonstrated strong O(N) algorithmic trade-off comprehension and distributed system design.",
-    a: "Thank you! I always optimize for space-time trade-offs and production reliability first."
-  }
+    q: 'Great architectural breakdown! You demonstrated strong O(N) algorithmic trade-off comprehension and distributed system design.',
+    a: 'Thank you! I always optimize for space-time trade-offs and production reliability first.',
+  },
 ];
 
-window.simulateAlexFollowup = function() {
+window.simulateAlexFollowup = function () {
   const speechEl = document.getElementById('sim-alex-speech');
   const candEl = document.getElementById('sim-candidate-speech');
   const btn = document.getElementById('btn-sim-followup');
@@ -8290,8 +9492,10 @@ window.simulateAlexFollowup = function() {
     btn.innerHTML = '<i class="bi bi-broadcast spinning"></i> Alex is speaking...';
   }
 
-  speechEl.innerHTML = '<strong style="color:var(--accent);">AI Follow-up Question:</strong> "' + current.q + '"';
-  candEl.innerHTML = '<span style="color:var(--text-subtle); font-style:italic;">Candidate thinking & speaking...</span>';
+  speechEl.innerHTML =
+    '<strong style="color:var(--accent);">AI Follow-up Question:</strong> "' + current.q + '"';
+  candEl.innerHTML =
+    '<span style="color:var(--text-subtle); font-style:italic;">Candidate thinking & speaking...</span>';
   window.dispatchEvent(new CustomEvent('roundone:voice-probe', { detail: { q: current.q } }));
 
   setTimeout(() => {
@@ -8303,7 +9507,7 @@ window.simulateAlexFollowup = function() {
   }, 900);
 };
 
-window.switchFrontMode = function(mode) {
+window.switchFrontMode = function (mode) {
   const showcaseEl = document.getElementById('bolt-hero-showcase');
   const dashEl = document.getElementById('view-interview-dashboard');
   const btnShowcase = document.getElementById('btn-mode-showcase');
@@ -8323,14 +9527,13 @@ window.switchFrontMode = function(mode) {
   }
 };
 
-
 // --- Front Page Tab Switching (Home, Pricing, Blog, About Us, Auth) ---
-window.switchFrontTab = function(tabName) {
+window.switchFrontTab = function (tabName) {
   const tabs = ['home', 'pricing', 'blog', 'about', 'lab', 'auth'];
   if (!tabs.includes(tabName)) tabName = 'home';
 
   // Toggle active button in front-nav-tabs & switch views cleanly
-  tabs.forEach(t => {
+  tabs.forEach((t) => {
     const btn = document.getElementById('nav-btn-' + t);
     const view = document.getElementById('front-tab-' + t);
     if (btn) {
@@ -8338,7 +9541,7 @@ window.switchFrontTab = function(tabName) {
       else btn.classList.remove('active');
     }
     if (view) {
-      view.style.display = (t === tabName) ? 'block' : 'none';
+      view.style.display = t === tabName ? 'block' : 'none';
     }
   });
 
@@ -8368,7 +9571,7 @@ window.switchFrontTab = function(tabName) {
 
 // Front blog articles loader
 window.frontBlogArticlesCache = [];
-window.loadFrontBlogArticles = async function() {
+window.loadFrontBlogArticles = async function () {
   const grid = document.getElementById('front-blog-grid');
   if (!grid) return;
 
@@ -8377,7 +9580,8 @@ window.loadFrontBlogArticles = async function() {
     return;
   }
 
-  grid.innerHTML = '<div style="color:#71717a; font-size:0.85rem; padding:2rem; text-align:center;"><i class="bi bi-arrow-repeat spinning"></i> Loading articles...</div>';
+  grid.innerHTML =
+    '<div style="color:#71717a; font-size:0.85rem; padding:2rem; text-align:center;"><i class="bi bi-arrow-repeat spinning"></i> Loading articles...</div>';
 
   try {
     const res = await fetch('/api/resources');
@@ -8396,38 +9600,43 @@ window.loadFrontBlogArticles = async function() {
   // Fallback high-quality engineering seed articles
   window.frontBlogArticlesCache = [
     {
-      title: "How AI Voice Screening Saves 15+ Engineering Hours Every Week",
-      slug: "how-ai-voice-screening-saves-engineering-hours",
-      summary: "Traditional phone screens burn senior developer time on basic checks. Here is how autonomous sub-second voice interviews automate initial screening.",
-      category: "Engineering Leadership",
+      title: 'How AI Voice Screening Saves 15+ Engineering Hours Every Week',
+      slug: 'how-ai-voice-screening-saves-engineering-hours',
+      summary:
+        'Traditional phone screens burn senior developer time on basic checks. Here is how autonomous sub-second voice interviews automate initial screening.',
+      category: 'Engineering Leadership',
       read_time_minutes: 5,
-      views_count: 142
+      views_count: 142,
     },
     {
-      title: "Continuous Keystroke Dynamics & Multi-Modal Anti-Cheating in 2026",
-      slug: "keystroke-dynamics-and-anti-cheating-in-2026",
-      summary: "How modern AI interviewers detect secondary screens, copy-pasting, and AI-assisted prompt injection using passive client-side telemetry.",
-      category: "Anti-Cheat",
+      title: 'Continuous Keystroke Dynamics & Multi-Modal Anti-Cheating in 2026',
+      slug: 'keystroke-dynamics-and-anti-cheating-in-2026',
+      summary:
+        'How modern AI interviewers detect secondary screens, copy-pasting, and AI-assisted prompt injection using passive client-side telemetry.',
+      category: 'Anti-Cheat',
       read_time_minutes: 6,
-      views_count: 189
+      views_count: 189,
     },
     {
-      title: "The Top 50 LeetCode Patterns for Senior Engineering Screenings",
-      slug: "top-50-leetcode-patterns-for-senior-screenings",
-      summary: "Why testing Two-Pointers, Monotonic Stacks, and Graph BFS reveals more about production problem-solving than memorized dynamic programming tricks.",
-      category: "LeetCode & DSA",
+      title: 'The Top 50 LeetCode Patterns for Senior Engineering Screenings',
+      slug: 'top-50-leetcode-patterns-for-senior-screenings',
+      summary:
+        'Why testing Two-Pointers, Monotonic Stacks, and Graph BFS reveals more about production problem-solving than memorized dynamic programming tricks.',
+      category: 'LeetCode & DSA',
       read_time_minutes: 7,
-      views_count: 231
-    }
+      views_count: 231,
+    },
   ];
   renderFrontBlogGrid(window.frontBlogArticlesCache);
 };
 
-window.renderFrontBlogGrid = function(articles) {
+window.renderFrontBlogGrid = function (articles) {
   const grid = document.getElementById('front-blog-grid');
   if (!grid) return;
 
-  grid.innerHTML = articles.map(a => `
+  grid.innerHTML = articles
+    .map(
+      (a) => `
     <div class="front-blog-card" onclick="window.openFrontArticle('${a.slug}')">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.6rem;">
         <span class="badge badge-accent" style="font-size:0.65rem;">${a.category || 'Article'}</span>
@@ -8440,10 +9649,12 @@ window.renderFrontBlogGrid = function(articles) {
         <span><i class="bi bi-eye"></i> ${a.views_count || 42} views</span>
       </div>
     </div>
-  `).join('');
+  `,
+    )
+    .join('');
 };
 
-window.openFrontArticle = function(slug) {
+window.openFrontArticle = function (slug) {
   window.location.href = '/blog.html?slug=' + encodeURIComponent(slug);
 };
 
@@ -8462,13 +9673,17 @@ window.addEventListener('DOMContentLoaded', () => {
 
 function initAmbientScrollLight() {
   // Architectural dot grid replaces ambient gradient blobs; preserve no-op hook safely.
-  window.updateAmbientLight = function() {};
+  window.updateAmbientLight = function () {};
 }
 
-window.startGlobalBenefitsMarquee = function() {
+window.startGlobalBenefitsMarquee = function () {
   const track = document.getElementById('benefits-marquee-track');
   if (!track || track.__marqueeStarted) return;
-  if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  )
+    return;
   track.__marqueeStarted = true;
 
   track.style.animation = 'none';
@@ -8478,10 +9693,26 @@ window.startGlobalBenefitsMarquee = function() {
   const speed = 1.05;
   let isPaused = false;
 
-  track.addEventListener('mouseenter', () => { isPaused = true; });
-  track.addEventListener('mouseleave', () => { isPaused = false; });
-  track.addEventListener('touchstart', () => { isPaused = true; }, { passive: true });
-  track.addEventListener('touchend', () => { isPaused = false; }, { passive: true });
+  track.addEventListener('mouseenter', () => {
+    isPaused = true;
+  });
+  track.addEventListener('mouseleave', () => {
+    isPaused = false;
+  });
+  track.addEventListener(
+    'touchstart',
+    () => {
+      isPaused = true;
+    },
+    { passive: true },
+  );
+  track.addEventListener(
+    'touchend',
+    () => {
+      isPaused = false;
+    },
+    { passive: true },
+  );
 
   function tick() {
     if (!isPaused) {
@@ -8527,20 +9758,21 @@ const authCaptchaState = {
   siteKey: '',
   token: '',
   challengeToken: '',
-  widgetId: null
+  widgetId: null,
 };
 
 const SUPABASE_OAUTH_CATALOG = [
   {
     key: 'google',
     label: 'Google',
-    iconHtml: '<svg width="17" height="17" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"/><path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12.3 0 15.1s.7 5.4 1.9 7.8l3.7-2.9z"/><path fill="#34A853" d="M12 23.5c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.4-6.4-5.2L1.9 16.5C3.7 20.2 7.5 23.5 12 23.5z"/></svg>'
+    iconHtml:
+      '<svg width="17" height="17" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.5 1 3.7 3.6 1.9 7.3l3.7 2.9C6.5 7.4 9 5 12 5z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.3H12v4.6h6.5c-.3 1.5-1.1 2.8-2.4 3.7l3.7 2.9c2.2-2 3.7-5 3.7-8.9z"/><path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.9 7.3C.7 9.7 0 12.3 0 15.1s.7 5.4 1.9 7.8l3.7-2.9z"/><path fill="#34A853" d="M12 23.5c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.4-6.4-5.2L1.9 16.5C3.7 20.2 7.5 23.5 12 23.5z"/></svg>',
   },
   {
     key: 'github',
     label: 'GitHub',
-    iconHtml: '<i class="bi bi-github" style="font-size: 1.05rem;"></i>'
-  }
+    iconHtml: '<i class="bi bi-github" style="font-size: 1.05rem;"></i>',
+  },
 ];
 
 function renderSupabaseProviders(cfg) {
@@ -8561,12 +9793,16 @@ function renderSupabaseProviders(cfg) {
   });
   const providersToRender = activeOAuth.length > 0 ? activeOAuth : SUPABASE_OAUTH_CATALOG;
 
-  grid.innerHTML = providersToRender.map((p) => `
+  grid.innerHTML = providersToRender
+    .map(
+      (p) => `
     <button type="button" class="oauth-provider-btn" onclick="loginWithSupabaseProvider('${p.key}')">
       ${p.iconHtml}
       <span>${p.label}</span>
     </button>
-  `).join('');
+  `,
+    )
+    .join('');
 
   sbSocial.style.display = 'block';
 }
@@ -8584,14 +9820,14 @@ function loadExternalScript(src) {
   });
 }
 
-window.refreshAuthCaptcha = async function() {
+window.refreshAuthCaptcha = async function () {
   // CAPTCHA UI has been intentionally removed from the streamlined auth view.
   authCaptchaState.enabled = false;
   authCaptchaState.token = '';
   authCaptchaState.challengeToken = '';
 };
 
-window.getAuthCaptchaPayload = function() {
+window.getAuthCaptchaPayload = function () {
   return { headers: {}, payload: {} };
 };
 
@@ -8599,14 +9835,15 @@ let lastSyncedSupabaseToken = null;
 
 const SUPABASE_PUBLIC_FALLBACK = {
   supabaseUrl: 'https://fsexlzwcidvlhymgscpk.supabase.co',
-  supabaseAnonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzZXhsendjaWR2bGh5bWdzY3BrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NjM1NDcsImV4cCI6MjExMDEzOTU0N30.bhk7CbbqtELWdv8JBMtFBcCBC4GjXQP_xmTs1mwklqQ'
+  supabaseAnonKey:
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZzZXhsendjaWR2bGh5bWdzY3BrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ1NjM1NDcsImV4cCI6MjExMDEzOTU0N30.bhk7CbbqtELWdv8JBMtFBcCBC4GjXQP_xmTs1mwklqQ',
 };
 
 async function fetchDirectSupabaseAuthConfig() {
   const { supabaseUrl, supabaseAnonKey } = SUPABASE_PUBLIC_FALLBACK;
   try {
     const res = await fetch(`${supabaseUrl}/auth/v1/settings`, {
-      headers: { apikey: supabaseAnonKey }
+      headers: { apikey: supabaseAnonKey },
     });
     if (!res.ok) throw new Error('Supabase settings unavailable');
     const settings = await res.json();
@@ -8624,10 +9861,10 @@ async function fetchDirectSupabaseAuthConfig() {
         zoom: Boolean(ext.zoom),
         slack_oidc: Boolean(ext.slack_oidc),
         apple: Boolean(ext.apple),
-        email: ext.email !== false
+        email: ext.email !== false,
       },
       passkeysEnabled: Boolean(settings.passkeys_enabled),
-      supabaseCaptchaEnabled: Boolean(settings.security_captcha_enabled)
+      supabaseCaptchaEnabled: Boolean(settings.security_captcha_enabled),
     };
   } catch (_) {
     return {
@@ -8635,18 +9872,21 @@ async function fetchDirectSupabaseAuthConfig() {
       supabaseUrl,
       supabaseAnonKey,
       enabledProviders: { google: true, github: true, email: true },
-      passkeysEnabled: false
+      passkeysEnabled: false,
     };
   }
 }
 
-window.getCanonicalOAuthRedirectUrl = function() {
+window.getCanonicalOAuthRedirectUrl = function () {
   const origin = window.location.origin;
   const host = (window.location.hostname || '').toLowerCase();
   if (host === 'localhost' || host === '127.0.0.1') {
     return origin;
   }
-  if (host.endsWith('-fealyourfear99-2639s-projects.vercel.app') && supabaseRuntimeConfig?.publicAppUrl) {
+  if (
+    host.endsWith('-fealyourfear99-2639s-projects.vercel.app') &&
+    supabaseRuntimeConfig?.publicAppUrl
+  ) {
     return supabaseRuntimeConfig.publicAppUrl;
   }
   return origin;
@@ -8660,13 +9900,15 @@ async function syncSupabaseAccessToken(accessToken) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${accessToken}`
+      Authorization: `Bearer ${accessToken}`,
     },
-    body: JSON.stringify({ accessToken })
+    body: JSON.stringify({ accessToken }),
   });
   const ct = syncRes.headers.get('content-type') || '';
   if (!ct.includes('application/json')) {
-    showAuthAlert('Signed in via Supabase OAuth, but the backend sync endpoint returned an unexpected response.');
+    showAuthAlert(
+      'Signed in via Supabase OAuth, but the backend sync endpoint returned an unexpected response.',
+    );
     return;
   }
   const syncData = await syncRes.json();
@@ -8682,7 +9924,10 @@ async function syncSupabaseAccessToken(accessToken) {
   currentUser = syncData.user;
   currentOrg = syncData.org;
   closeAuthModal();
-  if (window.location.hash && (window.location.hash.includes('access_token=') || window.location.hash === '#auth')) {
+  if (
+    window.location.hash &&
+    (window.location.hash.includes('access_token=') || window.location.hash === '#auth')
+  ) {
     history.replaceState(null, '', window.location.pathname + window.location.search);
   }
   if (typeof updateUserBadge === 'function') updateUserBadge();
@@ -8714,14 +9959,17 @@ async function initSupabaseAuth() {
         auth: {
           detectSessionInUrl: true,
           persistSession: true,
-          autoRefreshToken: true
-        }
+          autoRefreshToken: true,
+        },
       });
 
       // Surface any OAuth redirect errors clearly to the user
       const urlParams = new URLSearchParams(window.location.search);
       const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
-      const oauthErr = urlParams.get('error_description') || hashParams.get('error_description') || urlParams.get('error');
+      const oauthErr =
+        urlParams.get('error_description') ||
+        hashParams.get('error_description') ||
+        urlParams.get('error');
       if (oauthErr) {
         if (typeof window.openAuthModal === 'function') window.openAuthModal('login');
         if (typeof window.showAuthAlert === 'function') window.showAuthAlert(oauthErr);
@@ -8760,7 +10008,7 @@ async function initSupabaseAuth() {
   }
 }
 
-window.loginWithSupabaseProvider = async function(provider) {
+window.loginWithSupabaseProvider = async function (provider) {
   if (!supabaseClient) {
     showAuthAlert('Supabase Auth is not configured on this server yet.');
     return;
@@ -8769,19 +10017,22 @@ window.loginWithSupabaseProvider = async function(provider) {
   const { error } = await supabaseClient.auth.signInWithOAuth({
     provider,
     options: {
-      redirectTo: typeof window.getCanonicalOAuthRedirectUrl === 'function'
-        ? window.getCanonicalOAuthRedirectUrl()
-        : window.location.origin
-    }
+      redirectTo:
+        typeof window.getCanonicalOAuthRedirectUrl === 'function'
+          ? window.getCanonicalOAuthRedirectUrl()
+          : window.location.origin,
+    },
   });
   if (error) {
     showAuthAlert(`Sign in error (${provider}): ${error.message}`);
   }
 };
 
-window.loginWithSupabasePasskey = async function() {
+window.loginWithSupabasePasskey = async function () {
   if (!supabaseClient?.auth?.signInWithPasskey) {
-    showAuthAlert('Passkey sign-in requires a supported modern browser and Supabase configuration.');
+    showAuthAlert(
+      'Passkey sign-in requires a supported modern browser and Supabase configuration.',
+    );
     return;
   }
   clearAuthAlert();
@@ -8792,6 +10043,8 @@ window.loginWithSupabasePasskey = async function() {
       await syncSupabaseAccessToken(data.session.access_token);
     }
   } catch (err) {
-    showAuthAlert(err?.message || 'Passkey sign-in was cancelled or not registered for this account.');
+    showAuthAlert(
+      err?.message || 'Passkey sign-in was cancelled or not registered for this account.',
+    );
   }
 };

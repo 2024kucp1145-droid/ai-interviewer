@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useTheme } from '@/hooks/useTheme';
-import './PixelCard.css';
+import '../../styles/components/reactbits/PixelCard.css';
 
 export type PixelCardVariant = 'default' | 'blue' | 'yellow' | 'pink' | 'vermilion' | 'emerald';
 export type PixelCardShape = 'square' | 'circle' | 'diamond';
@@ -210,7 +210,8 @@ export default function PixelCard({
   const settingsRef = useRef<PixelSettings | null>(null);
   const [active, setActive] = useState(false);
 
-  const tone = theme === 'auto' ? (isDark ? 'dark' : 'light') : theme === 'light' ? 'light' : 'dark';
+  const tone =
+    theme === 'auto' ? (isDark ? 'dark' : 'light') : theme === 'light' ? 'light' : 'dark';
   const preset = VARIANTS[variant] || VARIANTS.default;
   const palette = colors ? toList(colors) : preset.colors[tone];
   const focusOff = noFocus ?? preset.noFocus;
@@ -654,7 +655,11 @@ export default function PixelCard({
         ? new IntersectionObserver((entries) => {
             state.visible = entries.some((entry) => entry.isIntersecting);
             const s = settingsRef.current!;
-            if (state.visible && !introStarted && (s.trigger === 'always' || (s.intro && !reduce))) {
+            if (
+              state.visible &&
+              !introStarted &&
+              (s.trigger === 'always' || (s.intro && !reduce))
+            ) {
               introStarted = true;
               build();
               state.introAt = state.time + s.introDelay / 1000;

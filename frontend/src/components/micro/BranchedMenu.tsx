@@ -1,6 +1,13 @@
 'use client';
 
-import React, { isValidElement, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  isValidElement,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import {
   CursorPointer01Icon,
@@ -10,7 +17,7 @@ import {
   PaintBoardIcon,
   Rocket01Icon,
   Settings02Icon,
-  TextFontIcon
+  TextFontIcon,
 } from '@hugeicons/core-free-icons';
 export interface BranchedMenuChild {
   value: string;
@@ -52,8 +59,8 @@ const DEFAULT_ITEMS: BranchedMenuItem[] = [
       { value: 'install', label: 'Installation', icon: Download04Icon },
       { value: 'quick', label: 'Quick start', icon: Rocket01Icon },
       { value: 'config', label: 'Configuration', icon: Settings02Icon },
-      { value: 'theming', label: 'Theming', icon: PaintBoardIcon }
-    ]
+      { value: 'theming', label: 'Theming', icon: PaintBoardIcon },
+    ],
   },
   {
     label: 'Components',
@@ -61,16 +68,21 @@ const DEFAULT_ITEMS: BranchedMenuItem[] = [
       { value: 'buttons', label: 'Buttons', icon: CursorPointer01Icon },
       { value: 'typography', label: 'Typography', icon: TextFontIcon },
       { value: 'overlays', label: 'Overlays', icon: Layers01Icon },
-      { value: 'toasts', label: 'Toasts', icon: Notification03Icon }
-    ]
-  }
+      { value: 'toasts', label: 'Toasts', icon: Notification03Icon },
+    ],
+  },
 ];
 const PAD = 6;
 const MARK = 16;
 
 const renderIcon = (icon: ReactNode | IconSvgElement) =>
-  isValidElement(icon) ? icon : <HugeiconsIcon icon={icon as IconSvgElement} size={16} strokeWidth={1.8} />;
-const toSet = (open: number | number[]) => new Set(Array.isArray(open) ? open : open >= 0 ? [open] : []);
+  isValidElement(icon) ? (
+    icon
+  ) : (
+    <HugeiconsIcon icon={icon as IconSvgElement} size={16} strokeWidth={1.8} />
+  );
+const toSet = (open: number | number[]) =>
+  new Set(Array.isArray(open) ? open : open >= 0 ? [open] : []);
 
 const BranchedMenu: React.FC<BranchedMenuProps> = ({
   items = DEFAULT_ITEMS,
@@ -90,7 +102,7 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
   fontSize = 14,
   drawDuration = 400,
   foldDuration = 300,
-  className = ''
+  className = '',
 }) => {
   const [open, setOpen] = useState<Set<number>>(() => toSet(defaultOpen));
   const [active, setActive] = useState(() => {
@@ -101,10 +113,13 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
   const navRef = useRef<HTMLElement>(null);
   const heads = useRef<(HTMLButtonElement | null)[]>([]);
   const markerRef = useRef<HTMLSpanElement>(null);
-  const latest = useRef<{ onSelect?: BranchedMenuProps['onSelect']; onToggle?: BranchedMenuProps['onToggle'] }>({});
+  const latest = useRef<{
+    onSelect?: BranchedMenuProps['onSelect'];
+    onToggle?: BranchedMenuProps['onToggle'];
+  }>({});
   latest.current = { onSelect, onToggle };
 
-  const activeSection = items.findIndex(it => it.children?.some(kid => kid.value === active));
+  const activeSection = items.findIndex((it) => it.children?.some((kid) => kid.value === active));
   const markerShown = activeSection >= 0 && open.has(activeSection);
   useLayoutEffect(() => {
     const place = (glide: boolean) => {
@@ -138,7 +153,7 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
     latest.current.onSelect?.(value, item);
   };
   const toggle = (i: number) => {
-    setOpen(prev => {
+    setOpen((prev) => {
       const next = new Set(prev);
       const isOpen = !next.has(i);
       if (isOpen) next.add(i);
@@ -151,8 +166,10 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
   const r = Math.min(radius, rowHeight / 2 - 2);
   const endX = indent - 8;
   const rowY = (k: number) => PAD + k * rowHeight + rowHeight / 2;
-  const branch = (k: number) => `M ${trunk} ${rowY(k) - r} A ${r} ${r} 0 0 0 ${trunk + r} ${rowY(k)} H ${endX}`;
-  const reach = (k: number) => `M ${trunk} 0 V ${rowY(k) - r} A ${r} ${r} 0 0 0 ${trunk + r} ${rowY(k)} H ${endX}`;
+  const branch = (k: number) =>
+    `M ${trunk} ${rowY(k) - r} A ${r} ${r} 0 0 0 ${trunk + r} ${rowY(k)} H ${endX}`;
+  const reach = (k: number) =>
+    `M ${trunk} 0 V ${rowY(k) - r} A ${r} ${r} 0 0 0 ${trunk + r} ${rowY(k)} H ${endX}`;
   const length = (k: number) => rowY(k) - r + (Math.PI * r) / 2 + (endX - trunk - r);
 
   return (
@@ -171,7 +188,7 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
           '--bm-line-w': lineWidth,
           '--bm-draw': `${drawDuration}ms`,
           '--bm-muted': `color-mix(in srgb, ${color} 55%, transparent)`,
-          '--bm-fold': `${foldDuration}ms`
+          '--bm-fold': `${foldDuration}ms`,
         } as CSSProperties
       }
     >
@@ -193,7 +210,7 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
             data-open={isOpen ? '' : undefined}
           >
             <button
-              ref={el => {
+              ref={(el) => {
                 heads.current[i] = el;
               }}
               type="button"
@@ -233,12 +250,12 @@ const BranchedMenu: React.FC<BranchedMenuProps> = ({
                           d={reach(k)}
                           style={{
                             strokeDasharray: length(k),
-                            strokeDashoffset: kid.value === active ? 0 : length(k)
+                            strokeDashoffset: kid.value === active ? 0 : length(k),
                           }}
                         />
                       ))}
                     </svg>
-                    {kids.map(kid => (
+                    {kids.map((kid) => (
                       <button
                         key={kid.value}
                         type="button"

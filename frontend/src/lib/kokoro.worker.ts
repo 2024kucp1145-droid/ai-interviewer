@@ -5,9 +5,14 @@ async function prepare() {
   // Use the ONNX runtime bundled by Vite instead of fetching a second copy from a CDN.
   env.backends.onnx.wasm.wasmPaths = {};
   const model = await KokoroTTS.from_pretrained('onnx-community/Kokoro-82M-v1.0-ONNX', {
-    device: 'wasm', dtype: 'q8',
+    device: 'wasm',
+    dtype: 'q8',
     progress_callback(info) {
-      if (info.status === 'progress' && info.file.endsWith('.onnx') && Number.isFinite(info.progress)) {
+      if (
+        info.status === 'progress' &&
+        info.file.endsWith('.onnx') &&
+        Number.isFinite(info.progress)
+      ) {
         self.postMessage({ progress: Math.round(info.progress) });
       }
     },

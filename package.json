@@ -15,7 +15,10 @@
     "mcp:http": "node mcp/server.js --http",
     "mcp:test": "node tests/test_mcp_server.js",
     "db:migrate:pg": "node backend/src/db/migrateToPostgres.js",
-    "db:test:pg": "node tests/test_postgres.js"
+    "db:test:pg": "node tests/test_postgres.js",
+    "format": "prettier --write \"{frontend/src,backend/src,mcp,api,tests,scripts}/**/*.{js,jsx,mjs,cjs,ts,tsx,css,html,json,md}\" \"frontend/public/{css,js}/**/*.{css,js}\" \"docs/**/*.md\" \"*.{json,ts,html,yaml}\" .prettierrc.json README.md .github/workflows/ci.yml",
+    "format:check": "prettier --check \"{frontend/src,backend/src,mcp,api,tests,scripts}/**/*.{js,jsx,mjs,cjs,ts,tsx,css,html,json,md}\" \"frontend/public/{css,js}/**/*.{css,js}\" \"docs/**/*.md\" \"*.{json,ts,html,yaml}\" .prettierrc.json README.md .github/workflows/ci.yml",
+    "source:tree": "node scripts/source-tree.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -68,13 +71,16 @@
     "@fontsource/instrument-serif": "^5.3.0",
     "@tailwindcss/cli": "^4.3.5",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/matter-js": "0.20.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "0.185.4",
     "@vitejs/plugin-react": "^6.3.1",
     "clsx": "^2.1.1",
     "esbuild": "^0.28.2",
     "lucide-react": "^1.84.0",
     "motion": "^12.43.0",
+    "prettier": "3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.1",

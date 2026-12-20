@@ -5,8 +5,13 @@ type KeyboardAccess = { lock?: (keys: string[]) => Promise<void>; unlock?: () =>
 const keyboard = () => (navigator as Navigator & { keyboard?: KeyboardAccess }).keyboard;
 type Gate = 'resume' | 'interrupted' | 'saving' | 'offline' | null;
 
-export function useInterviewRoom(active: boolean, token: string, onEnd: (reason: string) => void,
-  onWarning: (reason: string) => void, onPause: () => void) {
+export function useInterviewRoom(
+  active: boolean,
+  token: string,
+  onEnd: (reason: string) => void,
+  onWarning: (reason: string) => void,
+  onPause: () => void,
+) {
   const room = useRef<HTMLDivElement>(null);
   const [gate, setGate] = useState<Gate>(null);
   const [error, setError] = useState('');
@@ -30,7 +35,9 @@ export function useInterviewRoom(active: boolean, token: string, onEnd: (reason:
       setGate(null);
       return true;
     } catch {
-      setError('Fullscreen is required. Allow fullscreen or open this link in a supported desktop browser.');
+      setError(
+        'Fullscreen is required. Allow fullscreen or open this link in a supported desktop browser.',
+      );
       return false;
     }
   };
@@ -38,10 +45,15 @@ export function useInterviewRoom(active: boolean, token: string, onEnd: (reason:
   const recordExit = useCallback(async () => {
     setGate('saving');
     try {
-      const result = await apiFetch<{ reason: string }>('/i/' + encodeURIComponent(token) + '/disqualify', {
-        skipAuth: true, method: 'POST', keepalive: true,
-        body: JSON.stringify({ type: 'fullscreen_escape' }),
-      });
+      const result = await apiFetch<{ reason: string }>(
+        '/i/' + encodeURIComponent(token) + '/disqualify',
+        {
+          skipAuth: true,
+          method: 'POST',
+          keepalive: true,
+          body: JSON.stringify({ type: 'fullscreen_escape' }),
+        },
+      );
       callbacks.current.onEnd(result.reason);
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
@@ -62,18 +74,27 @@ export function useInterviewRoom(active: boolean, token: string, onEnd: (reason:
       if (interrupted.current || ending.current) return;
       interrupted.current = true;
       callbacks.current.onPause();
-      const reason = type === 'focus_interruption' ? 'Interview window lost focus.' : 'Fullscreen was interrupted.';
+      const reason =
+        type === 'focus_interruption'
+          ? 'Interview window lost focus.'
+          : 'Fullscreen was interrupted.';
       callbacks.current.onWarning(reason);
       setGate('interrupted');
       void apiFetch('/i/' + encodeURIComponent(token) + '/proctor-event', {
-        method: 'POST', skipAuth: true, keepalive: true, body: JSON.stringify({ type, reason }),
+        method: 'POST',
+        skipAuth: true,
+        keepalive: true,
+        body: JSON.stringify({ type, reason }),
       }).catch(() => {});
     };
     const captureEscape = () => {
       // Some browsers consume Escape. Never infer a keypress from fullscreenchange.
-      void keyboard()?.lock?.(['Escape']).then(() => {
-        if (disposed || !inRoom()) keyboard()?.unlock?.();
-      }).catch(() => {});
+      void keyboard()
+        ?.lock?.(['Escape'])
+        .then(() => {
+          if (disposed || !inRoom()) keyboard()?.unlock?.();
+        })
+        .catch(() => {});
     };
     const fullscreen = () => {
       if (ending.current) return;
@@ -87,9 +108,19 @@ export function useInterviewRoom(active: boolean, token: string, onEnd: (reason:
       }
     };
     const key = (event: KeyboardEvent) => {
-      if (!event.isTrusted || event.key !== 'Escape' || event.repeat || event.isComposing ||
-          event.defaultPrevented || !inRoom() || interrupted.current || ending.current ||
-          document.hidden || !document.hasFocus()) return;
+      if (
+        !event.isTrusted ||
+        event.key !== 'Escape' ||
+        event.repeat ||
+        event.isComposing ||
+        event.defaultPrevented ||
+        !inRoom() ||
+        interrupted.current ||
+        ending.current ||
+        document.hidden ||
+        !document.hasFocus()
+      )
+        return;
       if (event.target instanceof HTMLSelectElement) return;
       ending.current = true;
       callbacks.current.onPause();
@@ -99,10 +130,14 @@ export function useInterviewRoom(active: boolean, token: string, onEnd: (reason:
     const reconnect = () => {
       if (ending.current) void recordExit();
     };
-    const visibility = () => { if (document.hidden) warn('focus_interruption'); };
+    const visibility = () => {
+      if (document.hidden) warn('focus_interruption');
+    };
     const blur = () => {
       window.clearTimeout(blurTimer);
-      blurTimer = window.setTimeout(() => { if (!document.hasFocus()) warn('focus_interruption'); }, 800);
+      blurTimer = window.setTimeout(() => {
+        if (!document.hasFocus()) warn('focus_interruption');
+      }, 800);
     };
 
     if (inRoom()) captureEscape();
@@ -124,10 +159,20 @@ export function useInterviewRoom(active: boolean, token: string, onEnd: (reason:
       window.removeEventListener('online', reconnect);
 
       keyboard()?.unlock?.();
-      if (element && document.fullscreenElement === element) void document.exitFullscreen().catch(() => {});
+      if (element && document.fullscreenElement === element)
+        void document.exitFullscreen().catch(() => {});
       setGate(null);
     };
   }, [active, token, leave, recordExit]);
 
-  return { room, enter, leave, gate, error, ending, recordExit, canPlay: () => inRoom() && !interrupted.current && !ending.current };
+  return {
+    room,
+    enter,
+    leave,
+    gate,
+    error,
+    ending,
+    recordExit,
+    canPlay: () => inRoom() && !interrupted.current && !ending.current,
+  };
 }

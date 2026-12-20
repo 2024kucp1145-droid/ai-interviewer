@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Delete02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { BookmarkPlus, CloudDownload, Code2, Search, Trash2 } from 'lucide-react';
-import { RoleWizardModal } from '@/components/app/RoleWizardModal';
+import { RoleWizardModal } from '@/components/app/interviews/RoleWizardModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
@@ -59,7 +59,9 @@ export function TemplatesPage() {
   const loadCustom = () => {
     apiFetch<{ questions: CatalogQuestion[] }>('/question-bank/custom')
       .then((res) => setCustomQs(res.questions || []))
-      .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
+      .catch((err) =>
+        setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'),
+      );
   };
 
   const [catalogVersion, refreshCatalog] = useState(0);
@@ -71,39 +73,57 @@ export function TemplatesPage() {
       if (search.trim()) params.set('search', search.trim());
       if (selectedTopic) params.set('topic', selectedTopic);
       apiFetch<{ problems?: LeetCodeSummary[]; items?: LeetCodeSummary[] }>(
-        `/api/leetcode/problems?${params}`, { skipAuth: true, signal: controller.signal },
-      ).then(res => { if (!controller.signal.aborted) setCodingProblems(res.problems || res.items || []); })
-        .catch(() => { if (!controller.signal.aborted) setNotice('Unable to load coding exercises.'); });
+        `/api/leetcode/problems?${params}`,
+        { skipAuth: true, signal: controller.signal },
+      )
+        .then((res) => {
+          if (!controller.signal.aborted) setCodingProblems(res.problems || res.items || []);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setNotice('Unable to load coding exercises.');
+        });
     }, 180);
-    return () => { window.clearTimeout(timer); controller.abort(); };
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [tab, search, selectedTopic, catalogVersion]);
 
   useEffect(() => {
-    if (tab === 'bank') apiFetch<{ questions: CatalogQuestion[] }>('/question-bank/catalog', { skipAuth: true })
-      .then((res) => setCatalog(res.questions || []))
-      .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
-    if (tab === 'coding') apiFetch<{ topics?: Array<string | TopicItem> } | Array<string | TopicItem>>(
-      '/api/leetcode/topics',
-      { skipAuth: true },
-    )
-      .then((res) => {
-        const raw = Array.isArray(res) ? res : res.topics || [];
-        setTopics(
-          raw
-            .map((item) =>
-              typeof item === 'string'
-                ? { name: item }
-                : item && typeof item.name === 'string'
-                  ? item
-                  : null,
-            )
-            .filter((item): item is TopicItem => Boolean(item)),
+    if (tab === 'bank')
+      apiFetch<{ questions: CatalogQuestion[] }>('/question-bank/catalog', { skipAuth: true })
+        .then((res) => setCatalog(res.questions || []))
+        .catch((err) =>
+          setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'),
         );
-      })
-      .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
-    if (tab === 'org_coding') apiFetch<{ problems?: OrgCustomProblem[] }>('/org/problems')
-      .then((res) => setOrgProblems(res.problems || []))
-      .catch((err) => setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'));
+    if (tab === 'coding')
+      apiFetch<{ topics?: Array<string | TopicItem> } | Array<string | TopicItem>>(
+        '/api/leetcode/topics',
+        { skipAuth: true },
+      )
+        .then((res) => {
+          const raw = Array.isArray(res) ? res : res.topics || [];
+          setTopics(
+            raw
+              .map((item) =>
+                typeof item === 'string'
+                  ? { name: item }
+                  : item && typeof item.name === 'string'
+                    ? item
+                    : null,
+              )
+              .filter((item): item is TopicItem => Boolean(item)),
+          );
+        })
+        .catch((err) =>
+          setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'),
+        );
+    if (tab === 'org_coding')
+      apiFetch<{ problems?: OrgCustomProblem[] }>('/org/problems')
+        .then((res) => setOrgProblems(res.problems || []))
+        .catch((err) =>
+          setNotice(err instanceof Error ? err.message : 'Unable to load data. Please retry.'),
+        );
     if (tab === 'custom') loadCustom();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
@@ -157,7 +177,7 @@ export function TemplatesPage() {
         method: 'POST',
         body: JSON.stringify({ limit: 4200 }),
       });
-      refreshCatalog(v => v + 1);
+      refreshCatalog((v) => v + 1);
       setNotice(`Synced ${res.total ?? 'full'} coding catalog problems cleanly.`);
       setTimeout(() => setNotice(''), 3500);
     } finally {
@@ -168,9 +188,11 @@ export function TemplatesPage() {
   const qLower = search.trim().toLowerCase();
 
   const [visibleRoles, setVisibleRoles] = useState(8);
-  const matches = ROLE_CATEGORIES.filter(group => !roleCategoryFilter || group.category === roleCategoryFilter)
-    .flatMap(group => group.roles.map(role => ({ role, category: group.category })))
-    .filter(item => (item.role + ' ' + item.category).toLowerCase().includes(qLower));
+  const matches = ROLE_CATEGORIES.filter(
+    (group) => !roleCategoryFilter || group.category === roleCategoryFilter,
+  )
+    .flatMap((group) => group.roles.map((role) => ({ role, category: group.category })))
+    .filter((item) => (item.role + ' ' + item.category).toLowerCase().includes(qLower));
 
   return (
     <RecruiterShell
@@ -240,341 +262,390 @@ export function TemplatesPage() {
 
       <div className="mt-5">
         <div className="min-w-0">
-          {tab === 'roles' && <section aria-label="Role templates">
-            <div className="r1-template-filter">
-              <label>Industry <select value={roleCategoryFilter} onChange={e => { setRoleCategoryFilter(e.target.value); setVisibleRoles(8); }}>
-                <option value="">All industries</option>
-                {ROLE_CATEGORIES.map(group => <option key={group.category}>{group.category}</option>)}
-              </select></label>
-              <span role="status">{matches.length} matching templates</span>
-            </div>
-            <MagicBentoPanel bodyClassName="r1-template-list">
-              {matches.slice(0,visibleRoles).map(({ role, category }) => <article key={category + role}>
-                <div><span>{category}</span><h2>{role}</h2><p>{getDefaultsForRole(role,category).skills}</p></div>
-                <button type="button" className="r1-btn-secondary" onClick={() => setPreset({ title: role, category })}>
-                  Use template
-                </button>
-              </article>)}
-              {!matches.length && <p>No matching roles. Try another industry or search term.</p>}
-            </MagicBentoPanel>
-            {matches.length > visibleRoles && <button className="r1-btn-secondary mt-4" onClick={() => setVisibleRoles(n => n+8)}>Show more templates</button>}
-          </section>}
-
-      {tab === 'bank' && (
-        <MagicBento
-          columns={2}
-          minCellWidth={260}
-          rowHeight={156}
-          autoHeight
-          interactive
-          enableTilt
-          intro={false}
-          textAutoHide={false}
-          gap={14}
-          radius={14}
-          items={catalog
-            .filter(
-              (item) =>
-                !qLower ||
-                item.question.toLowerCase().includes(qLower) ||
-                (item.skill || '').toLowerCase().includes(qLower) ||
-                (item.domain || '').toLowerCase().includes(qLower),
-            )
-            .slice(0, 60)
-            .map((item) => ({
-              id: item.id,
-              title: item.question,
-              content: (
-                <div className="flex h-full flex-col justify-between gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase text-[var(--muted)]">
-                      <span style={{ color: 'var(--accent)' }}>{item.domain || item.category}</span>
-                      {item.skill && <span>· {item.skill}</span>}
-                      {item.difficulty && <span>· {item.difficulty}</span>}
+          {tab === 'roles' && (
+            <section aria-label="Role templates">
+              <div className="r1-template-filter">
+                <label>
+                  Industry{' '}
+                  <select
+                    value={roleCategoryFilter}
+                    onChange={(e) => {
+                      setRoleCategoryFilter(e.target.value);
+                      setVisibleRoles(8);
+                    }}
+                  >
+                    <option value="">All industries</option>
+                    {ROLE_CATEGORIES.map((group) => (
+                      <option key={group.category}>{group.category}</option>
+                    ))}
+                  </select>
+                </label>
+                <span role="status">{matches.length} matching templates</span>
+              </div>
+              <MagicBentoPanel bodyClassName="r1-template-list">
+                {matches.slice(0, visibleRoles).map(({ role, category }) => (
+                  <article key={category + role}>
+                    <div>
+                      <span>{category}</span>
+                      <h2>{role}</h2>
+                      <p>{getDefaultsForRole(role, category).skills}</p>
                     </div>
-                    <p className="mt-2 text-[15px] font-semibold text-[var(--text)]">
-                      {item.question}
-                    </p>
-                  </div>
-                  <div className="flex justify-end">
                     <button
                       type="button"
-                      onClick={() => handleSaveCatalogToCustom(item)}
-                      className="r1-btn-secondary h-[32px] shrink-0 px-2.5 text-[11px]"
+                      className="r1-btn-secondary"
+                      onClick={() => setPreset({ title: role, category })}
                     >
-                      <BookmarkPlus className="h-3.5 w-3.5 text-[var(--accent)]" />
-                      Save to Bank
+                      Use template
                     </button>
-                  </div>
-                </div>
-              ),
-            }))}
-        />
-      )}
-
-      {tab === 'coding' && (
-        <div className="space-y-4">
-          {topics.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedTopic('');
-                }}
-                className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
-                style={{
-                  backgroundColor: !selectedTopic ? 'var(--accent)' : 'var(--surface)',
-                  borderColor: !selectedTopic ? 'var(--accent)' : 'var(--border)',
-                  color: !selectedTopic ? 'var(--accent-ink)' : 'var(--text)',
-                }}
-              >
-                All Topics
-              </button>
-              {topics.slice(0, 14).map((t) => (
+                  </article>
+                ))}
+                {!matches.length && <p>No matching roles. Try another industry or search term.</p>}
+              </MagicBentoPanel>
+              {matches.length > visibleRoles && (
                 <button
-                  key={t.name}
-                  type="button"
-                  onClick={() => {
-                    const next = selectedTopic === t.name ? '' : t.name;
-                    setSelectedTopic(next);
-                  }}
-                  className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
-                  style={{
-                    backgroundColor: selectedTopic === t.name ? 'var(--accent)' : 'var(--surface)',
-                    borderColor: selectedTopic === t.name ? 'var(--accent)' : 'var(--border)',
-                    color: selectedTopic === t.name ? 'var(--accent-ink)' : 'var(--text)',
-                  }}
+                  className="r1-btn-secondary mt-4"
+                  onClick={() => setVisibleRoles((n) => n + 8)}
                 >
-                  {t.name}
-                  {typeof t.count === 'number' ? ` (${t.count})` : ''}
+                  Show more templates
                 </button>
-              ))}
-            </div>
+              )}
+            </section>
           )}
 
-          <MagicBento
-            columns={3}
-            minCellWidth={230}
-            rowHeight={148}
-            autoHeight
-            interactive
-            enableTilt
-            intro={false}
-            textAutoHide={false}
-            gap={14}
-            radius={14}
-            items={codingProblems.map((p) => ({
-              id: p.id,
-              title: p.title,
-              content: (
-                <div className="flex h-full flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                      <span className="inline-flex items-center gap-1 text-[var(--accent)]">
-                        <Code2 className="h-3.5 w-3.5" /> #{p.frontend_id || p.id}
-                      </span>
-                      <span>{p.difficulty}</span>
-                    </div>
-                    <h3 className="mt-2 text-[16px] font-semibold text-[var(--text)]">{p.title}</h3>
-                    {p.description && (
-                      <p className="mt-1.5 line-clamp-2 text-[13px] text-[var(--muted)]">
-                        {p.description}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              ),
-            }))}
-          />
-        </div>
-      )}
-
-      {tab === 'custom' && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <MagicBentoPanel
-            as="form"
-            onSubmit={handleAddCustom}
-            className="lg:col-span-5"
-            bodyClassName="space-y-4 p-6"
-            radius={12}
-          >
-            <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-              Add a question
-            </h2>
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Question
-              </label>
-              <textarea
-                rows={3}
-                required
-                value={newQ}
-                onChange={(e) => setNewQ(e.target.value)}
-                placeholder="Explain idempotency keys in webhook handlers..."
-                className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[14px]"
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Skill
-                </label>
-                <input
-                  type="text"
-                  value={newSkill}
-                  onChange={(e) => setNewSkill(e.target.value)}
-                  placeholder="API Design"
-                  className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
-                />
-              </div>
-              <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Difficulty
-                </label>
-                <select
-                  value={newDiff}
-                  onChange={(e) => setNewDiff(e.target.value)}
-                  className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
-                >
-                  <option value="Easy">Easy</option>
-                  <option value="Medium">Medium</option>
-                  <option value="Hard">Hard</option>
-                </select>
-              </div>
-            </div>
-            <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                What should a strong answer include?
-              </label>
-              <textarea
-                rows={2}
-                value={newAnswer}
-                onChange={(e) => setNewAnswer(e.target.value)}
-                placeholder="Unique key header + atomic upsert..."
-                className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[13px]"
-              />
-            </div>
-            <button type="submit" disabled={savingQ} className="r1-btn-primary w-full text-[13px]">
-              {savingQ ? 'Saving...' : 'Save to org bank'}
-            </button>
-          </MagicBentoPanel>
-
-          <MagicBentoPanel
-            tone="subtle"
-            className="lg:col-span-7"
-            bodyClassName="space-y-2 p-3"
-            radius={12}
-          >
-            {customQs.length === 0 ? (
-              <div className="p-4 text-[14px] text-[var(--muted)]">
-                Your team hasn’t saved any questions yet.
-              </div>
-            ) : (
-              customQs.map((q) => (
-                <SwipeRow
-                  key={q.id}
-                  height="auto"
-                  radius={9}
-                  rowColor="var(--surface)"
-                  drawerColor="var(--surface-subtle)"
-                  actionColor="var(--status-red-text)"
-                  label={q.question}
-                  actions={[
-                    {
-                      id: 'delete',
-                      label: 'Delete',
-                      icon: <HugeiconsIcon icon={Delete02Icon} size={18} strokeWidth={2} />,
-                    },
-                  ]}
-                  onCommit={() => handleDeleteCustom(q.id)}
-                  className="rounded-[9px] border border-[var(--border)]"
-                >
-                  <div className="flex w-full min-w-0 items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <span className="font-mono text-[11px] uppercase text-[var(--accent)]">
-                        {q.skill || 'Custom'} · {q.difficulty}
-                      </span>
-                      <p className="mt-1 text-[15px] font-semibold text-[var(--text)]">
-                        {q.question}
-                      </p>
-                      {q.expected_answer && (
-                        <p className="mt-1 text-[13px] text-[var(--muted)]">
-                          Signal: {q.expected_answer}
-                        </p>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteCustom(q.id)}
-                      aria-label="Delete custom prompt"
-                      className="shrink-0 rounded-[6px] p-1.5 text-[var(--muted)] hover:text-[var(--status-red-text)]"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </SwipeRow>
-              ))
-            )}
-          </MagicBentoPanel>
-        </div>
-      )}
-
-      {tab === 'org_coding' && (
-        <MagicBentoPanel bodyClassName="p-6" radius={12}>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-            <div>
-              <h2 className="font-sans text-[16px] font-semibold">Your team’s coding questions</h2>
-              <p className="text-[13px] text-[var(--muted)]">
-                Add or remove your team’s coding questions in Workspace settings.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => navigate('/app/settings')}
-              className="r1-btn-primary h-[34px] px-3 text-[12px]"
-            >
-              Manage in Settings
-            </button>
-          </div>
-          {orgProblems.length === 0 ? (
-            <p className="mt-4 text-[14px] text-[var(--muted)]">
-              No custom coding problems authored yet.
-            </p>
-          ) : (
+          {tab === 'bank' && (
             <MagicBento
-              className="mt-4"
               columns={2}
-              minCellWidth={250}
-              rowHeight={132}
+              minCellWidth={260}
+              rowHeight={156}
               autoHeight
               interactive
               enableTilt
               intro={false}
               textAutoHide={false}
               gap={14}
-              radius={12}
-              items={orgProblems.map((p) => ({
-                id: p.id,
-                title: p.title,
-                content: (
-                  <div>
-                    <div className="flex items-center justify-between font-mono text-[11px] uppercase">
-                      <span className="text-[var(--accent)]">{p.id}</span>
-                      <span>{p.difficulty}</span>
+              radius={14}
+              items={catalog
+                .filter(
+                  (item) =>
+                    !qLower ||
+                    item.question.toLowerCase().includes(qLower) ||
+                    (item.skill || '').toLowerCase().includes(qLower) ||
+                    (item.domain || '').toLowerCase().includes(qLower),
+                )
+                .slice(0, 60)
+                .map((item) => ({
+                  id: item.id,
+                  title: item.question,
+                  content: (
+                    <div className="flex h-full flex-col justify-between gap-3">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase text-[var(--muted)]">
+                          <span style={{ color: 'var(--accent)' }}>
+                            {item.domain || item.category}
+                          </span>
+                          {item.skill && <span>· {item.skill}</span>}
+                          {item.difficulty && <span>· {item.difficulty}</span>}
+                        </div>
+                        <p className="mt-2 text-[15px] font-semibold text-[var(--text)]">
+                          {item.question}
+                        </p>
+                      </div>
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => handleSaveCatalogToCustom(item)}
+                          className="r1-btn-secondary h-[32px] shrink-0 px-2.5 text-[11px]"
+                        >
+                          <BookmarkPlus className="h-3.5 w-3.5 text-[var(--accent)]" />
+                          Save to Bank
+                        </button>
+                      </div>
                     </div>
-                    <h3 className="mt-1 text-[16px] font-semibold">{p.title}</h3>
-                    <p className="mt-1 line-clamp-2 text-[13px] text-[var(--muted)]">{p.description}</p>
-                  </div>
-                ),
-              }))}
+                  ),
+                }))}
             />
           )}
-        </MagicBentoPanel>
-      )}
+
+          {tab === 'coding' && (
+            <div className="space-y-4">
+              {topics.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedTopic('');
+                    }}
+                    className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
+                    style={{
+                      backgroundColor: !selectedTopic ? 'var(--accent)' : 'var(--surface)',
+                      borderColor: !selectedTopic ? 'var(--accent)' : 'var(--border)',
+                      color: !selectedTopic ? 'var(--accent-ink)' : 'var(--text)',
+                    }}
+                  >
+                    All Topics
+                  </button>
+                  {topics.slice(0, 14).map((t) => (
+                    <button
+                      key={t.name}
+                      type="button"
+                      onClick={() => {
+                        const next = selectedTopic === t.name ? '' : t.name;
+                        setSelectedTopic(next);
+                      }}
+                      className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
+                      style={{
+                        backgroundColor:
+                          selectedTopic === t.name ? 'var(--accent)' : 'var(--surface)',
+                        borderColor: selectedTopic === t.name ? 'var(--accent)' : 'var(--border)',
+                        color: selectedTopic === t.name ? 'var(--accent-ink)' : 'var(--text)',
+                      }}
+                    >
+                      {t.name}
+                      {typeof t.count === 'number' ? ` (${t.count})` : ''}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <MagicBento
+                columns={3}
+                minCellWidth={230}
+                rowHeight={148}
+                autoHeight
+                interactive
+                enableTilt
+                intro={false}
+                textAutoHide={false}
+                gap={14}
+                radius={14}
+                items={codingProblems.map((p) => ({
+                  id: p.id,
+                  title: p.title,
+                  content: (
+                    <div className="flex h-full flex-col justify-between">
+                      <div>
+                        <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                          <span className="inline-flex items-center gap-1 text-[var(--accent)]">
+                            <Code2 className="h-3.5 w-3.5" /> #{p.frontend_id || p.id}
+                          </span>
+                          <span>{p.difficulty}</span>
+                        </div>
+                        <h3 className="mt-2 text-[16px] font-semibold text-[var(--text)]">
+                          {p.title}
+                        </h3>
+                        {p.description && (
+                          <p className="mt-1.5 line-clamp-2 text-[13px] text-[var(--muted)]">
+                            {p.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ),
+                }))}
+              />
+            </div>
+          )}
+
+          {tab === 'custom' && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              <MagicBentoPanel
+                as="form"
+                onSubmit={handleAddCustom}
+                className="lg:col-span-5"
+                bodyClassName="space-y-4 p-6"
+                radius={12}
+              >
+                <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
+                  Add a question
+                </h2>
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    Question
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={newQ}
+                    onChange={(e) => setNewQ(e.target.value)}
+                    placeholder="Explain idempotency keys in webhook handlers..."
+                    className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[14px]"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                      Skill
+                    </label>
+                    <input
+                      type="text"
+                      value={newSkill}
+                      onChange={(e) => setNewSkill(e.target.value)}
+                      placeholder="API Design"
+                      className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                      Difficulty
+                    </label>
+                    <select
+                      value={newDiff}
+                      onChange={(e) => setNewDiff(e.target.value)}
+                      className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                    >
+                      <option value="Easy">Easy</option>
+                      <option value="Medium">Medium</option>
+                      <option value="Hard">Hard</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    What should a strong answer include?
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={newAnswer}
+                    onChange={(e) => setNewAnswer(e.target.value)}
+                    placeholder="Unique key header + atomic upsert..."
+                    className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[13px]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={savingQ}
+                  className="r1-btn-primary w-full text-[13px]"
+                >
+                  {savingQ ? 'Saving...' : 'Save to org bank'}
+                </button>
+              </MagicBentoPanel>
+
+              <MagicBentoPanel
+                tone="subtle"
+                className="lg:col-span-7"
+                bodyClassName="space-y-2 p-3"
+                radius={12}
+              >
+                {customQs.length === 0 ? (
+                  <div className="p-4 text-[14px] text-[var(--muted)]">
+                    Your team hasn’t saved any questions yet.
+                  </div>
+                ) : (
+                  customQs.map((q) => (
+                    <SwipeRow
+                      key={q.id}
+                      height="auto"
+                      radius={9}
+                      rowColor="var(--surface)"
+                      drawerColor="var(--surface-subtle)"
+                      actionColor="var(--status-red-text)"
+                      label={q.question}
+                      actions={[
+                        {
+                          id: 'delete',
+                          label: 'Delete',
+                          icon: <HugeiconsIcon icon={Delete02Icon} size={18} strokeWidth={2} />,
+                        },
+                      ]}
+                      onCommit={() => handleDeleteCustom(q.id)}
+                      className="rounded-[9px] border border-[var(--border)]"
+                    >
+                      <div className="flex w-full min-w-0 items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <span className="font-mono text-[11px] uppercase text-[var(--accent)]">
+                            {q.skill || 'Custom'} · {q.difficulty}
+                          </span>
+                          <p className="mt-1 text-[15px] font-semibold text-[var(--text)]">
+                            {q.question}
+                          </p>
+                          {q.expected_answer && (
+                            <p className="mt-1 text-[13px] text-[var(--muted)]">
+                              Signal: {q.expected_answer}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCustom(q.id)}
+                          aria-label="Delete custom prompt"
+                          className="shrink-0 rounded-[6px] p-1.5 text-[var(--muted)] hover:text-[var(--status-red-text)]"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </SwipeRow>
+                  ))
+                )}
+              </MagicBentoPanel>
+            </div>
+          )}
+
+          {tab === 'org_coding' && (
+            <MagicBentoPanel bodyClassName="p-6" radius={12}>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+                <div>
+                  <h2 className="font-sans text-[16px] font-semibold">
+                    Your team’s coding questions
+                  </h2>
+                  <p className="text-[13px] text-[var(--muted)]">
+                    Add or remove your team’s coding questions in Workspace settings.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/app/settings')}
+                  className="r1-btn-primary h-[34px] px-3 text-[12px]"
+                >
+                  Manage in Settings
+                </button>
+              </div>
+              {orgProblems.length === 0 ? (
+                <p className="mt-4 text-[14px] text-[var(--muted)]">
+                  No custom coding problems authored yet.
+                </p>
+              ) : (
+                <MagicBento
+                  className="mt-4"
+                  columns={2}
+                  minCellWidth={250}
+                  rowHeight={132}
+                  autoHeight
+                  interactive
+                  enableTilt
+                  intro={false}
+                  textAutoHide={false}
+                  gap={14}
+                  radius={12}
+                  items={orgProblems.map((p) => ({
+                    id: p.id,
+                    title: p.title,
+                    content: (
+                      <div>
+                        <div className="flex items-center justify-between font-mono text-[11px] uppercase">
+                          <span className="text-[var(--accent)]">{p.id}</span>
+                          <span>{p.difficulty}</span>
+                        </div>
+                        <h3 className="mt-1 text-[16px] font-semibold">{p.title}</h3>
+                        <p className="mt-1 line-clamp-2 text-[13px] text-[var(--muted)]">
+                          {p.description}
+                        </p>
+                      </div>
+                    ),
+                  }))}
+                />
+              )}
+            </MagicBentoPanel>
+          )}
         </div>
       </div>
-      {preset && <RoleWizardModal open initialPreset={preset} onClose={() => setPreset(null)}
-        onSaved={() => navigate('/app/interviews')} />}
+      {preset && (
+        <RoleWizardModal
+          open
+          initialPreset={preset}
+          onClose={() => setPreset(null)}
+          onSaved={() => navigate('/app/interviews')}
+        />
+      )}
     </RecruiterShell>
   );
 }

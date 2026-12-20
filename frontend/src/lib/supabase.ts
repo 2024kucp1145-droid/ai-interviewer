@@ -29,10 +29,9 @@ export async function fetchSupabaseConfig(forceRefresh = false): Promise<Supabas
   if (cachedConfig && !forceRefresh) return cachedConfig;
   if (configPromise && !forceRefresh) return configPromise;
 
-  configPromise = fetch(
-    `/api/auth/supabase/config${forceRefresh ? '?refresh=1' : ''}`,
-    { cache: 'no-store' },
-  )
+  configPromise = fetch(`/api/auth/supabase/config${forceRefresh ? '?refresh=1' : ''}`, {
+    cache: 'no-store',
+  })
     .then(async (res) => {
       if (!res.ok) {
         throw new Error(`Failed to load Supabase config (${res.status})`);
@@ -83,14 +82,17 @@ export async function getSupabaseBrowserClient(
   return { client: clientInstance, config };
 }
 
-export function getCanonicalRedirectUrl(path = '/auth/callback', config?: SupabaseRuntimeConfig | null): string {
+export function getCanonicalRedirectUrl(
+  path = '/auth/callback',
+  config?: SupabaseRuntimeConfig | null,
+): string {
   if (typeof window === 'undefined') return path;
   const origin = window.location.origin;
   const isLocal =
-    origin.includes('localhost') ||
-    origin.includes('127.0.0.1') ||
-    origin.includes('0.0.0.0');
-  const isVercelPreview = window.location.hostname.includes('fealyourfear99-2639s-projects.vercel.app');
+    origin.includes('localhost') || origin.includes('127.0.0.1') || origin.includes('0.0.0.0');
+  const isVercelPreview = window.location.hostname.includes(
+    'fealyourfear99-2639s-projects.vercel.app',
+  );
   if (!isLocal && isVercelPreview && config?.publicAppUrl) {
     return `${config.publicAppUrl.replace(/\/$/, '')}${path}`;
   }

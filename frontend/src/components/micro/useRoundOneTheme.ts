@@ -64,7 +64,7 @@ function readIsDark(): boolean {
 export function useRoundOneTheme() {
   const [isDark, setIsDark] = useState<boolean>(readIsDark);
   const [viewportWidth, setViewportWidth] = useState<number>(() =>
-    typeof window !== 'undefined' ? window.innerWidth : 1200
+    typeof window !== 'undefined' ? window.innerWidth : 1200,
   );
 
   useEffect(() => {

@@ -80,10 +80,7 @@ interface RequestOptions extends RequestInit {
   skipAuth?: boolean;
 }
 
-export async function apiFetch<T = unknown>(
-  url: string,
-  options: RequestOptions = {},
-): Promise<T> {
+export async function apiFetch<T = unknown>(url: string, options: RequestOptions = {}): Promise<T> {
   const { tokenOverride, skipAuth = false, headers: customHeaders, body, ...rest } = options;
 
   const headers = new Headers(customHeaders || {});
@@ -111,8 +108,12 @@ export async function apiFetch<T = unknown>(
     : ({ message: await res.text().catch(() => '') } as Record<string, unknown>);
 
   if (!res.ok) {
-    if ((res.status === 401 || res.status === 403) && url.startsWith('/api/admin/') && tokenOverride) {
-      window.dispatchEvent(new CustomEvent('roundone:admin-denied', {detail: tokenOverride}));
+    if (
+      (res.status === 401 || res.status === 403) &&
+      url.startsWith('/api/admin/') &&
+      tokenOverride
+    ) {
+      window.dispatchEvent(new CustomEvent('roundone:admin-denied', { detail: tokenOverride }));
     } else if (res.status === 401 && !skipAuth && typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('roundone:unauthorized'));
     }

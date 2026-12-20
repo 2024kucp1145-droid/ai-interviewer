@@ -1,6 +1,13 @@
 'use client';
 
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { animate, useMotionValue, useReducedMotion } from 'motion/react';
 
 const R = 80;
@@ -114,7 +121,7 @@ const CometDial: React.FC<CometDialProps> = ({
   disabled = false,
   onChange,
   onChangeEnd,
-  className = ''
+  className = '',
 }) => {
   const reduce = useReducedMotion();
   const [dragging, setDragging] = useState(false);
@@ -170,7 +177,7 @@ const CometDial: React.FC<CometDialProps> = ({
       stiffness: k,
       damping: crit * (1 - clamp(bounce, 0, 0.9)),
       mass: 1,
-      velocity
+      velocity,
     });
     wake();
   };
@@ -248,7 +255,8 @@ const CometDial: React.FC<CometDialProps> = ({
     const [x, y] = localPoint(cx, cy);
     let rel = ((Math.atan2(y, x) * 180) / Math.PI - start + 720) % 360;
     const g = grip.current;
-    if (rel > sweep) rel = g && g.side ? (g.side === 'hi' ? sweep : 0) : rel < sweep + gap / 2 ? sweep : 0;
+    if (rel > sweep)
+      rel = g && g.side ? (g.side === 'hi' ? sweep : 0) : rel < sweep + gap / 2 ? sweep : 0;
     else if (g) g.side = rel > sweep / 2 ? 'hi' : 'lo';
     return min + (rel / sweep) * range;
   };
@@ -283,7 +291,8 @@ const CometDial: React.FC<CometDialProps> = ({
     }
     const stale = performance.now() - g.hist[g.hist.length - 1][0] > STALE_MS;
     const v = e.type === 'pointercancel' || stale ? 0 : velocityOf(g.hist);
-    const bounce = tapBounce + (flickBounce - tapBounce) * clamp(Math.abs(v) / range / V_FLICK, 0, 1);
+    const bounce =
+      tapBounce + (flickBounce - tapBounce) * clamp(Math.abs(v) / range / V_FLICK, 0, 1);
     const to = snap((g.at ?? target.current) + (v / 1000) * (DECEL / (1 - DECEL)) * momentum);
     commit(to, true, { velocity: v, bounce });
     launch(to, bounce, v);
@@ -300,7 +309,15 @@ const CometDial: React.FC<CometDialProps> = ({
       svg.setPointerCapture(e.pointerId);
     } catch {}
     svg.focus({ preventScroll: true });
-    grip.current = { id: e.pointerId, at: null, hist: [], side: null, moved: false, x0: e.clientX, y0: e.clientY };
+    grip.current = {
+      id: e.pointerId,
+      at: null,
+      hist: [],
+      side: null,
+      moved: false,
+      x0: e.clientX,
+      y0: e.clientY,
+    };
     const at = angleAt(e.clientX, e.clientY);
     grip.current.hist.push([performance.now(), at]);
     setDragging(true);
@@ -380,7 +397,7 @@ const CometDial: React.FC<CometDialProps> = ({
       unbind.current?.();
       reading.stop();
     },
-    [reading]
+    [reading],
   );
 
   return (
@@ -393,7 +410,7 @@ const CometDial: React.FC<CometDialProps> = ({
           '--cd-accent': accent,
           '--cd-ink': ink,
           '--cd-size': `${size}px`,
-          '--cd-figure': `${Math.round(size * 0.16)}px`
+          '--cd-figure': `${Math.round(size * 0.16)}px`,
         } as CSSProperties
       }
     >
@@ -426,7 +443,7 @@ const CometDial: React.FC<CometDialProps> = ({
           {Array.from({ length: K }, (_, j) => (
             <path
               key={j}
-              ref={el => {
+              ref={(el) => {
                 comet.current[j] = el;
               }}
               style={{ opacity: 0 }}
@@ -435,7 +452,10 @@ const CometDial: React.FC<CometDialProps> = ({
         </g>
         <circle ref={headRef} className="[fill:var(--cd-accent)]" r={thickness * 1.8} />
       </svg>
-      <div className="pointer-events-none absolute inset-0 grid place-items-center" aria-hidden="true">
+      <div
+        className="pointer-events-none absolute inset-0 grid place-items-center"
+        aria-hidden="true"
+      >
         <span className="inline-flex items-baseline gap-[0.06em] leading-none font-medium tracking-[-0.04em] tabular-nums [font-size:var(--cd-figure)]">
           <span ref={figure} className="comet-dial__figure" />
           {unit ? <span className="text-[0.5em] opacity-50">{unit}</span> : null}

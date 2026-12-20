@@ -1,6 +1,12 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { animate, useMotionValue, useReducedMotion } from 'motion/react';
 
 export type StatusMarkStatus = 'pending' | 'running' | 'done' | 'failed' | 'cancelled';
@@ -35,7 +41,7 @@ const TEXT: Record<StatusMarkStatus, string> = {
   running: 'In progress',
   done: 'Completed',
   failed: 'Failed',
-  cancelled: 'Cancelled'
+  cancelled: 'Cancelled',
 };
 const IDLE_DASH = 0.3;
 const STYLE = '@keyframes sm-breathe{50%{opacity:.45}}';
@@ -60,13 +66,14 @@ const StatusMark: React.FC<StatusMarkProps> = ({
   strike = true,
   strikeDelay = 60,
   className = '',
-  style
+  style,
 }) => {
   const reduce = useReducedMotion();
   const r = 10 - strokeWidth / 2;
   const C = 2 * Math.PI * r;
   const P = C / Math.max(1, dashes);
-  const determinate = status === 'running' && typeof progress === 'number' && Number.isFinite(progress);
+  const determinate =
+    status === 'running' && typeof progress === 'number' && Number.isFinite(progress);
   const indeterminate = status === 'running' && !determinate;
   const solid = status === 'running' || status === 'done' || status === 'failed';
   const targetArc = indeterminate ? arcLength : determinate ? clamp01(progress as number) : 1;
@@ -96,10 +103,12 @@ const StatusMark: React.FC<StatusMarkProps> = ({
     const offs = [
       mode.on('change', writeDash),
       arc.on('change', writeDash),
-      travel.on('change', (v: number) => ringRef.current?.setAttribute('stroke-dashoffset', String(v)))
+      travel.on('change', (v: number) =>
+        ringRef.current?.setAttribute('stroke-dashoffset', String(v)),
+      ),
     ];
     return () => {
-      offs.forEach(off => off());
+      offs.forEach((off) => off());
       mode.stop();
       arc.stop();
       travel.stop();
@@ -120,7 +129,11 @@ const StatusMark: React.FC<StatusMarkProps> = ({
     animate(arc, targetArc, UI);
     if (indeterminate) {
       const t0 = travel.get();
-      animate(travel, [t0, t0 - C], { duration: spinDuration / 1000, ease: 'linear', repeat: Infinity });
+      animate(travel, [t0, t0 - C], {
+        duration: spinDuration / 1000,
+        ease: 'linear',
+        repeat: Infinity,
+      });
       return;
     }
     const unit = determinate ? C : P;
@@ -131,7 +144,8 @@ const StatusMark: React.FC<StatusMarkProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, determinate, targetArc, reduce, C, P, spinDuration]);
 
-  const spoken = TEXT[status] + (determinate ? `, ${Math.round(clamp01(progress as number) * 100)}%` : '');
+  const spoken =
+    TEXT[status] + (determinate ? `, ${Math.round(clamp01(progress as number) * 100)}%` : '');
   const hasLabel = label !== undefined && label !== null;
 
   return (
@@ -152,7 +166,7 @@ const StatusMark: React.FC<StatusMarkProps> = ({
           '--sm-draw': `${drawDuration}ms`,
           '--sm-strike-delay': `${120 + strikeDelay}ms`,
           '--sm-check-delay': '120ms',
-          ...style
+          ...style,
         } as CSSProperties
       }
     >

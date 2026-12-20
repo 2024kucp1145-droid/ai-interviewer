@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from 'react';
 import {
   closestCenter,
   DndContext,
@@ -10,16 +10,16 @@ import {
   type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
-} from "@dnd-kit/core";
-import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
+} from '@dnd-kit/core';
+import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import {
   arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
   verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import {
   ChevronDown,
   ChevronsUpDown,
@@ -28,23 +28,23 @@ import {
   GripVertical,
   Pencil,
   Trash2,
-} from "lucide-react";
+} from 'lucide-react';
 
-import { buttonVariants, Button } from "@/components/ui/button";
+import { buttonVariants, Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from '@/components/ui/dropdown-menu';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
+} from '@/components/ui/select';
 import {
   Table,
   TableBody,
@@ -52,27 +52,27 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { cn } from "@/lib/utils";
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
-import { AddIcon } from "../../../assets/icons";
-import type { EstimateLineItem, EstimateSection } from "../../../data";
+import { AddIcon } from '../../../assets/icons';
+import type { EstimateLineItem, EstimateSection } from '../../../data';
 
 type EstimatesContentProps = {
   sections: EstimateSection[];
 };
 
-type SortDirection = "none" | "ascending" | "descending";
+type SortDirection = 'none' | 'ascending' | 'descending';
 
 type SortableRowData =
   | {
-      type: "section";
+      type: 'section';
       sectionId: string;
       number: string;
       label: string;
     }
   | {
-      type: "item";
+      type: 'item';
       sectionId: string;
       itemId: string;
       number: string;
@@ -80,13 +80,13 @@ type SortableRowData =
     };
 
 const columnCount = 10;
-const estimateUnits = ["LS", "EA", "HR", "SF"] as const;
+const estimateUnits = ['LS', 'EA', 'HR', 'SF'] as const;
 const tableHeaderClassName =
-  "h-12 px-4 text-sm font-normal text-muted-foreground first:rounded-l-xl last:rounded-r-xl";
-const tableCellClassName = "px-4 py-0";
-const currencyFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
+  'h-12 px-4 text-sm font-normal text-muted-foreground first:rounded-l-xl last:rounded-r-xl';
+const tableCellClassName = 'px-4 py-0';
+const currencyFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
 });
 
 const matchingRowCollision: CollisionDetection = (args) => {
@@ -103,10 +103,8 @@ const matchingRowCollision: CollisionDetection = (args) => {
 
 export function EstimatesContent({ sections }: EstimatesContentProps) {
   const [estimateSections, setEstimateSections] = useState(sections);
-  const [collapsedSectionIds, setCollapsedSectionIds] = useState<Set<string>>(
-    () => new Set(),
-  );
-  const [sortDirection, setSortDirection] = useState<SortDirection>("none");
+  const [collapsedSectionIds, setCollapsedSectionIds] = useState<Set<string>>(() => new Set());
+  const [sortDirection, setSortDirection] = useState<SortDirection>('none');
   const [activeRow, setActiveRow] = useState<SortableRowData | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -130,16 +128,13 @@ export function EstimatesContent({ sections }: EstimatesContentProps) {
   }
 
   function sortByName() {
-    const nextDirection =
-      sortDirection === "ascending" ? "descending" : "ascending";
-    const multiplier = nextDirection === "ascending" ? 1 : -1;
+    const nextDirection = sortDirection === 'ascending' ? 'descending' : 'ascending';
+    const multiplier = nextDirection === 'ascending' ? 1 : -1;
 
     setEstimateSections((current) =>
       current.map((section) => ({
         ...section,
-        items: [...section.items].sort(
-          (a, b) => a.name.localeCompare(b.name) * multiplier,
-        ),
+        items: [...section.items].sort((a, b) => a.name.localeCompare(b.name) * multiplier),
       })),
     );
     setSortDirection(nextDirection);
@@ -151,9 +146,7 @@ export function EstimatesContent({ sections }: EstimatesContentProps) {
         section.id === sectionId
           ? {
               ...section,
-              items: section.items.map((item) =>
-                item.id === itemId ? { ...item, unit } : item,
-              ),
+              items: section.items.map((item) => (item.id === itemId ? { ...item, unit } : item)),
             }
           : section,
       ),
@@ -163,18 +156,16 @@ export function EstimatesContent({ sections }: EstimatesContentProps) {
   function addLineItem(sectionId: string) {
     const newItem: EstimateLineItem = {
       id: crypto.randomUUID(),
-      name: "New line item",
+      name: 'New line item',
       quantity: 1,
-      unit: "LS",
+      unit: 'LS',
       unitCost: 0,
       marginPercent: 0,
     };
 
     setEstimateSections((current) =>
       current.map((section) =>
-        section.id === sectionId
-          ? { ...section, items: [...section.items, newItem] }
-          : section,
+        section.id === sectionId ? { ...section, items: [...section.items, newItem] } : section,
       ),
     );
     setCollapsedSectionIds((current) => {
@@ -182,7 +173,7 @@ export function EstimatesContent({ sections }: EstimatesContentProps) {
       next.delete(sectionId);
       return next;
     });
-    setSortDirection("none");
+    setSortDirection('none');
   }
 
   function duplicateLineItem(sectionId: string, itemId: string) {
@@ -209,7 +200,7 @@ export function EstimatesContent({ sections }: EstimatesContentProps) {
         return { ...section, items: nextItems };
       }),
     );
-    setSortDirection("none");
+    setSortDirection('none');
   }
 
   function deleteLineItem(sectionId: string, itemId: string) {
@@ -223,7 +214,7 @@ export function EstimatesContent({ sections }: EstimatesContentProps) {
           : section,
       ),
     );
-    setSortDirection("none");
+    setSortDirection('none');
   }
 
   function handleDragStart(event: DragStartEvent) {
@@ -240,23 +231,19 @@ export function EstimatesContent({ sections }: EstimatesContentProps) {
       return;
     }
 
-    if (activeData.type === "section" && overData.type === "section") {
+    if (activeData.type === 'section' && overData.type === 'section') {
       setEstimateSections((current) => {
-        const oldIndex = current.findIndex(
-          ({ id }) => id === activeData.sectionId,
-        );
-        const newIndex = current.findIndex(
-          ({ id }) => id === overData.sectionId,
-        );
+        const oldIndex = current.findIndex(({ id }) => id === activeData.sectionId);
+        const newIndex = current.findIndex(({ id }) => id === overData.sectionId);
         return arrayMove(current, oldIndex, newIndex);
       });
-      setSortDirection("none");
+      setSortDirection('none');
       return;
     }
 
     if (
-      activeData.type === "item" &&
-      overData.type === "item" &&
+      activeData.type === 'item' &&
+      overData.type === 'item' &&
       activeData.sectionId === overData.sectionId
     ) {
       setEstimateSections((current) =>
@@ -265,12 +252,8 @@ export function EstimatesContent({ sections }: EstimatesContentProps) {
             return section;
           }
 
-          const oldIndex = section.items.findIndex(
-            ({ id }) => id === activeData.itemId,
-          );
-          const newIndex = section.items.findIndex(
-            ({ id }) => id === overData.itemId,
-          );
+          const oldIndex = section.items.findIndex(({ id }) => id === activeData.itemId);
+          const newIndex = section.items.findIndex(({ id }) => id === overData.itemId);
 
           return {
             ...section,
@@ -278,7 +261,7 @@ export function EstimatesContent({ sections }: EstimatesContentProps) {
           };
         }),
       );
-      setSortDirection("none");
+      setSortDirection('none');
     }
   }
 
@@ -307,17 +290,14 @@ export function EstimatesContent({ sections }: EstimatesContentProps) {
         <TableHeader className="[&_tr]:border-0">
           <TableRow className="bg-muted hover:bg-muted!">
             <TableHead className={tableHeaderClassName}>#</TableHead>
-            <TableHead
-              aria-sort={sortDirection}
-              className={tableHeaderClassName}
-            >
+            <TableHead aria-sort={sortDirection} className={tableHeaderClassName}>
               <Button
                 variant="ghost"
                 size="sm"
                 className="-ml-2 h-8 px-2 font-normal text-muted-foreground hover:bg-transparent"
                 onClick={sortByName}
                 aria-label={`Sort by name ${
-                  sortDirection === "ascending" ? "descending" : "ascending"
+                  sortDirection === 'ascending' ? 'descending' : 'ascending'
                 }`}
               >
                 Name
@@ -326,22 +306,12 @@ export function EstimatesContent({ sections }: EstimatesContentProps) {
             </TableHead>
             <TableHead className={tableHeaderClassName}>CSI Code</TableHead>
             <TableHead className={tableHeaderClassName}>Description</TableHead>
-            <TableHead className={cn(tableHeaderClassName, "text-right")}>
-              Qty
-            </TableHead>
+            <TableHead className={cn(tableHeaderClassName, 'text-right')}>Qty</TableHead>
             <TableHead className={tableHeaderClassName}>Unit</TableHead>
-            <TableHead className={cn(tableHeaderClassName, "text-right")}>
-              Unit Cost
-            </TableHead>
-            <TableHead className={cn(tableHeaderClassName, "text-right")}>
-              Margin
-            </TableHead>
-            <TableHead className={cn(tableHeaderClassName, "text-right")}>
-              Profit
-            </TableHead>
-            <TableHead className={cn(tableHeaderClassName, "text-center")}>
-              Action
-            </TableHead>
+            <TableHead className={cn(tableHeaderClassName, 'text-right')}>Unit Cost</TableHead>
+            <TableHead className={cn(tableHeaderClassName, 'text-right')}>Margin</TableHead>
+            <TableHead className={cn(tableHeaderClassName, 'text-right')}>Profit</TableHead>
+            <TableHead className={cn(tableHeaderClassName, 'text-center')}>Action</TableHead>
           </TableRow>
         </TableHeader>
 
@@ -357,19 +327,15 @@ export function EstimatesContent({ sections }: EstimatesContentProps) {
               collapsed={collapsedSectionIds.has(section.id)}
               onToggle={() => toggleSection(section.id)}
               onAddItem={() => addLineItem(section.id)}
-              onUnitChange={(itemId, unit) =>
-                updateItemUnit(section.id, itemId, unit)
-              }
-              onDuplicateItem={(itemId) =>
-                duplicateLineItem(section.id, itemId)
-              }
+              onUnitChange={(itemId, unit) => updateItemUnit(section.id, itemId, unit)}
+              onDuplicateItem={(itemId) => duplicateLineItem(section.id, itemId)}
               onDeleteItem={(itemId) => deleteLineItem(section.id, itemId)}
             />
           ))}
         </SortableContext>
       </Table>
 
-      <DragOverlay dropAnimation={{ duration: 200, easing: "ease-out" }}>
+      <DragOverlay dropAnimation={{ duration: 200, easing: 'ease-out' }}>
         {activeRow ? <EstimateDragPreview row={activeRow} /> : null}
       </DragOverlay>
     </DndContext>
@@ -410,7 +376,7 @@ function SortableEstimateSection({
   } = useSortable({
     id: sectionSortableId(section.id),
     data: {
-      type: "section",
+      type: 'section',
       sectionId: section.id,
       number: String(sectionNumber),
       label: section.name,
@@ -419,20 +385,13 @@ function SortableEstimateSection({
   const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
-    position: "relative",
+    position: 'relative',
     zIndex: isDragging ? 1 : undefined,
   };
 
   return (
-    <TableBody
-      ref={setNodeRef}
-      style={style}
-      className={cn(isDragging && "opacity-35")}
-    >
-      <TableRow
-        aria-hidden="true"
-        className="h-3 border-0 hover:bg-transparent!"
-      >
+    <TableBody ref={setNodeRef} style={style} className={cn(isDragging && 'opacity-35')}>
+      <TableRow aria-hidden="true" className="h-3 border-0 hover:bg-transparent!">
         <TableCell className="p-0" colSpan={columnCount} />
       </TableRow>
       <TableRow
@@ -440,14 +399,12 @@ function SortableEstimateSection({
         role="button"
         tabIndex={0}
         aria-expanded={!collapsed}
-        aria-label={`${collapsed ? "Expand" : "Collapse"} ${
-          section.name
-        } section`}
+        aria-label={`${collapsed ? 'Expand' : 'Collapse'} ${section.name} section`}
         onClick={onToggle}
         onKeyDown={(event) => {
           if (
             event.target === event.currentTarget &&
-            (event.key === "Enter" || event.key === " ")
+            (event.key === 'Enter' || event.key === ' ')
           ) {
             event.preventDefault();
             onToggle();
@@ -470,21 +427,12 @@ function SortableEstimateSection({
             <span className="font-medium tabular-nums">{sectionNumber}</span>
           </span>
         </TableCell>
-        <TableCell
-          className="h-12 rounded-r-xl px-4 py-0 font-semibold"
-          colSpan={columnCount - 1}
-        >
+        <TableCell className="h-12 rounded-r-xl px-4 py-0 font-semibold" colSpan={columnCount - 1}>
           <span className="flex items-center justify-between gap-4">
             <span className="truncate">{section.name}</span>
-            <span
-              className="flex size-6 shrink-0 items-center justify-center"
-              aria-hidden="true"
-            >
+            <span className="flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
               <ChevronDown
-                className={cn(
-                  "size-4 transition-transform",
-                  collapsed && "-rotate-90",
-                )}
+                className={cn('size-4 transition-transform', collapsed && '-rotate-90')}
               />
             </span>
           </span>
@@ -513,20 +461,12 @@ function SortableEstimateSection({
       {!collapsed && (
         <TableRow className="h-16 hover:bg-transparent!">
           <TableCell
-            className={cn(
-              tableCellClassName,
-              "font-medium text-muted-foreground tabular-nums",
-            )}
+            className={cn(tableCellClassName, 'font-medium text-muted-foreground tabular-nums')}
           >
             {nextLineNumber}
           </TableCell>
           <TableCell className={tableCellClassName} colSpan={columnCount - 1}>
-            <Button
-              variant="link"
-              size="sm"
-              className="px-0"
-              onClick={onAddItem}
-            >
+            <Button variant="link" size="sm" className="px-0" onClick={onAddItem}>
               Add line item
               <AddIcon className="size-4" />
             </Button>
@@ -565,7 +505,7 @@ function SortableEstimateItemRow({
   } = useSortable({
     id: itemSortableId(sectionId, item.id),
     data: {
-      type: "item",
+      type: 'item',
       sectionId,
       itemId: item.id,
       number,
@@ -575,7 +515,7 @@ function SortableEstimateItemRow({
   const style: CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
-    position: "relative",
+    position: 'relative',
     zIndex: isDragging ? 2 : undefined,
   };
 
@@ -584,8 +524,8 @@ function SortableEstimateItemRow({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "h-16 hover:bg-transparent! has-aria-expanded:bg-transparent!",
-        isDragging && "opacity-35",
+        'h-16 hover:bg-transparent! has-aria-expanded:bg-transparent!',
+        isDragging && 'opacity-35',
       )}
     >
       <TableCell className={tableCellClassName}>
@@ -603,26 +543,21 @@ function SortableEstimateItemRow({
           <span className="font-medium tabular-nums">{number}</span>
         </span>
       </TableCell>
-      <TableCell className={cn(tableCellClassName, "font-medium")}>
-        {item.name}
-      </TableCell>
-      <TableCell className={cn(tableCellClassName, "text-muted-foreground")}>
-        {item.csiCode ?? "Not set"}
+      <TableCell className={cn(tableCellClassName, 'font-medium')}>{item.name}</TableCell>
+      <TableCell className={cn(tableCellClassName, 'text-muted-foreground')}>
+        {item.csiCode ?? 'Not set'}
       </TableCell>
       <TableCell
-        className={cn(tableCellClassName, "truncate text-muted-foreground")}
+        className={cn(tableCellClassName, 'truncate text-muted-foreground')}
         title={item.description}
       >
-        {item.description ?? "No description"}
+        {item.description ?? 'No description'}
       </TableCell>
-      <TableCell className={cn(tableCellClassName, "text-right tabular-nums")}>
+      <TableCell className={cn(tableCellClassName, 'text-right tabular-nums')}>
         {item.quantity.toFixed(2)}
       </TableCell>
       <TableCell className={tableCellClassName}>
-        <Select
-          value={item.unit}
-          onValueChange={(unit) => unit && onUnitChange(unit)}
-        >
+        <Select value={item.unit} onValueChange={(unit) => unit && onUnitChange(unit)}>
           <SelectTrigger
             size="sm"
             className="-mx-2 w-18 border-transparent bg-transparent shadow-none hover:bg-muted"
@@ -639,26 +574,17 @@ function SortableEstimateItemRow({
           </SelectContent>
         </Select>
       </TableCell>
-      <TableCell className={cn(tableCellClassName, "text-right tabular-nums")}>
+      <TableCell className={cn(tableCellClassName, 'text-right tabular-nums')}>
         {currencyFormatter.format(item.unitCost)}
       </TableCell>
-      <TableCell className={cn(tableCellClassName, "text-right tabular-nums")}>
+      <TableCell className={cn(tableCellClassName, 'text-right tabular-nums')}>
         {item.marginPercent}%
       </TableCell>
-      <TableCell
-        className={cn(
-          tableCellClassName,
-          "text-right font-medium tabular-nums",
-        )}
-      >
+      <TableCell className={cn(tableCellClassName, 'text-right font-medium tabular-nums')}>
         {currencyFormatter.format(calculateProfit(item))}
       </TableCell>
-      <TableCell className={cn(tableCellClassName, "text-center")}>
-        <LineItemActions
-          itemName={item.name}
-          onDuplicate={onDuplicate}
-          onDelete={onDelete}
-        />
+      <TableCell className={cn(tableCellClassName, 'text-center')}>
+        <LineItemActions itemName={item.name} onDuplicate={onDuplicate} onDelete={onDelete} />
       </TableCell>
     </TableRow>
   );
@@ -677,8 +603,8 @@ function LineItemActions({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          buttonVariants({ variant: "ghost", size: "icon-lg" }),
-          "rounded-full text-muted-foreground",
+          buttonVariants({ variant: 'ghost', size: 'icon-lg' }),
+          'rounded-full text-muted-foreground',
         )}
         aria-label={`Actions for ${itemName}`}
       >

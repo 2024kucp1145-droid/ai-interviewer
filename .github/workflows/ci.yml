@@ -27,17 +27,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check source formatting and TypeScript
+        run: |
+          npm run format:check
+          npm run typecheck
+
       - name: Syntax check backend and frontend JS modules
         run: |
           node --check backend/src/db/database.js
           node --check backend/src/server.js
           node --check backend/src/billing/billingRoutes.js
           node --check backend/src/admin/adminRoutes.js
-          node --check backend/src/services/captchaService.js
+          node --check backend/src/services/security/captchaService.js
           node --check backend/src/services/supabaseService.js
-          node --check backend/src/services/platformConfigService.js
+          node --check backend/src/services/platform/platformConfigService.js
           node --check backend/src/services/leetcodeJudge.js
-          node --check backend/src/services/webhookService.js
+          node --check backend/src/services/notifications/webhookService.js
           node --check backend/src/middleware/rateLimit.js
           node --check frontend/public/js/dashboard.js
           node --check frontend/public/js/admin.js

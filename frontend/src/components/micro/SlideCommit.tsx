@@ -1,7 +1,14 @@
 'use client';
 
 import React, { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform } from 'motion/react';
+import {
+  animate,
+  motion,
+  useMotionValue,
+  useMotionValueEvent,
+  useReducedMotion,
+  useTransform,
+} from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight02Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 
@@ -56,7 +63,7 @@ const STYLE = `
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const onColor = (hex: string) => {
   const raw = hex.replace('#', '');
-  const full = raw.length === 3 ? [...raw].map(ch => ch + ch).join('') : raw.slice(0, 6);
+  const full = raw.length === 3 ? [...raw].map((ch) => ch + ch).join('') : raw.slice(0, 6);
   const n = parseInt(full, 16);
   if (Number.isNaN(n)) return '#ffffff';
   const yiq = (((n >> 16) & 255) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000;
@@ -69,12 +76,33 @@ const velocityOf = (hist: Sample[]) => {
   return ((x1 - x0) / Math.max(1, t1 - t0)) * 1000;
 };
 const finePointer = () =>
-  typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+  typeof window !== 'undefined' &&
+  !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 
 const Spinner = ({ size }: { size: number }) => (
-  <svg className="sc-spinner block" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeOpacity="0.25" />
-    <path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+  <svg
+    className="sc-spinner block"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    aria-hidden="true"
+  >
+    <circle
+      cx="12"
+      cy="12"
+      r="9"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeOpacity="0.25"
+    />
+    <path
+      d="M12 3a9 9 0 0 1 9 9"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+    />
   </svg>
 );
 
@@ -98,7 +126,7 @@ const SlideCommit: React.FC<SlideCommitProps> = ({
   holdMs = 1500,
   disabled = false,
   icon,
-  className = ''
+  className = '',
 }) => {
   const reduce = useReducedMotion();
   const [phase, setPhase] = useState<SlideCommitPhase>('idle');
@@ -112,7 +140,10 @@ const SlideCommit: React.FC<SlideCommitProps> = ({
   const homeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const run = useRef(0);
   const unwatch = useRef<(() => void) | null>(null);
-  const live = useRef<{ move: (e: MoveEvent) => void; up: (e: UpEvent) => void }>({ move: () => {}, up: () => {} });
+  const live = useRef<{ move: (e: MoveEvent) => void; up: (e: UpEvent) => void }>({
+    move: () => {},
+    up: () => {},
+  });
   const lastPercent = useRef(0);
 
   const GRIP = height - PAD * 2;
@@ -132,25 +163,34 @@ const SlideCommit: React.FC<SlideCommitProps> = ({
   const spin = useMotionValue(0);
   const pulse = useMotionValue(1);
   const shake = useMotionValue(0);
-  const seen = useTransform(x, v => clamp(v, 0, TRAVEL));
-  const edge = useTransform([seen, anchor], ([v, a]: number[]) => v + GRIP + clamp(a - v, 0, TRAVEL));
-  const clip = useTransform(edge, R => `inset(0 ${INNER - R}px 0 0 round ${gripR}px)`);
-  const content = useTransform([seen, edge], ([v, R]: number[]) => `translateX(${(v + R) / 2 - INNER / 2}px)`);
+  const seen = useTransform(x, (v) => clamp(v, 0, TRAVEL));
+  const edge = useTransform(
+    [seen, anchor],
+    ([v, a]: number[]) => v + GRIP + clamp(a - v, 0, TRAVEL),
+  );
+  const clip = useTransform(edge, (R) => `inset(0 ${INNER - R}px 0 0 round ${gripR}px)`);
+  const content = useTransform(
+    [seen, edge],
+    ([v, R]: number[]) => `translateX(${(v + R) / 2 - INNER / 2}px)`,
+  );
   const swell = hot && !held && phase === 'idle' && !reduce ? SWELL : 1;
-  const shape = useTransform(x, v => {
+  const shape = useTransform(x, (v) => {
     const q = 1 - Math.min(SQUASH_MAX, Math.max(0, -v) / SQUASH_DIV);
     return `scale(${q * swell}, ${swell / q})`;
   });
-  const origin = useTransform(seen, v => `${v}px 50%`);
+  const origin = useTransform(seen, (v) => `${v}px 50%`);
   const say = useTransform(seen, [0, TRAVEL * 0.55], [1, 0]);
   const arrow = useTransform(
     [seen, shown],
-    ([v, on]: number[]) => on * clamp(1 - (v - TRAVEL * 0.55) / (TRAVEL * 0.4), 0, 1)
+    ([v, on]: number[]) => on * clamp(1 - (v - TRAVEL * 0.55) / (TRAVEL * 0.4), 0, 1),
   );
-  const trackTransform = useTransform([shake, pulse], ([s, p]: number[]) => `translateX(${s}px) scale(${p})`);
+  const trackTransform = useTransform(
+    [shake, pulse],
+    ([s, p]: number[]) => `translateX(${s}px) scale(${p})`,
+  );
 
   const labelText = typeof label === 'string' ? label : 'Slide to confirm';
-  useMotionValueEvent(seen, 'change', v => {
+  useMotionValueEvent(seen, 'change', (v) => {
     const percent = Math.round((v / TRAVEL) * 100);
     if (percent === lastPercent.current || !capsuleRef.current) return;
     lastPercent.current = percent;
@@ -165,7 +205,7 @@ const SlideCommit: React.FC<SlideCommitProps> = ({
       unwatch.current?.();
       run.current += 1;
     },
-    []
+    [],
   );
 
   const local = (clientX: number) => {
@@ -194,7 +234,12 @@ const SlideCommit: React.FC<SlideCommitProps> = ({
     else {
       animate(x, 0, commitSpring);
       if (!viaKey && landingDip > 0) {
-        animate(pulse, [1, 1 - landingDip, 1], { duration: 0.46, times: [0, 0.62, 1], ease: EASE_OUT, delay: 0.1 });
+        animate(pulse, [1, 1 - landingDip, 1], {
+          duration: 0.46,
+          times: [0, 0.62, 1],
+          ease: EASE_OUT,
+          delay: 0.1,
+        });
       }
     }
     onDone?.();
@@ -242,17 +287,18 @@ const SlideCommit: React.FC<SlideCommitProps> = ({
         () => {
           if (id === run.current) fn();
         },
-        Math.max(0, MIN_PENDING - (performance.now() - t0))
+        Math.max(0, MIN_PENDING - (performance.now() - t0)),
       );
     };
     pending.then(
       () => later(() => resolve(viaKey)),
-      reason => later(() => reject(reason))
+      (reason) => later(() => reject(reason)),
     );
   };
 
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (disabled || grip.current || phase === 'pending' || phase === 'done' || e.button !== 0) return;
+    if (disabled || grip.current || phase === 'pending' || phase === 'done' || e.button !== 0)
+      return;
     x.stop();
     grip.current = { id: e.pointerId, grab: null, moved: false, hist: [] };
     setHeld(true);
@@ -347,7 +393,7 @@ const SlideCommit: React.FC<SlideCommitProps> = ({
           '--sc-radius': `${r}px`,
           '--sc-grip-r': `${gripR}px`,
           '--sc-pad': `${PAD}px`,
-          '--sc-font': `${fontSize}px`
+          '--sc-font': `${fontSize}px`,
         } as CSSProperties
       }
     >
@@ -382,7 +428,7 @@ const SlideCommit: React.FC<SlideCommitProps> = ({
           aria-disabled={disabled || undefined}
           className="absolute top-[var(--sc-pad)] left-[var(--sc-pad)] h-[calc(100%-var(--sc-pad)*2)] w-[calc(100%-var(--sc-pad)*2)] outline-none [background:var(--sc-ink)] [color:var(--sc-on-ink)] [transition:background-color_200ms_ease,color_200ms_ease] group-data-[phase=done]:[background:var(--sc-ok)] group-data-[phase=done]:[color:var(--sc-on-ok)] group-data-[phase=error]:[background:var(--sc-no)] group-data-[phase=error]:[color:var(--sc-on-no)] focus-visible:[box-shadow:inset_0_0_0_2px_var(--sc-track)]"
           style={{ clipPath: clip, transform: shape, transformOrigin: origin }}
-          onPointerEnter={e => {
+          onPointerEnter={(e) => {
             if (e.pointerType === 'mouse' && finePointer()) setHot(true);
           }}
           onPointerLeave={() => setHot(false)}
@@ -416,7 +462,13 @@ const SlideCommit: React.FC<SlideCommitProps> = ({
           </motion.div>
         </motion.div>
         <span className="sr-only" aria-live="polite">
-          {phase === 'pending' ? 'Working' : phase === 'done' ? doneLabel : phase === 'error' ? errorLabel : ''}
+          {phase === 'pending'
+            ? 'Working'
+            : phase === 'done'
+              ? doneLabel
+              : phase === 'error'
+                ? errorLabel
+                : ''}
         </span>
       </motion.div>
     </div>

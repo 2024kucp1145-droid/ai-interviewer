@@ -1,8 +1,11 @@
 import offers from './interviewOffers.json' with { type: 'json' };
 
 export function isValidQuantity(quantity) {
-  return Number.isSafeInteger(quantity) && quantity > 0 &&
-    Number.isSafeInteger(quantity * Math.round(offers[0].totalUsd * 100));
+  return (
+    Number.isSafeInteger(quantity) &&
+    quantity > 0 &&
+    Number.isSafeInteger(quantity * Math.round(offers[0].totalUsd * 100))
+  );
 }
 
 export function quoteQuantity(quantity) {

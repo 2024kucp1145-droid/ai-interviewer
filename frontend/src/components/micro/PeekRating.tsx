@@ -1,6 +1,13 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import { FavouriteIcon, FlashIcon, StarIcon } from '@hugeicons/core-free-icons';
 
@@ -42,11 +49,16 @@ interface GestureState {
 }
 
 const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
-const SHAPES: Record<PeekRatingShape, IconSvgElement> = { star: StarIcon, heart: FavouriteIcon, bolt: FlashIcon };
+const SHAPES: Record<PeekRatingShape, IconSvgElement> = {
+  star: StarIcon,
+  heart: FavouriteIcon,
+  bolt: FlashIcon,
+};
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const reducedMotion = () =>
-  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  typeof window !== 'undefined' &&
+  !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 const PeekRating: React.FC<PeekRatingProps> = ({
   value: valueProp,
@@ -71,7 +83,7 @@ const PeekRating: React.FC<PeekRatingProps> = ({
   readOnly = false,
   disabled = false,
   ariaLabel = 'Rating',
-  className = ''
+  className = '',
 }) => {
   const [inner, setInner] = useState(defaultValue);
   const value = clamp(valueProp ?? inner, 0, count);
@@ -89,7 +101,7 @@ const PeekRating: React.FC<PeekRatingProps> = ({
     pointerId: null,
     settled: false,
     rect: null,
-    rtl: false
+    rtl: false,
   });
 
   const paint = () => {
@@ -161,15 +173,22 @@ const PeekRating: React.FC<PeekRatingProps> = ({
     st.current.settled = true;
     paint();
     const glyph = glyphEls.current[next - 1];
-    if (pop && next > 0 && popScale > 1 && glyph && typeof glyph.animate === 'function' && !reducedMotion()) {
-      glyph.getAnimations().forEach(animation => animation.cancel());
+    if (
+      pop &&
+      next > 0 &&
+      popScale > 1 &&
+      glyph &&
+      typeof glyph.animate === 'function' &&
+      !reducedMotion()
+    ) {
+      glyph.getAnimations().forEach((animation) => animation.cancel());
       glyph.animate(
         [
           { transform: 'scale(1)', easing: EASE_OUT },
           { transform: `scale(${popScale})`, offset: 0.35, easing: EASE_OUT },
-          { transform: 'scale(1)' }
+          { transform: 'scale(1)' },
         ],
-        { duration: 300 }
+        { duration: 300 },
       );
     }
   };
@@ -288,7 +307,7 @@ const PeekRating: React.FC<PeekRatingProps> = ({
     '--pr-gap': `${Math.round(size * 0.22)}px`,
     '--pr-room': `${lift + tipRoom}px`,
     '--pr-rise': `${riseDuration}ms`,
-    '--pr-ease-out': EASE_OUT
+    '--pr-ease-out': EASE_OUT,
   } as CSSProperties;
 
   return (
@@ -337,18 +356,25 @@ const PeekRating: React.FC<PeekRatingProps> = ({
               tabIndex={!interactive ? -1 : (value === 0 ? i === 0 : checked) ? 0 : -1}
             >
               <span
-                ref={el => {
+                ref={(el) => {
                   liftEls.current[i] = el;
                 }}
                 className="block origin-bottom [transition:transform_var(--pr-rise)_var(--pr-ease-out)] group-data-[instant=true]:[transition-duration:0ms] motion-reduce:transition-none"
               >
                 <span
-                  ref={el => {
+                  ref={(el) => {
                     glyphEls.current[i] = el;
                   }}
                   className="block h-[var(--pr-size)] w-[var(--pr-size)] text-[var(--pr-idle)] [transition:color_160ms_ease] data-[lit=true]:text-[var(--pr-active)] group-data-[instant=true]:[transition-duration:0ms] [&>svg]:block [&>svg]:h-full [&>svg]:w-full"
                 >
-                  {icon ?? <HugeiconsIcon icon={shapeIcon} size={size} fill="currentColor" strokeWidth={1.5} />}
+                  {icon ?? (
+                    <HugeiconsIcon
+                      icon={shapeIcon}
+                      size={size}
+                      fill="currentColor"
+                      strokeWidth={1.5}
+                    />
+                  )}
                 </span>
               </span>
             </Star>

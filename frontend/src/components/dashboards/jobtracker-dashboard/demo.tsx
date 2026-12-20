@@ -1,6 +1,6 @@
-import "./dashboard.css";
+import '../../../styles/recruiter/dashboard.css';
 
-import DashboardView from "./dashboardView";
+import DashboardView from './dashboardView';
 
 export default function JobtrackerDashboardDemo() {
   return <DashboardView />;

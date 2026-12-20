@@ -14,7 +14,9 @@ const reportTable = `CREATE TABLE IF NOT EXISTS candidate_reports (
 let pgReady;
 async function ensureReports() {
   if (!isPostgresConfigured()) return;
-  pgReady ??= pgQuery(`${reportTable}; ALTER TABLE candidate_reports ENABLE ROW LEVEL SECURITY;`).catch(error => {
+  pgReady ??= pgQuery(
+    `${reportTable}; ALTER TABLE candidate_reports ENABLE ROW LEVEL SECURITY;`,
+  ).catch((error) => {
     pgReady = undefined;
     throw error;
   });
@@ -37,8 +39,15 @@ export async function candidateHistory(email) {
     ? await pgQuery(sql + '$1' + order, [email])
     : db.prepare(sql + '?' + order).all(email);
   return {
-    profile: { email, name: rows.find(r => r.name)?.name || '', phone: rows.find(r => r.phone)?.phone || '' },
-    interviews: rows.map(({name, phone, assessment, ...row}) => ({...row, scorecard: candidateScorecard(assessment)})),
+    profile: {
+      email,
+      name: rows.find((r) => r.name)?.name || '',
+      phone: rows.find((r) => r.phone)?.phone || '',
+    },
+    interviews: rows.map(({ name, phone, assessment, ...row }) => ({
+      ...row,
+      scorecard: candidateScorecard(assessment),
+    })),
   };
 }
 
@@ -55,13 +64,20 @@ export async function reviewSource(interviewId, orgId) {
 }
 
 export function aiScore(source) {
-  const report = typeof source.assessment === 'string' ? JSON.parse(source.assessment) : source.assessment;
+  const report =
+    typeof source.assessment === 'string' ? JSON.parse(source.assessment) : source.assessment;
   const score = report?.overall_score;
-  return source.model !== 'recruiter-override' && Number.isFinite(score) && score >= 0 && score <= 100 ? Math.round(score) : null;
+  return source.model !== 'recruiter-override' &&
+    Number.isFinite(score) &&
+    score >= 0 &&
+    score <= 100
+    ? Math.round(score)
+    : null;
 }
 
 export async function saveCandidateReport(interviewId, outcome, feedback, score) {
-  const insert = 'INSERT INTO candidate_reports (interview_id, outcome, feedback, ai_score) VALUES ';
+  const insert =
+    'INSERT INTO candidate_reports (interview_id, outcome, feedback, ai_score) VALUES ';
   const update = ` ON CONFLICT (interview_id) DO UPDATE SET outcome = excluded.outcome,
     feedback = excluded.feedback, ai_score = excluded.ai_score, published_at = CURRENT_TIMESTAMP`;
   const values = [interviewId, outcome, feedback, score];

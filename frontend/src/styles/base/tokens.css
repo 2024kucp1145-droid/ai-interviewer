@@ -1,0 +1,70 @@
+/* Hallmark Dusk · fog, periwinkle and apricot, smoked glass. */
+:root {
+  --font-display: 'Wix Madefor Display', system-ui, sans-serif;
+  --font-sans: 'Wix Madefor Text', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --radius-btn: 999px;
+  --radius-card: 18px;
+  --container-max: 1220px;
+  --periwinkle: oklch(77% 0.1 274);
+  --apricot: oklch(83% 0.095 62);
+  --day-ink: oklch(22% 0.022 268);
+  --day-muted: oklch(38% 0.022 266);
+  --fog: oklch(94% 0.012 70);
+  --glass: oklch(21% 0.018 268 / 0.86);
+  --glass-edge: inset 0 1px 0 oklch(100% 0 0 / 0.16), inset 0 0 0 1px oklch(100% 0 0 / 0.08);
+  --code-surface: oklch(15% 0.016 268);
+  --code-text: oklch(96% 0.006 75);
+  --code-muted: oklch(75% 0.016 262);
+  --accent-on-dark: var(--periwinkle);
+  --accent-btn: var(--periwinkle);
+  --accent-btn-hover: oklch(84% 0.085 274);
+  --button-ink: oklch(19% 0.035 274);
+  --accent-ink: var(--button-ink);
+}
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: oklch(17.5% 0.014 268);
+  --surface: oklch(21% 0.016 268);
+  --surface-subtle: oklch(25% 0.017 268);
+  --text: oklch(96% 0.006 75);
+  --muted: oklch(74% 0.016 262);
+  --border: oklch(34% 0.016 266);
+  --border-strong: oklch(47% 0.02 266);
+  --accent: var(--periwinkle);
+  --accent-hover: var(--accent-btn-hover);
+  --status-green-text: var(--periwinkle);
+  --status-amber-text: var(--apricot);
+  --status-red-text: oklch(80% 0.11 24);
+  --header-bg: oklch(17.5% 0.014 268 / 0.91);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: oklch(95.5% 0.008 75);
+  --surface: oklch(99.5% 0.003 75);
+  --surface-subtle: oklch(92% 0.01 75);
+  --text: var(--day-ink);
+  --muted: oklch(46% 0.016 265);
+  --border: oklch(84% 0.009 75);
+  --border-strong: oklch(68% 0.016 265);
+  --accent-ink: oklch(99% 0 0);
+  --accent: oklch(44% 0.13 274);
+  --accent-hover: oklch(36% 0.13 274);
+  --status-green-text: var(--accent);
+  --status-amber-text: oklch(45% 0.1 62);
+  --status-red-text: oklch(45% 0.16 24);
+  --header-bg: oklch(95.5% 0.008 75 / 0.93);
+}
+
+:root,
+[data-theme] {
+  --accent-tint: color-mix(in srgb, var(--accent) 12%, transparent);
+  --hero-tint: color-mix(in srgb, var(--accent) 7%, transparent);
+  --highlight-bg: color-mix(in srgb, var(--apricot) 28%, transparent);
+  --status-green-bg: var(--accent-tint);
+  --status-amber-bg: color-mix(in srgb, var(--status-amber-text) 14%, transparent);
+  --status-red-bg: color-mix(in srgb, var(--status-red-text) 14%, transparent);
+}

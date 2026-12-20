@@ -11,7 +11,7 @@ import React, {
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
-  type ReactNode
+  type ReactNode,
 } from 'react';
 import { animate, useMotionValue, useMotionValueEvent, useReducedMotion } from 'motion/react';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
@@ -28,7 +28,7 @@ import {
   Mic01Icon,
   PlusSignIcon,
   SparklesIcon,
-  Tick02Icon
+  Tick02Icon,
 } from '@hugeicons/core-free-icons';
 export interface PromptBarSource {
   key: string;
@@ -94,7 +94,10 @@ type Row = {
   attach?: boolean;
 };
 type Token = { kind: 'at' | 'slash'; query: string; start: number };
-type Latest = Pick<PromptBarProps, 'onSend' | 'onStop' | 'onAttach' | 'onDictate' | 'onEffortChange'>;
+type Latest = Pick<
+  PromptBarProps,
+  'onSend' | 'onStop' | 'onAttach' | 'onDictate' | 'onEffortChange'
+>;
 type Spark = {
   x: number;
   y: number;
@@ -125,25 +128,30 @@ const DEFAULT_SOURCES: PromptBarSource[] = [
     name: 'Photos & files',
     description: 'Upload from this device',
     icon: Attachment01Icon,
-    attach: true
+    attach: true,
   },
   { key: 'web', name: 'Web search', description: 'Live results', icon: Globe02Icon },
   { key: 'sales', name: 'Sales data', description: 'Revenue and churn', icon: ChartLineData01Icon },
   { key: 'docs', name: 'Documents', description: 'Specs, notes, briefs', icon: File02Icon },
   { key: 'mail', name: 'Mail', description: 'Read and draft mail', icon: Mail01Icon },
-  { key: 'calendar', name: 'Calendar', description: 'Events and availability', icon: Calendar03Icon }
+  {
+    key: 'calendar',
+    name: 'Calendar',
+    description: 'Events and availability',
+    icon: Calendar03Icon,
+  },
 ];
 const DEFAULT_COMMANDS: PromptBarCommand[] = [
   { key: 'summarize', name: '/summarize', description: 'Digest the thread so far' },
   { key: 'compare', name: '/compare', description: 'Two options side by side' },
   { key: 'draft', name: '/draft', description: 'Write a first version' },
   { key: 'explain', name: '/explain', description: 'A plain-language walkthrough' },
-  { key: 'tasks', name: '/tasks', description: 'Turn this into a to-do list' }
+  { key: 'tasks', name: '/tasks', description: 'Turn this into a to-do list' },
 ];
 const DEFAULT_MODELS: PromptBarModel[] = [
   { key: 'nova-3', name: 'Nova 3', tag: 'Flagship' },
   { key: 'nova-mini', name: 'Nova Mini', tag: 'Fast' },
-  { key: 'nova-2', name: 'Nova 2', tag: 'Legacy' }
+  { key: 'nova-2', name: 'Nova 2', tag: 'Legacy' },
 ];
 const DEFAULT_EFFORTS = ['Low', 'Medium', 'High', 'Extra', 'Max'];
 
@@ -159,11 +167,19 @@ const pathAt = (a: number[], b: number[], t: number) => {
 const parseToken = (draft: string): Token | null => {
   const m = /(^|\s)([@/])([\w-]*)$/.exec(draft);
   if (!m) return null;
-  return { kind: m[2] === '@' ? 'at' : 'slash', query: m[3].toLowerCase(), start: m.index + m[1].length };
+  return {
+    kind: m[2] === '@' ? 'at' : 'slash',
+    query: m[3].toLowerCase(),
+    start: m.index + m[1].length,
+  };
 };
 
 const renderIcon = (icon: ReactNode | IconSvgElement, size: number) =>
-  isValidElement(icon) ? icon : <HugeiconsIcon icon={icon as IconSvgElement} size={size} strokeWidth={1.8} />;
+  isValidElement(icon) ? (
+    icon
+  ) : (
+    <HugeiconsIcon icon={icon as IconSvgElement} size={size} strokeWidth={1.8} />
+  );
 
 function SendGlyph({ busy, morphDuration, squash, tilt }: SendGlyphProps) {
   const reduce = useReducedMotion();
@@ -179,17 +195,19 @@ function SendGlyph({ busy, morphDuration, squash, tilt }: SendGlyphProps) {
     const controls = animate(
       t,
       target,
-      reduce ? { duration: 0 } : { duration: morphDuration / 1000, ease: EASE_IN_OUT }
+      reduce ? { duration: 0 } : { duration: morphDuration / 1000, ease: EASE_IN_OUT },
     );
     return () => controls.stop();
   }, [busy, morphDuration, reduce, t]);
 
-  useMotionValueEvent(t, 'change', v => {
+  useMotionValueEvent(t, 'change', (v) => {
     pathRef.current?.setAttribute('d', pathAt(ARROW_UP, SQUARE, v));
     const goo = reduce ? 0 : Math.sin(v * Math.PI);
     const sx = 1 - squash * goo;
     if (svgRef.current) {
-      svgRef.current.style.transform = goo ? `rotate(${dir.current * tilt * goo}deg) scale(${sx}, ${1 / sx})` : '';
+      svgRef.current.style.transform = goo
+        ? `rotate(${dir.current * tilt * goo}deg) scale(${sx}, ${1 / sx})`
+        : '';
     }
   });
 
@@ -240,7 +258,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
   squash = 0.12,
   tilt = 8,
   pressScale = 0.96,
-  className = ''
+  className = '',
 }) => {
   const reduce = useReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -271,13 +289,16 @@ const PromptBar: React.FC<PromptBarProps> = ({
   const [listening, setListening] = useState(false);
   const [pressed, setPressed] = useState(false);
 
-  const model = models.find(m => m.key === modelKey) ?? models[0];
+  const model = models.find((m) => m.key === modelKey) ?? models[0];
   const token = dismissed ? null : parseToken(draft);
-  const open = plusOpen ? 'at' : (token?.kind ?? (modelOpen ? 'model' : effortOpen ? 'effort' : null));
+  const open = plusOpen
+    ? 'at'
+    : (token?.kind ?? (modelOpen ? 'model' : effortOpen ? 'effort' : null));
   const query = plusOpen ? '' : (token?.query ?? '');
   const list = useMemo<Row[]>(() => {
-    if (open === 'at') return sources.filter(s => s.name.toLowerCase().includes(query));
-    if (open === 'slash') return commands.filter(c => c.name.replace(/^\//, '').toLowerCase().startsWith(query));
+    if (open === 'at') return sources.filter((s) => s.name.toLowerCase().includes(query));
+    if (open === 'slash')
+      return commands.filter((c) => c.name.replace(/^\//, '').toLowerCase().startsWith(query));
     if (open === 'model') return models;
     return [];
   }, [open, query, sources, commands, models]);
@@ -339,7 +360,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
     () => () => {
       dictation.current += 1;
     },
-    []
+    [],
   );
 
   useEffect(() => {
@@ -375,7 +396,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
         sway: (Math.random() - 0.5) * 10,
         phase: Math.random() * Math.PI * 2,
         life: burst ? Math.random() * 1.2 : 0,
-        span: 2.4 + Math.random() * 2.4
+        span: 2.4 + Math.random() * 2.4,
       });
     };
     const tick = (now: number) => {
@@ -419,14 +440,15 @@ const PromptBar: React.FC<PromptBarProps> = ({
           p.x = Math.random() * w;
         }
         const edge = Math.min(1, Math.max(0, p.y / 14), Math.max(0, (h - p.y) / 14));
-        ctx.globalAlpha = Math.min(1, Math.sin(k * Math.PI) * (0.9 + energy * 0.25) * twinkle) * edge;
+        ctx.globalAlpha =
+          Math.min(1, Math.sin(k * Math.PI) * (0.9 + energy * 0.25) * twinkle) * edge;
         ctx.beginPath();
         ctx.arc(
           p.x + Math.sin((now / 900) * (1 + energy * 0.8) + p.phase) * p.sway,
           p.y,
           p.r * twinkle * (1 + energy * 0.35),
           0,
-          Math.PI * 2
+          Math.PI * 2,
         );
         ctx.fill();
       }
@@ -459,7 +481,11 @@ const PromptBar: React.FC<PromptBarProps> = ({
   };
   const onEffortKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const step =
-      e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0;
+      e.key === 'ArrowRight' || e.key === 'ArrowUp'
+        ? 1
+        : e.key === 'ArrowLeft' || e.key === 'ArrowDown'
+          ? -1
+          : 0;
     if (step) {
       e.preventDefault();
       setEffort(effortIndex + step);
@@ -474,7 +500,8 @@ const PromptBar: React.FC<PromptBarProps> = ({
       focusInput();
     }
   };
-  const stepAt = (i: number) => `calc(${EDGE}px + (100% - ${EDGE * 2}px) * ${i / Math.max(1, efforts.length - 1)})`;
+  const stepAt = (i: number) =>
+    `calc(${EDGE}px + (100% - ${EDGE * 2}px) * ${i / Math.max(1, efforts.length - 1)})`;
   const fillAt = (i: number) => (i === efforts.length - 1 ? '100%' : `calc(${stepAt(i)} + 7px)`);
 
   const pick = (row: Row) => {
@@ -487,9 +514,9 @@ const PromptBar: React.FC<PromptBarProps> = ({
     const head = token ? draft.slice(0, token.start) : draft;
     if (row.attach) {
       setDraft(head);
-      Promise.resolve(latest.current.onAttach?.()).then(files => {
+      Promise.resolve(latest.current.onAttach?.()).then((files) => {
         if (!files) return;
-        setAttachments(a => [...a, ...(Array.isArray(files) ? files : [files])]);
+        setAttachments((a) => [...a, ...(Array.isArray(files) ? files : [files])]);
       });
     } else if (open === 'at') {
       setDraft(`${head}@${row.name} `);
@@ -520,15 +547,15 @@ const PromptBar: React.FC<PromptBarProps> = ({
     const seq = ++dictation.current;
     setListening(true);
     Promise.resolve(latest.current.onDictate?.()).then(
-      text => {
+      (text) => {
         if (seq !== dictation.current) return;
         setListening(false);
-        if (text) setDraft(d => (d.trim() ? `${d.trimEnd()} ${text}` : text));
+        if (text) setDraft((d) => (d.trim() ? `${d.trimEnd()} ${text}` : text));
         focusInput();
       },
       () => {
         if (seq === dictation.current) setListening(false);
-      }
+      },
     );
   };
 
@@ -579,7 +606,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
           '--pb-w': `${width}px`,
           '--pb-radius': `${radius}px`,
           '--pb-spark': sparkColor,
-          '--pb-press': pressScale
+          '--pb-press': pressScale,
         } as CSSProperties
       }
     >
@@ -589,14 +616,22 @@ const PromptBar: React.FC<PromptBarProps> = ({
           className="absolute inset-x-0 bottom-[calc(100%+8px)] z-[2] origin-bottom rounded-xl p-1 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.35),0_1px_2px_rgba(0,0,0,0.08)] [animation:prompt-bar-pop_180ms_cubic-bezier(0.23,1,0.32,1)_both] [background:var(--pb-menu)] data-[kind=model]:right-auto data-[kind=model]:w-[200px] data-[kind=model]:origin-bottom-left data-[kind=effort]:right-auto data-[kind=effort]:w-[248px] data-[kind=effort]:origin-bottom-left data-[kind=effort]:px-3.5 data-[kind=effort]:pt-3 data-[kind=effort]:pb-3.5 motion-reduce:[animation:none]"
           role={open === 'effort' ? 'dialog' : 'listbox'}
           aria-label={
-            open === 'at' ? 'Sources' : open === 'slash' ? 'Commands' : open === 'model' ? 'Models' : 'Effort'
+            open === 'at'
+              ? 'Sources'
+              : open === 'slash'
+                ? 'Commands'
+                : open === 'model'
+                  ? 'Models'
+                  : 'Effort'
           }
           data-kind={open}
         >
           {open === 'effort' ? (
             <>
               <div className="flex items-center gap-2 text-[13px] leading-[18px]">
-                <span className="[color:color-mix(in_srgb,var(--pb-ink)_55%,transparent)]">Effort</span>
+                <span className="[color:color-mix(in_srgb,var(--pb-ink)_55%,transparent)]">
+                  Effort
+                </span>
                 <span className="font-medium">{level}</span>
                 <span
                   className="ml-auto inline-flex [color:color-mix(in_srgb,var(--pb-ink)_55%,transparent)]"
@@ -619,9 +654,12 @@ const PromptBar: React.FC<PromptBarProps> = ({
                 aria-valuenow={effortIndex}
                 aria-valuetext={level}
                 style={
-                  { '--pb-effort-x': stepAt(effortIndex), '--pb-effort-fill': fillAt(effortIndex) } as CSSProperties
+                  {
+                    '--pb-effort-x': stepAt(effortIndex),
+                    '--pb-effort-fill': fillAt(effortIndex),
+                  } as CSSProperties
                 }
-                onPointerDown={e => {
+                onPointerDown={(e) => {
                   if (e.button !== 0) return;
                   try {
                     e.currentTarget.setPointerCapture(e.pointerId);
@@ -629,7 +667,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
                   e.currentTarget.focus({ preventScroll: true });
                   effortFromPointer(e);
                 }}
-                onPointerMove={e => {
+                onPointerMove={(e) => {
                   if (e.buttons & 1) effortFromPointer(e);
                 }}
                 onKeyDown={onEffortKey}
@@ -655,14 +693,14 @@ const PromptBar: React.FC<PromptBarProps> = ({
               {list.map((row, i) => (
                 <button
                   key={row.key}
-                  ref={el => {
+                  ref={(el) => {
                     rowRefs.current[i] = el;
                   }}
                   type="button"
                   role="option"
                   aria-selected={i === cursor}
                   className="relative z-[1] flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent px-2 text-left text-inherit outline-none [font:inherit] [-webkit-tap-highlight-color:transparent]"
-                  onMouseDown={e => e.preventDefault()}
+                  onMouseDown={(e) => e.preventDefault()}
                   onPointerEnter={() => setActive(i)}
                   onClick={() => pick(row)}
                 >
@@ -706,7 +744,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
         className="relative isolate flex cursor-text flex-col gap-2 p-3 [background:var(--pb-bg)] [border-radius:var(--pb-radius)] before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:opacity-0 before:content-[''] before:[background:radial-gradient(140%_120%_at_0%_100%,color-mix(in_srgb,var(--pb-spark)_26%,transparent),transparent_62%)] before:[transition:opacity_500ms_ease] data-[max]:before:opacity-100"
         role="presentation"
         data-max={maxed ? '' : undefined}
-        onPointerDown={e => {
+        onPointerDown={(e) => {
           if (e.target === e.currentTarget || e.target === inputRef.current) closeMenus();
         }}
         onClick={focusInput}
@@ -729,7 +767,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
                   type="button"
                   className="inline-grid h-[18px] w-[18px] cursor-pointer place-items-center rounded-[5px] border-0 bg-transparent p-0 text-inherit opacity-60 outline-none [transition:opacity_120ms_ease,background-color_120ms_ease] hover:opacity-100 hover:[background:color-mix(in_srgb,var(--pb-ink)_10%,transparent)]"
                   aria-label={`Remove ${file}`}
-                  onClick={() => setAttachments(a => a.filter((_, j) => j !== i))}
+                  onClick={() => setAttachments((a) => a.filter((_, j) => j !== i))}
                 >
                   <HugeiconsIcon icon={Cancel01Icon} size={10} strokeWidth={2.5} />
                 </button>
@@ -745,7 +783,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
           value={draft}
           placeholder={listening ? 'Listening…' : placeholder}
           aria-label="Prompt"
-          onChange={e => {
+          onChange={(e) => {
             setDraft(e.target.value);
             typing.current.energy = Math.min(1.6, typing.current.energy + 0.22);
             typing.current.strokes = Math.min(4, typing.current.strokes + 1);
@@ -764,12 +802,12 @@ const PromptBar: React.FC<PromptBarProps> = ({
             aria-label="Add files and sources"
             aria-expanded={plusOpen}
             data-on={plusOpen ? '' : undefined}
-            onMouseDown={e => e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               setModelOpen(false);
               setEffortOpen(false);
               setActive(0);
-              setPlusOpen(v => !v);
+              setPlusOpen((v) => !v);
               focusInput();
             }}
           >
@@ -782,12 +820,12 @@ const PromptBar: React.FC<PromptBarProps> = ({
               aria-label="Choose model"
               aria-expanded={modelOpen}
               data-on={modelOpen ? '' : undefined}
-              onMouseDown={e => e.preventDefault()}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 setPlusOpen(false);
                 setEffortOpen(false);
                 setActive(Math.max(0, models.indexOf(model)));
-                setModelOpen(v => !v);
+                setModelOpen((v) => !v);
                 focusInput();
               }}
             >
@@ -803,11 +841,11 @@ const PromptBar: React.FC<PromptBarProps> = ({
               aria-expanded={effortOpen}
               data-on={effortOpen ? '' : undefined}
               data-max={maxed ? '' : undefined}
-              onMouseDown={e => e.preventDefault()}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 setPlusOpen(false);
                 setModelOpen(false);
-                setEffortOpen(v => !v);
+                setEffortOpen((v) => !v);
                 focusInput();
               }}
             >
@@ -823,7 +861,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
               aria-label={listening ? 'Stop dictation' : 'Dictate'}
               aria-pressed={listening}
               data-on={listening ? '' : undefined}
-              onMouseDown={e => e.preventDefault()}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={toggleListen}
             >
               {listening ? (
@@ -847,7 +885,7 @@ const PromptBar: React.FC<PromptBarProps> = ({
             aria-label={busy ? 'Stop' : 'Send'}
             data-armed={armed ? '' : undefined}
             data-pressed={pressed ? '' : undefined}
-            onMouseDown={e => e.preventDefault()}
+            onMouseDown={(e) => e.preventDefault()}
             onPointerDown={down}
             onPointerUp={up}
             onPointerCancel={up}

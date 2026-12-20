@@ -7,16 +7,25 @@ import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import express from 'express';
 
-test('candidate mailbox, tenant scope and final-report publication', async t => {
+test('candidate mailbox, tenant scope and final-report publication', async (t) => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const dir = await mkdtemp(path.join(tmpdir(), 'roundone-profile-'));
-  t.after(() => rm(dir, {recursive: true, force: true}));
-  await cp(path.join(root, 'backend'), path.join(dir, 'backend'), {recursive: true});
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await cp(path.join(root, 'backend'), path.join(dir, 'backend'), { recursive: true });
   await cp(path.join(root, 'package.json'), path.join(dir, 'package.json'));
-  await symlink(path.join(root, 'node_modules'), path.join(dir, 'node_modules'));
-  for (const key of ['DATABASE_URL','PGPASSWORD','SUPABASE_URL','VERCEL']) delete process.env[key];
-  Object.assign(process.env, {EMAIL_PROVIDER: 'resend', RESEND_API_KEY: 'fixture-test-key', PUBLIC_APP_URL: 'https://roundone.test'});
-  const load = name => import(pathToFileURL(path.join(dir, 'backend/src', name)));
+  await symlink(
+    path.join(root, 'node_modules'),
+    path.join(dir, 'node_modules'),
+    process.platform === 'win32' ? 'junction' : 'dir',
+  );
+  for (const key of ['DATABASE_URL', 'PGPASSWORD', 'SUPABASE_URL', 'VERCEL'])
+    delete process.env[key];
+  Object.assign(process.env, {
+    EMAIL_PROVIDER: 'resend',
+    RESEND_API_KEY: 'fixture-test-key',
+    PUBLIC_APP_URL: 'https://roundone.test',
+  });
+  const load = (name) => import(pathToFileURL(path.join(dir, 'backend/src', name)));
   const { db, initDatabase } = await load('db/database.js');
   initDatabase();
   t.after(() => db.close());
@@ -35,9 +44,11 @@ test('candidate mailbox, tenant scope and final-report publication', async t => 
   app.use(express.json());
   app.use('/billing', billingRouter);
   app.use(candidateRouter);
-  app.get('/recruiter', requireAuth, (_req, res) => res.json({ok:true}));
-  const server = await new Promise(resolve => { const instance = app.listen(0, '127.0.0.1', () => resolve(instance)); });
-  t.after(() => new Promise(resolve => server.close(resolve)));
+  app.get('/recruiter', requireAuth, (_req, res) => res.json({ ok: true }));
+  const server = await new Promise((resolve) => {
+    const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
+  });
+  t.after(() => new Promise((resolve) => server.close(resolve)));
   const httpFetch = globalThis.fetch;
   let sent;
   let deliveryFails = false;
@@ -45,58 +56,83 @@ test('candidate mailbox, tenant scope and final-report publication', async t => 
     assert.equal(url, 'https://api.resend.com/emails');
     sent = JSON.parse(init.body);
     assert.deepEqual(sent.to, ['sam@example.org']);
-    return deliveryFails ? Response.json({message:'own email address (mailowner@example.org)'},{status:403}) : Response.json({id:'test'});
+    return deliveryFails
+      ? Response.json({ message: 'own email address (mailowner@example.org)' }, { status: 403 })
+      : Response.json({ id: 'test' });
   });
-  const call = (url, token, body, method) => httpFetch(`http://127.0.0.1:${server.address().port}${url}`, {
-    method: method || (body ? 'PUT' : 'GET'),
-    headers: {'Content-Type':'application/json', ...(token ? {Authorization:`Bearer ${token}`} : {})},
-    body: body ? JSON.stringify(body) : undefined
-  });
-  const login = await call('/sign-in', null, {email:'Sam@example.org'}, 'POST');
+  const call = (url, token, body, method) =>
+    httpFetch(`http://127.0.0.1:${server.address().port}${url}`, {
+      method: method || (body ? 'PUT' : 'GET'),
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  const login = await call('/sign-in', null, { email: 'Sam@example.org' }, 'POST');
   assert.equal(login.status, 200);
-  assert.deepEqual(await login.json(), {sent:true});
+  assert.deepEqual(await login.json(), { sent: true });
   const link = new URL(sent.html.match(/href="([^"]+)"/)[1]);
   assert.equal(link.origin + link.pathname, 'https://roundone.test/portal/profile');
   const session = new URLSearchParams(link.hash.slice(1)).get('session');
   assert.equal((await call('/recruiter', session)).status, 401);
-  assert.equal((await call('/profile', signToken({email:'sam@example.org',org_id:'org-a'}))).status, 401);
+  assert.equal(
+    (await call('/profile', signToken({ email: 'sam@example.org', org_id: 'org-a' }))).status,
+    401,
+  );
   const before = await (await call('/profile', session)).json();
   assert.equal(before.profile.name, 'Sam');
-  assert.deepEqual(before.interviews[0].scorecard, {score:65, questions:[]});
+  assert.deepEqual(before.interviews[0].scorecard, { score: 65, questions: [] });
   assert.equal(JSON.stringify(before).includes('"internal"'), false);
   assert.equal(before.interviews[0].ai_score, null);
   assert.equal(before.interviews[0].outcome, null);
   assert.equal(JSON.stringify(before).includes('PRIVATE NOTE'), false);
-  assert.equal((await (await call('/profile',issueCandidateSession('other@example.org'))).json()).interviews.length,0);
+  assert.equal(
+    (await (await call('/profile', issueCandidateSession('other@example.org'))).json()).interviews
+      .length,
+    0,
+  );
 
-  const owner = signToken({org_id:'org-a',role:'recruiter'});
+  const owner = signToken({ org_id: 'org-a', role: 'recruiter' });
   const catalog = await (await call('/billing/pricing')).json();
-  assert.deepEqual(catalog.subscriptionPlans.map(p => p.label), ['Plus', 'Pro']);
+  assert.deepEqual(
+    catalog.subscriptionPlans.map((p) => p.label),
+    ['Plus', 'Pro'],
+  );
   for (const plan of catalog.subscriptionPlans) {
-    const selection = {type:'subscription', planId:plan.id};
+    const selection = { type: 'subscription', planId: plan.id };
     const quote = await (await call('/billing/quote', null, selection, 'POST')).json();
     assert.equal(quote.totalInr, plan.totalInr);
-    const orderResponse = await call('/billing/order', owner, {...selection, gateway:'demo', expectedAmountInr:plan.totalInr}, 'POST');
+    const orderResponse = await call(
+      '/billing/order',
+      owner,
+      { ...selection, gateway: 'demo', expectedAmountInr: plan.totalInr },
+      'POST',
+    );
     assert.equal(orderResponse.status, 200);
-    const {orderId} = await orderResponse.json();
+    const { orderId } = await orderResponse.json();
     const order = db.prepare('SELECT plan_id,status FROM billing_orders WHERE id = ?').get(orderId);
     assert.equal(order.plan_id, plan.id);
     assert.equal(order.status, 'pending');
   }
-  const wrongOrg = signToken({org_id:'org-b',role:'recruiter'});
-  const review = {outcome:'rejected',feedback:'Practice joining tables with duplicate keys.',includeScore:false};
-  assert.equal((await call('/reviews/iv', wrongOrg, review)).status,404);
-  assert.equal((await call('/reviews/iv', owner, {...review,feedback:' '})).status,400);
-  assert.equal((await call('/reviews/iv', owner, review)).status,200);
+  const wrongOrg = signToken({ org_id: 'org-b', role: 'recruiter' });
+  const review = {
+    outcome: 'rejected',
+    feedback: 'Practice joining tables with duplicate keys.',
+    includeScore: false,
+  };
+  assert.equal((await call('/reviews/iv', wrongOrg, review)).status, 404);
+  assert.equal((await call('/reviews/iv', owner, { ...review, feedback: ' ' })).status, 400);
+  assert.equal((await call('/reviews/iv', owner, review)).status, 200);
   const released = (await (await call('/profile', session)).json()).interviews[0];
   assert.equal(released.feedback, review.feedback);
-  assert.equal(released.outcome,'rejected');
-  assert.equal(released.ai_score,null);
-  assert.equal((await call('/reviews/iv', owner, {...review,includeScore:true})).status,200);
-  assert.equal((await (await call('/profile',session)).json()).interviews[0].ai_score,65);
+  assert.equal(released.outcome, 'rejected');
+  assert.equal(released.ai_score, null);
+  assert.equal((await call('/reviews/iv', owner, { ...review, includeScore: true })).status, 200);
+  assert.equal((await (await call('/profile', session)).json()).interviews[0].ai_score, 65);
 
   db.prepare("UPDATE candidates SET deleted_at = CURRENT_TIMESTAMP WHERE id = 'person'").run();
-  assert.equal((await (await call('/profile',session)).json()).interviews.length,0);
+  assert.equal((await (await call('/profile', session)).json()).interviews.length, 0);
   deliveryFails = true;
-  assert.equal((await call('/sign-in', null, {email:'sam@example.org'}, 'POST')).status,503);
+  assert.equal((await call('/sign-in', null, { email: 'sam@example.org' }, 'POST')).status, 503);
 });

@@ -1,6 +1,13 @@
 'use client';
 
-import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { animate, useReducedMotion, type AnimationPlaybackControls } from 'motion/react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDown01Icon, SparklesIcon, Tick02Icon } from '@hugeicons/core-free-icons';
@@ -38,7 +45,9 @@ const GLYPH_DONE = 0.55;
 const EMPTY_STEPS: string[] = [];
 
 const fmt = (ds: number) =>
-  ds < 600 ? `${(ds / 10).toFixed(1)}s` : `${Math.floor(ds / 600)}m ${((ds % 600) / 10).toFixed(1)}s`;
+  ds < 600
+    ? `${(ds / 10).toFixed(1)}s`
+    : `${Math.floor(ds / 600)}m ${((ds % 600) / 10).toFixed(1)}s`;
 const spoken = (ds: number) =>
   ds < 600
     ? `${(ds / 10).toFixed(1)} seconds`
@@ -72,7 +81,7 @@ const ThoughtLine: React.FC<ThoughtLineProps> = ({
   showTimer = true,
   onSettle,
   className = '',
-  style
+  style,
 }) => {
   const reduce = useReducedMotion();
   const [autoSettled, setAutoSettled] = useState(false);
@@ -111,12 +120,17 @@ const ThoughtLine: React.FC<ThoughtLineProps> = ({
     if (!breathEl) return undefined;
     const s = settleDuration / 1000;
     const loop = (el: HTMLElement, delay: number) =>
-      animate(el, { opacity: [trough, 1, trough] }, { duration: period, ease: EASE_IN_OUT, repeat: Infinity, delay });
+      animate(
+        el,
+        { opacity: [trough, 1, trough] },
+        { duration: period, ease: EASE_IN_OUT, repeat: Infinity, delay },
+      );
     let cancelled = false;
     const running: AnimationPlaybackControls[] = [];
     if (isWorking) {
       if (depth > 0) {
-        if (sheen) running.push(animate(breathEl, { opacity: 1 }, { duration: 0.2, ease: EASE_OUT }));
+        if (sheen)
+          running.push(animate(breathEl, { opacity: 1 }, { duration: 0.2, ease: EASE_OUT }));
         if (glyphEl) {
           const lead = animate(glyphEl, { opacity: trough }, { duration: 0.2, ease: EASE_OUT });
           running.push(lead);
@@ -129,16 +143,18 @@ const ThoughtLine: React.FC<ThoughtLineProps> = ({
           running.push(loop(breathEl, 0.14));
         }
       } else {
-        if (glyphEl) running.push(animate(glyphEl, { opacity: 1 }, { duration: 0.2, ease: EASE_OUT }));
+        if (glyphEl)
+          running.push(animate(glyphEl, { opacity: 1 }, { duration: 0.2, ease: EASE_OUT }));
         running.push(animate(breathEl, { opacity: 1 }, { duration: 0.2, ease: EASE_OUT }));
       }
     } else {
-      if (glyphEl) running.push(animate(glyphEl, { opacity: GLYPH_DONE }, { duration: s, ease: EASE_OUT }));
+      if (glyphEl)
+        running.push(animate(glyphEl, { opacity: GLYPH_DONE }, { duration: s, ease: EASE_OUT }));
       running.push(animate(breathEl, { opacity: 1 }, { duration: s, ease: EASE_OUT }));
     }
     return () => {
       cancelled = true;
-      running.forEach(a => a.stop());
+      running.forEach((a) => a.stop());
     };
   }, [isWorking, period, depth, trough, settleDuration, glyph, sheen]);
 
@@ -273,7 +289,7 @@ const ThoughtLine: React.FC<ThoughtLineProps> = ({
           '--tl-settle': `${settleDuration}ms`,
           '--tl-blur': `${settleBlur}px`,
           '--tl-shimmer': `${shimmerDuration}s`,
-          ...style
+          ...style,
         } as CSSProperties
       }
     >
@@ -286,7 +302,7 @@ const ThoughtLine: React.FC<ThoughtLineProps> = ({
           aria-expanded={toggle ? open : undefined}
           tabIndex={toggle ? 0 : -1}
           onClick={() => {
-            if (toggle) setOpen(v => !v);
+            if (toggle) setOpen((v) => !v);
           }}
         >
           {head}

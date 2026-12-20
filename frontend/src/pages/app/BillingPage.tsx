@@ -1,25 +1,31 @@
 import { formatInr } from '@/lib/money';
 import { useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import {
-  Activity,
-  CreditCard,
-  Download,
-  ExternalLink,
-  Receipt,
-  Sparkles,
-} from 'lucide-react';
-import { CheckoutModal } from '@/components/app/CheckoutModal';
+import { Activity, CreditCard, Download, ExternalLink, Receipt, Sparkles } from 'lucide-react';
+import { CheckoutModal } from '@/components/app/billing/CheckoutModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
-import { dollars, InterviewOffers, type InterviewOffer } from '@/components/InterviewOffers';
-import { isValidQuantity, quoteQuantity } from '../../../../backend/src/billing/interviewQuantity.js';
+import {
+  dollars,
+  InterviewOffers,
+  type InterviewOffer,
+} from '@/components/billing/InterviewOffers';
+import {
+  isValidQuantity,
+  quoteQuantity,
+} from '../../../../backend/src/billing/interviewQuantity.js';
 import offers from '../../../../backend/src/billing/interviewOffers.json';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 
-interface WorkspacePlan { id: string; label: string; months: number; includedInterviews: number; totalUsd: number }
+interface WorkspacePlan {
+  id: string;
+  label: string;
+  months: number;
+  includedInterviews: number;
+  totalUsd: number;
+}
 
 interface BillingOrder {
   id: string;
@@ -84,8 +90,7 @@ interface UsageTelemetry {
 export function BillingPage() {
   useDocumentHead({
     title: 'Usage & Billing — FlexHire Workspace',
-    description:
-      'View remaining interview credits, compare plans, and find your workspace orders.',
+    description: 'View remaining interview credits, compare plans, and find your workspace orders.',
   });
 
   const [params] = useSearchParams();
@@ -97,7 +102,9 @@ export function BillingPage() {
 
   const requested = Number(params.get('quantity'));
   const validQuantity = isValidQuantity(requested);
-  const [offer, setOffer] = useState<InterviewOffer>(validQuantity ? quoteQuantity(requested) : offers[0]);
+  const [offer, setOffer] = useState<InterviewOffer>(
+    validQuantity ? quoteQuantity(requested) : offers[0],
+  );
 
   const [orders, setOrders] = useState<BillingOrder[]>([]);
   const [events, setEvents] = useState<BillingEvent[]>([]);
@@ -106,11 +113,14 @@ export function BillingPage() {
 
   const [planChoice, setPlanChoice] = useState(params.get('plan') || '');
   const [plans, setPlans] = useState<WorkspacePlan[]>([]);
-  const selectedPlan = plans.find(p => p.id === planChoice);
+  const selectedPlan = plans.find((p) => p.id === planChoice);
   const [checkoutOpen, setCheckoutOpen] = useState(!!planChoice || validQuantity);
   const requestedPlan = params.get('plan');
   useEffect(() => {
-    if (requestedPlan) { setPlanChoice(requestedPlan); setCheckoutOpen(true); }
+    if (requestedPlan) {
+      setPlanChoice(requestedPlan);
+      setCheckoutOpen(true);
+    }
   }, [requestedPlan]);
 
   const [statusMsg, setStatusMsg] = useState('');
@@ -119,7 +129,9 @@ export function BillingPage() {
   const loadBilling = () => {
     setLoading(true);
     Promise.all([
-      apiFetch<{subscriptionPlans: WorkspacePlan[]}>('/billing/pricing').then(r => setPlans(r.subscriptionPlans)).catch(() => setErrorMsg('Could not load subscription plans. Refresh to try again.')),
+      apiFetch<{ subscriptionPlans: WorkspacePlan[] }>('/billing/pricing')
+        .then((r) => setPlans(r.subscriptionPlans))
+        .catch(() => setErrorMsg('Could not load subscription plans. Refresh to try again.')),
       apiFetch<{
         creditsRemaining: number;
         plan: string;
@@ -183,7 +195,11 @@ export function BillingPage() {
       title="Usage and billing"
       actions={
         methods?.stripeConfigured ? (
-          <button type="button" onClick={openPortal} className="r1-btn-secondary h-[38px] text-[13px]">
+          <button
+            type="button"
+            onClick={openPortal}
+            className="r1-btn-secondary h-[38px] text-[13px]"
+          >
             <ExternalLink className="h-4 w-4" />
             Stripe portal
           </button>
@@ -331,14 +347,37 @@ export function BillingPage() {
       {tab === 'ppu' && (
         <>
           <h2 className="mt-6 text-xl font-semibold">Interview packs</h2>
-          <InterviewOffers onChoose={selected => { setPlanChoice(''); setOffer(selected); setCheckoutOpen(true); }} />
+          <InterviewOffers
+            onChoose={(selected) => {
+              setPlanChoice('');
+              setOffer(selected);
+              setCheckoutOpen(true);
+            }}
+          />
           <h2 className="mt-8 text-xl font-semibold">Workspace plans</h2>
-          {planChoice && !loading && !selectedPlan && <p role="status">This plan is unavailable. Choose an available option below.</p>}
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">{plans.map(p => <MagicBentoPanel key={p.id} bodyClassName="space-y-3 p-5">
-            <h3 className="font-semibold">{p.label}</h3>
-            <p>{dollars(p.totalUsd)} · {p.includedInterviews} interviews for {p.months} {p.months === 1 ? 'month' : 'months'}</p>
-            <button className="r1-btn-secondary" onClick={() => { setPlanChoice(p.id); setCheckoutOpen(true); }}>Review {p.label} checkout</button>
-          </MagicBentoPanel>)}</div>
+          {planChoice && !loading && !selectedPlan && (
+            <p role="status">This plan is unavailable. Choose an available option below.</p>
+          )}
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {plans.map((p) => (
+              <MagicBentoPanel key={p.id} bodyClassName="space-y-3 p-5">
+                <h3 className="font-semibold">{p.label}</h3>
+                <p>
+                  {dollars(p.totalUsd)} · {p.includedInterviews} interviews for {p.months}{' '}
+                  {p.months === 1 ? 'month' : 'months'}
+                </p>
+                <button
+                  className="r1-btn-secondary"
+                  onClick={() => {
+                    setPlanChoice(p.id);
+                    setCheckoutOpen(true);
+                  }}
+                >
+                  Review {p.label} checkout
+                </button>
+              </MagicBentoPanel>
+            ))}
+          </div>
         </>
       )}
 
@@ -388,7 +427,9 @@ export function BillingPage() {
                           )}
                         </td>
                         <td className="px-4 py-3 font-mono font-semibold">
-                          {ord.amount_inr != null ? formatInr(ord.amount_inr) : `$${Number(ord.amount_usd || 0).toFixed(2)} USD`}
+                          {ord.amount_inr != null
+                            ? formatInr(ord.amount_inr)
+                            : `$${Number(ord.amount_usd || 0).toFixed(2)} USD`}
                         </td>
                         <td className="px-4 py-3 font-mono text-[11px] uppercase">
                           <div>{ord.status}</div>
@@ -438,7 +479,11 @@ export function BillingPage() {
                   <div key={ev.id} className="flex justify-between py-2">
                     <span>{ev.event}</span>
                     <span className="text-[var(--muted)]">
-                      {ev.amount_inr != null ? `${formatInr(ev.amount_inr)} · ` : ev.amount_usd != null ? `$${Number(ev.amount_usd).toFixed(2)} · ` : ''}
+                      {ev.amount_inr != null
+                        ? `${formatInr(ev.amount_inr)} · `
+                        : ev.amount_usd != null
+                          ? `$${Number(ev.amount_usd).toFixed(2)} · `
+                          : ''}
                       {ev.created_at ? new Date(ev.created_at).toLocaleDateString() : ''}
                     </span>
                   </div>

@@ -1,6 +1,14 @@
 'use client';
 
-import React, { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import React, {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 
 export type HoldButtonSize = 'sm' | 'md' | 'lg';
 export type HoldButtonDirection = 'right' | 'up';
@@ -59,10 +67,11 @@ const EASE_OUT = (t: number) => 1 - Math.pow(1 - t, 3);
 const SIZES: Record<HoldButtonSize, string> = {
   sm: 'h-9 px-4 text-[13px]',
   md: 'h-11 px-[22px] text-[15px]',
-  lg: 'h-[52px] px-7 text-[17px]'
+  lg: 'h-[52px] px-7 text-[17px]',
 };
 
-const GLOW = 'inset_0_1px_0_rgba(255,255,255,0.06),0_10px_32px_-6px_color-mix(in_srgb,var(--hb-fill)_70%,transparent)';
+const GLOW =
+  'inset_0_1px_0_rgba(255,255,255,0.06),0_10px_32px_-6px_color-mix(in_srgb,var(--hb-fill)_70%,transparent)';
 
 const LABEL_SPAN =
   '[grid-area:1/1] inline-flex items-center gap-2 whitespace-nowrap [transition:opacity_200ms_ease,filter_200ms_ease]';
@@ -105,7 +114,7 @@ const HoldButton: React.FC<HoldButtonProps> = ({
   disabled = false,
   onHold,
   onTap,
-  className = ''
+  className = '',
 }) => {
   const [phase, setPhase] = useState<Phase>('idle');
   const [input, setInput] = useState<Input>(null);
@@ -199,7 +208,8 @@ const HoldButton: React.FC<HoldButtonProps> = ({
     if (e.pointerId !== gesture.current.pointerId) return;
     gesture.current.pointerId = null;
     try {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+      if (e.currentTarget.hasPointerCapture(e.pointerId))
+        e.currentTarget.releasePointerCapture(e.pointerId);
     } catch {}
     release(options);
   };
@@ -306,7 +316,7 @@ const HoldButton: React.FC<HoldButtonProps> = ({
     '--hb-release': `${releaseTime}ms`,
     '--hb-press': pressScale,
     '--hb-wave': `${wave ? waveAmplitude : 0}px`,
-    '--hb-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)'
+    '--hb-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
   } as CSSProperties;
 
   return (
@@ -323,13 +333,13 @@ const HoldButton: React.FC<HoldButtonProps> = ({
       style={cssVars}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
-      onPointerUp={e => endPointer(e)}
-      onPointerCancel={e => endPointer(e, { drifted: true })}
-      onLostPointerCapture={e => endPointer(e, { drifted: true })}
+      onPointerUp={(e) => endPointer(e)}
+      onPointerCancel={(e) => endPointer(e, { drifted: true })}
+      onLostPointerCapture={(e) => endPointer(e, { drifted: true })}
       onPointerLeave={handlePointerLeave}
       onKeyDown={handleKeyDown}
       onKeyUp={handleKeyUp}
-      onContextMenu={e => e.preventDefault()}
+      onContextMenu={(e) => e.preventDefault()}
     >
       <style>{STYLE}</style>
       <span
@@ -348,7 +358,10 @@ const HoldButton: React.FC<HoldButtonProps> = ({
           <span className="hb-label grid place-items-center">{labels}</span>
         </span>
       </span>
-      <span id={hintId} className="absolute h-px w-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)]">
+      <span
+        id={hintId}
+        className="absolute h-px w-px overflow-hidden whitespace-nowrap [clip-path:inset(50%)]"
+      >
         Press and hold for {Math.round(holdTime / 100) / 10} seconds to confirm
       </span>
     </button>

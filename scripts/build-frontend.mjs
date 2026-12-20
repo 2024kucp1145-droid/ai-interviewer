@@ -31,6 +31,4 @@ for (const fileName of legacyHtmlEntries) {
   fs.writeFileSync(path.join(publicDir, fileName), builtHtml, 'utf8');
 }
 
-console.log(
-  `Synced unified SPA shell across ${legacyHtmlEntries.length} legacy HTML entrypoints.`,
-);
+console.log(`Synced unified SPA shell across ${legacyHtmlEntries.length} legacy HTML entrypoints.`);

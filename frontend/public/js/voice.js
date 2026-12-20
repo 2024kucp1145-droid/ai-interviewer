@@ -1,12 +1,12 @@
 /**
  * Universal Cross-Browser Voice Engine (Production Grade)
- * 
+ *
  * Works 100% on:
  * - Google Chrome (Desktop & Mobile)
  * - Apple Safari & iOS Safari
  * - Mozilla Firefox (Desktop & Mobile)
  * - Microsoft Edge, Brave, Opera
- * 
+ *
  * Combines:
  * 1. Web Speech API (Instant zero-latency preview on Chrome/Edge)
  * 2. MediaRecorder + Server-Side Gemini Multimodal STT (Universal across Safari, Firefox, iOS, Android)
@@ -15,7 +15,15 @@
  */
 
 export class VoiceManager {
-  constructor({ token, onInterimResult, onFinalResult, onError, onSpeakStart, onSpeakEnd, onTranscribing } = {}) {
+  constructor({
+    token,
+    onInterimResult,
+    onFinalResult,
+    onError,
+    onSpeakStart,
+    onSpeakEnd,
+    onTranscribing,
+  } = {}) {
     this.token = token || '';
     this.onInterimResult = onInterimResult || (() => {});
     this.onFinalResult = onFinalResult || (() => {});
@@ -25,7 +33,9 @@ export class VoiceManager {
     this.onTranscribing = onTranscribing || (() => {});
 
     this.synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
-    this.speechSupported = typeof window !== 'undefined' && ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window);
+    this.speechSupported =
+      typeof window !== 'undefined' &&
+      ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window);
 
     // MediaRecorder & AudioContext states
     this.mediaStream = null;
@@ -103,7 +113,9 @@ export class VoiceManager {
           // Restart recognition if abruptly stopped
           setTimeout(() => {
             if (this._shouldListen && !this._recognitionActive) {
-              try { this.recognition.start(); } catch (e) {}
+              try {
+                this.recognition.start();
+              } catch (e) {}
             }
           }, 250);
         } else if (event.error !== 'no-speech') {
@@ -138,14 +150,23 @@ export class VoiceManager {
    * Initializes Universal Microphone Stream for all browsers
    */
   async initUniversalAudio() {
-    if (this.mediaStream && this.mediaStream.getAudioTracks().some(t => t.readyState === 'live')) {
+    if (
+      this.mediaStream &&
+      this.mediaStream.getAudioTracks().some((t) => t.readyState === 'live')
+    ) {
       if (this.audioContext && this.audioContext.state === 'suspended') {
-        try { await this.audioContext.resume(); } catch (e) {}
+        try {
+          await this.audioContext.resume();
+        } catch (e) {}
       }
       return true;
     }
     this.mediaStream = null;
-    if (typeof navigator === 'undefined' || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.mediaDevices ||
+      !navigator.mediaDevices.getUserMedia
+    ) {
       return false;
     }
 
@@ -154,8 +175,8 @@ export class VoiceManager {
         audio: {
           echoCancellation: true,
           noiseSuppression: true,
-          autoGainControl: true
-        }
+          autoGainControl: true,
+        },
       });
 
       this.mediaStream = stream;
@@ -164,11 +185,15 @@ export class VoiceManager {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
         if (this.audioContext && this.audioContext.state !== 'closed') {
-          try { await this.audioContext.close(); } catch (e) {}
+          try {
+            await this.audioContext.close();
+          } catch (e) {}
         }
         this.audioContext = new AudioCtx();
         if (this.audioContext.state === 'suspended') {
-          try { await this.audioContext.resume(); } catch (e) {}
+          try {
+            await this.audioContext.resume();
+          } catch (e) {}
         }
         const source = this.audioContext.createMediaStreamSource(stream);
         this.analyser = this.audioContext.createAnalyser();
@@ -237,7 +262,9 @@ export class VoiceManager {
 
     try {
       this.audioChunks = [];
-      this.mediaRecorder = mimeType ? new MediaRecorder(this.mediaStream, { mimeType }) : new MediaRecorder(this.mediaStream);
+      this.mediaRecorder = mimeType
+        ? new MediaRecorder(this.mediaStream, { mimeType })
+        : new MediaRecorder(this.mediaStream);
 
       this.mediaRecorder.ondataavailable = (event) => {
         if (event.data && event.data.size > 0) {
@@ -309,7 +336,9 @@ export class VoiceManager {
     }
 
     if (this.recognition && this._recognitionActive) {
-      try { this.recognition.stop(); } catch (e) {}
+      try {
+        this.recognition.stop();
+      } catch (e) {}
     }
 
     if (this.mediaRecorder && this.isRecordingAudio) {
@@ -361,7 +390,7 @@ export class VoiceManager {
 
         const res = await fetch(`/i/${this.token}/transcribe`, {
           method: 'POST',
-          body: formData
+          body: formData,
         });
 
         if (res.ok) {
@@ -401,7 +430,7 @@ export class VoiceManager {
       const res = await fetch('/api/tts/speak', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: text.trim(), voice: 'en-IN-female' })
+        body: JSON.stringify({ text: text.trim(), voice: 'en-IN-female' }),
       });
 
       if (res.ok) {
@@ -455,7 +484,9 @@ export class VoiceManager {
       utterance.lang = 'en-IN';
 
       const voices = this.synth.getVoices();
-      const preferredVoice = voices.find(v => v.lang.includes('en-IN') || v.lang.includes('en-GB') || v.lang.includes('en-US'));
+      const preferredVoice = voices.find(
+        (v) => v.lang.includes('en-IN') || v.lang.includes('en-GB') || v.lang.includes('en-US'),
+      );
       if (preferredVoice) {
         utterance.voice = preferredVoice;
       }

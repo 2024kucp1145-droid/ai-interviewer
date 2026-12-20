@@ -1,0 +1,15 @@
+.r1-workspace :is(button, a, input, select, textarea):focus-visible,
+.r1-public :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.r1-workspace-body
+  :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea) {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+}
+.r1-workspace-bar .r1-btn-secondary,
+.r1-workspace-body .r1-btn-secondary,
+.r1-workspace-body .r1-btn-primary {
+  min-height: 40px;
+}

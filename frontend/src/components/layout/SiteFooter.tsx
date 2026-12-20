@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FlexHireIcon } from '@/components/BrandMark';
+import { FlexHireIcon } from '@/components/layout/BrandMark';
 import { useSitePages } from '@/lib/siteConfig';
 import { isSafeUrl } from '@/lib/sanitizeHtml';
 
@@ -153,7 +153,12 @@ export function SiteFooter() {
                 </a>
               </li>
               {footerPages.map((p) => {
-                const isExternal = Boolean(p.link_url && !p.has_content && isSafeUrl(p.link_url, true, false) && /^https?:\/\//i.test(p.link_url));
+                const isExternal = Boolean(
+                  p.link_url &&
+                  !p.has_content &&
+                  isSafeUrl(p.link_url, true, false) &&
+                  /^https?:\/\//i.test(p.link_url),
+                );
                 return (
                   <li key={p.id}>
                     {isExternal ? (

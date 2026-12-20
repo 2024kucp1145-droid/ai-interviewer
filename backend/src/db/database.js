@@ -5,13 +5,16 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const isVercel = Boolean(process.env.VERCEL);
-const dbPath = process.env.NODE_ENV === 'test' && process.env.TEST_SQLITE_IN_MEMORY === '1'
-  ? ':memory:'
-  : isVercel
-    ? path.join('/tmp', 'ai_interviewer.db')
-    : path.resolve(__dirname, '../../../ai_interviewer.db');
+const dbPath =
+  process.env.NODE_ENV === 'test' && process.env.TEST_SQLITE_IN_MEMORY === '1'
+    ? ':memory:'
+    : isVercel
+      ? path.join('/tmp', 'ai_interviewer.db')
+      : path.resolve(__dirname, '../../../ai_interviewer.db');
 
-export const db = new Database(process.env.NODE_ENV === 'test' && process.env.SQLITE_TEST_PATH || dbPath);
+export const db = new Database(
+  (process.env.NODE_ENV === 'test' && process.env.SQLITE_TEST_PATH) || dbPath,
+);
 db.pragma('journal_mode = WAL');
 db.pragma('busy_timeout = 5000');
 // Turn off strict foreign keys constraint enforcement at database connection level
@@ -20,29 +23,42 @@ db.pragma('foreign_keys = OFF');
 
 export function eraseLocalCandidate(candidateId, orgId) {
   return db.transaction(() => {
-    const candidate = db.prepare('SELECT id FROM candidates WHERE id = ? AND org_id = ?').get(candidateId, orgId);
+    const candidate = db
+      .prepare('SELECT id FROM candidates WHERE id = ? AND org_id = ?')
+      .get(candidateId, orgId);
     if (!candidate) return false;
 
-    const interviews = db.prepare('SELECT id FROM interviews WHERE candidate_id = ?').all(candidateId);
+    const interviews = db
+      .prepare('SELECT id FROM interviews WHERE candidate_id = ?')
+      .all(candidateId);
     for (const { id } of interviews) {
-      db.prepare(`
+      db.prepare(
+        `
         DELETE FROM webhook_deliveries WHERE org_id = ? AND
           CASE WHEN json_valid(payload) THEN json_extract(payload, '$.data.interviewId') END = ?
-      `).run(orgId, id);
+      `,
+      ).run(orgId, id);
       db.prepare('DELETE FROM turns WHERE interview_id = ?').run(id);
       db.prepare('DELETE FROM reports WHERE interview_id = ?').run(id);
       db.prepare('DELETE FROM report_shares WHERE interview_id = ?').run(id);
       db.prepare('DELETE FROM proctor_snapshots WHERE interview_id = ?').run(id);
-      db.prepare('DELETE FROM platform_activities WHERE entity_id = ? AND org_id = ?').run(id, orgId);
+      db.prepare('DELETE FROM platform_activities WHERE entity_id = ? AND org_id = ?').run(
+        id,
+        orgId,
+      );
     }
     db.prepare('DELETE FROM interviews WHERE candidate_id = ?').run(candidateId);
-    db.prepare("DELETE FROM platform_activities WHERE actor_type = 'candidate' AND actor_id = ?").run(candidateId);
-    db.prepare(`
+    db.prepare(
+      "DELETE FROM platform_activities WHERE actor_type = 'candidate' AND actor_id = ?",
+    ).run(candidateId);
+    db.prepare(
+      `
       UPDATE candidates
       SET name = '[DELETED_DPDP]', email = '', phone = NULL, resume_text = NULL,
           consent_at = NULL, consent_version = NULL, deleted_at = COALESCE(deleted_at, CURRENT_TIMESTAMP)
       WHERE id = ? AND org_id = ?
-    `).run(candidateId, orgId);
+    `,
+    ).run(candidateId, orgId);
     return true;
   })();
 }
@@ -476,7 +492,7 @@ CREATE TABLE IF NOT EXISTS admin_invites (
       // Column already exists
     }
   };
-  addColumn('admin_otps','attempts','INTEGER NOT NULL DEFAULT 0');
+  addColumn('admin_otps', 'attempts', 'INTEGER NOT NULL DEFAULT 0');
   addColumn('users', 'full_name', 'TEXT');
   addColumn('users', 'phone', 'TEXT');
   addColumn('users', 'job_title', 'TEXT');
@@ -565,17 +581,23 @@ CREATE TABLE IF NOT EXISTS admin_invites (
   addColumn('interviews', 'code_history', 'TEXT');
 
   try {
-    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_admin_uid ON users(admin_uid) WHERE admin_uid IS NOT NULL');
+    db.exec(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_admin_uid ON users(admin_uid) WHERE admin_uid IS NOT NULL',
+    );
   } catch (e) {
     // Ignore if exists
   }
 
   // Platform Settings Initial Seeding
   try {
-    const insertSetting = db.prepare('INSERT OR IGNORE INTO platform_settings (key, value) VALUES (?, ?)');
+    const insertSetting = db.prepare(
+      'INSERT OR IGNORE INTO platform_settings (key, value) VALUES (?, ?)',
+    );
     insertSetting.run('require_admin_approval', '0');
     insertSetting.run('max_admin_seats', 'unlimited');
-    db.prepare("UPDATE platform_settings SET value = 'unlimited' WHERE key = 'max_admin_seats' AND value = '3'").run();
+    db.prepare(
+      "UPDATE platform_settings SET value = 'unlimited' WHERE key = 'max_admin_seats' AND value = '3'",
+    ).run();
     insertSetting.run('default_trial_credits', '10');
   } catch (e) {
     console.warn('Settings seed notice:', e.message);
@@ -583,10 +605,12 @@ CREATE TABLE IF NOT EXISTS admin_invites (
 
   // Seed default admin organization
   try {
-    db.prepare(`
+    db.prepare(
+      `
       INSERT OR IGNORE INTO organizations (id, name, industry, plan, included_interviews)
       VALUES ('org_platform_admins', 'Platform Administration Team', 'Platform Management', 'enterprise', 999999)
-    `).run();
+    `,
+    ).run();
   } catch (e) {
     // Non-fatal
   }
@@ -595,10 +619,17 @@ CREATE TABLE IF NOT EXISTS admin_invites (
   try {
     const actCount = db.prepare('SELECT COUNT(*) as c FROM platform_activities').get().c;
     if (actCount === 0) {
-      db.prepare(`
+      db.prepare(
+        `
         INSERT INTO platform_activities (id, action, actor_type, actor_email, actor_name, details, created_at)
         VALUES ('act_init_1', 'PLATFORM_INITIALIZED', 'system', 'system@platform.internal', 'Platform Core', ?, CURRENT_TIMESTAMP)
-      `).run(JSON.stringify({ environment: isVercel ? 'vercel' : 'local', adminMode: 'open_registration' }));
+      `,
+      ).run(
+        JSON.stringify({
+          environment: isVercel ? 'vercel' : 'local',
+          adminMode: 'open_registration',
+        }),
+      );
     }
   } catch (e) {
     console.warn('Activity seed notice:', e.message);
@@ -609,10 +640,12 @@ CREATE TABLE IF NOT EXISTS admin_invites (
     const jobCount = db.prepare('SELECT COUNT(*) as c FROM jobs').get().c;
     if (jobCount === 0) {
       const defaultOrgId = 'org_default';
-      db.prepare(`
+      db.prepare(
+        `
         INSERT OR IGNORE INTO organizations (id, name, industry, plan, included_interviews)
         VALUES (?, 'PrincyAI Hiring Team', 'Technology', 'enterprise', 1000)
-      `).run(defaultOrgId);
+      `,
+      ).run(defaultOrgId);
 
       const starterJobs = [
         {
@@ -623,7 +656,7 @@ CREATE TABLE IF NOT EXISTS admin_invites (
           max_minutes: 15,
           max_questions: 6,
           leetcode_problem: '1',
-          jd: 'Looking for a passionate Fullstack Engineer with hands-on experience in modern JavaScript/TypeScript, React on frontend, and Node.js on backend services.'
+          jd: 'Looking for a passionate Fullstack Engineer with hands-on experience in modern JavaScript/TypeScript, React on frontend, and Node.js on backend services.',
         },
         {
           id: 'job_python_starter',
@@ -633,7 +666,7 @@ CREATE TABLE IF NOT EXISTS admin_invites (
           max_minutes: 15,
           max_questions: 6,
           leetcode_problem: '20',
-          jd: 'Seeking a Backend Python Engineer proficient in high-throughput API architectures, asynchronous processing, and database optimization.'
+          jd: 'Seeking a Backend Python Engineer proficient in high-throughput API architectures, asynchronous processing, and database optimization.',
         },
         {
           id: 'job_frontend_starter',
@@ -643,17 +676,29 @@ CREATE TABLE IF NOT EXISTS admin_invites (
           max_minutes: 15,
           max_questions: 6,
           leetcode_problem: '21',
-          jd: 'Responsible for building pixel-perfect, accessible, and high-performance user interfaces using React and modern CSS architectures.'
-        }
+          jd: 'Responsible for building pixel-perfect, accessible, and high-performance user interfaces using React and modern CSS architectures.',
+        },
       ];
 
       for (const sj of starterJobs) {
-        db.prepare(`
+        db.prepare(
+          `
           INSERT OR IGNORE INTO jobs (
             id, org_id, title, jd_text, skills, qualifications, level, max_minutes, max_questions,
             interview_type, question_mode, category, leetcode_problem, show_timer, auto_submit_timer
           ) VALUES (?, ?, ?, ?, ?, 'B.Tech/BE in CS or practical experience', 'junior', ?, ?, 'technical', 'ai_adaptive', ?, ?, 1, 1)
-        `).run(sj.id, defaultOrgId, sj.title, sj.jd, sj.skills, sj.max_minutes, sj.max_questions, sj.category, sj.leetcode_problem);
+        `,
+        ).run(
+          sj.id,
+          defaultOrgId,
+          sj.title,
+          sj.jd,
+          sj.skills,
+          sj.max_minutes,
+          sj.max_questions,
+          sj.category,
+          sj.leetcode_problem,
+        );
       }
       console.log('✓ Seeded starter interview roles for cold-start resilience');
     }
@@ -666,7 +711,8 @@ CREATE TABLE IF NOT EXISTS admin_invites (
           id: 'res_cheat_prevention_2026',
           slug: 'how-ai-video-proctoring-stops-cheating-2026',
           title: 'How AI Video Proctoring & Real-Time Code Analysis Eliminate Proxy Hiring in 2026',
-          summary: 'A deep dive into multi-modal vision neural networks, continuous camera heartbeat verification, clipboard burst auditing, and browser integrity locks.',
+          summary:
+            'A deep dive into multi-modal vision neural networks, continuous camera heartbeat verification, clipboard burst auditing, and browser integrity locks.',
           category: 'Guides',
           author_name: 'Dr. Sarah Lin',
           author_role: 'Head of AI Trust & Safety',
@@ -706,13 +752,15 @@ Real developers type with progressive cadence. When an editor detects a **sudden
 
 ## The Verdict for Technical Recruiters
 
-By combining continuous proctoring with automated LeetCode testcase execution, teams can confidently screen hundreds of applicants while ensuring that only genuine engineering talent advances to the onsite round.`
+By combining continuous proctoring with automated LeetCode testcase execution, teams can confidently screen hundreds of applicants while ensuring that only genuine engineering talent advances to the onsite round.`,
         },
         {
           id: 'res_roundone_vs_hackerrank',
           slug: 'roundone-ai-vs-hackerrank-technical-interview-comparison',
-          title: 'FlexHire vs HackerRank: Technical Hiring Platform Comparison for High-Growth Startups',
-          summary: 'Comparing pricing models, automated multi-turn voice interviews, live anti-cheat proctoring, and recruiter time-to-hire across leading assessment tools.',
+          title:
+            'FlexHire vs HackerRank: Technical Hiring Platform Comparison for High-Growth Startups',
+          summary:
+            'Comparing pricing models, automated multi-turn voice interviews, live anti-cheat proctoring, and recruiter time-to-hire across leading assessment tools.',
           category: 'Comparisons',
           author_name: 'Aditya Verma',
           author_role: 'VP of Engineering',
@@ -744,13 +792,15 @@ A static automated test can verify that a candidate's code passes 5 test cases. 
 2. Can they explain edge cases to another developer?
 3. What would they change if the data stream scaled to 10 million events per second?
 
-With FlexHire, the conversational AI interviewer listens to candidate explanations in real-time and asks dynamic technical probes—replicating a senior staff engineer's evaluation for less than the cost of a coffee.`
+With FlexHire, the conversational AI interviewer listens to candidate explanations in real-time and asks dynamic technical probes—replicating a senior staff engineer's evaluation for less than the cost of a coffee.`,
         },
         {
           id: 'res_scaling_tech_hiring_2026',
           slug: 'complete-guide-screening-200-engineers-without-burnout',
-          title: 'The 2026 Guide to Screening 200+ Full-Stack Developers Without Engineering Burnout',
-          summary: 'How fast-growing companies replace 40 hours of manual technical screening calls with automated AI first rounds while improving candidate satisfaction.',
+          title:
+            'The 2026 Guide to Screening 200+ Full-Stack Developers Without Engineering Burnout',
+          summary:
+            'How fast-growing companies replace 40 hours of manual technical screening calls with automated AI first rounds while improving candidate satisfaction.',
           category: 'Tech Hiring',
           author_name: 'Priya Sharma',
           author_role: 'Talent Acquisition Partner',
@@ -761,7 +811,7 @@ With FlexHire, the conversational AI interviewer listens to candidate explanatio
           sort_order: 3,
           content: `## The Hidden Cost of Engineering First Rounds
 
-For every open Senior Backend or Full-Stack position, a typical tech startup receives between **250 and 600 applications**. 
+For every open Senior Backend or Full-Stack position, a typical tech startup receives between **250 and 600 applications**.
 
 If your senior engineers spend 45 minutes on just 20 first-round screens, that equals **15 hours of lost sprint development time** every single week.
 
@@ -791,19 +841,32 @@ Leading talent teams have restructured their pipeline into an asynchronous first
 Contrary to initial assumptions, engineers consistently prefer on-demand AI screening over awkward phone screenings:
 - No scheduling friction across timezones.
 - Full access to a professional VS Code Monaco editor.
-- Immediate clarity on test execution and requirements.`
-        }
+- Immediate clarity on test execution and requirements.`,
+        },
       ];
 
       for (const a of sampleArticles) {
-        db.prepare(`
+        db.prepare(
+          `
           INSERT INTO resources (
             id, slug, title, summary, content, category, author_name, author_role,
             read_time, cover_image, tags, is_published, views_count, sort_order
           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 42, ?)
-        `).run(
-          a.id, a.slug, a.title, a.summary, a.content, a.category, a.author_name,
-          a.author_role, a.read_time, a.cover_image, a.tags, a.is_published, a.sort_order
+        `,
+        ).run(
+          a.id,
+          a.slug,
+          a.title,
+          a.summary,
+          a.content,
+          a.category,
+          a.author_name,
+          a.author_role,
+          a.read_time,
+          a.cover_image,
+          a.tags,
+          a.is_published,
+          a.sort_order,
         );
       }
       console.log('✓ Seeded starter editorial & blog resources for public discovery');
@@ -818,10 +881,15 @@ Contrary to initial assumptions, engineers consistently prefer on-demand AI scre
 export function isPostgresConfigured() {
   return Boolean(
     (process.env.DATABASE_URL && process.env.DATABASE_URL.trim()) ||
-    (process.env.PGPASSWORD && process.env.PGPASSWORD.trim())
+    (process.env.PGPASSWORD && process.env.PGPASSWORD.trim()),
   );
 }
 
 // Export PostgreSQL connection pool and query helpers
-export { getPostgresPool, query as pgQuery, queryOne as pgQueryOne, execute as pgExecute, checkPostgresConnection } from './postgres.js';
-
+export {
+  getPostgresPool,
+  query as pgQuery,
+  queryOne as pgQueryOne,
+  execute as pgExecute,
+  checkPostgresConnection,
+} from './postgres.js';

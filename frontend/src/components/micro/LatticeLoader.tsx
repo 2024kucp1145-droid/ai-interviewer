@@ -4,16 +4,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState, type CSSProperties
 
 export type LatticeStatus = 'working' | 'done' | 'error';
 export type LatticePatternName =
-  | 'arrow'
-  | 'dots'
-  | 'orbit'
-  | 'ripple'
-  | 'snake'
-  | 'spiral'
-  | 'sweep'
-  | 'spin'
-  | 'rain'
-  | 'pulse';
+  'arrow' | 'dots' | 'orbit' | 'ripple' | 'snake' | 'spiral' | 'sweep' | 'spin' | 'rain' | 'pulse';
 export type LatticeGrid = 3 | 4;
 
 export interface LatticePattern {
@@ -56,31 +47,62 @@ const PATTERNS: Record<LatticePatternName, Partial<Record<LatticeGrid, ResolvedP
   spiral: { 3: { cells: [0, 1, 2, 7, 8, 3, 6, 5, 4], loop: 9, scale: 1.2, lit: 0.35 } },
   orbit: {
     3: { cells: [0, 1, 2, 7, null, 3, 6, 5, 4], loop: 8, scale: 1.2 },
-    4: { cells: [0, 1, 2, 3, 11, null, null, 4, 10, null, null, 5, 9, 8, 7, 6], loop: 6, scale: 1.2, lit: 0.45 }
+    4: {
+      cells: [0, 1, 2, 3, 11, null, null, 4, 10, null, null, 5, 9, 8, 7, 6],
+      loop: 6,
+      scale: 1.2,
+      lit: 0.45,
+    },
   },
   snake: {
     3: { cells: [0, 1, 2, 5, 4, 3, 6, 7, 8], loop: 9, scale: 1, lit: 0.35 },
-    4: { cells: [0, 1, 2, 3, 7, 6, 5, 4, 8, 9, 10, 11, 15, 14, 13, 12], loop: 16, scale: 1, lit: 0.25 }
+    4: {
+      cells: [0, 1, 2, 3, 7, 6, 5, 4, 8, 9, 10, 11, 15, 14, 13, 12],
+      loop: 16,
+      scale: 1,
+      lit: 0.25,
+    },
   },
-  sweep: { 4: { cells: [0, 1, 2, 3, 1, 2, 3, 4, 2, 3, 4, 5, 3, 4, 5, 6], loop: 5, scale: 1, lit: 0.45 } },
-  spin: { 4: { cells: [0, 0, 1, 1, 0, 0, 1, 1, 3, 3, 2, 2, 3, 3, 2, 2], loop: 4, scale: 1.6, lit: 0.35 } },
-  rain: { 4: { cells: [0, 2, 1, 3, 1, 3, 2, 4, 2, 4, 3, 5, 3, 5, 4, 6], loop: 4, scale: 1.2, lit: 0.35 } },
-  pulse: { 4: { cells: [2, 1, 1, 2, 1, 0, 0, 1, 1, 0, 0, 1, 2, 1, 1, 2], loop: 2.4, scale: 2.5, lit: 0.45 } }
+  sweep: {
+    4: { cells: [0, 1, 2, 3, 1, 2, 3, 4, 2, 3, 4, 5, 3, 4, 5, 6], loop: 5, scale: 1, lit: 0.45 },
+  },
+  spin: {
+    4: { cells: [0, 0, 1, 1, 0, 0, 1, 1, 3, 3, 2, 2, 3, 3, 2, 2], loop: 4, scale: 1.6, lit: 0.35 },
+  },
+  rain: {
+    4: { cells: [0, 2, 1, 3, 1, 3, 2, 4, 2, 4, 3, 5, 3, 5, 4, 6], loop: 4, scale: 1.2, lit: 0.35 },
+  },
+  pulse: {
+    4: {
+      cells: [2, 1, 1, 2, 1, 0, 0, 1, 1, 0, 0, 1, 2, 1, 1, 2],
+      loop: 2.4,
+      scale: 2.5,
+      lit: 0.45,
+    },
+  },
 };
 const DEFAULT_PATTERN: Record<LatticeGrid, LatticePatternName> = { 3: 'orbit', 4: 'sweep' };
 const MARKS: Record<LatticeGrid, Record<'done' | 'error', number[]>> = {
   3: { done: [2, 3, 5, 7], error: [0, 2, 4, 6, 8] },
-  4: { done: [7, 8, 10, 13], error: [0, 3, 5, 6, 9, 10, 12, 15] }
+  4: { done: [7, 8, 10, 13], error: [0, 3, 5, 6, 9, 10, 12, 15] },
 };
 
-const resolvePattern = (pattern: LatticePatternName | LatticePattern, grid: LatticeGrid): ResolvedPattern => {
+const resolvePattern = (
+  pattern: LatticePatternName | LatticePattern,
+  grid: LatticeGrid,
+): ResolvedPattern => {
   if (typeof pattern === 'string') {
     const named = PATTERNS[pattern];
     return (named && named[grid]) || (PATTERNS[DEFAULT_PATTERN[grid]][grid] as ResolvedPattern);
   }
   const cells = Array.from({ length: grid * grid }, (_, i) => pattern.cells[i] ?? null);
-  const max = Math.max(0, ...cells.filter(v => v != null));
-  return { cells, loop: pattern.loop ?? max + 4.2, scale: pattern.scale ?? 1, lit: pattern.lit ?? 0.62 };
+  const max = Math.max(0, ...cells.filter((v) => v != null));
+  return {
+    cells,
+    loop: pattern.loop ?? max + 4.2,
+    scale: pattern.scale ?? 1,
+    lit: pattern.lit ?? 0.62,
+  };
 };
 const CELL =
   'h-[var(--ll-cell)] w-[var(--ll-cell)] [border-radius:max(1px,calc(var(--ll-cell)*0.25))] [background:var(--ll-color)] group-data-[shape=round]:rounded-full';
@@ -88,7 +110,7 @@ const LIT: Record<number, string> = {
   62: 'animate-[lattice-on_var(--ll-cycle)_infinite]',
   45: 'animate-[lattice-on-45_var(--ll-cycle)_infinite]',
   35: 'animate-[lattice-on-35_var(--ll-cycle)_infinite]',
-  25: 'animate-[lattice-on-25_var(--ll-cycle)_infinite]'
+  25: 'animate-[lattice-on-25_var(--ll-cycle)_infinite]',
 };
 const STYLE = `
 @keyframes lattice-on { 0%, 100% { opacity: var(--ll-idle); } 18%, 42% { opacity: var(--ll-peak); } 62% { opacity: var(--ll-idle); } }
@@ -103,7 +125,9 @@ const STYLE = `
 }
 `;
 const fmt = (ds: number) =>
-  ds < 600 ? `${(ds / 10).toFixed(1)}s` : `${Math.floor(ds / 600)}m ${((ds % 600) / 10).toFixed(1)}s`;
+  ds < 600
+    ? `${(ds / 10).toFixed(1)}s`
+    : `${Math.floor(ds / 600)}m ${((ds % 600) / 10).toFixed(1)}s`;
 const spoken = (ds: number) =>
   ds < 600
     ? `${(ds / 10).toFixed(1)} seconds`
@@ -130,7 +154,7 @@ const LatticeLoader: React.FC<LatticeLoaderProps> = ({
   showTimer = true,
   elapsed,
   className = '',
-  style
+  style,
 }) => {
   const n: LatticeGrid = grid === 4 ? 4 : 3;
   const pat = resolvePattern(pattern, n);
@@ -164,7 +188,10 @@ const LatticeLoader: React.FC<LatticeLoaderProps> = ({
 
   useEffect(() => {
     if (status === 'working') setAnnounce(`${label}, in progress`);
-    else setAnnounce(`${status === 'done' ? doneLabel : errorLabel}${showTimer ? ` ${spoken(dsRef.current)}` : ''}`);
+    else
+      setAnnounce(
+        `${status === 'done' ? doneLabel : errorLabel}${showTimer ? ` ${spoken(dsRef.current)}` : ''}`,
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status]);
 
@@ -190,7 +217,7 @@ const LatticeLoader: React.FC<LatticeLoaderProps> = ({
           '--ll-peak': 1,
           '--ll-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
           '--ll-ease-in-out': 'cubic-bezier(0.77, 0, 0.175, 1)',
-          ...style
+          ...style,
         } as CSSProperties
       }
     >
