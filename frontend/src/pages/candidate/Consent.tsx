@@ -115,7 +115,7 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
                 onClick={handleConsentContinue}
                 className="r1-btn-primary disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {consentSubmitting ? 'Confirming…' : 'Agree & test microphone'}
+                {consentSubmitting ? 'Confirming…' : 'Agree & check devices'}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>

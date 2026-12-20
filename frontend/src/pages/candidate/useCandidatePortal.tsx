@@ -49,12 +49,7 @@ export function useCandidatePortal() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Pre-flight Audio Check
-  const [micState, setMicState] = useState<'idle' | 'active' | 'denied'>('idle');
-  const [micLevel, setMicLevel] = useState(0);
   const [preflightBusy, setPreflightBusy] = useState(false);
-  const micStreamRef = useRef<MediaStream | null>(null);
-  const micFrameRef = useRef<number | null>(null);
-  const audioCtxRef = useRef<AudioContext | null>(null);
 
   // Live Interview
   const [turns, setTurns] = useState<InterviewTurn[]>([]);
@@ -130,21 +125,6 @@ export function useCandidatePortal() {
     }
     return null;
   }, [turns]);
-
-  const stopPreflightMic = useCallback(() => {
-    if (micFrameRef.current !== null) {
-      cancelAnimationFrame(micFrameRef.current);
-      micFrameRef.current = null;
-    }
-    if (micStreamRef.current) {
-      micStreamRef.current.getTracks().forEach((t) => t.stop());
-      micStreamRef.current = null;
-    }
-    if (audioCtxRef.current) {
-      audioCtxRef.current.close().catch(() => {});
-      audioCtxRef.current = null;
-    }
-  }, []);
 
   const stopAiAudio = useCallback(() => {
     voiceFetch.current?.abort();
@@ -265,12 +245,11 @@ export function useCandidatePortal() {
     (error: unknown) => {
       if (!(error instanceof ApiError) || error.payload.code !== 'HIRING_CLOSED') return false;
       stopAiAudio();
-      stopPreflightMic();
       recStreamRef.current?.getTracks().forEach((track) => track.stop());
       setStage('hiring_closed');
       return true;
     },
-    [stopAiAudio, stopPreflightMic],
+    [stopAiAudio],
   );
 
   const loadSession = useCallback(
@@ -388,13 +367,12 @@ export function useCandidatePortal() {
     }
     return () => {
       controller.abort();
-      stopPreflightMic();
       stopAiAudio();
       if (recStreamRef.current) {
         recStreamRef.current.getTracks().forEach((t) => t.stop());
       }
     };
-  }, [resolvedToken, publicJobId, handleClosed, loadSession, stopAiAudio, stopPreflightMic]);
+  }, [resolvedToken, publicJobId, handleClosed, loadSession, stopAiAudio]);
 
   // Live countdown timer during in_progress
   useEffect(() => {
@@ -513,37 +491,6 @@ export function useCandidatePortal() {
     }
   };
 
-  const startMicCheck = async () => {
-    stopPreflightMic();
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      micStreamRef.current = stream;
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const ctx = new AudioCtx();
-      audioCtxRef.current = ctx;
-      const source = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-      const buffer = new Uint8Array(analyser.frequencyBinCount);
-      setMicState('active');
-
-      const tick = () => {
-        analyser.getByteFrequencyData(buffer);
-        const sum = buffer.reduce((acc, v) => acc + v, 0);
-        const avg = sum / buffer.length;
-        setMicLevel(Math.min(100, Math.round((avg / 96) * 100)));
-        micFrameRef.current = requestAnimationFrame(tick);
-      };
-      micFrameRef.current = requestAnimationFrame(tick);
-    } catch {
-      reportIncident('microphone');
-      setMicState('denied');
-    }
-  };
-
   const previewVoice = () => {
     enableVoice();
     void speakQuestion('Hello. Can you hear me?', false, true);
@@ -558,7 +505,6 @@ export function useCandidatePortal() {
       setPreflightBusy(false);
       return;
     }
-    stopPreflightMic();
     setErrorMsg('');
     try {
       const res = await apiFetch<{
@@ -910,9 +856,6 @@ export function useCandidatePortal() {
     speakingAi,
     previewVoice,
     voiceNotice,
-    micState,
-    startMicCheck,
-    micLevel,
     beginLiveInterview,
     proctorBanner,
     setProctorBanner,
