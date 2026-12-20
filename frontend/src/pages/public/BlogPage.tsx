@@ -227,11 +227,14 @@ export function BlogPage() {
 
   return (
     <PageShell>
-      <section className="r1-section">
+      <section className="r1-section fh-guides">
         <div className="r1-container">
           <h1 className="mt-2.5 max-w-[18ch] font-display text-[44px] leading-[1.03] tracking-[-0.02em] text-[var(--text)] md:text-[60px]">
             Hiring guides
           </h1>
+          <p className="mt-3 text-[var(--muted)]">
+            Practical advice for planning interviews and reviewing answers.
+          </p>
 
           {/* Filters */}
           <div className="mt-8 flex flex-col justify-between gap-4 border-y border-[var(--border)] py-4 md:flex-row md:items-center">

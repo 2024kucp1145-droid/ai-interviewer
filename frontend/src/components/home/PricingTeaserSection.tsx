@@ -10,14 +10,14 @@ export function PricingTeaserSection({ standalone = false }: { standalone?: bool
     <section
       id="pricing"
       aria-labelledby="pricing-heading"
-      className="r1-section border-b border-[var(--border)]"
+      className="fh-prices r1-section border-b border-[var(--border)]"
     >
       <div className="r1-container">
         <Heading id="pricing-heading" className="font-display text-4xl tracking-tight md:text-5xl">
           Interview pricing
         </Heading>
         <p className="mt-3 text-[var(--muted)]">
-          Choose your quantity or save with a one-time pack. All prices in USD.
+          Choose a quantity or a one-time pack. Prices are in USD.
         </p>
         <InterviewOffers
           onChoose={(offer) => {

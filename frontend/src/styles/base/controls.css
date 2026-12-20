@@ -12,12 +12,12 @@
 }
 
 .r1-section {
-  padding-block: 68px;
+  padding-block: 50px;
 }
 
 @media (min-width: 768px) {
   .r1-section {
-    padding-block: 96px;
+    padding-block: 76px;
   }
 }
 
@@ -43,7 +43,6 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 44px;
   padding-inline: 20px;
   border-radius: var(--radius-btn);
   background-color: var(--accent-btn, var(--accent));
@@ -52,7 +51,12 @@
   font-weight: 600;
   border: 1px solid var(--accent-btn, var(--accent));
   cursor: pointer;
-  white-space: nowrap;
+  white-space: normal;
+  min-height: 44px;
+  height: auto;
+  padding-block: 8px;
+  line-height: 1.35;
+  text-align: center;
   transition:
     background-color 150ms ease,
     border-color 150ms ease,
@@ -70,7 +74,6 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 44px;
   padding-inline: 18px;
   border-radius: var(--radius-btn);
   background-color: var(--surface);
@@ -79,7 +82,12 @@
   font-weight: 500;
   border: 1px solid var(--border);
   cursor: pointer;
-  white-space: nowrap;
+  white-space: normal;
+  min-height: 44px;
+  height: auto;
+  padding-block: 8px;
+  line-height: 1.35;
+  text-align: center;
   transition:
     border-color 150ms ease,
     background-color 150ms ease,
@@ -117,7 +125,7 @@ dialog.r1-modal-dialog {
 }
 
 @media (max-width: 639px) {
-  .r1-header-account-link {
+  .fh-site-header .r1-header-account-link {
     display: none;
   }
 }

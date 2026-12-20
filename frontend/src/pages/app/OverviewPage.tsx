@@ -236,7 +236,7 @@ export function OverviewPage() {
             className="r1-btn-secondary h-[38px] px-3 text-[13px]"
           >
             <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-            {sampleBusy ? 'Adding...' : 'Add sample role'}
+            {sampleBusy ? 'Adding...' : 'Try a sample role'}
           </button>
         </div>
       }
@@ -273,11 +273,11 @@ export function OverviewPage() {
         items={[
           {
             id: 'kpi-credits',
-            title: 'Remaining Credits',
+            title: 'Credits left',
             content: (
               <div className="flex h-full flex-col justify-between">
                 <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>Remaining Credits</span>
+                  <span>Credits left</span>
                   <CreditCard className="h-4 w-4 text-[var(--accent)]" />
                 </div>
                 <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
@@ -330,7 +330,7 @@ export function OverviewPage() {
           },
           {
             id: 'kpi-spend',
-            title: 'AI Usage & Spend',
+            title: 'AI usage',
             content: (
               <div className="flex h-full flex-col justify-between">
                 <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
@@ -497,7 +497,7 @@ export function OverviewPage() {
                         <button
                           type="button"
                           onClick={() => setShareJob(job)}
-                          title="Share link or dispatch"
+                          title="Invite candidates"
                           aria-label={`Share ${job.title}`}
                           className="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--muted)] hover:text-[var(--text)]"
                         >
@@ -507,7 +507,7 @@ export function OverviewPage() {
                           to={`/app/interviews/${job.id}/results`}
                           className="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
                         >
-                          Merit ({job.completed_candidates ?? 0})
+                          Results ({job.completed_candidates ?? 0})
                         </Link>
                       </div>
                     </div>
@@ -527,7 +527,7 @@ export function OverviewPage() {
                 to="/app/candidates"
                 className="inline-flex items-center gap-1 font-mono text-[12px] text-[var(--accent)] no-underline"
               >
-                Roster <ArrowRight className="h-3.5 w-3.5" />
+                View candidates <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 

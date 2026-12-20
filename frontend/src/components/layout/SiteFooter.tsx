@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FlexHireIcon } from '@/components/layout/BrandMark';
+import { Brand } from './Brand';
 import { useSitePages } from '@/lib/siteConfig';
 import { isSafeUrl } from '@/lib/sanitizeHtml';
 
@@ -13,23 +13,11 @@ export function SiteFooter() {
           {/* Column 1: Brand */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2.5 text-[var(--text)]">
-              <FlexHireIcon className="h-6 w-6 shrink-0" />
-              <span className="font-display text-[22px] font-bold leading-none tracking-[-0.02em]">
-                Flex<span style={{ color: '#4F46E5' }}>Hire</span>
-              </span>
+              <Brand />
             </div>
             <p className="m-0 max-w-[30ch] text-[14px] leading-relaxed text-[var(--muted)]">
-              Friendly automated first-round interviews and clear scorecards for growing hiring
-              teams.
+              AI interviews and scorecards for hiring teams.
             </p>
-            <div className="mt-1 inline-flex items-center gap-2 font-mono text-[12px] text-[var(--muted)]">
-              <span
-                className="h-2 w-2 rounded-full"
-                style={{ backgroundColor: 'var(--status-green-text)' }}
-                aria-hidden="true"
-              />
-              <span>All interview rooms online</span>
-            </div>
           </div>
 
           {/* Column 2: Product */}
@@ -51,7 +39,7 @@ export function SiteFooter() {
                   to="/#inside-interview"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
-                  Inside a call
+                  Interview demo
                 </Link>
               </li>
               <li>
@@ -59,7 +47,7 @@ export function SiteFooter() {
                   to="/pricing"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
-                  Pricing estimator
+                  Pricing
                 </Link>
               </li>
               <li>
@@ -67,7 +55,7 @@ export function SiteFooter() {
                   to="/app"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
-                  Recruiter console
+                  Hiring workspace
                 </Link>
               </li>
             </ul>
@@ -187,7 +175,9 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-[var(--border)] pt-6 text-[13px] text-[var(--muted)] sm:flex-row sm:items-center">
           <span>&copy; 2026 FlexHire. All rights reserved.</span>
-          <span className="font-mono text-[12px]">Easy setup · 120+ Role Templates</span>
+          <span className="font-mono text-[12px]">
+            <Link to="/portal/profile">Candidate sign in</Link>
+          </span>
         </div>
       </div>
     </footer>

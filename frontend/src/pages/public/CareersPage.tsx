@@ -119,7 +119,7 @@ export function CareersPage() {
                   Company careers
                 </p>
                 <h1 className="mt-2 font-display text-[38px] leading-tight text-[var(--text)]">
-                  Find a company’s open roles
+                  Find open roles
                 </h1>
                 <p className="mt-2.5 text-[15px] text-[var(--muted)]">
                   Enter the organization ID from the hiring team to see its open roles.
@@ -136,7 +136,8 @@ export function CareersPage() {
                     type="text"
                     value={orgInput}
                     onChange={(e) => setOrgInput(e.target.value)}
-                    placeholder="org_..."
+                    aria-label="Organization ID"
+                    placeholder="Organization ID"
                     required
                     className="h-[44px] flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[14px] text-[var(--text)]"
                   />
@@ -161,7 +162,7 @@ export function CareersPage() {
                   {
                     id: 'careers-browser',
                     label: 'Candidate Room',
-                    title: 'Runs in Any Browser',
+                    title: 'Join from your browser',
                     description:
                       'Zero downloads or plugins needed — join voice & code screens with a single link.',
                   },

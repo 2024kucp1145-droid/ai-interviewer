@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Copy, Eye, Plus, RefreshCw } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { RoleWizardModal } from '@/components/app/interviews/RoleWizardModal';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { apiFetch } from '@/lib/api';
@@ -193,9 +193,15 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
 
   if (!jobs.length) {
     return (
-      <p className="mt-6 text-[14px] text-[var(--muted)]">
-        Create an assessment to start a candidate pipeline.
-      </p>
+      <div className="r1-card mt-6 p-7">
+        <h2 className="text-2xl">Invite your first candidate</h2>
+        <p className="mt-2 mb-5 text-[var(--muted)]">
+          Set up an interview to track invitations, answers and hiring decisions here.
+        </p>
+        <Link className="r1-btn-primary" to="/app/templates">
+          Choose a template <ArrowRight size={16} />
+        </Link>
+      </div>
     );
   }
 

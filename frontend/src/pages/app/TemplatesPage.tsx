@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Delete02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { BookmarkPlus, CloudDownload, Code2, Search, Trash2 } from 'lucide-react';
@@ -8,7 +8,8 @@ import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
 import SwipeRow from '@/components/reactbits/SwipeRow';
-import { getDefaultsForRole, ROLE_CATEGORIES } from '@/data/roleCatalog';
+import { RoleTemplates, templates } from '@/components/shared/RoleTemplates';
+import { ROLE_CATEGORIES } from '@/data/roleCatalog';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 import type { LeetCodeSummary, OrgCustomProblem } from '@/types/app';
@@ -31,8 +32,7 @@ interface CatalogQuestion {
 export function TemplatesPage() {
   useDocumentHead({
     title: 'Templates & Question Bank — FlexHire Workspace',
-    description:
-      'Browse 100+ industry roles, 120+ domain questions, 4,000+ LeetCode exercises, and organization custom banks.',
+    description: 'Customize an interview template, browse questions or create your own exercises.',
   });
 
   const navigate = useNavigate();
@@ -44,7 +44,10 @@ export function TemplatesPage() {
   const [topics, setTopics] = useState<TopicItem[]>([]);
   const [selectedTopic, setSelectedTopic] = useState('');
   const [roleCategoryFilter, setRoleCategoryFilter] = useState('');
-  const [search, setSearch] = useState('');
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(
+    () => templates.find((t) => t.title === params.get('role'))?.title ?? '',
+  );
   const [preset, setPreset] = useState<{ title: string; category: string } | null>(null);
   const [syncingLc, setSyncingLc] = useState(false);
   const [notice, setNotice] = useState('');
@@ -139,7 +142,7 @@ export function TemplatesPage() {
       }),
     });
     loadCustom();
-    setNotice('Saved question to your Organization Custom Bank.');
+    setNotice('Saved to My questions.');
     setTimeout(() => setNotice(''), 3000);
   };
 
@@ -188,25 +191,27 @@ export function TemplatesPage() {
   const qLower = search.trim().toLowerCase();
 
   const [visibleRoles, setVisibleRoles] = useState(8);
-  const matches = ROLE_CATEGORIES.filter(
-    (group) => !roleCategoryFilter || group.category === roleCategoryFilter,
-  )
-    .flatMap((group) => group.roles.map((role) => ({ role, category: group.category })))
-    .filter((item) => (item.role + ' ' + item.category).toLowerCase().includes(qLower));
+  const matches = templates.filter(
+    ({ title, category }) =>
+      (!roleCategoryFilter || category === roleCategoryFilter) &&
+      (title + ' ' + category).toLowerCase().includes(qLower),
+  );
 
   return (
     <RecruiterShell
-      title="Templates and questions"
+      title="Templates"
       actions={
-        <button
-          type="button"
-          disabled={syncingLc}
-          onClick={handleSyncLeetCode}
-          className="r1-btn-secondary h-[38px] px-3 text-[12px]"
-        >
-          <CloudDownload className="h-3.5 w-3.5 text-[var(--accent)]" />
-          {syncingLc ? 'Syncing...' : 'Sync coding exercises'}
-        </button>
+        tab === 'coding' && (
+          <button
+            type="button"
+            disabled={syncingLc}
+            onClick={handleSyncLeetCode}
+            className="r1-btn-secondary h-[38px] px-3 text-[12px]"
+          >
+            <CloudDownload className="h-3.5 w-3.5 text-[var(--accent)]" />
+            {syncingLc ? 'Syncing...' : 'Sync coding exercises'}
+          </button>
+        )
       }
     >
       {notice && (
@@ -235,12 +240,16 @@ export function TemplatesPage() {
             activeValue={tab}
             items={[
               { value: 'roles', label: 'Role templates' },
-              { value: 'bank', label: 'Catalog' },
-              { value: 'coding', label: 'Coding' },
-              { value: 'custom', label: 'Org Questions' },
-              { value: 'org_coding', label: 'Org Coding' },
+              { value: 'bank', label: 'Questions' },
+              { value: 'coding', label: 'Coding exercises' },
+              { value: 'custom', label: 'My questions' },
+              { value: 'org_coding', label: 'My exercises' },
             ]}
-            onValueChange={(nextTab) => setTab(nextTab as typeof tab)}
+            onValueChange={(nextTab) => {
+              setTab(nextTab as typeof tab);
+              setSearch('');
+              setVisibleRoles(8);
+            }}
           />
         </div>
 
@@ -282,25 +291,7 @@ export function TemplatesPage() {
                 </label>
                 <span role="status">{matches.length} matching templates</span>
               </div>
-              <MagicBentoPanel bodyClassName="r1-template-list">
-                {matches.slice(0, visibleRoles).map(({ role, category }) => (
-                  <article key={category + role}>
-                    <div>
-                      <span>{category}</span>
-                      <h2>{role}</h2>
-                      <p>{getDefaultsForRole(role, category).skills}</p>
-                    </div>
-                    <button
-                      type="button"
-                      className="r1-btn-secondary"
-                      onClick={() => setPreset({ title: role, category })}
-                    >
-                      Use template
-                    </button>
-                  </article>
-                ))}
-                {!matches.length && <p>No matching roles. Try another industry or search term.</p>}
-              </MagicBentoPanel>
+              <RoleTemplates items={matches.slice(0, visibleRoles)} onChoose={setPreset} />
               {matches.length > visibleRoles && (
                 <button
                   className="r1-btn-secondary mt-4"

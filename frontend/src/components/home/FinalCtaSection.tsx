@@ -25,7 +25,7 @@ export function FinalCtaSection({ onStartTrial }: FinalCtaSectionProps) {
                 className="mt-2 font-display text-[36px] leading-[1.06] tracking-[-0.02em] md:text-[46px]"
                 style={{ color: 'var(--code-text)' }}
               >
-                Run your first interview
+                Ready to invite a candidate?
               </h2>
               <p className="mt-3 text-[16px] leading-[1.6]" style={{ color: 'var(--code-muted)' }}>
                 Choose a role and send your first candidate an interview link.
@@ -34,7 +34,7 @@ export function FinalCtaSection({ onStartTrial }: FinalCtaSectionProps) {
 
             <div className="flex shrink-0 flex-wrap items-center gap-3">
               <button type="button" onClick={onStartTrial} className="r1-btn-primary">
-                Start free trial
+                Set up an interview
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
               <a

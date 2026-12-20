@@ -1,3 +1,4 @@
+import { questionCount, QuestionCount } from '@/components/shared/QuestionCount';
 import { compilerLanguages } from '@/data/roleCatalog';
 import { InterviewTools } from '@/components/app/interviews/InterviewTools';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -129,7 +130,7 @@ export function InterviewDetailPage() {
         setQuestionMode(j.question_mode || 'ai_adaptive');
         setCustomQuestions(j.custom_questions || '');
         setMaxMinutes(j.max_minutes || 20);
-        setMaxQuestions(j.max_questions || 6);
+        setMaxQuestions(questionCount(j.max_questions));
         setShowTimer(j.show_timer !== 0);
         setAutoSubmitTimer(j.auto_submit_timer !== 0);
         setTerminalRequired(Boolean(j.terminal_required));
@@ -479,13 +480,13 @@ export function InterviewDetailPage() {
               radius={12}
             >
               <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
-                Role settings and scoring rules
+                Role and scoring
               </h2>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                    Role Title
+                    Role title
                   </label>
                   <input
                     type="text"
@@ -613,17 +614,7 @@ export function InterviewDetailPage() {
                     />
                   </div>
                   <div>
-                    <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                      Questions
-                    </label>
-                    <input
-                      type="number"
-                      min={2}
-                      max={25}
-                      value={maxQuestions}
-                      onChange={(e) => setMaxQuestions(Number(e.target.value))}
-                      className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[13px]"
-                    />
+                    <QuestionCount value={maxQuestions} onChange={setMaxQuestions} />
                   </div>
                 </div>
               </div>
@@ -872,7 +863,7 @@ export function InterviewDetailPage() {
 
                 <div>
                   <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                    Candidate Name
+                    Candidate name
                   </label>
                   <input
                     type="text"
@@ -951,7 +942,7 @@ export function InterviewDetailPage() {
                 {generatedLink && (
                   <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3">
                     <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                      Candidate Interview URL
+                      Interview link
                     </p>
                     <p className="mt-1 truncate font-mono text-[12px] text-[var(--text)]">
                       {generatedLink}

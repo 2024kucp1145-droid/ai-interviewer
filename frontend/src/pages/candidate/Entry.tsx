@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react';
-import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { CandidatePortalModel } from './useCandidatePortal';
 export function Entry({ model }: { model: CandidatePortalModel }) {
   const { stage, handleEntrySubmit, entryInput, setEntryInput } = model;
@@ -11,7 +11,7 @@ export function Entry({ model }: { model: CandidatePortalModel }) {
             Your interview
           </p>
           <h1 className="mt-2 font-display text-[36px] leading-[1.08] tracking-[-0.02em]">
-            Open your interview invitation
+            Join your interview
           </h1>
           <p className="mt-3 text-[15px] leading-[1.6] text-[var(--muted)]">
             Paste the link or code from your interview invitation.
@@ -30,7 +30,7 @@ export function Entry({ model }: { model: CandidatePortalModel }) {
                 required
                 value={entryInput}
                 onChange={(e) => setEntryInput(e.target.value)}
-                placeholder="https://…/interview.html?token=… or token ID"
+                placeholder="Paste your link or code"
                 className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[13px] text-[var(--text)] outline-none focus:border-[var(--accent)]"
               />
             </div>
@@ -40,39 +40,9 @@ export function Entry({ model }: { model: CandidatePortalModel }) {
             </button>
           </form>
 
-          <MagicBento
-            className="mt-6"
-            columns={3}
-            minCellWidth={130}
-            rowHeight={96}
-            autoHeight
-            interactive
-            enableTilt
-            intro={false}
-            textAutoHide={false}
-            gap={10}
-            radius={10}
-            items={[
-              {
-                id: 'room-browser',
-                label: 'Browser Ready',
-                title: 'No Downloads',
-                description: 'Runs directly in your browser tab.',
-              },
-              {
-                id: 'room-voice',
-                label: 'Microphone',
-                title: 'Voice or text',
-                description: 'Speak your answer or type it.',
-              },
-              {
-                id: 'room-rubric',
-                label: 'After the interview',
-                title: 'Hiring team review',
-                description: 'The team reviews your answers.',
-              },
-            ]}
-          />
+          <p className="mt-5 text-sm text-[var(--muted)]">
+            Answer by voice or text in your browser. Your hiring team reviews the answers.
+          </p>
         </MagicBentoPanel>
       )}
     </>

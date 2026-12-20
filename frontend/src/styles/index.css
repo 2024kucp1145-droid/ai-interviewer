@@ -1,4 +1,4 @@
-/* Hallmark · RoundOne AI · theme: Dusk (by request) · dusk: fog/periwinkle-apricot/glass · scope: site and app · signature: transcript-backed scorecards · navigation: recruiter workflow and focused candidate stages */
+/* FlexHire shared theme and page styles */
 @import 'tailwindcss' source('..');
 @import '@fontsource/ibm-plex-mono/latin-400.css';
 @import '@fontsource/ibm-plex-mono/latin-600.css';
@@ -14,3 +14,4 @@
 @import './recruiter/profile.css';
 @import './recruiter/templates.css';
 @import './admin/content.css';
+@import './public/story.css';

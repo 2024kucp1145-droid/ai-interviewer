@@ -1,3 +1,4 @@
+import { questionCount } from '@/components/shared/QuestionCount';
 import { ArrowRight, FileUp, Loader2 } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { CandidatePortalModel } from './useCandidatePortal';
@@ -30,9 +31,10 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
                 : 'Prepare for your screening'}
             </h1>
             <p className="mt-3 text-[15px] leading-[1.6] text-[var(--muted)]">
-              {session?.job_title || 'Technical Screening'} · {session?.max_questions || 6}{' '}
-              structured questions · {session?.max_minutes || 15} minutes max. Responses are
-              transcribed, quoted verbatim, and scored strictly against this role’s rubric.
+              {session?.job_title || 'Technical Screening'} ·{' '}
+              {questionCount(session?.max_questions)} questions · Up to {session?.max_minutes || 15}{' '}
+              minutes. We transcribe spoken answers and show the hiring team how each score relates
+              to your responses.
             </p>
 
             {/* Resume upload */}

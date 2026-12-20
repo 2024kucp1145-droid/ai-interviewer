@@ -66,39 +66,39 @@ export interface PillNavProps {
 const THEMES = {
   dark: {
     '--pn-surface': 'rgba(24, 28, 36, 0.86)',
-    '--pn-solid': '#181C24',
+    '--pn-solid': '#1b1b30',
     '--pn-edge': 'rgba(242, 236, 225, 0.12)',
     '--pn-rim': 'rgba(255, 255, 255, 0.08)',
     '--pn-shadow': '0 10px 24px -14px rgba(0, 0, 0, 0.65), 0 2px 6px -3px rgba(0, 0, 0, 0.35)',
     '--pn-text': 'rgba(242, 236, 225, 0.68)',
     '--pn-strong': '#F2ECE1',
-    '--pn-pill': 'linear-gradient(180deg, #F5EFE6 0%, #E7DFD1 100%)',
+    '--pn-pill': '#bab4ff',
     '--pn-pill-ink': '#11141A',
     '--pn-pill-shadow':
       'inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px -6px rgba(0, 0, 0, 0.55)',
-    '--pn-dot': '#A8B1F5',
+    '--pn-dot': '#bab4ff',
     '--pn-ring': 'rgba(168, 177, 245, 0.55)',
     '--pn-row-hover': 'rgba(242, 236, 225, 0.06)',
-    '--pn-tile': 'linear-gradient(180deg, #222834 0%, #181C24 100%)',
+    '--pn-tile': 'linear-gradient(180deg, #222834 0%, #1b1b30 100%)',
     '--pn-tile-rim':
       'inset 0 0 0 1px rgba(242, 236, 225, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 8px -4px rgba(0, 0, 0, 0.6)',
   },
   light: {
     '--pn-surface': 'rgba(255, 253, 249, 0.9)',
-    '--pn-solid': '#FFFDF9',
+    '--pn-solid': '#ffffff',
     '--pn-edge': 'rgba(20, 24, 31, 0.12)',
     '--pn-rim': 'rgba(255, 255, 255, 0.95)',
     '--pn-shadow': '0 8px 20px -12px rgba(20, 24, 31, 0.16), 0 2px 6px -4px rgba(20, 24, 31, 0.08)',
     '--pn-text': 'rgba(20, 24, 31, 0.66)',
     '--pn-strong': '#14181F',
-    '--pn-pill': 'linear-gradient(180deg, #1E242E 0%, #14181F 100%)',
-    '--pn-pill-ink': '#FFFDF9',
+    '--pn-pill': '#5140ce',
+    '--pn-pill-ink': '#ffffff',
     '--pn-pill-shadow':
       'inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 10px -4px rgba(20, 24, 31, 0.35)',
-    '--pn-dot': '#524D93',
+    '--pn-dot': '#5140ce',
     '--pn-ring': 'rgba(82, 77, 147, 0.45)',
     '--pn-row-hover': 'rgba(20, 24, 31, 0.05)',
-    '--pn-tile': 'linear-gradient(180deg, #FFFFFF 0%, #F7F4ED 100%)',
+    '--pn-tile': '#fafaff',
     '--pn-tile-rim':
       'inset 0 0 0 1px rgba(20, 24, 31, 0.09), inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 6px -3px rgba(20, 24, 31, 0.15)',
   },
@@ -329,8 +329,8 @@ const PillNav = ({
 
   const resolvedAccentColor = accent
     ? resolvedTheme === 'dark'
-      ? '#A8B1F5'
-      : '#524D93'
+      ? '#bab4ff'
+      : '#5140ce'
     : undefined;
   const activeHighlight = highlightColor || resolvedAccentColor;
 

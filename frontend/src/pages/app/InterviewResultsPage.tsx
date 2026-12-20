@@ -422,7 +422,8 @@ export function InterviewResultsPage() {
 
   return (
     <RecruiterShell
-      title={reportTitle || (job ? `${job.title} — Interview results` : 'Interview results')}
+      title={reportTitle || 'Interview results'}
+      subtitle={job?.title}
       actions={
         <div className="flex flex-wrap gap-2">
           <Link
@@ -430,7 +431,7 @@ export function InterviewResultsPage() {
             className="r1-btn-secondary h-[38px] text-[12px] no-underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Configure
+            Edit interview
           </Link>
           <button
             type="button"
@@ -438,7 +439,7 @@ export function InterviewResultsPage() {
             className="r1-btn-secondary h-[38px] px-3 text-[12px]"
           >
             <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--accent)]" />
-            Customize
+            Report settings
           </button>
           <button
             type="button"
@@ -602,7 +603,7 @@ export function InterviewResultsPage() {
               onClick={handleSaveSettings}
               className="r1-btn-primary h-[34px] px-4 text-[12px]"
             >
-              {savingConfig ? 'Saving...' : 'Save customization'}
+              {savingConfig ? 'Saving...' : 'Save settings'}
             </button>
           </div>
 
@@ -656,7 +657,7 @@ export function InterviewResultsPage() {
                 type="text"
                 value={reportTitle}
                 onChange={(e) => setReportTitle(e.target.value)}
-                placeholder="Official Merit Report"
+                placeholder="Interview results"
                 className="mt-1 h-[36px] w-full rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[12px]"
               />
             </div>
@@ -729,12 +730,12 @@ export function InterviewResultsPage() {
             accent
             intro={false}
             collapse="auto"
-            ariaLabel="Filter results by merit bucket"
+            ariaLabel="Filter results by status"
             activeValue={categoryFilter}
             items={(['all', 'selected', 'borderline', 'rejected', 'pending'] as const).map(
               (cat) => ({
                 value: cat,
-                label: `${cat.toUpperCase()} (${
+                label: `${cat.charAt(0).toUpperCase() + cat.slice(1)} (${
                   cat === 'all' ? rows.length : rows.filter((r) => classifyLive(r) === cat).length
                 })`,
               }),

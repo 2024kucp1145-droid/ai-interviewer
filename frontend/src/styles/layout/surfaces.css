@@ -1,18 +1,18 @@
-/* Dusk surfaces shared by public, recruiter, candidate and admin routes. */
+/* Typography and surfaces shared by every FlexHire workspace. */
 h1,
 h2,
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.022em;
+  letter-spacing: -0.035em;
 }
 h1,
 h2 {
-  font-weight: 500;
+  font-weight: 680;
 }
 .r1-brand {
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 1.45rem;
+  font-weight: 760;
 }
 .r1-brand-mark {
   border-radius: 50%;
@@ -39,26 +39,6 @@ h2 {
   letter-spacing: normal;
   font-family: var(--font-sans);
 }
-.r1-dusk-hero {
-  background:
-    radial-gradient(
-      ellipse at 18% 40%,
-      color-mix(in srgb, var(--fog) 88%, transparent),
-      transparent 72%
-    ),
-    linear-gradient(to bottom, transparent 75%, var(--bg)),
-    url('../../assets/dusk/fog-valley.webp') center 48% / cover no-repeat;
-}
-.r1-dusk-intro {
-  --text: var(--day-ink);
-  --muted: var(--day-muted);
-  color: var(--text);
-}
-.r1-dusk-intro .r1-btn-secondary {
-  color: var(--day-ink);
-  background: var(--fog);
-  border-color: transparent;
-}
 #sample-scorecard .r1-dusk-scorecard {
   --text: var(--code-text);
   --muted: var(--code-muted);
@@ -71,20 +51,6 @@ h2 {
     var(--glass-edge),
     0 24px 60px -32px var(--code-surface);
 }
-@media (max-width: 767px) {
-  .r1-dusk-hero {
-    background:
-      linear-gradient(
-        to bottom,
-        color-mix(in srgb, var(--fog) 88%, transparent),
-        color-mix(in srgb, var(--fog) 68%, transparent) 38%,
-        transparent 70%,
-        var(--bg)
-      ),
-      url('../../assets/dusk/fog-valley.webp') center / cover no-repeat;
-  }
-}
-
 .r1-dusk-nav .pill-nav__slot .pill-nav__face {
   transform: none;
 }
@@ -92,4 +58,187 @@ h2 {
 .r1-dusk-nav .pill-nav__item[aria-current='page'] {
   color: var(--accent);
   background: var(--accent-tint);
+}
+html {
+  scroll-padding-top: 90px;
+}
+button:not(:disabled),
+summary {
+  cursor: pointer;
+}
+input,
+select,
+textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+.r1-public .r1-reading-column {
+  max-width: 76ch;
+  line-height: 1.8;
+}
+.r1-public main h1 {
+  font-size: clamp(2rem, 4.25vw, 3.5rem);
+  line-height: 1.09;
+}
+.fh-prices .magic-bento__cell:first-child .r1-btn-secondary {
+  background: var(--accent);
+  color: var(--button-ink);
+}
+.fh-auth-art {
+  background: #eae7ff;
+  border-radius: 24px;
+  margin-top: 32px;
+  max-width: 340px;
+  display: grid;
+  place-items: center;
+}
+.r1-workspace main {
+  padding-bottom: 6rem;
+}
+.r1-workspace header .r1-btn-secondary,
+.r1-workspace header .r1-btn-primary {
+  font-size: 14px;
+  padding-inline: 14px;
+  min-height: 42px;
+}
+.r1-workspace header a[aria-label='My profile'] {
+  background: var(--surface);
+}
+.fh-avatar {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  background: var(--accent-tint);
+  color: var(--accent);
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+}
+.r1-workspace .font-mono,
+.fh-admin .font-mono {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.r1-workspace :is(span, p, label)[class*='text-[11px]'],
+.fh-admin :is(span, p, label)[class*='text-[11px]'] {
+  font-size: 13px;
+}
+.r1-workspace .r1-workbench h2,
+.fh-admin .r1-operations-title {
+  font-weight: 700;
+  font-size: clamp(1.45rem, 2vw, 1.85rem);
+}
+.fh-admin .r1-operations-title {
+  border: 0;
+  padding: 0;
+}
+.fh-progress,
+.fh-report > p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-weight: 650;
+}
+.fh-progress progress {
+  accent-color: var(--accent);
+  flex: 1;
+  min-width: 0;
+  height: 10px;
+}
+.fh-report {
+  overflow-wrap: anywhere;
+}
+.fh-report > p {
+  padding: 18px;
+  background: var(--accent-tint);
+  border-radius: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.fh-report > p strong {
+  color: var(--accent);
+  font: 700 1.65rem/1.15 var(--font-display);
+}
+.fh-report details {
+  border-bottom: 1px solid var(--border);
+  padding-block: 16px;
+}
+.fh-report summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.fh-report summary::-webkit-details-marker {
+  display: none;
+}
+.fh-report summary span {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.fh-report details[open] summary svg {
+  transform: rotate(180deg);
+}
+.fh-report details > div {
+  color: var(--muted);
+  line-height: 1.6;
+  font-size: 15px;
+  padding-left: 1.4rem;
+}
+.fh-report h4 {
+  margin: 16px 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+.fh-report ul {
+  list-style: disc;
+  padding-left: 20px;
+}
+@media (max-width: 1023px) {
+  .fh-auth-art {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .r1-public main h1 {
+    overflow-wrap: anywhere;
+  }
+  .r1-workspace header a[aria-label='My profile'] {
+    position: absolute;
+    right: 16px;
+    top: 14px;
+    padding: 6px;
+  }
+  .r1-workspace header > div > div:first-child {
+    padding-right: 50px;
+  }
+  .r1-workspace header {
+    position: relative;
+  }
+  .r1-workspace header .r1-btn-secondary,
+  .r1-workspace header .r1-btn-primary {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .fh-report details > div {
+    padding-left: 0;
+  }
+}
+@media (max-width: 639px) {
+  .r1-workspace header > div > div:first-child {
+    width: 100%;
+  }
+  .r1-workspace header > div > div:nth-child(2) > div {
+    display: contents;
+  }
+  .r1-workspace header .r1-btn-secondary,
+  .r1-workspace header .r1-btn-primary {
+    flex: 1 0 auto;
+  }
 }

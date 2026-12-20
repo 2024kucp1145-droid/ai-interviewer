@@ -1,34 +1,48 @@
-import { SampleScorecardSection } from './SampleScorecardSection';
+import { ArrowRight, CirclePlay, AudioLines } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
+import { RecruiterStory } from './RecruiterStory';
 
 export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
+  const { isAuthenticated } = useAuth();
   return (
-    <section
-      id="top"
-      aria-labelledby="hero-heading"
-      className="r1-dusk-hero border-b border-[var(--border)]"
-    >
-      <div className="r1-container grid items-center gap-8 py-10 md:grid-cols-[minmax(0,4fr)_minmax(0,5fr)] md:gap-12 md:py-20">
-        <div className="r1-dusk-intro min-w-0">
-          <h1
-            id="hero-heading"
-            className="max-w-[14ch] text-balance font-display text-[44px] leading-[1.03] lg:text-[60px]"
-          >
-            First-round interviews your team can review
+    <section id="top" aria-labelledby="hero-heading" className="fh-hero">
+      <div className="r1-container fh-intro">
+        <div>
+          <div className="fh-label">
+            <AudioLines size={21} /> First-round screening
+          </div>
+          <h1 id="hero-heading">
+            AI interviews.
+            <br />
+            Human{' '}
+            <span>
+              decisions.
+              <svg viewBox="0 0 290 18" preserveAspectRatio="none" aria-hidden="true">
+                <path
+                  d="M3 14 Q130 -4 285 10"
+                  fill="none"
+                  stroke="#ff964f"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
           </h1>
-          <p className="mt-4 max-w-[42ch] text-[18px] leading-relaxed text-[var(--muted)]">
-            Choose the skills to assess. Candidates answer by voice or text. Review their answers
-            and scores before deciding who moves forward.
+          <p>
+            Share a link. FlexHire interviews candidates by voice or text and shows the answers
+            behind each score. You choose who moves forward.
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="fh-actions">
             <button type="button" onClick={onStartTrial} className="r1-btn-primary">
-              Start free trial
+              {isAuthenticated ? 'Open workspace' : 'Start free trial'} <ArrowRight size={18} />
             </button>
-            <a href="#how-it-works" className="r1-btn-secondary">
-              How it works
+            <a href="#inside-interview" className="r1-btn-secondary">
+              <CirclePlay size={18} />
+              See demo
             </a>
           </div>
         </div>
-        <SampleScorecardSection />
+        <RecruiterStory />
       </div>
     </section>
   );

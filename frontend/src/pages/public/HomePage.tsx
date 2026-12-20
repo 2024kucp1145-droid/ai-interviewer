@@ -1,4 +1,5 @@
-import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDocumentHead } from '@/lib/seo';
 import { SiteHeader } from '@/components/layout/SiteHeader';
@@ -19,32 +20,26 @@ export function HomePage() {
   });
 
   const navigate = useNavigate();
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
   const { isAuthenticated } = useAuth();
 
-  const handleAction = (actionLabel: string) => {
-    if (actionLabel === 'Sign in') {
-      navigate(isAuthenticated ? '/app' : '/signin');
-      return;
-    }
-    if (actionLabel === 'Contact sales') {
-      navigate('/pricing');
-      return;
-    }
-    navigate(isAuthenticated ? '/app' : '/signup');
-  };
+  const startTrial = () => navigate(isAuthenticated ? '/app' : '/signup');
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
-      <SiteHeader onActionPreview={handleAction} />
+      <SiteHeader />
 
       <main>
-        <HeroSection onStartTrial={() => handleAction('Start free trial')} />
+        <HeroSection onStartTrial={startTrial} />
         <HowItWorksSection />
         <InterviewDemoSection />
         <CapabilitiesSection />
         <PricingTeaserSection />
         <FaqSection />
-        <FinalCtaSection onStartTrial={() => handleAction('Start free trial')} />
+        <FinalCtaSection onStartTrial={startTrial} />
       </main>
 
       <SiteFooter />

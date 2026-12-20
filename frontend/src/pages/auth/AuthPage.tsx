@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, KeyRound, Mail, Sparkles } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { RecruiterIllustration } from '@/components/home/RecruiterStory';
 import { PageShell } from '@/components/layout/PageShell';
 import { CaptchaField } from '@/components/auth/CaptchaField';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
@@ -349,19 +350,21 @@ export function AuthPage() {
             <div className="flex flex-col justify-between lg:col-span-5">
               <div>
                 <h1 className="font-display text-[44px] leading-tight">
-                  {mode === 'signup' ? 'Create your hiring workspace' : 'Sign in to your workspace'}
+                  {mode === 'signup' ? 'Start hiring' : 'Recruiter sign in'}
                 </h1>
                 <p className="mt-4 max-w-[40ch] text-[17px] text-[var(--muted)]">
                   {mode === 'signup'
                     ? 'Set up a role, invite candidates, and review your first ten interviews free.'
-                    : 'Open your interviews, read candidate scorecards, and share evidence with your team.'}
+                    : 'Manage interviews, review answers and share scorecards.'}
                 </p>
                 <Link to="/portal/profile" className="r1-btn-secondary mt-5">
-                  Open my candidate profile
+                  I’m a candidate
                 </Link>
+                <div className="fh-auth-art hidden lg:block">
+                  <RecruiterIllustration />
+                </div>
               </div>
             </div>
-
             {/* Right Auth Card */}
             <div className="lg:col-span-7">
               <MagicBentoPanel radius={14} bodyClassName="p-6 sm:p-8">

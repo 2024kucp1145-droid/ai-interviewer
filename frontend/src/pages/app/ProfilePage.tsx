@@ -224,7 +224,7 @@ export function ProfilePage() {
   const job = user?.job_title || user?.jobTitle;
 
   return (
-    <RecruiterShell title="Recruiter profile">
+    <RecruiterShell title="My profile">
       <div className="r1-account-identity">
         <span className="r1-account-avatar" aria-hidden="true">
           {initials?.toUpperCase() || '?'}

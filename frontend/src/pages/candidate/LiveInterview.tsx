@@ -1,3 +1,4 @@
+import { questionCount } from '@/components/shared/QuestionCount';
 import { COMPILER_LANGUAGE_OPTIONS } from '@/data/roleCatalog';
 import {
   Code2,
@@ -57,6 +58,8 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
     codeText,
     judgeOutput,
   } = model;
+  const total = questionCount(session?.max_questions);
+  const current = turns.filter((t) => t.role === 'ai').length;
   return (
     <>
       {stage === 'in_progress' && (
@@ -77,7 +80,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
               <button
                 type="button"
                 onClick={() => setProctorBanner(null)}
-                className="font-mono text-[11px] uppercase underline"
+                className="font-sans text-[13px] uppercase underline"
               >
                 Dismiss
               </button>
@@ -92,7 +95,15 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
             }`}
           >
             {/* Left Column: Interview Prompt & Response */}
-            <section className="flex flex-col gap-5">
+            <section className="flex min-w-0 flex-col gap-5">
+              {current > 0 && (
+                <div className="fh-progress">
+                  <span>
+                    Question {current} of {total}
+                  </span>
+                  <progress aria-label="Question progress" max={total} value={current} />
+                </div>
+              )}
               <MagicBentoPanel bodyClassName="p-6" radius={12}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -102,7 +113,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                         backgroundColor: speakingAi ? 'var(--accent)' : 'var(--status-green-text)',
                       }}
                     />
-                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                    <span className="font-sans text-[13px] uppercase tracking-[0.08em] text-[var(--muted)]">
                       {lastAiTurn?.skill || 'Technical Screening'}
                       {lastAiTurn?.isFollowUp ? ' · Follow-up' : ''}
                     </span>
@@ -119,7 +130,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                             void speakQuestion(lastAiTurn.text);
                           }
                         }}
-                        className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] px-2.5 py-1 font-mono text-[11px] text-[var(--muted)] hover:text-[var(--text)]"
+                        className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] px-3 py-2 font-sans text-[13px] text-[var(--muted)] hover:text-[var(--text)]"
                       >
                         <RotateCcw className="h-3 w-3" />
                         {speakingAi ? 'Stop voice' : 'Repeat question'}
@@ -129,7 +140,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                       <button
                         type="button"
                         onClick={() => setShowCodePanel((v) => !v)}
-                        className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] px-2.5 py-1 font-mono text-[11px] text-[var(--muted)] hover:text-[var(--text)]"
+                        className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] px-3 py-2 font-sans text-[13px] text-[var(--muted)] hover:text-[var(--text)]"
                       >
                         <Code2 className="h-3 w-3" />
                         {showCodePanel ? 'Hide editor' : 'Code editor'}
@@ -150,7 +161,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
               {/* Answer Input */}
               <MagicBentoPanel bodyClassName="p-5" radius={12}>
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                  <span className="font-sans text-[13px] uppercase tracking-[0.08em] text-[var(--muted)]">
                     {session?.word_editor_required
                       ? 'Written docs · ' +
                         (answerText.trim() ? answerText.trim().split(/\s+/).length : 0) +
@@ -277,7 +288,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                 {problems.length > 0 && (
                   <div className="border-b border-[var(--border)] p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                      <span className="font-sans text-[13px] uppercase tracking-[0.08em] text-[var(--muted)]">
                         Coding Challenge
                       </span>
                       {problems.length > 1 && (
@@ -292,7 +303,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                                   setCodeText(p.starterCode || p.starter_code || '');
                                 }
                               }}
-                              className="rounded-[6px] border px-2 py-1 font-mono text-[11px]"
+                              className="rounded-[6px] border px-2 py-1 font-sans text-[13px]"
                               style={{
                                 borderColor:
                                   idx === activeProbIdx ? 'var(--accent)' : 'var(--border)',
@@ -341,7 +352,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                       ))}
                     </select>
                     {draftNote && (
-                      <span className="font-mono text-[11px] text-[var(--muted)]">{draftNote}</span>
+                      <span className="font-sans text-[13px] text-[var(--muted)]">{draftNote}</span>
                     )}
                   </div>
                   <div className="flex items-center gap-2">

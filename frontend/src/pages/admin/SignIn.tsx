@@ -8,7 +8,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
   const {
     toggleTheme,
     isDark,
-    registeredAdmins,
+
     authMode,
     setAuthMode,
     setAuthStep,
@@ -79,21 +79,22 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
         </header>
 
         <main className="r1-container flex flex-1 items-center justify-center py-12">
-          <MagicBentoPanel className="r1-entry-sheet w-full max-w-md" bodyClassName="p-7 sm:p-8">
+          <MagicBentoPanel
+            radius={20}
+            className="r1-entry-sheet w-full max-w-lg"
+            bodyClassName="p-7 sm:p-8"
+          >
             <div className="flex items-center justify-between gap-2">
               <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--accent)]">
-                Platform administration
-              </span>
-              <span className="font-mono text-[11px] text-[var(--muted)]">
-                {registeredAdmins} registered
+                FlexHire · Team access
               </span>
             </div>
             <h1 className="mt-2 font-display text-[36px] leading-[1.08] tracking-[-0.02em]">
               {authMode === 'register'
-                ? 'Register platform admin'
+                ? 'Join the admin team'
                 : authMode === 'reset'
                   ? 'Reset admin password'
-                  : 'Platform admin sign in'}
+                  : 'Admin sign in'}
             </h1>
             <p className="mt-2 text-[14px] text-[var(--muted)]">
               {authMode === 'provider'
@@ -110,6 +111,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
               {(['provider', 'login', 'register', 'reset'] as const).map((m) => (
                 <button
                   key={m}
+                  aria-pressed={authMode === m}
                   type="button"
                   onClick={() => {
                     setAuthMode(m);
@@ -119,7 +121,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                     setProviderError('');
                     setProviderNotice('');
                   }}
-                  className="rounded-[6px] py-1.5 font-mono text-[11px] uppercase tracking-[0.06em] transition-colors"
+                  className="rounded-[6px] py-2 font-sans text-[13px] uppercase tracking-[0.06em] transition-colors"
                   style={{
                     backgroundColor: authMode === m ? 'var(--surface)' : 'transparent',
                     color: authMode === m ? 'var(--text)' : 'var(--muted)',
@@ -274,7 +276,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                     required
                     value={authName}
                     onChange={(e) => setAuthName(e.target.value)}
-                    placeholder="Aditya Verma"
+                    placeholder="Your full name"
                     className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px]"
                   />
                 </div>

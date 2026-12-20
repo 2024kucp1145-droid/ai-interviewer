@@ -1,3 +1,4 @@
+import { FlexHireIcon } from '@/components/layout/BrandMark';
 import { SupportInbox } from '@/components/support/Support';
 import { IncidentCenter } from './incidents/IncidentCenter';
 import { LifeBuoy, ShieldAlert } from 'lucide-react';
@@ -80,12 +81,12 @@ export function AdminPage() {
   const allTabs: Array<{ id: AdminTab; label: string; icon: typeof Activity }> = [
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'team', label: 'Team', icon: UserPlus },
-    { id: 'users', label: 'Users & Orgs', icon: Users },
-    { id: 'billing', label: 'Billing & Coupons', icon: Coins },
-    { id: 'cms', label: 'Content & CMS', icon: FileText },
-    { id: 'support', label: 'Customer support', icon: LifeBuoy },
-    { id: 'incidents', label: 'Incident Center', icon: ShieldAlert },
-    { id: 'system', label: 'System & DB', icon: Server },
+    { id: 'users', label: 'Accounts', icon: Users },
+    { id: 'billing', label: 'Billing', icon: Coins },
+    { id: 'cms', label: 'Content', icon: FileText },
+    { id: 'support', label: 'Support', icon: LifeBuoy },
+    { id: 'incidents', label: 'Incidents', icon: ShieldAlert },
+    { id: 'system', label: 'System', icon: Server },
   ];
   const TABS = allTabs.filter(
     (item) =>
@@ -96,7 +97,7 @@ export function AdminPage() {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
+    <div className="fh-admin flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
       <header
         className="sticky top-0 z-30 border-b backdrop-blur-md"
         style={{ backgroundColor: 'var(--header-bg)', borderColor: 'var(--border)' }}
@@ -108,17 +109,7 @@ export function AdminPage() {
               className="flex items-center gap-2 no-underline"
               style={{ color: 'var(--text)' }}
             >
-              <span
-                className="flex h-7 items-center gap-1.5 rounded-[7px] border px-2 font-mono text-[12px] font-semibold"
-                style={{
-                  backgroundColor: 'var(--code-surface)',
-                  borderColor: 'var(--border-strong)',
-                  color: 'var(--code-text)',
-                }}
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-                FH
-              </span>
+              <FlexHireIcon />
               <span className="font-display text-[18px] sm:text-[21px]">
                 Admin<span className="hidden sm:inline"> workspace</span>
               </span>

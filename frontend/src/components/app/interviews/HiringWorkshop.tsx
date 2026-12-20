@@ -1,3 +1,4 @@
+import { questionCount } from '@/components/shared/QuestionCount';
 import { useState } from 'react';
 import { BriefcaseBusiness, FileCheck2, Send, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -29,7 +30,7 @@ export function HiringWorkshop({
       <MagicBentoPanel radius={18} bodyClassName="r1-workbench-layout">
         <div className="r1-workbench-role">
           <BriefcaseBusiness size={28} aria-hidden="true" />
-          <h2>Interview setup</h2>
+          <h2>{role ? 'Interview setup' : 'Start an interview'}</h2>
           {loading ? (
             <p role="status">Loading roles…</p>
           ) : error ? (
@@ -56,22 +57,22 @@ export function HiringWorkshop({
               <p>
                 {[
                   role.max_minutes && `${role.max_minutes} min`,
-                  role.max_questions && `${role.max_questions} questions`,
+                  role.max_questions && `${questionCount(role.max_questions)} questions`,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
               </p>
             </>
           ) : (
-            <p>Create your first role to start inviting candidates.</p>
+            <p>Choose a role template or write your own questions.</p>
           )}
           <button type="button" className="r1-btn-primary" onClick={onCreate}>
-            Create interview role
+            {role ? 'New interview' : 'Create interview'}
           </button>
           <Link to="/app/templates">Browse templates</Link>
         </div>
         <div className="r1-workbench-tasks">
-          <h2>Hiring workflow</h2>
+          <h2>{role ? 'Next steps' : 'How it works'}</h2>
           <ol>
             <li>
               <SlidersHorizontal aria-hidden="true" />

@@ -20,7 +20,7 @@ export function InterviewOffers({ onChoose }: { onChoose: (offer: InterviewOffer
     <MagicBento
       className="mt-6 r1-pricing-offers"
       columns={3}
-      minCellWidth={275}
+      minCellWidth={260}
       gap={20}
       radius={12}
       rowHeight={220}
@@ -41,7 +41,7 @@ export function InterviewOffers({ onChoose }: { onChoose: (offer: InterviewOffer
             <article className="flex flex-1 flex-col p-3 md:p-4">
               <h3 className="text-lg font-semibold">
                 {single
-                  ? 'Choose your quantity'
+                  ? 'Custom quantity'
                   : `${offer.quantity.toLocaleString('en-IN')}-interview pack`}
               </h3>
               <div className="mt-6 flex flex-wrap items-baseline gap-3">
@@ -59,8 +59,8 @@ export function InterviewOffers({ onChoose }: { onChoose: (offer: InterviewOffer
               </div>
               <p className="mt-2 flex-1 text-sm text-[var(--muted)]">
                 {single
-                  ? `${dollars(offers[0].totalUsd)} per single interview. Pack savings apply automatically.`
-                  : `${dollars(offer.totalUsd / offer.quantity)} per interview · Save ${dollars(regularPrice - offer.totalUsd)} compared with buying individually.`}
+                  ? `${dollars(offers[0].totalUsd)} per interview. Pack discounts apply automatically.`
+                  : `${dollars(offer.totalUsd / offer.quantity)} per interview · Save ${dollars(regularPrice - offer.totalUsd)}.`}
               </p>
               {single && (
                 <div className="mt-4 flex items-center gap-2">
@@ -98,7 +98,7 @@ export function InterviewOffers({ onChoose }: { onChoose: (offer: InterviewOffer
                 type="button"
                 disabled={!selected}
                 onClick={() => selected && onChoose(selected)}
-                className="mt-7 self-start rounded-lg border border-[var(--accent)] px-4 py-2 font-semibold text-[var(--accent)] hover:bg-[var(--bg)]"
+                className="r1-btn-secondary w-full mt-6 disabled:opacity-50"
               >
                 {single
                   ? selected

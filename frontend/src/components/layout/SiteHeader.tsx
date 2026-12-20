@@ -1,29 +1,25 @@
 import { useState, type CSSProperties } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, Moon, Sun, X } from 'lucide-react';
-import GlitchText from '@/components/reactbits/GlitchText';
+
 import PillNav from '@/components/reactbits/PillNav';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
-import { FlexHireIcon } from '@/components/layout/BrandMark';
+import { Brand } from './Brand';
 import { useSitePages } from '@/lib/siteConfig';
 import { isSafeUrl } from '@/lib/sanitizeHtml';
 
-interface SiteHeaderProps {
-  onActionPreview?: (actionLabel: string) => void;
-}
-
 const NAV_LINKS = [
   { label: 'How it works', to: '/#how-it-works' },
-  { label: 'Inside a call', to: '/#inside-interview' },
+  { label: 'Interview demo', to: '/#inside-interview' },
   { label: 'Pricing', to: '/pricing' },
-  { label: 'Blog', to: '/blog' },
+  { label: 'For candidates', to: '/portal/profile' },
   { label: 'About', to: '/about' },
 ];
 
-export function SiteHeader(_props: SiteHeaderProps) {
+export function SiteHeader() {
   const { isDark, toggleTheme } = useTheme();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const sitePages = useSitePages();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -56,19 +52,19 @@ export function SiteHeader(_props: SiteHeaderProps) {
     setMobileOpen(false);
     if (to.startsWith('/#') && location.pathname === '/') {
       const targetId = to.slice(2);
-      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
+      document.getElementById(targetId)?.scrollIntoView();
     }
   };
 
   return (
     <header
-      className="sticky top-0 z-40 border-b backdrop-blur-md"
+      className="fh-site-header sticky top-0 z-40 border-b backdrop-blur-md"
       style={{
         backgroundColor: 'var(--header-bg)',
         borderColor: 'var(--border)',
       }}
     >
-      <div className="r1-container flex h-16 items-center justify-between gap-4">
+      <div className="r1-container flex h-[74px] items-center justify-between gap-2">
         {/* Brand */}
         <Link
           to="/"
@@ -76,28 +72,25 @@ export function SiteHeader(_props: SiteHeaderProps) {
           className="flex shrink-0 items-center gap-2.5 no-underline"
           style={{ color: 'var(--text)' }}
         >
-          <FlexHireIcon className="h-7 w-7 shrink-0" />
-          <span className="font-display text-[23px] font-bold leading-none tracking-[-0.02em] text-[var(--text)]">
-            Flex<span style={{ color: '#4F46E5' }}>Hire</span>
-          </span>
+          <Brand />
         </Link>
 
         {/* Desktop Nav */}
-        <div className="hidden min-w-0 flex-1 justify-center md:flex">
+        <div className="hidden min-w-0 flex-1 justify-center lg:flex">
           <PillNav
             ariaLabel="Primary navigation"
             theme="auto"
             layout="joined"
             size="sm"
-            surface="solid"
+            surface="none"
             itemStyle="text"
             hoverEffect="glide"
             indicator="pill"
-            collapse="never"
-            intro={true}
+            collapse="auto"
+            intro={false}
             style={
               {
-                '--pn-shadow': 'inset 0 0 0 1px var(--border)',
+                '--pn-shadow': 'none',
               } as CSSProperties
             }
             activeValue={
@@ -133,30 +126,12 @@ export function SiteHeader(_props: SiteHeaderProps) {
           {isAuthenticated ? (
             <Link
               to="/app"
-              className="hidden sm:inline-flex r1-btn-primary text-[14px] no-underline"
+              className="r1-btn-primary r1-header-account-link text-[14px] no-underline"
             >
-              <span className="inline-flex items-baseline">
-                Workspace (
-                <GlitchText
-                  inline
-                  mode="rgb"
-                  speed={0.45}
-                  intensity={0.35}
-                  offset={2}
-                  pauseBetween={2.8}
-                  shadowColors={['#FEF08A', '#7DD3FC']}
-                  className="font-sans text-[14px] font-semibold leading-none"
-                >
-                  {(user?.fullName || user?.full_name || user?.email || 'App').split(' ')[0]}
-                </GlitchText>
-                )
-              </span>
+              Open workspace
             </Link>
           ) : (
-            <Link
-              to="/signin"
-              className="hidden sm:inline-flex r1-btn-secondary text-[14px] no-underline"
-            >
+            <Link to="/signin" className="r1-btn-primary text-[14px] no-underline">
               Sign in
             </Link>
           )}
@@ -167,7 +142,7 @@ export function SiteHeader(_props: SiteHeaderProps) {
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-panel"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] md:hidden"
+            className="inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] lg:hidden"
           >
             {mobileOpen ? (
               <X size={18} strokeWidth={1.75} />
@@ -182,7 +157,7 @@ export function SiteHeader(_props: SiteHeaderProps) {
       {mobileOpen && (
         <div
           id="mobile-nav-panel"
-          className="border-t border-[var(--border)] bg-[var(--surface)] md:hidden"
+          className="max-h-[calc(100dvh-74px)] overflow-y-auto border-t border-[var(--border)] bg-[var(--surface)] lg:hidden"
         >
           <div className="r1-container flex flex-col gap-1 py-4">
             {allNavItems.map((item) =>

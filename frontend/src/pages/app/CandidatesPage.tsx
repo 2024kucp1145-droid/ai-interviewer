@@ -183,7 +183,7 @@ export function CandidatesPage() {
 
   return (
     <RecruiterShell
-      title="Candidates and results"
+      title="Candidates"
       actions={
         subtab === 'pipeline' ? undefined : (
           <div className="flex flex-wrap gap-2">

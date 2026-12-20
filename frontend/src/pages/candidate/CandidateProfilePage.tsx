@@ -43,7 +43,7 @@ const date = (value: string) =>
 
 export function CandidateProfilePage() {
   useDocumentHead({
-    title: 'My interview profile — FlexHire',
+    title: 'My interviews — FlexHire',
     description: 'Your interview history and feedback from hiring teams.',
   });
   const [token, setToken] = useState(
@@ -132,8 +132,8 @@ export function CandidateProfilePage() {
           )}
         </div>
       </header>
-      <main className="mx-auto max-w-4xl px-5 py-10 sm:py-16">
-        <h1 className="font-display text-4xl tracking-tight">My interview profile</h1>
+      <main className={`mx-auto px-5 py-10 sm:py-16 ${token ? 'max-w-4xl' : 'max-w-lg'}`}>
+        <h1 className="font-display text-4xl tracking-tight">My interviews</h1>
         {error && (
           <div className="r1-card my-5 p-4" role="alert">
             {error}{' '}
@@ -148,9 +148,9 @@ export function CandidateProfilePage() {
           <section className="mt-7 max-w-lg">
             <MagicBentoPanel bodyClassName="p-6" radius={14}>
               <Mail aria-hidden="true" className="mb-3 text-[var(--accent)]" />
-              <h2 className="text-xl font-semibold">Sign in with your invitation email</h2>
+              <h2 className="text-xl font-semibold">Use your invitation email</h2>
               <p className="mt-2 text-sm text-[var(--muted)]">
-                Get a private link to your interview history and reports from hiring teams.
+                We’ll send a private sign-in link so you can see your reports and feedback.
               </p>
               <form onSubmit={sendLink} className="mt-5 grid gap-3">
                 <label className="grid gap-1 text-sm">

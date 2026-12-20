@@ -1,3 +1,4 @@
+import { QuestionCount } from '@/components/shared/QuestionCount';
 import { Eye } from 'lucide-react';
 import type { RoleWizardModel } from './useRoleWizard';
 export function Launch({ model }: { model: RoleWizardModel }) {
@@ -24,17 +25,7 @@ export function Launch({ model }: { model: RoleWizardModel }) {
       <div className="space-y-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-              Total Interview Questions
-            </label>
-            <input
-              type="number"
-              min={2}
-              max={25}
-              value={maxQuestions}
-              onChange={(e) => setMaxQuestions(Number(e.target.value) || 6)}
-              className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[14px]"
-            />
+            <QuestionCount value={maxQuestions} onChange={setMaxQuestions} />
           </div>
           <div>
             <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">

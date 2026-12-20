@@ -1,3 +1,4 @@
+import { questionCount } from '@/components/shared/QuestionCount';
 import { ModalDialog } from '@/components/shared/ModalDialog';
 import { useEffect, useState } from 'react';
 import { RefreshCw, X } from 'lucide-react';
@@ -34,7 +35,7 @@ export function QuestionPreviewModal({ job, onClose }: QuestionPreviewModalProps
         category: job.category || 'Software & Tech',
         skills: job.skills || '',
         leetcode: job.leetcode_problem || '',
-        max_questions: job.max_questions || 6,
+        max_questions: questionCount(job.max_questions),
         custom_questions: job.custom_questions || '',
       }),
     })

@@ -130,7 +130,10 @@ export function BillingPage() {
     setLoading(true);
     Promise.all([
       apiFetch<{ subscriptionPlans: WorkspacePlan[] }>('/billing/pricing')
-        .then((r) => setPlans(r.subscriptionPlans))
+        .then((r) => {
+          if (!Array.isArray(r.subscriptionPlans)) throw new Error('Plans unavailable');
+          setPlans(r.subscriptionPlans);
+        })
         .catch(() => setErrorMsg('Could not load subscription plans. Refresh to try again.')),
       apiFetch<{
         creditsRemaining: number;
@@ -192,7 +195,7 @@ export function BillingPage() {
 
   return (
     <RecruiterShell
-      title="Usage and billing"
+      title="Billing and credits"
       actions={
         methods?.stripeConfigured ? (
           <button

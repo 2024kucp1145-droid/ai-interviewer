@@ -71,7 +71,7 @@ export function RoleWizardModal(props: RoleWizardModalProps) {
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)] px-5 py-4">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--accent)]">
-              {editingJob ? `Editing Role · ${editingJob.title}` : 'Set up an interview role'}
+              {editingJob ? `Editing Role · ${editingJob.title}` : title || 'New interview'}
             </p>
             <h2 className="mt-1 font-display text-[26px] leading-none text-[var(--text)]">
               {STEP_LABELS[step - 1]}
@@ -109,9 +109,9 @@ export function RoleWizardModal(props: RoleWizardModalProps) {
             width="100%"
             radius={14}
             backButtonText="Back"
-            nextButtonText="Next step"
+            nextButtonText="Continue"
             completeButtonText={
-              submitting ? 'Saving...' : editingJob ? 'Save changes' : 'Launch Interview Role'
+              submitting ? 'Saving...' : editingJob ? 'Save changes' : 'Create interview'
             }
             nextButtonProps={{ disabled: submitting }}
           >
@@ -126,7 +126,7 @@ export function RoleWizardModal(props: RoleWizardModalProps) {
             </Step>
 
             {/* STEP 3: CATEGORY, ROLE LIBRARY, SKILLS & JD */}
-            <Step title="Role & Skills" description={title.trim() ? title.trim() : category}>
+            <Step title="Role and skills" description={title.trim() ? title.trim() : category}>
               <RoleSkills model={model} />
             </Step>
 
@@ -137,7 +137,7 @@ export function RoleWizardModal(props: RoleWizardModalProps) {
 
             {/* STEP 5: TOOLS & COMPILER */}
             <Step
-              title="Tools & Compiler"
+              title="Interview tools"
               description={
                 [
                   terminalRequired || dsaEnabled ? 'Compiler (' + compilerLangs.length + ')' : '',
@@ -152,17 +152,14 @@ export function RoleWizardModal(props: RoleWizardModalProps) {
 
             {/* STEP 6: QUESTIONS & CODING / DSA (4 Big Boxes + Drill-Down) */}
             <Step
-              title="Questions & DSA"
-              description={`${selectedQuestions.length} selected · ${dsaEnabled ? `${selectedProblemIds.length} DSA` : questionMode === 'ai_adaptive' ? 'AI dynamic' : 'Custom'}`}
+              title="Questions and coding"
+              description={`${selectedQuestions.length} selected · ${dsaEnabled ? `${selectedProblemIds.length} DSA` : questionMode === 'ai_adaptive' ? 'AI follow-ups' : 'Custom'}`}
             >
               <Questions model={model} />
             </Step>
 
             {/* STEP 7: FINAL QUESTIONS REVIEW & CLARIFY */}
-            <Step
-              title="Final Questions"
-              description={`${selectedQuestions.length} question(s) ready`}
-            >
+            <Step title="Review questions" description={`${selectedQuestions.length} selected`}>
               <Review model={model} />
             </Step>
 

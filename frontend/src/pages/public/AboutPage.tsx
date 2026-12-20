@@ -35,7 +35,7 @@ export function AboutPage() {
       <section className="r1-section border-b border-[var(--border)]">
         <div className="r1-container">
           <h1 className="mt-2.5 max-w-[18ch] font-display text-[44px] leading-[1.03] tracking-[-0.02em] text-[var(--text)] md:text-[60px]">
-            How FlexHire scores interviews
+            How scoring works
           </h1>
           <p className="mt-4 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--muted)]">
             FlexHire organizes interview answers by skill and suggests scores. Recruiters review the
@@ -50,14 +50,14 @@ export function AboutPage() {
             autoHeight
             interactive
             enableTilt
-            enableMagnetism
+            enableMagnetism={false}
             textAutoHide={false}
             gap={14}
             radius={14}
             items={[
               {
                 id: 'zero-audio',
-                label: 'Privacy-First Media',
+                label: 'Voice answers',
                 icon: <MicOff className="h-4 w-4 text-[var(--accent)]" />,
                 title: 'How voice answers are stored',
                 description:
@@ -65,7 +65,7 @@ export function AboutPage() {
               },
               {
                 id: 'byok-vault',
-                label: 'Enterprise Security',
+                label: 'Workspace settings',
                 icon: <KeyRound className="h-4 w-4 text-[var(--accent)]" />,
                 title: 'Your organization’s AI key',
                 description:
@@ -73,9 +73,9 @@ export function AboutPage() {
               },
               {
                 id: 'quote-verified',
-                label: 'Audit Trail',
+                label: 'Answer evidence',
                 icon: <Lock className="h-4 w-4 text-[var(--accent)]" />,
-                title: 'Quote-verified scoring',
+                title: 'Check the score',
                 description:
                   'FlexHire checks quoted passages against the transcript so reviewers can find the answers behind a score.',
               },

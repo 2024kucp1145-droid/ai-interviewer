@@ -5,10 +5,10 @@ export const useIsomorphicLayoutEffect =
 
 export const THEMES = {
   dark: {
-    '--mb-surface': 'linear-gradient(180deg, #181c24 0%, #11141a 100%)',
+    '--mb-surface': '#1b1b30',
     '--mb-edge': 'rgba(242, 239, 233, 0.11)',
     '--mb-highlight': 'rgba(242, 239, 233, 0.08)',
-    '--mb-shadow': '0 24px 48px -28px rgba(0, 0, 0, 0.85), 0 8px 18px -12px rgba(0, 0, 0, 0.6)',
+    '--mb-shadow': '0 3px 12px rgb(0 0 0 / 16%)',
     '--mb-tile': 'linear-gradient(180deg, #252b36 0%, #1a1f28 100%)',
     '--mb-tile-edge': 'rgba(242, 239, 233, 0.1)',
     '--mb-tile-highlight': 'rgba(242, 239, 233, 0.12)',
@@ -28,19 +28,18 @@ export const THEMES = {
     '--mb-spot-alpha': 0.085,
   },
   light: {
-    '--mb-surface': 'linear-gradient(180deg, #FFFDF9 0%, #F7F4ED 100%)',
+    '--mb-surface': '#ffffff',
     '--mb-edge': 'rgba(20, 24, 31, 0.12)',
     '--mb-highlight': 'rgba(255, 255, 255, 0.95)',
-    '--mb-shadow':
-      '0 18px 40px -28px rgba(20, 24, 31, 0.24), 0 6px 14px -10px rgba(20, 24, 31, 0.1)',
-    '--mb-tile': 'linear-gradient(180deg, #FFFDF9 0%, #EFEAE0 100%)',
+    '--mb-shadow': '0 3px 12px rgb(27 29 80 / 4%)',
+    '--mb-tile': '#f3f2fc',
     '--mb-tile-edge': 'rgba(20, 24, 31, 0.1)',
     '--mb-tile-highlight': 'rgba(255, 255, 255, 1)',
     '--mb-tile-shadow': '0 4px 10px -5px rgba(20, 24, 31, 0.18)',
     '--mb-well': 'rgba(20, 24, 31, 0.03)',
     '--mb-well-edge': 'rgba(20, 24, 31, 0.08)',
-    '--mb-ink': '#14181F',
-    '--mb-muted': '#525B69',
+    '--mb-ink': '#191930',
+    '--mb-muted': '#56576d',
     '--mb-faint': 'rgba(20, 24, 31, 0.28)',
     '--mb-line': 'rgba(20, 24, 31, 0.1)',
     '--mb-secondary': '#636D7D',
@@ -62,6 +61,6 @@ export const MIN_CELL = 150;
 
 export const STAGGER = 80;
 
-export const TILT = 6;
+export const TILT = 2;
 
-export const MAGNET = 6;
+export const MAGNET = 2;

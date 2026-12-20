@@ -1,3 +1,4 @@
+import { ChevronDown, CheckCircle, BookOpen } from 'lucide-react';
 export interface FinalReport {
   score: number | null;
   questions: {
@@ -8,25 +9,53 @@ export interface FinalReport {
     missing: string[];
   }[];
 }
-
+const displayScore = (value: number | null) => (value == null ? 'Pending review' : value + '/100');
 export function CandidateScorecard({ report }: { report: FinalReport }) {
   return (
-    <>
+    <div className="fh-report">
       <p>
-        AI assessment score{' '}
-        <strong>{report.score == null ? 'Pending review' : report.score + '/100'}</strong>
+        AI assessment score <strong>{displayScore(report.score)}</strong>
       </p>
       {report.questions.map((q, i) => (
         <details key={i}>
-          <summary className="cursor-pointer">
-            {i + 1}. {q.question}
+          <summary>
+            <span>{i + 1}</span>
+            {q.question}
+            <ChevronDown aria-hidden="true" size={18} />
           </summary>
-          <p className="mt-2">Your answer: {q.answer}</p>
-          <p>Coverage score: {q.score == null ? 'Pending review' : q.score + '/100'}</p>
-          {q.covered.length > 0 && <p>Covered: {q.covered.join('; ')}</p>}
-          {q.missing.length > 0 && <p>Areas to review: {q.missing.join(', ')}</p>}
+          <div>
+            <h4>Your answer</h4>
+            <p className="whitespace-pre-wrap">{q.answer}</p>
+            <h4>Coverage score · {displayScore(q.score)}</h4>
+            {q.covered.length > 0 && (
+              <>
+                <h4>
+                  <CheckCircle size={16} />
+                  What you covered
+                </h4>
+                <ul>
+                  {q.covered.map((point, index) => (
+                    <li key={index}>{point}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {q.missing.length > 0 && (
+              <>
+                <h4>
+                  <BookOpen size={16} />
+                  Areas to review
+                </h4>
+                <ul>
+                  {q.missing.map((point, index) => (
+                    <li key={index}>{point}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
         </details>
       ))}
-    </>
+    </div>
   );
 }

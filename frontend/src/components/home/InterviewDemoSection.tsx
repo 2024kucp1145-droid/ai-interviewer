@@ -5,13 +5,7 @@ import { RevealBlock } from '@/components/home/RevealBlock';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 
 const INTERVIEW_DEMO_COPY = {
-  lead: 'Follow a candidate’s answer from the interview transcript to the hiring summary.',
-  steps: [
-    { number: '1', label: 'Asks clearly' },
-    { number: '2', label: 'Listens closely' },
-    { number: '3', label: 'Follows up naturally' },
-    { number: '4', label: 'Summarizes with quotes' },
-  ],
+  lead: 'See how an answer becomes a score with supporting quotes.',
   timerStartSeconds: 248, // 04:08
   timerEndSeconds: 252, // 04:12
   questionCounter: 'Question 3 of 6',
@@ -402,35 +396,17 @@ export function InterviewDemoSection() {
             id="interview-demo-heading"
             className="mt-2.5 font-display text-[38px] leading-[1.06] tracking-[-0.02em] text-[var(--text)] md:text-[46px]"
           >
-            Inside a first-round interview
+            See a sample interview
           </h2>
           <p className="mt-3 text-[17px] leading-[1.6] text-[var(--muted)]">
             {INTERVIEW_DEMO_COPY.lead}
           </p>
         </RevealBlock>
 
-        {/* Step pipeline chips */}
-        <RevealBlock className="mt-7" delayIndex={1}>
-          <div className="flex flex-wrap items-center gap-2.5">
-            {INTERVIEW_DEMO_COPY.steps.map((step) => (
-              <span
-                key={step.number}
-                className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[13px] text-[var(--text)]"
-              >
-                <span className="font-mono text-[12px] font-semibold text-[var(--accent)]">
-                  {step.number}
-                </span>
-                <span>{step.label}</span>
-              </span>
-            ))}
-          </div>
-        </RevealBlock>
-
-        {/* Two-panel flat dossier card with hard offset accent shadow */}
         <div ref={cardRef} className="mt-8 pr-1 pb-1 md:pr-2 md:pb-2">
           <MagicBentoPanel
             radius={16}
-            className="shadow-[4px_4px_0_0_var(--accent)] md:shadow-[8px_8px_0_0_var(--accent)]"
+            className="border border-[var(--border)]"
             bodyClassName="grid grid-cols-1 md:grid-cols-2"
           >
             {/* Left panel: question audio + waveform + adaptive follow-up */}

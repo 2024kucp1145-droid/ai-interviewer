@@ -71,7 +71,7 @@ const THEMES = {
     '--stepper-frame-highlight': 'rgba(255, 255, 255, 0.07)',
     '--stepper-frame-shadow':
       '0 24px 48px -22px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.55)',
-    '--stepper-tile': 'linear-gradient(180deg, #252B37 0%, #1C212B 100%)',
+    '--stepper-tile': '#282843',
     '--stepper-tile-edge': 'rgba(242, 236, 225, 0.10)',
     '--stepper-tile-highlight': 'rgba(255, 255, 255, 0.09)',
     '--stepper-tile-shadow': '0 4px 10px -4px rgba(0, 0, 0, 0.65)',
@@ -94,11 +94,11 @@ const THEMES = {
     '--stepper-frame-highlight': 'rgba(255, 255, 255, 1)',
     '--stepper-frame-shadow':
       '0 20px 44px -24px rgba(20, 24, 31, 0.24), 0 6px 16px -10px rgba(20, 24, 31, 0.12)',
-    '--stepper-tile': 'linear-gradient(180deg, #FFFFFF 0%, #FAF7F0 100%)',
+    '--stepper-tile': '#ffffff',
     '--stepper-tile-edge': 'rgba(20, 24, 31, 0.10)',
     '--stepper-tile-highlight': 'rgba(255, 255, 255, 1)',
     '--stepper-tile-shadow': '0 4px 10px -5px rgba(20, 24, 31, 0.18)',
-    '--stepper-well': '#F4F1EA',
+    '--stepper-well': '#f0effb',
     '--stepper-track': 'rgba(20, 24, 31, 0.08)',
     '--stepper-ink': '#14181F',
     '--stepper-muted': 'rgba(20, 24, 31, 0.62)',

@@ -301,10 +301,7 @@ export function SettingsPage() {
   const limitReached = seatsRemaining === 0;
 
   return (
-    <RecruiterShell
-      title="Settings"
-      subtitle="Appearance, language preferences, HR team access, activity history, and account session."
-    >
+    <RecruiterShell title="Settings" subtitle="Manage your team, preferences and sign-in sessions.">
       <div className="space-y-6">
         {notice && (
           <div
