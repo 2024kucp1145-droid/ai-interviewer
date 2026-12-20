@@ -45,14 +45,21 @@ export function registerSpeechRoutes(app, { upload, getOrHydrateInterview }) {
       const provider = getProviderForOrg(interview.org_id);
       const transcript = await provider.transcribeAudio(audioBuffer, mimeType);
 
+      if (!transcript?.trim())
+        return res
+          .status(422)
+          .json({ error: 'No speech detected. Try recording again or type your answer.' });
       res.json({
         success: true,
-        transcript: transcript || '',
+        transcript,
         bytesReceived: audioBuffer.length,
       });
     } catch (err) {
-      console.error('[Transcribe Audio Route Error]:', err);
-      res.status(500).json({ error: 'Transcription processing error: ' + err.message });
+      res.locals.incidentCause = err;
+      res.status(503).json({
+        error:
+          'Transcription is unavailable. Type your answer below. Your existing text has been kept.',
+      });
     }
   });
 
@@ -97,8 +104,14 @@ export function registerSpeechRoutes(app, { upload, getOrHydrateInterview }) {
         if (process.env.TTS_PRIMARY === 'wavenet') providers.reverse();
         for (const [name, generate] of providers) {
           try {
-            return sendAudio(await generate(text.trim()), name);
+            return sendAudio(
+              await generate(text.trim(), (error) => {
+                res.locals.voiceFallback ??= { from: name, error };
+              }),
+              name,
+            );
           } catch (err) {
+            res.locals.voiceFallback ??= { from: name, error: err };
             // Never log credentials, invitation tokens or interview text.
             const status = /^(?:WaveNet|Aura) HTTP (\d{3})$/.exec(err.message)?.[1];
             console.warn('[TTS] Provider unavailable', name, status || '');
@@ -108,7 +121,8 @@ export function registerSpeechRoutes(app, { upload, getOrHydrateInterview }) {
       if (!useGoogle && req.body.interviewToken && process.env.SARVAM_API_KEY) {
         try {
           return sendAudio(await generateSarvamAudio(text.trim()), 'sarvam');
-        } catch {
+        } catch (err) {
+          res.locals.voiceFallback ??= { from: 'sarvam', error: err };
           console.warn('[TTS] Sarvam unavailable. Trying the backup voice.');
         }
       }
@@ -120,6 +134,7 @@ export function registerSpeechRoutes(app, { upload, getOrHydrateInterview }) {
       if (!audio.length) throw new Error('Empty speech response');
       return sendAudio(audio, 'microsoft');
     } catch (err) {
+      res.locals.incidentCause = err;
       res
         .status(err.status || 503)
         .json({ error: 'Interviewer audio is temporarily unavailable.' });
@@ -143,6 +158,7 @@ export function registerSpeechRoutes(app, { upload, getOrHydrateInterview }) {
       res.setHeader('Cache-Control', 'public, max-age=86400');
       res.send(audioBuffer);
     } catch (err) {
+      res.locals.incidentCause = err;
       res.status(500).send('TTS Error: ' + err.message);
     }
   });

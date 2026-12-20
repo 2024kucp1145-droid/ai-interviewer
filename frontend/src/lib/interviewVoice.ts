@@ -1,3 +1,4 @@
+import { feedback } from './incidents/recovery.ts';
 // Keep the request alive through cold starts and provider failover. Stopping
 // the interview still cancels immediately via the caller's AbortSignal.
 export async function requestVoice(
@@ -23,6 +24,8 @@ export async function requestVoice(
     }
     const blob = await res.blob();
     if (blob.size <= 44) throw new Error('Empty audio');
+    if (res.headers.get('X-Voice-Recovered') === '1')
+      feedback('Audio restored using a backup voice.');
     return blob;
   } finally {
     window.clearTimeout(timer);

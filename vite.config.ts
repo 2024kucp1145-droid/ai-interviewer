@@ -61,7 +61,7 @@ export default defineConfig({
     outDir: 'frontend/public',
     emptyOutDir: false,
     assetsDir: 'assets',
-    sourcemap: false,
+    sourcemap: process.env.PRIVATE_INCIDENT_MAPS === '1' ? 'hidden' : false,
     rollupOptions: {
       output: {
         manualChunks(id) {

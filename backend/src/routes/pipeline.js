@@ -144,6 +144,7 @@ export function registerPipelineRoutes(
       );
       res.json(enriched);
     } catch (err) {
+      res.locals.incidentCause = err;
       res.status(500).json({ error: err.message });
     }
   });

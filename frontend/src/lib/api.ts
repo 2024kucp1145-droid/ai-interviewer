@@ -1,3 +1,4 @@
+import { resilientFetch } from './incidents/recovery';
 const TOKEN_KEY = 'roundone_auth_token';
 const USER_KEY = 'roundone_auth_user';
 const ORG_KEY = 'roundone_auth_org';
@@ -96,7 +97,7 @@ export async function apiFetch<T = unknown>(url: string, options: RequestOptions
     }
   }
 
-  const res = await fetch(url, {
+  const res = await resilientFetch(url, {
     ...rest,
     headers,
     body,

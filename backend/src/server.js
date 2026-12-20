@@ -1,3 +1,5 @@
+import { monitor } from './incidents/monitor.js';
+import { registerBrowserReports } from './incidents/routes.js';
 import { support } from './support/routes.js';
 import { adminStore } from './db/adminStore.js';
 import { refreshSettings } from './services/platform/platformConfigService.js';
@@ -96,6 +98,7 @@ initDatabase();
 ensureBuiltInLeetCodeSeeded();
 
 const app = express();
+app.use(monitor);
 
 const PORT = process.env.PORT || 3001;
 
@@ -112,7 +115,7 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(cors());
+app.use(cors({ exposedHeaders: ['X-Incident-ID', 'X-Voice-Recovered'] }));
 
 app.use(
   express.json({
@@ -123,11 +126,13 @@ app.use(
   }),
 );
 
+registerBrowserReports(app);
 app.use(['/api', '/auth', '/billing', '/p'], async (req, res, next) => {
   try {
     await refreshSettings(req.originalUrl.startsWith('/api/admin/settings'));
     next();
-  } catch {
+  } catch (err) {
+    res.locals.incidentCause = err;
     res.status(503).json({ error: 'Platform settings temporarily unavailable.' });
   }
 });
@@ -412,9 +417,10 @@ app.use((req, res) => {
 });
 
 app.use((err, req, res, next) => {
+  res.locals.incidentCause = err;
   recordServerEvent({
     level: 'error',
-    source: `http:${req.method} ${req.path}`,
+    source: 'http:' + req.method + ' ' + (req.route?.path || '[middleware]'),
     message: err?.message || 'Unhandled Express error',
   });
   if (res.headersSent) return next(err);

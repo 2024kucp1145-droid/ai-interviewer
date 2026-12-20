@@ -53,6 +53,7 @@ export function registerAnswersRoutes(
       );
       res.json(nextStep);
     } catch (err) {
+      res.locals.incidentCause = err;
       res
         .status(err.status || 500)
         .json({ error: err.status ? err.message : 'Interview request failed. Please retry.' });
@@ -214,6 +215,7 @@ export function registerAnswersRoutes(
         emailSent,
       });
     } catch (err) {
+      res.locals.incidentCause = err;
       res
         .status(err.status || 500)
         .json({ error: err.status ? err.message : 'Interview request failed. Please retry.' });

@@ -56,6 +56,7 @@ export function registerProctoringRoutes(app, { getOrHydrateInterview, permitsCo
         reason: disqualificationReason,
       });
     } catch (err) {
+      res.locals.incidentCause = err;
       res
         .status(err.status || 500)
         .json({ error: err.status ? err.message : 'Could not save interview status.' });
@@ -71,6 +72,7 @@ export function registerProctoringRoutes(app, { getOrHydrateInterview, permitsCo
       const { warnings } = await recordProctorEvent(req.params.token, type);
       res.json({ success: true, logged: true, warnings });
     } catch (err) {
+      res.locals.incidentCause = err;
       res
         .status(err.status || 500)
         .json({ error: err.status ? err.message : 'Could not save interruption.' });
@@ -115,6 +117,7 @@ export function registerProctoringRoutes(app, { getOrHydrateInterview, permitsCo
 
       res.json({ success: true, snapshotId: snapId });
     } catch (err) {
+      res.locals.incidentCause = err;
       res.status(500).json({ error: err.message });
     }
   });
@@ -174,6 +177,7 @@ export function registerProctoringRoutes(app, { getOrHydrateInterview, permitsCo
         keyframesCount: history.length,
       });
     } catch (err) {
+      res.locals.incidentCause = err;
       res.status(500).json({ error: err.message });
     }
   });
@@ -199,6 +203,7 @@ export function registerProctoringRoutes(app, { getOrHydrateInterview, permitsCo
         .all(interview.id);
       res.json({ snapshots });
     } catch (err) {
+      res.locals.incidentCause = err;
       res.status(500).json({ error: err.message });
     }
   });

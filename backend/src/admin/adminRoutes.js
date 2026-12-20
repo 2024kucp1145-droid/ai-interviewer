@@ -1,3 +1,4 @@
+import { registerIncidents } from '../incidents/routes.js';
 import { teamWrite } from './adminTeam.js';
 import { allowed, permissionFor } from './adminAccess.js';
 import express from 'express';
@@ -179,6 +180,7 @@ export async function requireAdmin(req, res, next) {
   }
 }
 
+registerIncidents(adminRouter, requireAdmin);
 registerRegistrationRoutes(adminRouter, {
   generateReadableAdminId,
   checkRateLimit,

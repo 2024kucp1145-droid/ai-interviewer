@@ -100,6 +100,7 @@ export function registerInterviewSessionRoutes(
         turns,
       });
     } catch (err) {
+      res.locals.incidentCause = err;
       res
         .status(err.status || 500)
         .json({ error: err.status ? err.message : 'Interview request failed. Please retry.' });
@@ -163,6 +164,7 @@ export function registerInterviewSessionRoutes(
 
       res.json({ success: true, state: 'in_progress' });
     } catch (err) {
+      res.locals.incidentCause = err;
       res.status(500).json({ error: err.message });
     }
   });

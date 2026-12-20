@@ -1,5 +1,6 @@
 import { SupportInbox } from '@/components/support/Support';
-import { LifeBuoy } from 'lucide-react';
+import { IncidentCenter } from './incidents/IncidentCenter';
+import { LifeBuoy, ShieldAlert } from 'lucide-react';
 import { AdminCode, AdminTeam } from '@/components/admin/AdminAccess';
 import { Link } from 'react-router-dom';
 import {
@@ -83,6 +84,7 @@ export function AdminPage() {
     { id: 'billing', label: 'Billing & Coupons', icon: Coins },
     { id: 'cms', label: 'Content & CMS', icon: FileText },
     { id: 'support', label: 'Customer support', icon: LifeBuoy },
+    { id: 'incidents', label: 'Incident Center', icon: ShieldAlert },
     { id: 'system', label: 'System & DB', icon: Server },
   ];
   const TABS = allTabs.filter(
@@ -132,7 +134,9 @@ export function AdminPage() {
             <button
               type="button"
               onClick={() =>
-                tab === 'support' ? refreshTeam((n) => n + 1) : void loadConsoleTab(tab, adminToken)
+                ['incidents', 'support'].includes(tab)
+                  ? refreshTeam((n) => n + 1)
+                  : void loadConsoleTab(tab, adminToken)
               }
               aria-label="Refresh admin view"
               className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
@@ -223,6 +227,9 @@ export function AdminPage() {
 
           {tab === 'support' && (isOwner || adminUser?.permission === 'administrator') && (
             <SupportInbox token={adminToken} revision={teamRevision} />
+          )}
+          {isOwner && tab === 'incidents' && (
+            <IncidentCenter token={adminToken} revision={teamRevision} />
           )}
           {isOwner && tab === 'team' && <AdminTeam token={adminToken} revision={teamRevision} />}
           {isOwner && tab === 'overview' && (

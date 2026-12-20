@@ -120,6 +120,7 @@ export interface AdminSettingsPayload {
   supabaseStatus?: { isConfigured: boolean; url?: string };
 }
 
-export type AdminTab = 'support' | 'team' | 'overview' | 'users' | 'billing' | 'cms' | 'system';
+export type AdminTab =
+  'incidents' | 'support' | 'team' | 'overview' | 'users' | 'billing' | 'cms' | 'system';
 
 export type AuthMode = 'provider' | 'login' | 'register' | 'reset';

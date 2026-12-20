@@ -108,6 +108,7 @@ export function registerJobManagementRoutes(
 
       res.json(enrichedJobs);
     } catch (err) {
+      res.locals.incidentCause = err;
       res.status(500).json({ error: err.message });
     }
   });
@@ -129,6 +130,7 @@ export function registerJobManagementRoutes(
       job.hiring_closed = Number((await closedJobs(req.user.org_id)).has(job.id));
       res.json(job);
     } catch (err) {
+      res.locals.incidentCause = err;
       res.status(500).json({ error: err.message });
     }
   });
@@ -258,6 +260,7 @@ export function registerJobManagementRoutes(
       await persistJobToPostgres(updated);
       res.json(updated);
     } catch (err) {
+      res.locals.incidentCause = err;
       res.status(500).json({ error: err.message });
     }
   });
@@ -302,6 +305,7 @@ export function registerJobManagementRoutes(
 
       res.json({ success: true, message: `Interview "${existing.title}" deleted successfully.` });
     } catch (err) {
+      res.locals.incidentCause = err;
       res.status(500).json({ error: err.message });
     }
   });

@@ -1,3 +1,4 @@
+import { report as reportIncident } from '@/lib/incidents/recovery';
 import { deviceSpeech, requestVoice } from '@/lib/interviewVoice';
 import { useInterviewRoom } from '@/hooks/useInterviewRoom';
 import { interviewChannels } from '@/lib/interviewLinks';
@@ -538,6 +539,7 @@ export function useCandidatePortal() {
       };
       micFrameRef.current = requestAnimationFrame(tick);
     } catch {
+      reportIncident('microphone');
       setMicState('denied');
     }
   };
@@ -769,6 +771,7 @@ export function useCandidatePortal() {
       mr.start();
       setRecording(true);
     } catch {
+      reportIncident('microphone');
       setErrorMsg('Microphone unavailable. Type your answer directly below.');
     }
   };

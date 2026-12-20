@@ -27,7 +27,7 @@ async function requestAudio(text, timeoutMs) {
   return audio;
 }
 
-async function synthesize(text) {
+async function synthesize(text, onRetry) {
   // Leave room for database validation and backup speech within the browser's 28s deadline.
   try {
     return await requestAudio(text, 10000);
@@ -38,14 +38,15 @@ async function synthesize(text) {
       error.status === 408 ||
       error.status >= 500;
     if (!transient) throw error;
+    onRetry?.(error);
     return requestAudio(text, 6000);
   }
 }
 
-export function auraAudio(text) {
+export function auraAudio(text, onRetry) {
   // Share only the fixed preview between requests on this instance.
-  if (text !== previewText) return synthesize(text);
-  preview ??= synthesize(text).catch((error) => {
+  if (text !== previewText) return synthesize(text, onRetry);
+  preview ??= synthesize(text, onRetry).catch((error) => {
     preview = undefined;
     throw error;
   });

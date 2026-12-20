@@ -350,8 +350,7 @@ export class GeminiProvider {
     }
 
     if (!this.apiKey) {
-      // Local development simulation fallback if no GEMINI_API_KEY is configured
-      return 'I have implemented the requested solution optimizing time complexity to O(N) using an auxiliary hash map and handling all edge cases.';
+      throw Object.assign(new Error('Speech provider not configured'), { code: 'ENOKEY' });
     }
 
     const base64Audio = audioBuffer.toString('base64');
@@ -365,45 +364,38 @@ export class GeminiProvider {
       cleanMime = 'audio/webm';
     }
 
-    try {
-      const response = await fetch(geminiEndpointFor(this.primaryModel), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [
-                {
-                  inlineData: {
-                    mimeType: cleanMime,
-                    data: base64Audio,
-                  },
+    const response = await fetch(geminiEndpointFor(this.primaryModel), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.apiKey },
+      body: JSON.stringify({
+        contents: [
+          {
+            parts: [
+              {
+                inlineData: {
+                  mimeType: cleanMime,
+                  data: base64Audio,
                 },
-                {
-                  text: 'You are a high-precision speech-to-text transcriber for technical interviews. Transcribe the spoken audio verbatim in English or Hinglish. Output ONLY the raw transcribed text with zero formatting, quotes, or conversation commentary.',
-                },
-              ],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.1,
+              },
+              {
+                text: 'You are a high-precision speech-to-text transcriber for technical interviews. Transcribe the spoken audio verbatim in English or Hinglish. Output ONLY the raw transcribed text with zero formatting, quotes, or conversation commentary.',
+              },
+            ],
           },
-        }),
-        signal: AbortSignal.timeout(25000),
+        ],
+        generationConfig: {
+          temperature: 0.1,
+        },
+      }),
+      signal: AbortSignal.timeout(25000),
+    });
+
+    if (!response.ok) {
+      throw Object.assign(new Error('Transcription provider rejected audio'), {
+        code: 'EHTTP' + response.status,
       });
-
-      if (!response.ok) {
-        const errText = await response.text();
-        console.warn(`[Gemini Audio Transcription] HTTP ${response.status}: ${errText}`);
-        return '';
-      }
-
-      const data = await response.json();
-      const rawTranscript = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
-      return rawTranscript;
-    } catch (err) {
-      console.error('[Gemini Audio Transcription Error]', err.message);
-      return '';
     }
+    const data = await response.json();
+    return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
   }
 }

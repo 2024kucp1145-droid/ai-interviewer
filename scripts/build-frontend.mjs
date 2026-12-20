@@ -1,3 +1,4 @@
+import { extractIncidentMaps } from './incident-maps.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
@@ -7,7 +8,12 @@ const publicDir = path.join(rootDir, 'frontend', 'public');
 
 console.log('Building FlexHire unified React frontend with Vite...');
 fs.rmSync(path.join(publicDir, 'assets'), { recursive: true, force: true });
-execSync('npx vite build', { cwd: rootDir, stdio: 'inherit' });
+execSync('npx vite build', {
+  cwd: rootDir,
+  stdio: 'inherit',
+  env: { ...process.env, PRIVATE_INCIDENT_MAPS: '1' },
+});
+extractIncidentMaps(path.join(publicDir, 'assets'), path.join(rootDir, 'backend', 'incident-maps'));
 
 const builtIndexPath = path.join(publicDir, 'index.html');
 if (!fs.existsSync(builtIndexPath)) {

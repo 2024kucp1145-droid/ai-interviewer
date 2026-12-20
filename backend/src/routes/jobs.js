@@ -20,6 +20,7 @@ export function registerJobsRoutes(app) {
       const draft = await draftRoleField(getProviderForOrg(req.user.org_id), req.body);
       res.set('Cache-Control', 'no-store').json({ draft });
     } catch (err) {
+      res.locals.incidentCause = err;
       if (err.status === 400) return res.status(400).json({ error: err.message });
       res
         .status(503)
@@ -162,6 +163,7 @@ export function registerJobsRoutes(app) {
 
       res.json(created);
     } catch (err) {
+      res.locals.incidentCause = err;
       res.status(500).json({ error: err.message });
     }
   });

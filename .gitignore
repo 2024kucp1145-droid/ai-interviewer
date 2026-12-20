@@ -12,3 +12,5 @@ dist/
 .vercel/
 .DS_Store
 .gemini/
+
+/backend/incident-maps/
