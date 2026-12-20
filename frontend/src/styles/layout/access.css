@@ -46,6 +46,11 @@
 .fh-auth .magic-bento__card {
   height: auto;
 }
+.fh-access .magic-bento__card,
+.fh-admin-login .magic-bento__card,
+.fh-candidate .magic-bento__card:has(form) {
+  transform: none;
+}
 .fh-auth-art {
   display: flex;
   flex-direction: column;
@@ -267,10 +272,17 @@
   margin-top: 16px;
   color: var(--accent);
 }
+@keyframes fh-form-fade {
+  from {
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
-  .fh-workshop-guide p,
   .fh-access-form form,
-  .fh-admin-login form,
+  .fh-admin-login form {
+    animation: fh-form-fade 0.2s ease-out;
+  }
+  .fh-workshop-guide p,
   .fh-candidate [role='status'] {
     animation: fh-rise 0.36s cubic-bezier(0.18, 0.78, 0.3, 1) backwards;
   }

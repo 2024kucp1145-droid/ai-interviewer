@@ -141,7 +141,7 @@ export function CandidateProfilePage() {
       <main className={`mx-auto px-5 py-10 sm:py-16 ${token ? 'max-w-4xl' : 'max-w-lg'}`}>
         <div className="fh-candidate-title">
           <h1 className="font-display text-4xl tracking-tight">My interviews</h1>
-          {!token && <InterviewArt scene="ai" />}
+          <InterviewArt scene="ai" />
         </div>
         {!token && (
           <p className="mt-3 text-[var(--muted)]">
@@ -229,8 +229,14 @@ export function CandidateProfilePage() {
             <h2 className="mb-3 mt-9 font-display text-2xl">Interview history</h2>
             {!data.interviews.length && (
               <MagicBentoPanel bodyClassName="p-5">
-                No interviews are linked to this email yet. Check the email address on your
-                invitation.
+                <h3 className="text-lg font-semibold">No interviews yet</h3>
+                <p className="mt-1 text-sm text-[var(--muted)]">
+                  Open your invitation link or enter the code from your hiring team. Use the email
+                  address on your invitation to see your results here.
+                </p>
+                <Link to="/interview" className="r1-btn-primary mt-4">
+                  Join with a code <span aria-hidden="true">→</span>
+                </Link>
               </MagicBentoPanel>
             )}
             <div className="grid gap-3">

@@ -713,7 +713,7 @@ export function AuthPage() {
                         <button
                           type="button"
                           onClick={() => selectMethod('reset')}
-                          className="text-[var(--accent)]"
+                          className="-my-1.5 min-h-10 text-[var(--accent)]"
                         >
                           Forgot password?
                         </button>
