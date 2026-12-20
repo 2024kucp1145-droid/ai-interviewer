@@ -1,3 +1,4 @@
+import { adminSeatCondition, ownerAddress } from '../adminTeam.js';
 import { adminStore } from '../../db/adminStore.js';
 import { recordServerEvent } from '../../services/platform/serverMonitorService.js';
 
@@ -8,15 +9,18 @@ export function registerStatsRoutes(adminRouter, { requireAdmin }) {
 
   adminRouter.get('/stats', requireAdmin, async (req, res) => {
     try {
-      const userAgg = await adminStore.get(`
+      const userAgg = await adminStore.get(
+        `
       SELECT
         SUM(CASE WHEN role != 'superadmin' THEN 1 ELSE 0 END) as total_users,
         SUM(CASE WHEN role != 'superadmin' AND approval_status = 'pending_approval' THEN 1 ELSE 0 END) as pending_users,
         SUM(CASE WHEN role != 'superadmin' AND approval_status = 'approved' THEN 1 ELSE 0 END) as approved_users,
         SUM(CASE WHEN role != 'superadmin' AND approval_status = 'suspended' THEN 1 ELSE 0 END) as suspended_users,
-        SUM(CASE WHEN role = 'superadmin' THEN 1 ELSE 0 END) as admin_seats
+        SUM(CASE WHEN ${adminSeatCondition} THEN 1 ELSE 0 END) as admin_seats
       FROM users
-    `);
+    `,
+        ownerAddress(),
+      );
 
       const intvAgg = await adminStore.get(`
       SELECT

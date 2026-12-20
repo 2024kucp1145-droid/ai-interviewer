@@ -16,6 +16,11 @@ export const teamRole = (value) => ['developer', 'administrator'].includes(value
 export const isOwnerEmail = (email) =>
   Boolean(email && email === process.env.ADMIN_EMAIL?.trim().toLowerCase());
 
+// A verified founder can use the admin workspace without changing the recruiter role.
+export const adminSeatCondition = `(role = 'superadmin' OR
+ (role = 'recruiter' AND email = ? AND is_verified=1 AND approval_status='approved'))`;
+export const ownerAddress = () => process.env.ADMIN_EMAIL?.trim().toLowerCase() || null;
+
 const schema = `CREATE TABLE IF NOT EXISTS admin_team (
   email TEXT PRIMARY KEY,
   permission TEXT NOT NULL CHECK (permission IN ('developer','administrator','revoked'))

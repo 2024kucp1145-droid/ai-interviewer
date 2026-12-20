@@ -1,3 +1,4 @@
+import { adminSeatCondition, ownerAddress } from '../adminTeam.js';
 import { pendingAdmin } from '../adminAccess.js';
 import { validInvitation, registerInvitedAdmin } from '../adminInvitations.js';
 import crypto from 'crypto';
@@ -25,7 +26,10 @@ export function registerRegistrationRoutes(
   adminRouter.get('/auth/status', async (req, res) => {
     try {
       const adminCount = (
-        await adminStore.get("SELECT COUNT(*) as c FROM users WHERE role = 'superadmin'")
+        await adminStore.get(
+          `SELECT COUNT(*) as c FROM users WHERE ${adminSeatCondition}`,
+          ownerAddress(),
+        )
       ).c;
 
       res.json({

@@ -169,6 +169,19 @@ try {
   const statusData = await statusRes.json();
   assert.strictEqual(statusData.unlimited, true, 'Auth status must report unlimited admins');
 
+  const priorOwner = process.env.ADMIN_EMAIL;
+  process.env.ADMIN_EMAIL = 'founder@example.test';
+  db.prepare(
+    "INSERT INTO users(id,org_id,email,password_hash,role,is_verified,approval_status) VALUES('owner-count','org_default',?,'unused','recruiter',1,'approved')",
+  ).run(process.env.ADMIN_EMAIL);
+  const adminCount = async () =>
+    (await (await fetch(baseUrl + '/api/admin/auth/status')).json()).registeredAdmins;
+  assert.equal(await adminCount(), statusData.registeredAdmins + 1);
+  db.prepare("UPDATE users SET role='superadmin' WHERE id='owner-count'").run();
+  assert.equal(await adminCount(), statusData.registeredAdmins + 1);
+  db.prepare("DELETE FROM users WHERE id='owner-count'").run();
+  if (priorOwner) process.env.ADMIN_EMAIL = priorOwner;
+  else delete process.env.ADMIN_EMAIL;
   const registeredAdmins = [];
   for (let i = 1; i <= 4; i++) {
     const email = `admin_multi_${i}_${Date.now()}@platform.internal`;
