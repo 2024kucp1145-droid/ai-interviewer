@@ -12,7 +12,6 @@ export function CapabilitiesSection() {
     isAuthenticated ? path : '/signup?next=' + encodeURIComponent(path);
   return (
     <section
-      id="capabilities"
       className="r1-section bg-[var(--surface)] border-b border-[var(--border)]"
       aria-labelledby="capabilities-heading"
     >

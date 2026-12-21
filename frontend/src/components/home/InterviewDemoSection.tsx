@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, AudioLines, Highlighter, ListChecks } from 'lucide-react';
 
 const samples = [
   {
@@ -38,14 +38,23 @@ export function InterviewDemoSection() {
   const [index, setIndex] = useState(0);
   const item = samples[index];
   return (
-    <section
-      id="inside-interview"
-      aria-labelledby="example-heading"
-      className="fh-example r1-section"
-    >
+    <section aria-labelledby="example-heading" className="fh-example r1-section">
       <div className="r1-container">
         <h2 id="example-heading">What would you ask Priya next?</h2>
-        <p className="fh-subtitle">A sample interview for a customer support role.</p>
+        <ul className="fh-feature-key" aria-label="Interview features">
+          <li>
+            <AudioLines size={19} aria-hidden="true" />
+            Voice or text answers
+          </li>
+          <li>
+            <Highlighter size={18} aria-hidden="true" />
+            Transcript highlights
+          </li>
+          <li>
+            <ListChecks size={20} aria-hidden="true" />
+            Scores by skill
+          </li>
+        </ul>
         <div className="fh-conversation">
           <div id="sample-answer">
             <div className="fh-question-controls">

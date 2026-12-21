@@ -1,62 +1,181 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowDown, ArrowRight, Pause, Play } from 'lucide-react';
+import { useReducedMotion } from 'motion/react';
 import { useAuth } from '@/contexts/AuthContext';
 
-const interview = new URL('../../assets/priya-interview.webp', import.meta.url).href;
+const movie = new URL('../../assets/first-interviews.mp4', import.meta.url).href;
+const queue = new URL('../../assets/interview-line.webp', import.meta.url).href;
+const conversation = new URL('../../assets/interview-at-home.webp', import.meta.url).href;
+
+// The film is 24 fps. The sheet covers the whole scene between the two shots.
+const openingEnd = 2.65;
+const cut = 3.62;
+const lastFrame = 191 / 24;
 
 export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
   const { isAuthenticated } = useAuth();
+  const reduced = useReducedMotion();
+  const section = useRef<HTMLElement>(null);
+  const player = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [second, setSecond] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const manual = useRef(false);
+
+  useEffect(() => {
+    const video = player.current;
+    const root = section.current;
+    if (!video || !root) return;
+    if (video.error) setFailed(true);
+    let frame = 0;
+    let opening = true;
+    let lastProgress = -1;
+    let start = 0;
+
+    function sync() {
+      if (!root || !video) return;
+      frame = 0;
+      const top = root.getBoundingClientRect().top;
+      const travel = root.offsetHeight - root.children[0].clientHeight;
+      const progress = reduced ? 0 : Math.min(1, Math.max(0, (67 - top) / Math.max(1, travel)));
+      if (progress === lastProgress) return;
+      lastProgress = progress;
+      if (!progress && opening) return;
+      const wasOpening = opening;
+      opening = false;
+      video.pause();
+      // Never strand the visitor on a close-up of blank stationery.
+      if (wasOpening) start = Math.min(openingEnd, video.currentTime);
+      const target =
+        progress < 0.36
+          ? start + (progress / 0.36) * (3.29 - start)
+          : 3.97 + ((progress - 0.36) / 0.64) * (lastFrame - 3.97);
+      setSecond(target >= cut);
+      if (!failed && video.readyState >= 1 && Math.abs(video.currentTime - target) > 1 / 48) {
+        video.currentTime = target;
+      }
+    }
+
+    function tick() {
+      if (!frame) frame = requestAnimationFrame(sync);
+    }
+
+    function ready() {
+      lastProgress = -1;
+      sync();
+      if (opening && !reduced && !manual.current && !failed) void video?.play().catch(() => {});
+    }
+
+    function advance() {
+      if (!video || video.paused) return;
+      if (opening && !manual.current && video.currentTime >= openingEnd) video.pause();
+      setSecond(video.currentTime >= cut);
+    }
+
+    video.addEventListener('timeupdate', advance);
+    if (video.readyState) ready();
+    else video.addEventListener('loadedmetadata', ready);
+    if (reduced) {
+      if (!manual.current) video.pause();
+    } else {
+      window.addEventListener('scroll', tick, { passive: true });
+      window.addEventListener('resize', tick);
+      sync();
+    }
+    return () => {
+      cancelAnimationFrame(frame);
+      video.removeEventListener('timeupdate', advance);
+      video.removeEventListener('loadedmetadata', ready);
+      window.removeEventListener('scroll', tick);
+      window.removeEventListener('resize', tick);
+    };
+  }, [failed, reduced]);
+
+  function toggleFilm() {
+    const video = player.current;
+    if (!video) return;
+    if (!video.paused) return video.pause();
+    if (video.ended || video.currentTime >= lastFrame - 0.05) {
+      video.currentTime = 0;
+      setSecond(false);
+    }
+    manual.current = true;
+    void video.play().catch(() => setFailed(true));
+  }
+
   return (
-    <section className="fh-hero" aria-labelledby="hero-heading">
-      <div className="r1-container fh-hero-grid">
-        <div className="fh-intro">
+    <section
+      id="top"
+      className="fh-film"
+      ref={section}
+      aria-labelledby="hero-heading"
+      data-scene={second ? 'interview' : 'queue'}
+    >
+      <div className="fh-film-stage">
+        <div className="fh-intro r1-container">
           <h1 id="hero-heading">
-            Meet the person
-            <br />
-            <em>
-              behind the{' '}
-              <span>
-                résumé.
-                <svg viewBox="0 0 240 20" preserveAspectRatio="none" aria-hidden="true">
-                  <path d="M4 15Q94 -3 234 8Q136 3 30 16" />
-                </svg>
-              </span>
-            </em>
+            {second ? 'AI takes ' : 'One recruiter. '}
+            <em>{second ? 'the first call.' : 'A hundred interviews.'}</em>
           </h1>
           <p className="fh-hero-copy">
-            FlexHire runs a short AI interview by voice or text. Read each candidate’s answers and
-            decide who to meet next.
+            {second
+              ? 'Priya interviews from home. Her recruiter gets her answers and a scorecard.'
+              : 'FlexHire’s AI interviews candidates by voice or text. You decide who to meet next.'}
           </p>
           <div className="fh-hero-actions">
             <button type="button" onClick={onStartTrial} className="r1-btn-primary">
               {isAuthenticated ? 'Open workspace' : 'Start free trial'}
-              <ArrowRight size={18} aria-hidden="true" />
+              <ArrowRight size={17} aria-hidden="true" />
             </button>
             <a href="#inside-interview" className="fh-text-link">
-              See an example <ArrowDown size={16} aria-hidden="true" />
+              See an example
             </a>
           </div>
-          <p className="fh-hero-invite">
-            Have an invitation? <Link to="/interview">Join your interview</Link>
-          </p>
         </div>
-        <div className="fh-portrait">
-          <img
-            width="1402"
-            height="1122"
-            fetchPriority="high"
-            alt="Priya answering an interview question at her kitchen table"
-            src={interview}
+        <div className="fh-film-frame">
+          <video
+            ref={player}
+            muted
+            playsInline
+            preload={reduced ? 'none' : 'auto'}
+            width="1600"
+            height="580"
+            poster={queue}
+            src={movie}
+            aria-label="A recruiter interviews a long line of applicants. Priya then takes a voice interview from home while the recruiter reviews her answers."
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            onEnded={() => setSecond(true)}
+            onError={() => setFailed(true)}
+            hidden={failed}
           />
-          <a className="fh-sample-note" href="#sample-scorecard">
-            <span className="fh-note-score">
-              86<small>/100</small>
-            </span>
-            <span>
-              <small>Sample scorecard</small>Priya Nair
-            </span>
-            <ArrowUpRight aria-hidden="true" size={19} />
+          {failed && (
+            <img
+              width="1600"
+              height="580"
+              src={second ? conversation : queue}
+              alt={
+                second
+                  ? 'Priya speaking with the AI interviewer'
+                  : 'Candidates waiting to talk to a recruiter'
+              }
+            />
+          )}
+        </div>
+        <div className="fh-film-controls r1-container">
+          {!failed && (
+            <button type="button" onClick={toggleFilm}>
+              {playing ? <Pause size={15} /> : <Play size={15} />}
+              {playing ? 'Pause film' : second ? 'Watch film' : 'Play film'}
+            </button>
+          )}
+          <a href="#how-it-works">
+            <ArrowDown size={17} /> {reduced ? 'How it works' : 'Scroll to explore'}
           </a>
+          <Link to="/interview">
+            Join interview <ArrowRight size={15} />
+          </Link>
         </div>
       </div>
     </section>

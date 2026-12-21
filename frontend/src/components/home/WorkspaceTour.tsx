@@ -21,16 +21,12 @@ export function WorkspaceTour() {
   const destination =
     view === 'skills' ? '/app/interviews' : view === 'people' ? '/app/candidates' : '/app';
   return (
-    <section
-      id="workspace-tour"
-      className="fh-tour r1-section"
-      aria-labelledby="workspace-tour-heading"
-    >
+    <section className="fh-tour r1-section" aria-labelledby="workspace-tour-heading">
       <div className="r1-container">
         <div>
           <h2 id="workspace-tour-heading">Your side of the interview</h2>
           <p className="fh-subtitle">
-            Explore a sample hiring workspace. Your team decides who moves forward.
+            Compare responses, check the skills you chose and plan your next call.
           </p>
           <div role="group" aria-label="Workspace views" className="fh-tour-actions">
             {views.map(({ id, label, icon: Icon }) => (
