@@ -80,7 +80,12 @@ export function FaqSection() {
           </RevealBlock>
 
           <RevealBlock className="lg:col-span-8" delayIndex={1}>
-            <MagicBentoPanel radius={12} bodyClassName="divide-y divide-[var(--border)]">
+            <MagicBentoPanel
+              radius={12}
+              glowColor="31, 135, 95"
+              style={{ background: 'var(--surface)', borderColor: 'var(--border)' }}
+              bodyClassName="divide-y divide-[var(--border)]"
+            >
               {FAQ_ITEMS.map((item) => {
                 const isOpen = openId === item.id;
                 return (
