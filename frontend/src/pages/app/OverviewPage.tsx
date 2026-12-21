@@ -29,47 +29,21 @@ import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 import type { EnrichedInterviewRow, JobRecord } from '@/types/app';
 
-// Mounted only with the post-login overview, including its inline creation wizard.
+// Keep the snow decoration local to the overview. Controls and glows use the shared theme.
 const overviewTheme = `
-  .r1-workspace:has(.r1-workbench), body:has(.r1-workbench) .fh-support {
-    color-scheme: light;
+  [data-theme='light'] .r1-workspace:has(.r1-workbench) {
     --bg: #fff;
     --surface: #fff;
-    --surface-subtle: #edf5ff;
-    --paper-green: #fff;
-    --text: #132f57;
-    --muted: #455d7c;
-    --accent: #1455c5;
-    --accent-hover: #0e409e;
-    --button-ink: #fff;
-    --border: #b4d3fa;
-    --border-strong: #76aef0;
-    --status-green-text: #1559a6;
-    --marker: #d5ebff;
-    --header-bg: #fff;
-    --accent-btn: var(--accent);
-    --accent-btn-hover: var(--accent-hover);
-    --accent-ink: var(--button-ink);
-    --accent-tint: #e6f1ff;
-    --hero-tint: #f1f8ff;
-    --status-green-bg: var(--accent-tint);
-    --fh-edge: var(--border);
-    --fh-shadow: 0 6px 18px -10px #235da526;
-  }
-  .r1-workspace:has(.r1-workbench) {
-    background: var(--bg);
+    --header-bg: var(--surface);
   }
   .r1-workspace .magic-bento__card {
-    --mb-glow-rgb: 79, 149, 255 !important;
-    --mb-accent-rgb: 79, 149, 255 !important;
     box-shadow: var(--fh-shadow);
-    border-color: var(--border);
-    background: linear-gradient(125deg, #fff, #f4faff 55%, #e5f2ff);
+    background: linear-gradient(125deg, var(--surface), var(--paper-green));
   }
   .r1-workspace .r1-workbench-role {
     background:
-      radial-gradient(ellipse at 5% 25%, #ffffffed, transparent 70%),
-      linear-gradient(115deg, #e1f2ff, #bcdeff);
+      radial-gradient(ellipse at 5% 25%, var(--surface), transparent 70%),
+      linear-gradient(115deg, var(--paper-green), color-mix(in srgb, var(--accent) 15%, var(--paper-green)));
   }
   .r1-workspace .r1-workbench-role::before {
     content: '';
@@ -77,6 +51,7 @@ const overviewTheme = `
     inset: -50px 0 0;
     pointer-events: none;
     z-index: -1;
+    opacity: 0.55;
     background:
       radial-gradient(circle at 20% 12%, white 1.5px, transparent 2px) 0 0 / 67px 89px,
       radial-gradient(circle at 78% 52%, #fffe 2px, transparent 3px) 0 0 / 113px 103px,
@@ -91,16 +66,12 @@ const overviewTheme = `
     inset: auto 0 0;
     height: 48px;
     background:
-      radial-gradient(ellipse 80% 95% at 98% 110%, #fff 99%, transparent 100%),
-      radial-gradient(ellipse 85% 70% at 23% 110%, #ffffffad 99%, transparent 100%);
+      radial-gradient(ellipse 80% 95% at 98% 110%, var(--surface) 99%, transparent 100%),
+      radial-gradient(ellipse 85% 70% at 23% 110%, var(--fh-pane) 99%, transparent 100%);
   }
-  .r1-workspace .fh-workshop-actions a { color: #12489f; }
   .r1-workspace .fh-workshop-guide {
-    background: radial-gradient(ellipse at 50% 25%, #dfedff, transparent 65%), white;
+    background: radial-gradient(ellipse at 50% 25%, var(--accent-tint), transparent 65%), var(--surface);
   }
-  .r1-workspace .fh-note { stroke: #203e72; }
-  .r1-workspace .fh-note [fill='#d7e7ce'] { fill: #c3e4ff; }
-  .r1-workspace .fh-note [stroke='#759382'] { stroke: #6791c7; }
   @media (prefers-reduced-motion: no-preference) {
     .r1-workspace .r1-workbench-role::before {
       animation: overview-snow 4.8s ease-out forwards;
