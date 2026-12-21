@@ -147,7 +147,7 @@ export function StudioHeader({ model }: { model: ContentStudioModel }) {
                 </div>
               </div>
 
-              <div className="mt-3 grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+              <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
                 {filteredGuideItems.map((item) => (
                   <div
                     key={item.id}
@@ -167,7 +167,7 @@ export function StudioHeader({ model }: { model: ContentStudioModel }) {
                         <code>{item.syntax}</code>
                       </pre>
                     </div>
-                    <div className="mt-2.5 flex items-center gap-2">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => insertHtmlSnippet(item.insertHtml)}

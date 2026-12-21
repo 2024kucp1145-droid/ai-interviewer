@@ -66,7 +66,7 @@ export function CmsContentStudio(props: CmsContentStudioProps) {
       <MagicBentoPanel bodyClassName="p-5 sm:p-6 space-y-5" radius={14}>
         {/* Target Switcher + Live URL + Action Buttons */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
             <PillNav
               ariaLabel="Content destination"
               tabs
@@ -94,7 +94,7 @@ export function CmsContentStudio(props: CmsContentStudioProps) {
               }}
             />
             {livePreviewUrl && (
-              <div className="flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] text-[var(--muted)]">
+              <div className="flex min-w-0 max-w-full items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] text-[var(--muted)]">
                 <span className="truncate max-w-[220px]">{livePreviewUrl}</span>
                 <button
                   type="button"

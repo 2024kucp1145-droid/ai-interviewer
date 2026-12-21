@@ -71,7 +71,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
   return (
     <>
       {editorView !== 'preview' && (
-        <div className="space-y-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-2.5">
+        <div className="@container space-y-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-2.5">
           {/* Toolbar Row 1: Headings, Font Size, Font Family, Line Height, Inline Formats, Undo/Redo */}
           <div className="flex flex-wrap items-center gap-1.5">
             <div className="flex items-center gap-1 border-r border-[var(--border)] pr-2">
@@ -96,7 +96,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
             </div>
 
             {/* Headings */}
-            <div className="flex items-center gap-1 border-r border-[var(--border)] pr-2">
+            <div className="flex flex-wrap items-center gap-1 border-[var(--border)] @min-[17rem]:border-r @min-[17rem]:pr-2 @max-[17rem]:[&>button]:px-1">
               <button
                 type="button"
                 onClick={() => applyHeadingOrBlock('h1')}
@@ -143,12 +143,12 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
             </div>
 
             {/* Font Size Presets + Custom px Stepper */}
-            <div className="flex items-center gap-1 border-r border-[var(--border)] pr-2">
+            <div className="grid w-full grid-cols-4 items-center gap-1 border-[var(--border)] @min-[22rem]:flex @min-[22rem]:w-auto @min-[22rem]:border-r @min-[22rem]:pr-2 [&>button]:justify-center">
               <select
                 aria-label="Font size preset"
                 value={`${selectedFontSize}px`}
                 onChange={(e) => applyFontSizePx(e.target.value)}
-                className="h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-[12px]"
+                className="col-span-full h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-[12px]"
               >
                 {FONT_SIZE_PRESETS.map((fs) => (
                   <option key={fs.value} value={fs.value}>
@@ -173,7 +173,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 max={120}
                 value={selectedFontSize}
                 onChange={(e) => setSelectedFontSize(e.target.value)}
-                className="h-8 w-14 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-1.5 text-center font-mono text-[12px]"
+                className="h-8 w-full min-w-0 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-1.5 text-center font-mono text-[12px] @min-[22rem]:w-14"
               />
               <button
                 type="button"
@@ -196,7 +196,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
             </div>
 
             {/* Font Family & Line Height */}
-            <div className="flex items-center gap-1 border-r border-[var(--border)] pr-2">
+            <div className="grid w-full items-center gap-1 border-[var(--border)] @min-[22rem]:flex @min-[22rem]:w-auto @min-[22rem]:border-r @min-[22rem]:pr-2">
               <select
                 aria-label="Font family"
                 defaultValue=""
