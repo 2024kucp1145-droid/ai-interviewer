@@ -3,9 +3,9 @@
   --sr-r: 12px;
   --sr-a: 80px;
   --sr-row: var(--surface, #fffdf9);
-  --sr-text: var(--text, #14181f);
+  --sr-text: var(--text, #192f29);
   --sr-drawer: var(--surface-subtle, #eae5da);
-  --sr-on-drawer: var(--text, #14181f);
+  --sr-on-drawer: var(--text, #192f29);
   --sr-action: var(--status-red-text, #b93815);
   --sr-on-action: #ffffff;
   --sr-collapse: 200ms;

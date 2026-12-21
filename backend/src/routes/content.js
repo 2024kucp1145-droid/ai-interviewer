@@ -1,3 +1,4 @@
+import { pageTheme } from './pageTheme.js';
 import { adminStore } from '../db/adminStore.js';
 import { getEffectiveSiteConfig } from '../services/platform/platformConfigService.js';
 import {
@@ -134,10 +135,10 @@ export function registerContentRoutes(app) {
         slug,
       );
       if (!page) {
-        return res
-          .status(404)
-          .type('html')
-          .send('<h2>Page not found</h2><p><a href="/">Return Home</a></p>');
+        return res.status(404).type('html')
+          .send(`<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Page not found</title><style>${pageTheme}</style></head>
+<body><h2>Page not found</h2><p><a href="/">Return Home</a></p></body></html>`);
       }
       if (
         page.link_url &&
@@ -156,11 +157,9 @@ export function registerContentRoutes(app) {
       res.status(200).type('html').send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${escapeHtml(page.title)} — ${escapeHtml(siteCfg.brandName)}</title>
-<style>
-  :root{--bg:#141720;--surface:#1b1f2b;--subtle:#252a38;--border:rgba(255,255,255,.12);--text:#f4f4f6;--muted:#a1a8bc;--accent:#9ea8ff;--btn-ink:#131626;}
-  @media(prefers-color-scheme:light){:root{--bg:#f6f5f2;--surface:#ffffff;--subtle:#eeebe5;--border:rgba(20,24,31,.14);--text:#14181f;--muted:#525b69;--accent:#4f46e5;--btn-ink:#ffffff;}}
+<style>${pageTheme}
   *{box-sizing:border-box;}
-  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:2rem 1rem;line-height:1.65;}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:2rem 1rem;line-height:1.65;}
   .wrap{max-width:860px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:2rem 2.25rem;}
   .top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);padding-bottom:1rem;margin-bottom:1.5rem;gap:1rem;flex-wrap:wrap;}
   .btn{display:inline-flex;align-items:center;gap:.4rem;padding:.55rem 1rem;border-radius:999px;background:var(--accent);color:var(--btn-ink);text-decoration:none;font-size:.85rem;font-weight:600;}

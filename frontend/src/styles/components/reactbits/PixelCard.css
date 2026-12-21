@@ -2,9 +2,9 @@
 
 @layer components {
   .pixel-card {
-    --pixel-card-surface: linear-gradient(180deg, #1d222d 0%, #141821 100%);
+    --pixel-card-surface: linear-gradient(180deg, var(--surface-subtle) 0%, var(--surface) 100%);
     --pixel-card-edge: rgba(242, 236, 225, 0.11);
-    --pixel-card-edge-active: rgba(224, 90, 54, 0.42);
+    --pixel-card-edge-active: rgba(178, 227, 188, 0.42);
     --pixel-card-highlight: rgba(255, 255, 255, 0.06);
     --pixel-card-shadow:
       0 24px 48px -28px rgba(0, 0, 0, 0.78), 0 8px 18px -12px rgba(0, 0, 0, 0.55);
@@ -36,11 +36,11 @@
 
   .pixel-card[data-theme='light'] {
     --pixel-card-surface: linear-gradient(180deg, #fffdf9 0%, #f8f4ec 100%);
-    --pixel-card-edge: rgba(20, 24, 31, 0.12);
-    --pixel-card-edge-active: rgba(185, 56, 21, 0.38);
+    --pixel-card-edge: rgba(25, 47, 41, 0.12);
+    --pixel-card-edge-active: rgba(20, 96, 71, 0.38);
     --pixel-card-highlight: rgba(255, 255, 255, 1);
     --pixel-card-shadow:
-      0 18px 38px -24px rgba(20, 24, 31, 0.24), 0 6px 14px -10px rgba(20, 24, 31, 0.12);
+      0 18px 38px -24px rgba(25, 47, 41, 0.24), 0 6px 14px -10px rgba(25, 47, 41, 0.12);
   }
 
   .pixel-card::after {
@@ -65,7 +65,7 @@
   .pixel-card:focus-visible {
     box-shadow:
       var(--pixel-card-shadow),
-      0 0 0 3px rgba(185, 56, 21, 0.35);
+      0 0 0 3px var(--accent);
   }
 
   .pixel-card-canvas {

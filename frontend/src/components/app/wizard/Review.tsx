@@ -25,7 +25,7 @@ export function Review({ model }: { model: RoleWizardModel }) {
             <span className="rounded bg-amber-500/15 px-2 py-0.5 text-amber-500">
               Top Co.: {selectedQuestions.filter((q) => q.source === 'top_companies').length}
             </span>
-            <span className="rounded bg-sky-500/15 px-2 py-0.5 text-sky-500">
+            <span className="rounded bg-[var(--accent-tint)] px-2 py-0.5 text-[var(--accent)]">
               LeetCode: {selectedQuestions.filter((q) => q.source === 'leetcode').length}
             </span>
           </div>
@@ -52,7 +52,7 @@ export function Review({ model }: { model: RoleWizardModel }) {
                     ? 'bg-emerald-500/15 text-emerald-500'
                     : item.source === 'top_companies'
                       ? 'bg-amber-500/15 text-amber-500'
-                      : 'bg-sky-500/15 text-sky-500';
+                      : 'bg-[var(--accent-tint)] text-[var(--accent)]';
               return (
                 <div
                   key={item.uid}

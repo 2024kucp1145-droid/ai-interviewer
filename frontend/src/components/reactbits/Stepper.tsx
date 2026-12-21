@@ -66,48 +66,48 @@ export interface StepperProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chil
 
 const THEMES = {
   dark: {
-    '--stepper-frame': 'rgba(24, 28, 36, 0.96)',
-    '--stepper-frame-edge': 'rgba(242, 236, 225, 0.12)',
+    '--stepper-frame': 'rgba(26, 50, 40, 0.96)',
+    '--stepper-frame-edge': 'rgba(252, 246, 223, 0.12)',
     '--stepper-frame-highlight': 'rgba(255, 255, 255, 0.07)',
     '--stepper-frame-shadow':
       '0 24px 48px -22px rgba(0, 0, 0, 0.8), 0 6px 16px -8px rgba(0, 0, 0, 0.55)',
-    '--stepper-tile': '#282843',
-    '--stepper-tile-edge': 'rgba(242, 236, 225, 0.10)',
+    '--stepper-tile': 'var(--surface-subtle)',
+    '--stepper-tile-edge': 'rgba(252, 246, 223, 0.10)',
     '--stepper-tile-highlight': 'rgba(255, 255, 255, 0.09)',
     '--stepper-tile-shadow': '0 4px 10px -4px rgba(0, 0, 0, 0.65)',
-    '--stepper-well': '#11141A',
-    '--stepper-track': 'rgba(242, 236, 225, 0.10)',
-    '--stepper-ink': '#F2ECE1',
-    '--stepper-muted': 'rgba(242, 236, 225, 0.62)',
-    '--stepper-faint': 'rgba(242, 236, 225, 0.22)',
-    '--stepper-ring': 'rgba(168, 177, 245, 0.45)',
+    '--stepper-well': '#172f23',
+    '--stepper-track': 'rgba(252, 246, 223, 0.10)',
+    '--stepper-ink': '#fcf6df',
+    '--stepper-muted': 'rgba(252, 246, 223, 0.62)',
+    '--stepper-faint': 'rgba(252, 246, 223, 0.22)',
+    '--stepper-ring': 'rgba(178, 227, 188, 0.45)',
     '--stepper-solid': 'var(--accent-btn)',
     '--stepper-solid-ink': 'var(--button-ink)',
     '--stepper-hover': 'brightness(1.1)',
-    '--stepper-hover-fill': 'rgba(242, 236, 225, 0.04)',
+    '--stepper-hover-fill': 'rgba(252, 246, 223, 0.04)',
     '--stepper-solid-hover': 'brightness(1.08)',
     '--stepper-press': 'brightness(0.92)',
   },
   light: {
-    '--stepper-frame': 'rgba(255, 253, 249, 0.96)',
-    '--stepper-frame-edge': 'rgba(20, 24, 31, 0.12)',
+    '--stepper-frame': 'rgba(255, 253, 247, 0.96)',
+    '--stepper-frame-edge': 'rgba(25, 47, 41, 0.12)',
     '--stepper-frame-highlight': 'rgba(255, 255, 255, 1)',
     '--stepper-frame-shadow':
-      '0 20px 44px -24px rgba(20, 24, 31, 0.24), 0 6px 16px -10px rgba(20, 24, 31, 0.12)',
-    '--stepper-tile': '#ffffff',
-    '--stepper-tile-edge': 'rgba(20, 24, 31, 0.10)',
+      '0 20px 44px -24px rgba(25, 47, 41, 0.24), 0 6px 16px -10px rgba(25, 47, 41, 0.12)',
+    '--stepper-tile': 'var(--surface)',
+    '--stepper-tile-edge': 'rgba(25, 47, 41, 0.10)',
     '--stepper-tile-highlight': 'rgba(255, 255, 255, 1)',
-    '--stepper-tile-shadow': '0 4px 10px -5px rgba(20, 24, 31, 0.18)',
-    '--stepper-well': '#f0effb',
-    '--stepper-track': 'rgba(20, 24, 31, 0.08)',
-    '--stepper-ink': '#14181F',
-    '--stepper-muted': 'rgba(20, 24, 31, 0.62)',
-    '--stepper-faint': 'rgba(20, 24, 31, 0.18)',
-    '--stepper-ring': 'rgba(82, 77, 147, 0.42)',
+    '--stepper-tile-shadow': '0 4px 10px -5px rgba(25, 47, 41, 0.18)',
+    '--stepper-well': 'var(--surface-subtle)',
+    '--stepper-track': 'rgba(25, 47, 41, 0.08)',
+    '--stepper-ink': '#192f29',
+    '--stepper-muted': 'rgba(25, 47, 41, 0.62)',
+    '--stepper-faint': 'rgba(25, 47, 41, 0.18)',
+    '--stepper-ring': 'rgba(20, 96, 71, 0.42)',
     '--stepper-solid': 'var(--accent-btn)',
     '--stepper-solid-ink': 'var(--button-ink)',
     '--stepper-hover': 'brightness(0.97)',
-    '--stepper-hover-fill': 'rgba(20, 24, 31, 0.035)',
+    '--stepper-hover-fill': 'rgba(25, 47, 41, 0.035)',
     '--stepper-solid-hover': 'brightness(0.92)',
     '--stepper-press': 'brightness(0.88)',
   },
@@ -130,7 +130,7 @@ const readableOn = (color: string) => {
     const c = parseInt(hex.slice(index, index + 2), 16) / 255;
     return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#11141A' : '#ffffff';
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? '#172f23' : '#ffffff';
 };
 
 const getEase = () =>

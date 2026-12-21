@@ -82,18 +82,18 @@ export const LINE_HEIGHT_PRESETS = [
 ] as const;
 
 export const COLOR_SWATCHES = [
-  { label: 'Accent Periwinkle', value: '#818cf8' },
+  { label: 'Forest Green', value: '#146047' },
   { label: 'Warm Apricot', value: '#f59e0b' },
   { label: 'Signal Coral', value: '#ef4444' },
   { label: 'Success Green', value: '#22c55e' },
-  { label: 'Sky Blue', value: '#38bdf8' },
-  { label: 'Light Ink', value: '#f8fafc' },
-  { label: 'Dark Ink', value: '#14181f' },
+  { label: 'Mint Green', value: '#b2e3bc' },
+  { label: 'Light Ink', value: '#fcf6df' },
+  { label: 'Dark Ink', value: '#192f29' },
 ] as const;
 
 export const HIGHLIGHT_SWATCHES = [
   { label: 'Soft Yellow', value: 'rgba(250, 204, 21, 0.28)' },
-  { label: 'Periwinkle Tint', value: 'rgba(129, 140, 248, 0.22)' },
+  { label: 'Forest Tint', value: 'rgba(31, 135, 95, 0.22)' },
   { label: 'Apricot Tint', value: 'rgba(245, 158, 11, 0.22)' },
   { label: 'Green Tint', value: 'rgba(34, 197, 94, 0.2)' },
   { label: 'Coral Tint', value: 'rgba(239, 68, 68, 0.2)' },
@@ -164,9 +164,9 @@ export const HTML_CUSTOMIZATION_GUIDE: HtmlGuideItem[] = [
     category: 'Colors',
     description: 'Style text foreground color or wrap key phrases in a colored highlight box.',
     syntax:
-      '<span style="color: #818cf8; font-weight: 600;">Colored text</span> & <mark style="background-color: rgba(250, 204, 21, 0.28); padding: 2px 6px; border-radius: 4px;">Highlighted</mark>',
+      '<span style="color: var(--accent); font-weight: 600;">Colored text</span> & <mark style="background-color: rgba(250, 204, 21, 0.28); padding: 2px 6px; border-radius: 4px;">Highlighted</mark>',
     insertHtml:
-      '<p><span style="color: #818cf8; font-weight: 600;">Accent periwinkle phrase</span> and <mark style="background-color: rgba(250, 204, 21, 0.28); padding: 2px 6px; border-radius: 4px;">highlighted text</mark>.</p>\n',
+      '<p><span style="color: var(--accent); font-weight: 600;">Forest green phrase</span> and <mark style="background-color: rgba(250, 204, 21, 0.28); padding: 2px 6px; border-radius: 4px;">highlighted text</mark>.</p>\n',
   },
   {
     id: 'alignment',
@@ -184,9 +184,9 @@ export const HTML_CUSTOMIZATION_GUIDE: HtmlGuideItem[] = [
     category: 'Interactive',
     description: 'Turn any <a> tag into a clickable button linking to signup, pricing, or docs.',
     syntax:
-      '<a href="/signup" style="display: inline-block; padding: 11px 22px; border-radius: 999px; background-color: #818cf8; color: #111827; font-weight: 600; text-decoration: none;">Try 10 Interviews Free</a>',
+      '<a href="/signup" style="display: inline-block; padding: 11px 22px; border-radius: 999px; background-color: #146047; color: #fffdf6; font-weight: 600; text-decoration: none;">Try 10 Interviews Free</a>',
     insertHtml:
-      '<p style="margin: 20px 0;"><a href="/signup" style="display: inline-block; padding: 11px 22px; border-radius: 999px; background-color: #818cf8; color: #111827; font-weight: 600; text-decoration: none;">Try 10 Interviews Free</a></p>\n',
+      '<p style="margin: 20px 0;"><a href="/signup" style="display: inline-block; padding: 11px 22px; border-radius: 999px; background-color: #146047; color: #fffdf6; font-weight: 600; text-decoration: none;">Try 10 Interviews Free</a></p>\n',
   },
   {
     id: 'figure-img',
@@ -204,9 +204,9 @@ export const HTML_CUSTOMIZATION_GUIDE: HtmlGuideItem[] = [
     category: 'Components',
     description: 'Highlight an executive summary, rubric rule, or warning with a bordered panel.',
     syntax:
-      '<div style="padding: 16px 20px; border-left: 4px solid #818cf8; background-color: rgba(129, 140, 248, 0.12); border-radius: 8px; margin: 16px 0;"><strong>Key Takeaway:</strong> Always back every score with candidate transcript quotes.</div>',
+      '<div style="padding: 16px 20px; border-left: 4px solid var(--accent); background-color: rgba(31, 135, 95, 0.12); border-radius: 8px; margin: 16px 0;"><strong>Key Takeaway:</strong> Always back every score with candidate transcript quotes.</div>',
     insertHtml:
-      '<div style="padding: 16px 20px; border-left: 4px solid #818cf8; background-color: rgba(129, 140, 248, 0.12); border-radius: 8px; margin: 16px 0;"><strong>Key Takeaway:</strong> Always back every score with candidate transcript quotes.</div>\n',
+      '<div style="padding: 16px 20px; border-left: 4px solid var(--accent); background-color: rgba(31, 135, 95, 0.12); border-radius: 8px; margin: 16px 0;"><strong>Key Takeaway:</strong> Always back every score with candidate transcript quotes.</div>\n',
   },
   {
     id: 'two-col',
@@ -216,7 +216,7 @@ export const HTML_CUSTOMIZATION_GUIDE: HtmlGuideItem[] = [
     syntax:
       '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">...</div>',
     insertHtml:
-      '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 20px 0;">\n  <div style="padding: 16px; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 12px;"><h3 style="margin-top: 0;">Column One</h3><p style="margin-bottom: 0;">Describe benefit or metric #1.</p></div>\n  <div style="padding: 16px; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 12px;"><h3 style="margin-top: 0;">Column Two</h3><p style="margin-bottom: 0;">Describe benefit or metric #2.</p></div>\n</div>\n',
+      '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 20px 0;">\n  <div style="padding: 16px; border: 1px solid rgba(86, 116, 102, 0.35); border-radius: 12px;"><h3 style="margin-top: 0;">Column One</h3><p style="margin-bottom: 0;">Describe benefit or metric #1.</p></div>\n  <div style="padding: 16px; border: 1px solid rgba(86, 116, 102, 0.35); border-radius: 12px;"><h3 style="margin-top: 0;">Column Two</h3><p style="margin-bottom: 0;">Describe benefit or metric #2.</p></div>\n</div>\n',
   },
   {
     id: 'table',
@@ -246,7 +246,7 @@ export const HTML_CUSTOMIZATION_GUIDE: HtmlGuideItem[] = [
     syntax:
       '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;">...</div>',
     insertHtml:
-      '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 20px 0;">\n  <div style="padding: 16px; border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 12px; text-align: center;"><span style="display: block; font-size: 36px; font-weight: 700; color: #818cf8;">15 min</span><span style="font-size: 13px;">Average screen duration</span></div>\n  <div style="padding: 16px; border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 12px; text-align: center;"><span style="display: block; font-size: 36px; font-weight: 700; color: #f59e0b;">100%</span><span style="font-size: 13px;">Quote-backed scores</span></div>\n</div>\n',
+      '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 20px 0;">\n  <div style="padding: 16px; border: 1px solid rgba(86, 116, 102, 0.3); border-radius: 12px; text-align: center;"><span style="display: block; font-size: 36px; font-weight: 700; color: var(--accent);">15 min</span><span style="font-size: 13px;">Average screen duration</span></div>\n  <div style="padding: 16px; border: 1px solid rgba(86, 116, 102, 0.3); border-radius: 12px; text-align: center;"><span style="display: block; font-size: 36px; font-weight: 700; color: #f59e0b;">100%</span><span style="font-size: 13px;">Quote-backed scores</span></div>\n</div>\n',
   },
 ];
 
@@ -261,7 +261,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     content: `<h1 style="font-size: 40px; line-height: 1.1;">Why Evidence-Backed Screening Changes Hiring Speed</h1>
 <p><span style="font-size: 19px;">Engineering managers shouldn&rsquo;t have to gamble on a 4-line summary from a phone call.</span> Every score inside FlexHire pairs rubric percentages with exact transcript quotes and executed code signals.</p>
 
-<div style="padding: 16px 20px; border-left: 4px solid #818cf8; background-color: rgba(129, 140, 248, 0.12); border-radius: 8px; margin: 20px 0;">
+<div style="padding: 16px 20px; border-left: 4px solid var(--accent); background-color: rgba(31, 135, 95, 0.12); border-radius: 8px; margin: 20px 0;">
   <strong>Core Principle:</strong> Automated interviews are strictly advisory—human hiring panels retain 100% decision authority.
 </div>
 
@@ -274,7 +274,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
 
 <blockquote>&ldquo;Cutting calendar ping-pong saved our leads 9 hours per role while raising onsite pass-through quality.&rdquo;</blockquote>
 
-<p style="margin-top: 24px;"><a href="/signup" style="display: inline-block; padding: 11px 22px; border-radius: 999px; background-color: #818cf8; color: #111827; font-weight: 600; text-decoration: none;">Start with 10 Free Interviews</a></p>`,
+<p style="margin-top: 24px;"><a href="/signup" style="display: inline-block; padding: 11px 22px; border-radius: 999px; background-color: #146047; color: #fffdf6; font-weight: 600; text-decoration: none;">Start with 10 Free Interviews</a></p>`,
   },
   {
     id: 'comparison-guide',
@@ -330,15 +330,15 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
     content: `<div style="text-align: center; padding: 12px 0 24px;">
   <h1 style="font-size: 48px; line-height: 1.08;">Screen 10x Faster Without Losing Signal</h1>
   <p style="font-size: 19px; max-width: 640px; margin: 14px auto;">Publish custom pages at <code style="font-size: 15px;">/p/your-slug</code> with full typography, cards, and call-to-action links.</p>
-  <p style="margin-top: 20px;"><a href="/signup" style="display: inline-block; padding: 12px 24px; border-radius: 999px; background-color: #818cf8; color: #111827; font-weight: 600; text-decoration: none;">Claim Free Workspace Credits</a></p>
+  <p style="margin-top: 20px;"><a href="/signup" style="display: inline-block; padding: 12px 24px; border-radius: 999px; background-color: #146047; color: #fffdf6; font-weight: 600; text-decoration: none;">Claim Free Workspace Credits</a></p>
 </div>
 
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 24px 0;">
-  <div style="padding: 18px; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 14px;">
-    <h2 style="font-size: 30px; margin-top: 0; color: #818cf8;">10 Free</h2>
+  <div style="padding: 18px; border: 1px solid rgba(86, 116, 102, 0.35); border-radius: 14px;">
+    <h2 style="font-size: 30px; margin-top: 0; color: var(--accent);">10 Free</h2>
     <p style="margin-bottom: 0;">Complete candidate interviews included when your team signs up.</p>
   </div>
-  <div style="padding: 18px; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 14px;">
+  <div style="padding: 18px; border: 1px solid rgba(86, 116, 102, 0.35); border-radius: 14px;">
     <h2 style="font-size: 30px; margin-top: 0; color: #f59e0b;">Zero Audio Saved</h2>
     <p style="margin-bottom: 0;">DPDP-aligned privacy controls with instant candidate PII erasure.</p>
   </div>

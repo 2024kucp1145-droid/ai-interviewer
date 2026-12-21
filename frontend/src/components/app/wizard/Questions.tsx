@@ -87,7 +87,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
             <span className="rounded bg-amber-500/15 px-2 py-0.5 text-amber-500">
               Top Co.: {selectedQuestions.filter((q) => q.source === 'top_companies').length}
             </span>
-            <span className="rounded bg-sky-500/15 px-2 py-0.5 text-sky-500">
+            <span className="rounded bg-[var(--accent-tint)] px-2 py-0.5 text-[var(--accent)]">
               LeetCode: {selectedProblemIds.length}
             </span>
           </div>
@@ -188,10 +188,10 @@ export function Questions({ model }: { model: RoleWizardModel }) {
             <button
               type="button"
               onClick={() => setOpenQSection('leetcode')}
-              className="group flex flex-col justify-between rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-5 text-left transition hover:border-sky-500/60 hover:bg-[var(--surface)]"
+              className="group flex flex-col justify-between rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-5 text-left transition hover:border-[var(--accent)] hover:bg-[var(--surface)]"
             >
               <div className="flex w-full items-start justify-between gap-2">
-                <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-sky-500/15 text-sky-500">
+                <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-tint)] text-[var(--accent)]">
                   <Code2 className="h-5 w-5" />
                 </div>
                 <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--muted)]">
@@ -206,7 +206,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                   Pick live coding challenges &amp; bug-fix tasks with hidden test cases.
                 </p>
               </div>
-              <div className="mt-4 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-sky-500">
+              <div className="mt-4 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--accent)]">
                 Open LeetCode DSA{' '}
                 <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </div>
@@ -455,7 +455,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
           <div className="space-y-3 rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-4">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
               <div className="flex items-center gap-2">
-                <Code2 className="h-4 w-4 text-sky-500" />
+                <Code2 className="h-4 w-4 text-[var(--accent)]" />
                 <strong className="text-[14px]">LeetCode DSA Coding</strong>
               </div>
               <button

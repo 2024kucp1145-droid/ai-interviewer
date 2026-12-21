@@ -136,12 +136,12 @@
   z-index: 0;
   background: linear-gradient(
     to top,
-    rgba(10, 9, 13, 0.82) 0%,
-    rgba(10, 9, 13, 0.7) 14%,
-    rgba(10, 9, 13, 0.46) 30%,
-    rgba(10, 9, 13, 0.2) 46%,
-    rgba(10, 9, 13, 0.05) 60%,
-    rgba(10, 9, 13, 0) 72%
+    rgba(16, 35, 28, 0.82) 0%,
+    rgba(16, 35, 28, 0.7) 14%,
+    rgba(16, 35, 28, 0.46) 30%,
+    rgba(16, 35, 28, 0.2) 46%,
+    rgba(16, 35, 28, 0.05) 60%,
+    rgba(16, 35, 28, 0) 72%
   );
   pointer-events: none;
 }
@@ -320,12 +320,12 @@
 
 .magic-bento__card[data-image] .magic-bento__header,
 .magic-bento__card[data-image] .magic-bento__description {
-  color: rgba(244, 244, 245, 0.72);
+  color: rgba(252, 246, 223, 0.72);
 }
 
 .magic-bento__card[data-image] .magic-bento__title,
 .magic-bento__card[data-image] .magic-bento__icon {
-  color: #f4f4f5;
+  color: #fcf6df;
 }
 
 .magic-bento__well {

@@ -5,55 +5,54 @@
   --radius-btn: 12px;
   --radius-card: 18px;
   --container-max: 1220px;
-  --periwinkle: #bab4ff;
   --apricot: #ffb574;
-  --day-ink: #191930;
-  --day-muted: #56576d;
-  --fog: #f7f7fd;
-  --glass: #20203d;
-  --glass-edge: 0 2px 5px rgb(29 30 64 / 4%);
-  --code-surface: #191931;
-  --code-text: #fafaff;
-  --code-muted: #c2c3df;
-  --accent-on-dark: var(--periwinkle);
+  --glass-edge: 0 2px 5px rgb(25 47 41 / 4%);
+  --code-surface: #10231c;
+  --code-text: #fcf6df;
+  --code-muted: #c0cdbf;
 }
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: #10101d;
-  --surface: #1b1b30;
-  --surface-subtle: #252540;
-  --text: #f7f7ff;
-  --muted: #b9bad2;
-  --border: #373750;
-  --border-strong: #636483;
-  --accent: var(--periwinkle);
-  --accent-hover: #d9d5ff;
-  --button-ink: #18152c;
+  --text: #fcf6df;
+  --muted: #c0cdbf;
+  --accent: #b2e3bc;
+  --accent-hover: #ccf6cd;
+  --button-ink: #172f23;
+  --bg: #142720;
+  --surface: #1a3228;
+  --surface-subtle: #284137;
+  --border: #354e42;
+  --border-strong: #567466;
+  --pencil: #ffae6c;
+  --paper-green: #1e372d;
+  --marker: #77512a;
   --status-green-text: #71ddb0;
   --status-amber-text: var(--apricot);
   --status-red-text: #ff9f99;
-  --header-bg: #10101df5;
 }
 [data-theme='light'] {
   color-scheme: light;
-  --bg: #fafaff;
-  --surface: #fff;
-  --surface-subtle: #f0effb;
-  --text: var(--day-ink);
-  --muted: var(--day-muted);
-  --border: #e1e1ee;
-  --border-strong: #9a9bb2;
-  --accent: #5140ce;
-  --accent-hover: #3c30ae;
-  --button-ink: #fff;
+  --text: #192f29;
+  --muted: #505e55;
+  --accent: #146047;
+  --accent-hover: #0b4834;
+  --button-ink: #fffdf6;
+  --bg: #fcf9f0;
+  --surface: #fffdf7;
+  --surface-subtle: #eef0e2;
+  --border: #dcded0;
+  --border-strong: #abafa1;
+  --pencil: #cb5628;
+  --paper-green: #e8efe4;
+  --marker: #f9df93;
   --status-green-text: #107152;
   --status-amber-text: #945000;
   --status-red-text: #b7333d;
-  --header-bg: #fffffff5;
 }
 :root,
 [data-theme] {
+  --header-bg: var(--bg);
   --accent-btn: var(--accent);
   --accent-btn-hover: var(--accent-hover);
   --accent-ink: var(--button-ink);

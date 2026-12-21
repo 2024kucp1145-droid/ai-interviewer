@@ -13,54 +13,9 @@
   :is(.fh-home, .r1-public, .r1-workspace) ~ .fh-support
 ) {
   --heading-face: 'Instrument Serif', Georgia, serif;
-  --text: #192f29;
-  --muted: #505e55;
-  --accent: #146047;
-  --accent-hover: #0b4834;
-  --button-ink: #fffdf6;
-  --bg: #fcf9f0;
-  --surface: #fffdf7;
-  --surface-subtle: #eef0e2;
-  --border: #dcded0;
-  --border-strong: #abafa1;
-  --pencil: #cb5628;
-  --paper-green: #e8efe4;
-  --marker: #f9df93;
   --radius-btn: 12px;
-  --accent-btn: var(--accent);
-  --accent-btn-hover: var(--accent-hover);
-  --accent-ink: var(--button-ink);
-  --accent-tint: color-mix(in srgb, var(--accent) 10%, transparent);
   --header-bg: var(--bg);
   --fh-edge: var(--border);
-}
-[data-theme='dark']
-  :is(
-    .fh-home,
-    .r1-public,
-    .fh-candidate,
-    .fh-interview,
-    .r1-workspace,
-    .r1-setup-modal,
-    .fh-route-loading,
-    :is(.fh-home, .r1-public, .r1-workspace) ~ .fh-support
-  ) {
-  --text: #fcf6df;
-  --muted: #c0cdbf;
-  --accent: #b2e3bc;
-  --accent-hover: #ccf6cd;
-  --button-ink: #172f23;
-  --bg: #142720;
-  --surface: #1a3228;
-  --surface-subtle: #284137;
-  --border: #354e42;
-  --border-strong: #567466;
-  --pencil: #ffae6c;
-  --paper-green: #1e372d;
-  --marker: #77512a;
-}
-:is(.r1-public, .fh-candidate, .fh-interview, .r1-workspace)::before {
-  display: none;
 }
 .fh-home,
 .r1-public.fh-access {

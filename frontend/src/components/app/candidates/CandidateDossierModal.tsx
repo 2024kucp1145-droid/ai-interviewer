@@ -92,7 +92,7 @@ export function CandidateDossierModal({ data, onClose, onUpdated }: CandidateDos
 
   const handleDownloadHtml = () => {
     const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${escapeHtml(interview.candidate_name || 'Candidate')} — Evaluation</title>
-<style>body{font-family:system-ui,sans-serif;max-width:860px;margin:28px auto;padding:0 18px;color:#0f172a;line-height:1.55;}h1{margin-bottom:4px;}.box{border:1px solid #cbd5e1;border-radius:8px;padding:14px;margin:12px 0;background:#f8fafc;}.turn{border-bottom:1px dashed #cbd5e1;padding:6px 0;}</style>
+<style>body{font-family:system-ui,sans-serif;max-width:860px;margin:28px auto;padding:0 18px;color:#192f29;line-height:1.55;}h1{margin-bottom:4px;}.box{border:1px solid #abafa1;border-radius:8px;padding:14px;margin:12px 0;background:#eef0e2;}.turn{border-bottom:1px dashed #abafa1;padding:6px 0;}</style>
 </head><body>
 <h1>${escapeHtml(interview.candidate_name || 'Candidate')} — AI Interview Audit</h1>
 <p><strong>Role:</strong> ${escapeHtml(interview.job_title || '')} &middot; <strong>Email:</strong> ${escapeHtml(interview.candidate_email || '')} &middot; <strong>Score:</strong> ${report?.overall_score ?? '--'}/100 &middot; <strong>Verdict:</strong> ${escapeHtml(report?.candidate_verdict || interview.state || '')}</p>

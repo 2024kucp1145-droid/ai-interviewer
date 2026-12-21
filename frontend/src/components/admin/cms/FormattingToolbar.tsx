@@ -464,7 +464,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 type="button"
                 onClick={() =>
                   insertHtmlSnippet(
-                    '<div style="padding: 16px 20px; border-left: 4px solid #818cf8; background-color: rgba(129, 140, 248, 0.12); border-radius: 8px; margin: 16px 0;"><strong>Highlight Callout:</strong> Write important guidance or summary here.</div>\n',
+                    '<div style="padding: 16px 20px; border-left: 4px solid var(--accent); background-color: rgba(31, 135, 95, 0.12); border-radius: 8px; margin: 16px 0;"><strong>Highlight Callout:</strong> Write important guidance or summary here.</div>\n',
                   )
                 }
                 className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-[12px] hover:border-[var(--accent)]"
@@ -475,7 +475,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 type="button"
                 onClick={() =>
                   insertHtmlSnippet(
-                    '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 16px 0;">\n  <div style="padding: 16px; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 12px;"><h3 style="margin-top: 0;">Card One</h3><p style="margin-bottom: 0;">Customize content and style.</p></div>\n  <div style="padding: 16px; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 12px;"><h3 style="margin-top: 0;">Card Two</h3><p style="margin-bottom: 0;">Customize content and style.</p></div>\n</div>\n',
+                    '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 16px 0;">\n  <div style="padding: 16px; border: 1px solid rgba(86, 116, 102, 0.35); border-radius: 12px;"><h3 style="margin-top: 0;">Card One</h3><p style="margin-bottom: 0;">Customize content and style.</p></div>\n  <div style="padding: 16px; border: 1px solid rgba(86, 116, 102, 0.35); border-radius: 12px;"><h3 style="margin-top: 0;">Card Two</h3><p style="margin-bottom: 0;">Customize content and style.</p></div>\n</div>\n',
                   )
                 }
                 className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-[12px] hover:border-[var(--accent)]"

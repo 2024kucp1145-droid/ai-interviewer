@@ -54,18 +54,18 @@ const VARIANTS: Record<
   default: {
     gap: 5,
     speed: 35,
-    colors: { dark: ['#f8fafc', '#f1f5f9', '#cbd5e1'], light: ['#14181F', '#52525b', '#a1a1aa'] },
-    glow: { dark: '#cbd5e1', light: '#71717a' },
+    colors: { dark: ['#fcf6df', '#ccf6cd', '#b2e3bc'], light: ['#192f29', '#146047', '#567466'] },
+    glow: { dark: '#b2e3bc', light: '#146047' },
     noFocus: false,
   },
   vermilion: {
     gap: 6,
     speed: 32,
     colors: {
-      dark: ['#A8B1F5', '#F3BD90', '#F2ECE1'],
-      light: ['#524D93', '#96602D', '#E7A977'],
+      dark: ['#b2e3bc', '#F3BD90', '#F2ECE1'],
+      light: ['#146047', '#96602D', '#E7A977'],
     },
-    glow: { dark: '#A8B1F5', light: '#524D93' },
+    glow: { dark: '#b2e3bc', light: '#146047' },
     noFocus: true,
   },
   emerald: {
@@ -78,11 +78,12 @@ const VARIANTS: Record<
     glow: { dark: '#10B981', light: '#059669' },
     noFocus: true,
   },
+  // Preserve the original preset name for callers while using the site palette.
   blue: {
     gap: 10,
     speed: 25,
-    colors: { dark: ['#e0f2fe', '#7dd3fc', '#0ea5e9'], light: ['#0c4a6e', '#0369a1', '#0284c7'] },
-    glow: { dark: '#0ea5e9', light: '#0284c7' },
+    colors: { dark: ['#ccf6cd', '#b2e3bc', '#71ddb0'], light: ['#0b4834', '#146047', '#1f875f'] },
+    glow: { dark: '#b2e3bc', light: '#146047' },
     noFocus: false,
   },
   yellow: {

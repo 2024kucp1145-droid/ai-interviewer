@@ -65,42 +65,42 @@ export interface PillNavProps {
 
 const THEMES = {
   dark: {
-    '--pn-surface': 'rgba(24, 28, 36, 0.86)',
-    '--pn-solid': '#1b1b30',
-    '--pn-edge': 'rgba(242, 236, 225, 0.12)',
+    '--pn-surface': 'rgba(26, 50, 40, 0.86)',
+    '--pn-solid': 'var(--surface)',
+    '--pn-edge': 'rgba(252, 246, 223, 0.12)',
     '--pn-rim': 'rgba(255, 255, 255, 0.08)',
     '--pn-shadow': '0 10px 24px -14px rgba(0, 0, 0, 0.65), 0 2px 6px -3px rgba(0, 0, 0, 0.35)',
-    '--pn-text': 'rgba(242, 236, 225, 0.68)',
-    '--pn-strong': '#F2ECE1',
-    '--pn-pill': '#bab4ff',
-    '--pn-pill-ink': '#11141A',
+    '--pn-text': 'rgba(252, 246, 223, 0.68)',
+    '--pn-strong': '#fcf6df',
+    '--pn-pill': 'var(--accent)',
+    '--pn-pill-ink': 'var(--button-ink)',
     '--pn-pill-shadow':
       'inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 12px -6px rgba(0, 0, 0, 0.55)',
-    '--pn-dot': '#bab4ff',
-    '--pn-ring': 'rgba(168, 177, 245, 0.55)',
-    '--pn-row-hover': 'rgba(242, 236, 225, 0.06)',
-    '--pn-tile': 'linear-gradient(180deg, #222834 0%, #1b1b30 100%)',
+    '--pn-dot': 'var(--accent)',
+    '--pn-ring': 'rgba(178, 227, 188, 0.55)',
+    '--pn-row-hover': 'rgba(252, 246, 223, 0.06)',
+    '--pn-tile': 'linear-gradient(180deg, var(--surface-subtle), var(--surface))',
     '--pn-tile-rim':
-      'inset 0 0 0 1px rgba(242, 236, 225, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 8px -4px rgba(0, 0, 0, 0.6)',
+      'inset 0 0 0 1px rgba(252, 246, 223, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 8px -4px rgba(0, 0, 0, 0.6)',
   },
   light: {
-    '--pn-surface': 'rgba(255, 253, 249, 0.9)',
-    '--pn-solid': '#ffffff',
-    '--pn-edge': 'rgba(20, 24, 31, 0.12)',
+    '--pn-surface': 'rgba(255, 253, 247, 0.9)',
+    '--pn-solid': 'var(--surface)',
+    '--pn-edge': 'rgba(25, 47, 41, 0.12)',
     '--pn-rim': 'rgba(255, 255, 255, 0.95)',
-    '--pn-shadow': '0 8px 20px -12px rgba(20, 24, 31, 0.16), 0 2px 6px -4px rgba(20, 24, 31, 0.08)',
-    '--pn-text': 'rgba(20, 24, 31, 0.66)',
-    '--pn-strong': '#14181F',
-    '--pn-pill': '#5140ce',
-    '--pn-pill-ink': '#ffffff',
+    '--pn-shadow': '0 8px 20px -12px rgba(25, 47, 41, 0.16), 0 2px 6px -4px rgba(25, 47, 41, 0.08)',
+    '--pn-text': 'rgba(25, 47, 41, 0.66)',
+    '--pn-strong': '#192f29',
+    '--pn-pill': 'var(--accent)',
+    '--pn-pill-ink': 'var(--button-ink)',
     '--pn-pill-shadow':
-      'inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 10px -4px rgba(20, 24, 31, 0.35)',
-    '--pn-dot': '#5140ce',
-    '--pn-ring': 'rgba(82, 77, 147, 0.45)',
-    '--pn-row-hover': 'rgba(20, 24, 31, 0.05)',
-    '--pn-tile': '#fafaff',
+      'inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 4px 10px -4px rgba(25, 47, 41, 0.35)',
+    '--pn-dot': 'var(--accent)',
+    '--pn-ring': 'rgba(20, 96, 71, 0.45)',
+    '--pn-row-hover': 'rgba(25, 47, 41, 0.05)',
+    '--pn-tile': 'var(--bg)',
     '--pn-tile-rim':
-      'inset 0 0 0 1px rgba(20, 24, 31, 0.09), inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 6px -3px rgba(20, 24, 31, 0.15)',
+      'inset 0 0 0 1px rgba(25, 47, 41, 0.09), inset 0 1px 0 rgba(255, 255, 255, 1), 0 2px 6px -3px rgba(25, 47, 41, 0.15)',
   },
 } as const;
 
@@ -190,7 +190,7 @@ const contrastInk = (color?: string): string | null => {
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   };
   const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
-  return luminance > 0.36 ? '#11141A' : '#FFFFFF';
+  return luminance > 0.36 ? '#172f23' : '#FFFFFF';
 };
 
 const readVar = (element: HTMLElement, name: string) =>
@@ -327,12 +327,7 @@ const PillNav = ({
     vars['--pn-text'] = `color-mix(in srgb, ${textColor} 64%, transparent)`;
   }
 
-  const resolvedAccentColor = accent
-    ? resolvedTheme === 'dark'
-      ? '#bab4ff'
-      : '#5140ce'
-    : undefined;
-  const activeHighlight = highlightColor || resolvedAccentColor;
+  const activeHighlight = highlightColor || (accent ? palette['--pn-pill'] : undefined);
 
   if (activeHighlight) {
     vars['--pn-pill'] = activeHighlight;

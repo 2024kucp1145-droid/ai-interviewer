@@ -1,40 +1,13 @@
-/* Keep data and controls on quiet glass, with the scenery visible in the margins. */
 :root {
-  --fh-wallpaper: url('../../assets/twilight.webp');
   --fh-pane: color-mix(in srgb, var(--surface) 86%, transparent);
   --fh-edge: color-mix(in srgb, var(--surface) 45%, var(--border));
-  --fh-shadow: 0 12px 40px -18px #070d5533, inset 0 1px 0 #ffffff15;
-}
-[data-theme='light'] {
-  --fh-wallpaper: url('../../assets/daybreak.webp');
+  --fh-shadow: 0 12px 40px -18px #10231c33, inset 0 1px 0 #ffffff15;
 }
 :is(.r1-public, .r1-workspace, .fh-interview, .fh-candidate, .fh-admin, .fh-admin-login) {
   position: relative;
   isolation: isolate;
   --header-bg: color-mix(in srgb, var(--surface) 78%, transparent);
   --radius-btn: 16px;
-  --veil: 85%;
-}
-:is(.r1-public, .r1-workspace, .fh-interview, .fh-candidate, .fh-admin, .fh-admin-login)::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(
-      165deg,
-      var(--bg) 2%,
-      color-mix(in srgb, var(--bg) var(--veil), transparent) 53%,
-      color-mix(in srgb, var(--bg) calc(var(--veil) - 18%), transparent)
-    ),
-    var(--fh-wallpaper) center/cover;
-  pointer-events: none;
-}
-.r1-public:has(.fh-auth),
-.fh-admin-login,
-.fh-interview[data-stage='entry'],
-.fh-candidate {
-  --veil: 74%;
 }
 :is(.fh-admin-login, .fh-interview, .fh-candidate, .fh-admin, .r1-public) > header,
 .r1-workspace > aside,
@@ -55,7 +28,7 @@
   line-height: 1.75;
 }
 .r1-workspace > aside {
-  box-shadow: 4px 0 40px -10px #1014330c;
+  box-shadow: 4px 0 40px -10px #10231c0c;
 }
 .r1-workspace > aside .magic-bento__card,
 .fh-metrics .magic-bento__card {
@@ -80,33 +53,18 @@
   border-radius: 25px;
 }
 .r1-workbench-role {
-  --muted: #e9edff;
-  --accent: white;
-  --text: #fff;
-  --button-ink: #121947;
-  --accent-btn: white;
-  --accent-btn-hover: #d9e3ff;
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  color: white;
+  color: var(--text);
   justify-content: center;
   padding: clamp(24px, 3vw, 44px);
-}
-.r1-workbench-role::before {
-  content: '';
-  position: absolute;
-  inset: -4%;
-  z-index: -1;
-  background:
-    linear-gradient(130deg, #0c154cf5 5%, #14237e98 58%, #2436824d),
-    url('../../assets/twilight.webp') center bottom/cover;
 }
 .fh-workshop-label {
   display: flex;
   align-items: center;
   gap: 9px;
-  color: #f2f5ff;
+  color: var(--muted);
   font-weight: 550;
   font-size: 14px;
 }
@@ -125,24 +83,22 @@
   border-radius: 99px;
 }
 .r1-workbench-role select {
-  background: #121d52b3;
-  border: 1px solid #ffffff85;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
   border-radius: 13px;
   font-size: 16px;
-  color-scheme: dark;
-  color: #fff;
+  color: var(--text);
   backdrop-filter: blur(12px);
 }
 .r1-workbench-role option {
-  background: #111c50;
-  color: #fff;
+  background: var(--surface);
+  color: var(--text);
 }
 .r1-workbench-role > a {
   display: flex;
   align-items: center;
   font-weight: 600;
   min-height: 36px;
-  text-shadow: 0 1px 5px #101748;
 }
 .r1-workbench-tasks {
   align-self: center;
@@ -266,9 +222,6 @@
   justify-content: center;
   min-height: 70svh;
 }
-.fh-interview[data-stage='live']::before {
-  display: none;
-}
 .fh-interview .r1-interview-progress {
   padding: 12px 16px;
   border-radius: 18px;
@@ -308,9 +261,6 @@
   .fh-auth-art {
     animation: fh-rise 0.52s cubic-bezier(0.2, 0.8, 0.3, 1) both;
   }
-  .r1-workbench-role::before {
-    animation: fh-pan 16s ease-in-out infinite alternate;
-  }
   .r1-workbench-tasks li {
     animation: fh-task 0.58s cubic-bezier(0.15, 0.8, 0.25, 1) backwards;
   }
@@ -348,11 +298,6 @@
   from {
     opacity: 0;
     translate: 16px 0;
-  }
-}
-@keyframes fh-pan {
-  to {
-    transform: scale(1.12) translate(-2%, 1%);
   }
 }
 @media (max-width: 640px) {

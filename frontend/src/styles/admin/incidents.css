@@ -200,7 +200,7 @@
 }
 .ic figure {
   background: var(--code-surface);
-  color: #e7eaff;
+  color: var(--code-text);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -208,10 +208,10 @@
   background: #ffffff0b;
   border-bottom: 1px solid #ffffff26;
   padding: 12px 14px;
-  color: #c6cbea;
+  color: var(--code-muted);
 }
 .ic figure p {
-  color: #c6cbea;
+  color: var(--code-muted);
   padding: 14px;
 }
 .ic pre {
@@ -227,7 +227,7 @@
 }
 .ic pre i {
   display: inline-block;
-  color: #a1a8c8;
+  color: var(--code-muted);
   width: 65px;
   text-align: right;
   padding-right: 18px;

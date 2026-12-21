@@ -55,10 +55,8 @@
   display: flex;
   flex-direction: column;
   gap: 22px;
-  color: #fff;
-  background:
-    linear-gradient(165deg, #101652bd, #24237245 58%, #101039b8),
-    url('../../assets/twilight.webp') center bottom/cover;
+  color: var(--text);
+  background: var(--paper-green);
   padding: clamp(28px, 3.5vw, 52px);
   border-radius: 30px;
   box-shadow: var(--fh-shadow);
@@ -66,7 +64,7 @@
 .fh-auth-art > span {
   font-size: 15px;
   font-weight: 550;
-  color: #d1dcff;
+  color: var(--muted);
 }
 .fh-auth-art h2 {
   font-size: clamp(43px, 4.5vw, 63px);
@@ -153,7 +151,7 @@
 .fh-email-method [aria-pressed='true'],
 .fh-workshop-guide [aria-pressed='true'],
 .fh-admin-login .fh-admin-modes [aria-pressed='true'] {
-  box-shadow: 0 2px 8px #08062e15;
+  box-shadow: 0 2px 8px #10231c15;
   background: var(--surface);
   color: var(--accent) !important;
 }
