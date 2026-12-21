@@ -1,0 +1,123 @@
+/* The mounted recruiter shell also themes dialogs and support rendered outside it. */
+:root:has(.r1-workspace, .r1-setup-modal) {
+  --bg: #fff;
+  --surface: #fff;
+  --surface-subtle: #edf5ff;
+  --paper-green: var(--surface);
+  --text: #132f57;
+  --muted: #455d7c;
+  --accent: #1455c5;
+  --accent-hover: #0e409e;
+  --button-ink: #fff;
+  --border: #b4d3fa;
+  --border-strong: #76aef0;
+  --status-green-text: #1559a6;
+  --marker: #d5ebff;
+  --pencil: var(--accent);
+  --accent-tint: #e6f1ff;
+  --hero-tint: #f1f8ff;
+  --code-surface: #152542;
+  --code-text: #f6faff;
+  --code-muted: #bfd3eb;
+  --frost: #e5f2ff;
+  --snow-bank: #bcdeff;
+  --snow-shadow: 0 6px 18px -10px #235da526;
+}
+
+:root[data-theme='dark']:has(.r1-workspace, .r1-setup-modal) {
+  --bg: #13161c;
+  --surface: #1a202b;
+  --surface-subtle: #222f43;
+  --text: #f2f7ff;
+  --muted: #b3c4de;
+  --accent: #91caff;
+  --accent-hover: #b7dfff;
+  --button-ink: #10223c;
+  --border: #354e70;
+  --border-strong: #577dac;
+  --status-green-text: #95d6ff;
+  --marker: #2b4b73;
+  --accent-tint: #263c58;
+  --hero-tint: #1d2939;
+  --frost: #22334a;
+  --snow-bank: #284d75;
+  --snow-shadow: 0 6px 18px -10px #0007;
+}
+
+:is(.r1-workspace, .r1-setup-modal) {
+  --header-bg: var(--surface);
+  --fh-shadow: var(--snow-shadow);
+}
+
+/* Bento and the wizard supply inline defaults shared with public pages. */
+:is(.r1-workspace, .r1-setup-modal)
+  :is(.magic-bento__group, .magic-bento__card, .magic-bento__grid) {
+  --mb-glow-rgb: 59, 137, 244 !important;
+  --mb-accent-rgb: 59, 137, 244 !important;
+  --mb-focus: var(--border-strong) !important;
+}
+.r1-workspace .stepper {
+  --stepper-frame: var(--surface) !important;
+  --stepper-well: var(--surface-subtle) !important;
+  --stepper-track: var(--border) !important;
+}
+
+:is(.r1-workspace, .r1-setup-modal) :is(.magic-bento__card, .r1-account-identity, .r1-card) {
+  box-shadow: var(--snow-shadow);
+  background:
+    radial-gradient(circle at 90% 12%, #ffffffbb 1.4px, transparent 2px),
+    radial-gradient(circle at 96% 23%, #ffffffa6 1px, transparent 1.7px),
+    linear-gradient(125deg, var(--surface), var(--hero-tint) 55%, var(--frost));
+}
+.r1-workspace .r1-workbench-role {
+  background:
+    radial-gradient(ellipse at 5% 25%, var(--surface), transparent 70%),
+    linear-gradient(115deg, var(--frost), var(--snow-bank));
+}
+.r1-workspace .fh-note {
+  stroke: #203e72;
+}
+.r1-workspace .fh-note [fill='#d7e7ce'] {
+  fill: #c3e4ff;
+}
+.r1-workspace .fh-note [stroke='#759382'] {
+  stroke: #6791c7;
+}
+.r1-workspace .r1-workbench-role::before {
+  content: '';
+  position: absolute;
+  inset: -50px 0 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.85;
+  background:
+    radial-gradient(circle at 20% 12%, white 1.5px, transparent 2px) 0 0 / 67px 89px,
+    radial-gradient(circle at 78% 52%, #fffe 2px, transparent 3px) 0 0 / 113px 103px,
+    radial-gradient(circle at 40% 85%, #fffd 1px, transparent 1.8px) 0 0 / 47px 59px;
+  mask-image: linear-gradient(100deg, #0002 15%, #000 85%);
+}
+.r1-workspace .r1-workbench-role::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 48px;
+  background:
+    radial-gradient(ellipse 80% 95% at 98% 110%, var(--surface) 99%, transparent 100%),
+    radial-gradient(ellipse 85% 70% at 23% 110%, var(--fh-pane) 99%, transparent 100%);
+}
+.r1-workspace .fh-workshop-guide {
+  background:
+    radial-gradient(ellipse at 50% 25%, var(--accent-tint), transparent 65%), var(--surface);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .r1-workspace .r1-workbench-role::before {
+    animation: overview-snow 4.8s ease-out forwards;
+  }
+}
+@keyframes overview-snow {
+  to {
+    transform: translateY(44px);
+  }
+}

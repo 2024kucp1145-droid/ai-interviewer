@@ -160,7 +160,7 @@ export function RecruiterSetupPage({
             Billing.
           </p>
         )}
-        <MagicBentoPanel className="mt-6" bodyClassName="p-5 sm:p-8" glowColor="31, 135, 95">
+        <MagicBentoPanel className="mt-6" bodyClassName="p-5 sm:p-8" glowColor="59, 137, 244">
           {error && (
             <p role="alert" className="mb-4 text-sm text-[var(--status-red-text)]">
               {error}
@@ -249,7 +249,7 @@ export function RecruiterSetupPage({
                   ].map((p) => (
                     <MagicBentoPanel
                       key={p.id}
-                      glowColor="31, 135, 95"
+                      glowColor="59, 137, 244"
                       className="border"
                       style={{ borderColor: planId === p.id ? 'var(--accent)' : 'var(--border)' }}
                     >

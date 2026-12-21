@@ -29,57 +29,6 @@ import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 import type { EnrichedInterviewRow, JobRecord } from '@/types/app';
 
-// Keep the snow decoration local to the overview. Controls and glows use the shared theme.
-const overviewTheme = `
-  [data-theme='light'] .r1-workspace:has(.r1-workbench) {
-    --bg: #fff;
-    --surface: #fff;
-    --header-bg: var(--surface);
-  }
-  .r1-workspace .magic-bento__card {
-    box-shadow: var(--fh-shadow);
-    background: linear-gradient(125deg, var(--surface), var(--paper-green));
-  }
-  .r1-workspace .r1-workbench-role {
-    background:
-      radial-gradient(ellipse at 5% 25%, var(--surface), transparent 70%),
-      linear-gradient(115deg, var(--paper-green), color-mix(in srgb, var(--accent) 15%, var(--paper-green)));
-  }
-  .r1-workspace .r1-workbench-role::before {
-    content: '';
-    position: absolute;
-    inset: -50px 0 0;
-    pointer-events: none;
-    z-index: -1;
-    opacity: 0.55;
-    background:
-      radial-gradient(circle at 20% 12%, white 1.5px, transparent 2px) 0 0 / 67px 89px,
-      radial-gradient(circle at 78% 52%, #fffe 2px, transparent 3px) 0 0 / 113px 103px,
-      radial-gradient(circle at 40% 85%, #fffd 1px, transparent 1.8px) 0 0 / 47px 59px;
-    mask-image: linear-gradient(100deg, #0002 15%, #000 85%);
-  }
-  .r1-workspace .r1-workbench-role::after {
-    content: '';
-    position: absolute;
-    pointer-events: none;
-    z-index: -1;
-    inset: auto 0 0;
-    height: 48px;
-    background:
-      radial-gradient(ellipse 80% 95% at 98% 110%, var(--surface) 99%, transparent 100%),
-      radial-gradient(ellipse 85% 70% at 23% 110%, var(--fh-pane) 99%, transparent 100%);
-  }
-  .r1-workspace .fh-workshop-guide {
-    background: radial-gradient(ellipse at 50% 25%, var(--accent-tint), transparent 65%), var(--surface);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .r1-workspace .r1-workbench-role::before {
-      animation: overview-snow 4.8s ease-out forwards;
-    }
-  }
-  @keyframes overview-snow { to { transform: translateY(44px); } }
-`;
-
 interface UsageResponse {
   totalJobs: number;
   completedInterviews: number;
@@ -313,7 +262,6 @@ export function OverviewPage() {
         )
       }
     >
-      <style>{overviewTheme}</style>
       <HiringWorkshop
         jobs={jobs}
         loading={rolesLoading}
