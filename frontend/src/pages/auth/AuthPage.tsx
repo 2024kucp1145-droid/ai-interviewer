@@ -313,10 +313,7 @@ export function AuthPage() {
       if (err instanceof ApiError && err.payload?.captchaFailed) {
         setCaptchaRefresh((n) => n + 1);
       }
-      if (
-        err instanceof Error &&
-        /status code returned from hook|error sending magic link/i.test(err.message)
-      ) {
+      if (err instanceof ApiError && err.status === 503) {
         selectMethod('password');
         setErrorMsg(
           'Email links are unavailable right now. Use your password or another sign-in method.',

@@ -17,7 +17,6 @@ import {
   setStoredSession,
 } from '@/lib/api';
 import {
-  fetchSupabaseConfig,
   getCanonicalRedirectUrl,
   getSupabaseBrowserClient,
   type SupabaseRuntimeConfig,
@@ -309,20 +308,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const sendMagicLink = useCallback(
     async (email: string, captchaPayload: Record<string, string> = {}) => {
-      const cfg = supabaseConfig || (await fetchSupabaseConfig());
-      const redirectTo = getCanonicalRedirectUrl('/auth/callback', cfg);
       return apiFetch<{ success: boolean; message: string }>('/api/auth/supabase/magic-link', {
         method: 'POST',
         skipAuth: true,
         headers: { 'X-Captcha-Ui': '1' },
         body: JSON.stringify({
           email: email.trim().toLowerCase(),
-          redirectTo,
           ...captchaPayload,
         }),
       });
     },
-    [supabaseConfig],
+    [],
   );
 
   const signOut = useCallback(async () => {

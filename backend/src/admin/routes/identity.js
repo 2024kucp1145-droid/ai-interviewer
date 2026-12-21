@@ -1,3 +1,4 @@
+import { registerSignInLink } from '../../services/security/signInLinks.js';
 import { mountSupport } from '../../support/routes.js';
 import { teamWrite } from '../adminTeam.js';
 import { pendingAdmin, mountAccess } from '../adminAccess.js';
@@ -12,6 +13,8 @@ export function registerIdentityRoutes(
   adminRouter,
   { generateReadableAdminId, workspaceOwner, requireAdmin },
 ) {
+  registerSignInLink(adminRouter, '/auth/email-link', { admin: true });
+
   /**
    * Supabase Auth Token Exchange for Superadmin Gateway
    */

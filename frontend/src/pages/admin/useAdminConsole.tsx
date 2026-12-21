@@ -253,31 +253,15 @@ export function useAdminConsole() {
     setProviderNotice('');
     setProviderBusy(true);
     try {
-      const { client, config } = await getSupabaseBrowserClient(false, true);
-      if (!client) {
-        setProviderError(
-          'Supabase authentication is not configured on this server. Use Admin ID sign-in below.',
-        );
-        return;
-      }
-      const cleanEmail = providerEmail.trim().toLowerCase();
-      if (!cleanEmail) {
-        setProviderError('Enter your admin email first.');
-        return;
-      }
-      const { error } = await client.auth.signInWithOtp({
-        email: cleanEmail,
-        options: {
-          emailRedirectTo: getCanonicalRedirectUrl('/admin', config),
-          shouldCreateUser: false,
-        },
+      const result = await apiFetch<{ message: string }>('/api/admin/auth/email-link', {
+        method: 'POST',
+        skipAuth: true,
+        body: JSON.stringify({ email: providerEmail.trim().toLowerCase() }),
+        signal: AbortSignal.timeout(25000),
       });
-      if (error) throw error;
-      setProviderNotice(
-        `Magic link sent to ${cleanEmail}. Open it on this device to finish signing in.`,
-      );
+      setProviderNotice(result.message);
     } catch (err) {
-      if (err instanceof Error && /rate limit|after \d+ seconds/i.test(err.message)) {
+      if (err instanceof ApiError && err.status === 429) {
         setProviderError('Too many email requests. Please wait before requesting another link.');
       } else {
         setProviderError(

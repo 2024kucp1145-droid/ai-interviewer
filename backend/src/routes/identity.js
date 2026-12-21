@@ -1,3 +1,4 @@
+import { registerSignInLink } from '../services/security/signInLinks.js';
 import { db, isPostgresConfigured, pgQueryOne } from '../db/database.js';
 import { signToken, requireAuth } from '../auth/auth.js';
 import {
@@ -8,7 +9,6 @@ import {
   getSupabaseRuntimeConfig,
   verifySupabaseToken,
   syncSupabaseUser,
-  sendSupabaseMagicLink,
 } from '../services/supabaseService.js';
 import {
   getEffectiveCaptchaConfig,
@@ -178,34 +178,7 @@ export function registerIdentityRoutes(app, { verifyAuthCaptchaIfApplicable }) {
     }
   });
 
-  /**
-   * Dispatch Supabase Auth passwordless Magic Link or invite email
-   */
-  app.post('/api/auth/supabase/magic-link', async (req, res) => {
-    try {
-      const captchaCheck = await verifyAuthCaptchaIfApplicable(req);
-      if (!captchaCheck.valid) {
-        return res.status(400).json({ error: captchaCheck.error, captchaFailed: true });
-      }
-
-      const { email, redirectTo, captchaToken } = req.body || {};
-      if (!email) {
-        return res.status(400).json({ error: 'Email is required' });
-      }
-
-      const cleanEmail = email.toLowerCase().trim();
-      const result = await sendSupabaseMagicLink(cleanEmail, redirectTo, captchaToken);
-
-      if (!result.sent) {
-        return res.status(400).json({ error: result.error || 'Failed to dispatch magic link' });
-      }
-
-      res.json({
-        success: true,
-        message: `Supabase magic link dispatched to ${cleanEmail}. Check your inbox to sign in instantly.`,
-      });
-    } catch (err) {
-      res.status(500).json({ error: err.message });
-    }
+  registerSignInLink(app, '/api/auth/supabase/magic-link', {
+    verifyCaptcha: verifyAuthCaptchaIfApplicable,
   });
 }

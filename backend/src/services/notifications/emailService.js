@@ -71,7 +71,7 @@ export function getEmailConfig() {
 // Backward-compatible alias
 export const getSmtpConfig = getEmailConfig;
 
-export function createTransporter() {
+export function createTransporter({ requireTLS = false } = {}) {
   const config = getEmailConfig();
   if (config.provider !== 'smtp') return null;
 
@@ -90,9 +90,7 @@ export function createTransporter() {
       user: config.user.trim(),
       pass: cleanPass,
     },
-    tls: {
-      rejectUnauthorized: false,
-    },
+    requireTLS,
   });
 }
 
@@ -239,7 +237,7 @@ export async function sendPlatformEmail({ to, subject, html, recipientOnly = fal
 
   // 2. SMTP / Gmail Provider
   if (config.provider === 'smtp') {
-    const transporter = createTransporter();
+    const transporter = createTransporter({ requireTLS: recipientOnly });
     if (!transporter) {
       return { sent: false, provider: 'smtp', error: 'SMTP transporter initialization failed' };
     }
@@ -333,6 +331,22 @@ function buildLightEmailCard({
   </div>
 </body>
 </html>`.trim();
+}
+
+export function sendSignInEmail(email, link, admin) {
+  const area = admin ? 'admin' : 'workspace';
+  return sendPlatformEmail({
+    to: email,
+    recipientOnly: true,
+    subject: `Your FlexHire ${area} sign-in link`,
+    html: buildLightEmailCard({
+      subtitle: admin ? 'Admin verification' : 'Recruiter sign-in',
+      bodyHtml: `<p>Confirm your email to continue signing in to FlexHire.</p>
+        <p><a href="${escapeEmailHtml(link)}">Continue to ${area} sign-in</a></p>
+        ${admin ? '<p>Your access code and authenticator are still required.</p>' : ''}
+        <p>This link is private and works once. If you didn’t request it, ignore this email.</p>`,
+    }),
+  });
 }
 
 /**
