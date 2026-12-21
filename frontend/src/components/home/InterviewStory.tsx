@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import { useReducedMotion } from 'motion/react';
+import { useReducedMotion } from './useReducedMotion';
 import { bindPages } from './pageTurn';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { HowItWorksSection } from './HowItWorksSection';
