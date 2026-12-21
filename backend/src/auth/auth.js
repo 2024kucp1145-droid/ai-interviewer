@@ -1,3 +1,4 @@
+import { workspaceAccess } from '../privacy/store.js';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { getPlatformSettingsMap } from '../services/platform/platformConfigService.js';
@@ -150,7 +151,11 @@ export function verifySignedAdminProfileReceipt(profileToken) {
  * Express middleware for authenticating recruiter requests
  * Supports both Supabase Auth access tokens and native JWT tokens
  */
-export async function requireAuth(req, res, next) {
+export function requireAuth(req, res, next) {
+  return authenticateWorkspace(req, res, () => workspaceAccess(req, res, next));
+}
+
+export async function authenticateWorkspace(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Missing or invalid authorization header' });
@@ -187,6 +192,7 @@ export async function requireAuth(req, res, next) {
     return res.status(401).json({ error: 'Token expired or invalid' });
   }
 
+  if (!isWorkspaceToken) return res.status(403).json({ error: 'Workspace sign-in required.' });
   req.user = decoded; // { id, org_id, email, role }
 
   // Safeguard: Ensure user's organization & user row exist across container restarts/serverless lambdas
@@ -223,5 +229,5 @@ export async function requireAuth(req, res, next) {
     }
   }
 
-  next();
+  return next();
 }

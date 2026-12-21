@@ -13,6 +13,8 @@ const { db, isPostgresConfigured } = await import('../backend/src/db/database.js
 assert.equal(db.name, ':memory:');
 assert.equal(isPostgresConfigured(), false);
 const { default: app } = await import('../backend/src/server.js');
+// Use the isolated SQLite store for the consent fixture after suppressing auto-listen.
+delete process.env.VERCEL;
 const { signToken } = await import('../backend/src/auth/auth.js');
 const org = 'hiring_test';
 const auth = (org_id) =>
@@ -57,6 +59,13 @@ async function request(path, status, body, token) {
   return result;
 }
 try {
+  await request('/api/privacy/candidate', 200, {
+    invitation: 'invite_created',
+    action: 'declare',
+    age: 18,
+  });
+  for (const jwt of [owner, auth('other')])
+    await request('/api/privacy/workspace', 200, { action: 'declare', age: 18 }, jwt);
   const publicLink = '/public/jobs/role';
   const toggle = '/jobs/role/hiring';
   assert.equal((await request(publicLink, 200)).id, 'role');

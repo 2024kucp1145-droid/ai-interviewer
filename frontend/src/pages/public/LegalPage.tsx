@@ -152,6 +152,18 @@ export function LegalPage({ doc }: LegalPageProps) {
                     the session.
                   </li>
                   <li>Recruiter decisions and feedback shared with the candidate.</li>
+                  <li>
+                    We record age eligibility for recruiter accounts and candidate records. Under
+                    18, a parent or guardian must confirm their relationship and give permission.
+                    Didit checks the adult’s ID, age, selfie and liveness. FlexHire retains the
+                    consent status, time, a hashed guardian email and a verification reference. We
+                    do not save the ID images or date of birth in these records.
+                  </li>
+                  <li>
+                    Use Unsubscribe in an email to stop optional invitations and updates. We keep a
+                    keyed email identifier to remember this choice. Sign-in, security, support and
+                    consent requests remain available.
+                  </li>
                 </ul>
               </section>
               <section>

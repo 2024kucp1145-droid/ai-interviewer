@@ -10,7 +10,7 @@ export function Registration({ model }: { model: CandidatePortalModel }) {
     regName,
     setRegName,
     regEmail,
-    setRegEmail,
+    setAgeNonce,
     regPhone,
     setRegPhone,
     regResumeText,
@@ -63,13 +63,16 @@ export function Registration({ model }: { model: CandidatePortalModel }) {
                 <label className="mb-1.5 block text-[13px] font-medium" htmlFor="reg-email">
                   Email
                 </label>
+                <button type="button" className="ml-2 underline" onClick={() => setAgeNonce('')}>
+                  Change email
+                </button>
                 <input
                   type="email"
                   id="reg-email"
                   autoComplete="email"
                   required
                   value={regEmail}
-                  onChange={(e) => setRegEmail(e.target.value)}
+                  readOnly
                   placeholder="priya@example.com"
                   className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] outline-none focus:border-[var(--accent)]"
                 />

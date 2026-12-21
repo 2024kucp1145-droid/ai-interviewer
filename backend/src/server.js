@@ -27,6 +27,7 @@ import {
 import { recordServerEvent } from './services/platform/serverMonitorService.js';
 import { getEmailConfig } from './services/notifications/emailService.js';
 import { startSupabaseLiveSync } from './services/supabaseLiveSync.js';
+import { registerPrivacy } from './privacy/routes.js';
 import { registerContentRoutes } from './routes/content.js';
 import { registerSignupRoutes } from './routes/signup.js';
 import { registerLoginRoutes } from './routes/login.js';
@@ -182,6 +183,8 @@ app.use('/public/jobs/:id/start', publicStartLimiter);
 app.use('/api/compiler/judge', judgeLimiter);
 
 app.use('/api/tts/speak', ttsLimiter);
+
+registerPrivacy(app);
 
 // Maintenance mode guard (never blocks Admin Panel, health probe, or public site config)
 app.use((req, res, next) => {

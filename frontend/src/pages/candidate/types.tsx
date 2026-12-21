@@ -51,6 +51,7 @@ export interface InterviewSessionPayload {
   code_lang?: string;
   disqualified_reason?: string;
   proctor_warnings?: number;
+  ageRequired?: boolean;
   turns?: InterviewTurn[];
 }
 
@@ -59,6 +60,7 @@ export type Stage =
   | 'loading'
   | 'error'
   | 'hiring_closed'
+  | 'age_check'
   | 'job_register'
   | 'consent'
   | 'preflight'

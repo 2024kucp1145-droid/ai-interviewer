@@ -1,3 +1,4 @@
+import { AgeGate } from '@/components/auth/AgeGate';
 import { ModalDialog } from '@/components/shared/ModalDialog';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -43,6 +44,7 @@ export function CareersPage() {
 
   const [selectedJob, setSelectedJob] = useState<CareerJob | null>(null);
   const [name, setName] = useState('');
+  const [ageNonce, setAgeNonce] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [resumeText, setResumeText] = useState('');
@@ -80,7 +82,7 @@ export function CareersPage() {
 
   const handleApplySubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!selectedJob) return;
+    if (!selectedJob || !ageNonce) return;
     setSubmitting(true);
     setError('');
     try {
@@ -90,6 +92,7 @@ export function CareersPage() {
           method: 'POST',
           skipAuth: true,
           body: JSON.stringify({
+            ageNonce,
             name: name.trim(),
             email: email.trim(),
             phone: phone.trim(),
@@ -310,7 +313,10 @@ export function CareersPage() {
                         <div className="mt-6">
                           <button
                             type="button"
-                            onClick={() => setSelectedJob(job)}
+                            onClick={() => {
+                              setAgeNonce('');
+                              setSelectedJob(job);
+                            }}
                             className="r1-btn-primary w-full"
                           >
                             <Briefcase className="h-4 w-4" />
@@ -331,7 +337,11 @@ export function CareersPage() {
                   aria-label="Apply for a role"
                   className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
                 >
-                  <MagicBentoPanel className="w-full max-w-[520px]" radius={14} bodyClassName="p-6">
+                  <MagicBentoPanel
+                    className="max-h-[90dvh] w-full max-w-[520px] overflow-y-auto"
+                    radius={14}
+                    bodyClassName="p-6"
+                  >
                     <div className="flex items-start justify-between gap-4">
                       <div>
                         <p className="font-mono text-[11px] uppercase text-[var(--accent)]">
@@ -357,7 +367,21 @@ export function CareersPage() {
                       </p>
                     )}
 
-                    <form onSubmit={handleApplySubmit} className="mt-5 space-y-4">
+                    {!ageNonce && (
+                      <AgeGate
+                        kind="registration"
+                        jobId={selectedJob.id}
+                        onAllowed={(address, nonce) => {
+                          setEmail(address);
+                          setAgeNonce(nonce);
+                        }}
+                      />
+                    )}
+                    <form
+                      hidden={!ageNonce}
+                      onSubmit={handleApplySubmit}
+                      className="mt-5 space-y-4"
+                    >
                       <div>
                         <label
                           htmlFor="apply-name"
@@ -383,13 +407,20 @@ export function CareersPage() {
                           >
                             Email
                           </label>
+                          <button
+                            type="button"
+                            className="underline text-sm"
+                            onClick={() => setAgeNonce('')}
+                          >
+                            Change email
+                          </button>
                           <input
                             id="apply-email"
                             autoComplete="email"
                             type="email"
                             required
                             value={email}
-                            onChange={(e) => setEmail(e.target.value)}
+                            readOnly
                             className="mt-1 h-[42px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
                           />
                         </div>

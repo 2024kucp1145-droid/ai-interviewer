@@ -1,3 +1,5 @@
+import { claimRegistration } from '../privacy/age.js';
+import { needsAge } from '../privacy/store.js';
 import crypto from 'crypto';
 import { hiringBlocked } from '../interview/hiring.js';
 import { db } from '../db/database.js';
@@ -178,6 +180,8 @@ export function registerPublicJobsRoutes(app) {
       const cleanPhone = (phone || '').trim();
 
       const candidateId = 'cand_' + crypto.randomUUID();
+      if (!(await claimRegistration(job.id, cleanEmail, req.body.ageNonce, candidateId)))
+        return needsAge(res);
       const interviewId = 'int_' + crypto.randomUUID();
 
       // Link expiration: duration + 7 days buffer (10080 minutes)

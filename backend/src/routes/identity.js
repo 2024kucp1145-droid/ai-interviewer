@@ -1,6 +1,6 @@
 import { registerSignInLink } from '../services/security/signInLinks.js';
 import { db, isPostgresConfigured, pgQueryOne } from '../db/database.js';
-import { signToken, requireAuth } from '../auth/auth.js';
+import { signToken, authenticateWorkspace } from '../auth/auth.js';
 import {
   persistOrgAndUserToPostgres,
   hydrateUserFromPostgres,
@@ -16,7 +16,7 @@ import {
 } from '../services/security/captchaService.js';
 
 export function registerIdentityRoutes(app, { verifyAuthCaptchaIfApplicable }) {
-  app.get('/auth/me', requireAuth, async (req, res) => {
+  app.get('/auth/me', authenticateWorkspace, async (req, res) => {
     try {
       if (
         isPostgresConfigured() &&

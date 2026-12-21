@@ -1,3 +1,4 @@
+import { WorkspaceAgeGate } from '@/components/auth/AgeGate';
 import { Suspense, lazy, useLayoutEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import {
@@ -159,7 +160,7 @@ function RequireAuth() {
   }
   const key = JSON.stringify([user?.id, org?.id]);
   return (
-    <>
+    <WorkspaceAgeGate key={user?.id}>
       <Outlet />
       {dismissed !== key &&
         shouldSetUpRecruiter(user, org, supabaseSession?.user.app_metadata?.provider) && (
@@ -167,7 +168,7 @@ function RequireAuth() {
             <RecruiterSetupPage key={key} onDismiss={() => setDismissed(key)} />
           </Suspense>
         )}
-    </>
+    </WorkspaceAgeGate>
   );
 }
 

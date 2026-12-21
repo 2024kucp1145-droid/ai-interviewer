@@ -34,6 +34,7 @@ export function useCandidatePortal() {
   const [session, setSession] = useState<InterviewSessionPayload | null>(null);
 
   // Job Self-Registration fields
+  const [ageNonce, setAgeNonce] = useState('');
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
@@ -284,11 +285,18 @@ export function useCandidatePortal() {
         const data = await apiFetch<InterviewSessionPayload>(`/i/${encodeURIComponent(tok)}`, {
           skipAuth: true,
         });
+        if (data.ageRequired) {
+          setSession(null);
+          setStage('age_check');
+          return;
+        }
         setSession(data);
         setFinalReport(data.finalReport ?? null);
         if (data.candidate_email) setFbEmail(data.candidate_email);
 
         if (data.isJobLink) {
+          setAgeNonce('');
+          setRegEmail('');
           setStage('job_register');
           return;
         }
@@ -373,6 +381,8 @@ export function useCandidatePortal() {
             jobTitle: job.title,
             companyName: job.company_name,
           });
+          setAgeNonce('');
+          setRegEmail('');
           setStage('job_register');
         })
         .catch((err) => {
@@ -450,6 +460,7 @@ export function useCandidatePortal() {
           method: 'POST',
           skipAuth: true,
           body: JSON.stringify({
+            ageNonce,
             name: regName.trim(),
             email: regEmail.trim(),
             phone: regPhone.trim(),
@@ -896,6 +907,10 @@ export function useCandidatePortal() {
     handleJobRegister,
     regName,
     setRegName,
+    resolvedToken,
+    loadSession,
+    ageNonce,
+    setAgeNonce,
     regEmail,
     setRegEmail,
     regPhone,

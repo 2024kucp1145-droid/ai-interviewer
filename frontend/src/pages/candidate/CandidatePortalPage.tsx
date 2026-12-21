@@ -1,3 +1,4 @@
+import { AgeGate } from '@/components/auth/AgeGate';
 import { AccessHeader } from '@/components/auth/AccessHeader';
 import { Assistant } from '@/components/support/Support';
 import { Link } from 'react-router-dom';
@@ -281,7 +282,27 @@ export function CandidatePortalPage() {
             </MagicBentoPanel>
           )}
 
-          <Registration model={model} />
+          {stage === 'age_check' && (
+            <AgeGate
+              key={model.resolvedToken}
+              kind="candidate"
+              invitation={model.resolvedToken}
+              onAllowed={() => void model.loadSession(model.resolvedToken)}
+            />
+          )}
+          {stage === 'job_register' && session?.jobId && !model.ageNonce ? (
+            <AgeGate
+              key={session.jobId}
+              kind="registration"
+              jobId={session.jobId}
+              onAllowed={(email, nonce) => {
+                model.setRegEmail(email);
+                model.setAgeNonce(nonce);
+              }}
+            />
+          ) : (
+            <Registration model={model} />
+          )}
 
           <Consent model={model} />
 
