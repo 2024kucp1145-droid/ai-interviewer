@@ -19,11 +19,9 @@ export function CapabilitiesSection() {
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 id="capabilities-heading" className="fh-heading">
-              Who’s joining your team?
+              Choose a <em>role template.</em>
             </h2>
-            <p className="mt-3 text-[var(--muted)]">
-              Choose a starting point. You can edit every question.
-            </p>
+            <p className="mt-3 text-[var(--muted)]">Edit the questions before you invite anyone.</p>
           </div>
           <Link className="r1-btn-secondary" to={destination('/app/templates')}>
             Browse all {templates.length} templates

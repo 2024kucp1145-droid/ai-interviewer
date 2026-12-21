@@ -20,24 +20,7 @@ export function HomePage() {
   const { hash } = useLocation();
   useEffect(() => {
     if (!hash) return;
-    const target = document.getElementById(hash.slice(1));
-    if (!target) return;
-    const leaf = target.closest<HTMLElement>('.fh-page');
-    if (!leaf || target === leaf || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      target.scrollIntoView();
-      return;
-    }
-    // A direct link to a scorecard must reveal its page before the next page can turn.
-    // offsetTop is independent of the current animated paper position.
-    const pin = parseFloat(getComputedStyle(leaf).getPropertyValue('--reading-top'));
-    const extra = Math.max(0, leaf.offsetHeight - window.innerHeight + pin + 42);
-    let offset = 0;
-    let node: HTMLElement | null = target;
-    while (node && node !== leaf) {
-      offset += node.offsetTop;
-      node = node.offsetParent as HTMLElement | null;
-    }
-    window.scrollBy({ top: leaf.getBoundingClientRect().top - pin + Math.min(extra, offset) });
+    document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
   const { isAuthenticated } = useAuth();
 

@@ -25,9 +25,9 @@ export function FinalCtaSection({ onStartTrial }: { onStartTrial: () => void }) 
           </g>
         </svg>
         <h2 id="cta-heading">
-          Who’s your <em>next hire?</em>
+          Ready to <em>try it?</em>
         </h2>
-        <p>Start with a role. Try the questions yourself before you send the first invitation.</p>
+        <p>Test your interview before you send the link.</p>
         <div className="flex flex-wrap justify-center items-center gap-4">
           <button type="button" onClick={onStartTrial} className="r1-btn-primary">
             {isAuthenticated ? 'Open workspace' : 'Start for free'}{' '}
