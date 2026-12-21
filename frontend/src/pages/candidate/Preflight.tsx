@@ -22,13 +22,13 @@ export function Preflight({ model }: { model: CandidatePortalModel }) {
       {stage === 'preflight' && (
         <MagicBentoPanel className="mx-auto max-w-xl" bodyClassName="p-7 sm:p-9" radius={12}>
           <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-            Step 2 of 2 · Microphone check
+            Before you start
           </p>
           <h1 className="mt-2 font-display text-[36px] leading-[1.06] tracking-[-0.02em]">
-            Verify your microphone
+            Check your audio
           </h1>
           <p className="mt-3 text-[15px] text-[var(--muted)]">
-            You can speak your answers via push-to-talk or type directly at any time.
+            Test your speaker and microphone here. You can also type your answers.
           </p>
 
           {!ttsMuted && (
@@ -49,7 +49,7 @@ export function Preflight({ model }: { model: CandidatePortalModel }) {
           )}
 
           <div className="mt-6 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-5">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
                 <Headphones className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
                 <span className="text-[14px] font-medium">
@@ -57,7 +57,7 @@ export function Preflight({ model }: { model: CandidatePortalModel }) {
                     ? 'Microphone live — speak a sentence'
                     : micState === 'denied'
                       ? 'Microphone unavailable — typed mode ready'
-                      : 'Click to test microphone input'}
+                      : 'Test your microphone'}
                 </span>
               </div>
               <button

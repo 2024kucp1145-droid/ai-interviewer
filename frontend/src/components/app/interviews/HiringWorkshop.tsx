@@ -137,14 +137,28 @@ export function HiringWorkshop({
               <li>
                 <Send aria-hidden="true" />
                 <div>
-                  <h3>Invite candidates</h3>
-                  <p>Send an email or share a link.</p>
+                  <h3>{role.hiring_closed ? 'Hiring paused' : 'Invite candidates'}</h3>
+                  <p>
+                    {role.hiring_closed
+                      ? 'Reopen this role before you invite candidates.'
+                      : 'Send an email or share a link.'}
+                  </p>
                 </div>
-                {!loading && !error && (
-                  <button type="button" className="r1-btn-secondary" onClick={() => onInvite(role)}>
-                    Invite
-                  </button>
-                )}
+                {!loading &&
+                  !error &&
+                  (role.hiring_closed ? (
+                    <Link to="/app/interviews" className="r1-btn-secondary">
+                      Manage roles
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      className="r1-btn-secondary"
+                      onClick={() => onInvite(role)}
+                    >
+                      Invite
+                    </button>
+                  ))}
               </li>
               <li>
                 <FileCheck2 aria-hidden="true" />

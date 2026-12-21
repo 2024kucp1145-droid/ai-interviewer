@@ -1,3 +1,4 @@
+import { HugeiconsIcon } from '@hugeicons/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -25,7 +26,7 @@ interface RecruiterShellProps {
   children: ReactNode;
 }
 
-const WORKSPACE_NAV_GROUPS: BranchedMenuGroup[] = [
+const WORKSPACE_NAV_GROUPS = [
   {
     label: 'Hiring',
     children: [
@@ -42,7 +43,7 @@ const WORKSPACE_NAV_GROUPS: BranchedMenuGroup[] = [
       { value: '/app/settings', label: 'Settings', icon: Settings02Icon },
     ],
   },
-];
+] satisfies BranchedMenuGroup[];
 
 function resolveActiveWorkspaceRoute(pathname: string): string {
   if (pathname === '/app/profile') return '/app/profile';
@@ -75,6 +76,18 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
   const [credits, setCredits] = useState<number | null>(org?.included_interviews ?? null);
   const [responsesCount, setResponsesCount] = useState<number | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileOpen(false);
+        document.getElementById('workspace-menu-button')?.focus();
+      }
+    };
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [mobileOpen]);
 
   const toggleSidebar = (next?: boolean) => {
     setSidebarOpen((prev) => {
@@ -112,7 +125,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
             className="h-2.5 w-2.5 animate-pulse rounded-full"
             style={{ backgroundColor: 'var(--accent)' }}
           />
-          Verifying workspace session...
+          Opening your workspace…
         </div>
       </div>
     );
@@ -128,7 +141,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
 
   const handleSignOut = async () => {
     await signOut();
-    navigate('/signin', { replace: true });
+    navigate('/', { replace: true });
   };
 
   const navContent = (
@@ -239,7 +252,9 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
               <button
                 type="button"
                 onClick={() => setMobileOpen((p) => !p)}
-                aria-label="Toggle workspace menu"
+                id="workspace-menu-button"
+                aria-controls={mobileOpen ? 'workspace-menu' : undefined}
+                aria-label={mobileOpen ? 'Close workspace menu' : 'Open workspace menu'}
                 aria-expanded={mobileOpen}
                 className="inline-flex h-[40px] w-[40px] items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--bg)] lg:hidden"
               >
@@ -302,9 +317,29 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
 
         {/* Mobile Drawer */}
         {mobileOpen && (
-          <div className="border-b border-[var(--border)] bg-[var(--surface)] lg:hidden">
+          <div
+            id="workspace-menu"
+            className="border-b border-[var(--border)] bg-[var(--surface)] lg:hidden"
+          >
             {navContent}
           </div>
+        )}
+
+        {!mobileOpen && (
+          <nav className="fh-hiring-tabs" aria-label="Hiring">
+            {WORKSPACE_NAV_GROUPS[0].children.map(({ value, label, icon }) => (
+              <Link
+                to={value}
+                key={value}
+                aria-current={
+                  resolveActiveWorkspaceRoute(location.pathname) === value ? 'page' : undefined
+                }
+              >
+                <HugeiconsIcon icon={icon} size={18} strokeWidth={1.8} aria-hidden="true" />
+                {label}
+              </Link>
+            ))}
+          </nav>
         )}
 
         <main className="r1-workspace-body flex-1 px-4 py-6 sm:px-6 lg:px-8">

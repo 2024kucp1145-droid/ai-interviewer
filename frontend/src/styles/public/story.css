@@ -1171,7 +1171,7 @@
 @media (max-height: 650px) and (max-width: 520px) {
   .fh-track[data-linear='true'] .fh-hero,
   .fh-track[data-linear='true'] .fh-horizon {
-    height: max(570px, 100svh);
+    height: max(670px, 100svh);
   }
   .fh-video .fh-live {
     display: none;

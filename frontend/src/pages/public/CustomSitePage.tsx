@@ -99,7 +99,7 @@ export function CustomSitePage() {
                     className="r1-btn-primary inline-flex no-underline"
                   >
                     <ExternalLink className="h-4 w-4" />
-                    Open Action Link
+                    Visit website
                   </a>
                 </div>
               )}

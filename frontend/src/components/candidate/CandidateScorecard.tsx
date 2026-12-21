@@ -16,6 +16,11 @@ export function CandidateScorecard({ report }: { report: FinalReport }) {
       <p>
         AI assessment score <strong>{displayScore(report.score)}</strong>
       </p>
+      {report.questions.length > 0 && (
+        <p className="text-sm text-[var(--muted)]">
+          Open a question to review your answer and see what you could improve.
+        </p>
+      )}
       {report.questions.map((q, i) => (
         <details key={i}>
           <summary>
@@ -25,7 +30,7 @@ export function CandidateScorecard({ report }: { report: FinalReport }) {
           </summary>
           <div>
             <h4>Your answer</h4>
-            <p className="whitespace-pre-wrap">{q.answer}</p>
+            <p className="whitespace-pre-wrap">{q.answer || 'No answer recorded.'}</p>
             <h4>Coverage score · {displayScore(q.score)}</h4>
             {q.covered.length > 0 && (
               <>

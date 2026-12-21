@@ -220,15 +220,17 @@ export function InterviewsPage() {
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            type="button"
-            disabled={sampleBusy}
-            onClick={handleQuickSample}
-            className="r1-btn-secondary h-[38px] px-3 text-[13px]"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-            {sampleBusy ? 'Adding...' : 'Sample role'}
-          </button>
+          {!jobs.length && !loading && !loadError && (
+            <button
+              type="button"
+              disabled={sampleBusy}
+              onClick={handleQuickSample}
+              className="r1-btn-secondary h-[38px] px-3 text-[13px]"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
+              {sampleBusy ? 'Adding...' : 'Add sample role'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -332,7 +334,7 @@ export function InterviewsPage() {
       {/* Configured Jobs Grid */}
       {loading ? (
         <p className="mt-8 font-sans text-[13px] text-[var(--muted)]">Loading interview roles…</p>
-      ) : filteredJobs.length === 0 ? (
+      ) : loadError && !jobs.length ? null : filteredJobs.length === 0 ? (
         <MagicBentoPanel className="mt-6" bodyClassName="p-8 text-center" radius={12}>
           <p className="text-[15px] text-[var(--muted)]">
             {jobs.length === 0
@@ -354,6 +356,19 @@ export function InterviewsPage() {
           >
             {search.trim() ? `Create "${search.trim()}"` : 'Start from scratch'}
           </button>
+          {jobs.length > 0 && (
+            <button
+              className="r1-btn-secondary mt-4 mx-2"
+              type="button"
+              onClick={() => {
+                setStage('all');
+                setCategoryFilter('');
+                setSearch('');
+              }}
+            >
+              Clear filters
+            </button>
+          )}
         </MagicBentoPanel>
       ) : (
         <MagicBento

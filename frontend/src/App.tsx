@@ -138,7 +138,7 @@ function RequireAuth() {
             className="h-2.5 w-2.5 animate-pulse rounded-full"
             style={{ backgroundColor: 'var(--accent)' }}
           />
-          Verifying workspace session...
+          Opening your workspace…
         </div>
       </div>
     );

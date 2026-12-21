@@ -53,9 +53,12 @@ export function AuthPage() {
     completeBackendSession,
   } = useAuth();
 
-  const initialMode: AuthMode = location.pathname.includes('signup') ? 'signup' : 'signin';
-  const [mode, setMode] = useState<AuthMode>(initialMode);
-  const [method, setMethod] = useState<MethodTab>('password');
+  const mode: AuthMode = location.pathname.includes('signup') ? 'signup' : 'signin';
+  const defaultMethod =
+    mode === 'signup' || searchParams.has('inviteToken') || searchParams.has('next')
+      ? 'password'
+      : 'magic';
+  const [method, setMethod] = useState<MethodTab>(defaultMethod);
 
   const [email, setEmail] = useState(() => searchParams.get('email') || '');
   const [password, setPassword] = useState('');
@@ -92,16 +95,17 @@ export function AuthPage() {
   const inviteToken = searchParams.get('inviteToken') || '';
 
   useEffect(() => {
-    setMode(location.pathname.includes('signup') ? 'signup' : 'signin');
+    setMethod(defaultMethod);
+    setVisible(false);
+    setOtpCode('');
     setOtpStep(null);
     setErrorMsg('');
     setStatusMsg('');
-  }, [location.pathname]);
+  }, [location.pathname, defaultMethod]);
 
   useDocumentHead({
     title: mode === 'signup' ? 'Create Workspace — FlexHire' : 'Sign In — FlexHire',
-    description:
-      'Sign in or create a FlexHire hiring workspace using Supabase Auth (Google, GitHub, Magic Link) or email verification.',
+    description: 'Sign in or create a hiring workspace with Google, GitHub or your work email.',
   });
 
   if (!loading && isAuthenticated) {
@@ -261,7 +265,7 @@ export function AuthPage() {
         setMethod('password');
         setOtpCode('');
         setNewPassword('');
-        setStatusMsg('Password updated cleanly. You can now sign in.');
+        setStatusMsg('Password updated. You can now sign in.');
         return;
       }
 
@@ -385,34 +389,33 @@ export function AuthPage() {
           {mode === 'signup' && !otpStep && (
             <p className="mt-2 text-[var(--muted)]">Your first ten interviews are free.</p>
           )}
-          <div className="mt-5">
-            {/* Mode Tabs */}
-            <PillNav
-              tabs
-              fullWidth
-              layout="joined"
-              size="sm"
-              surface="solid"
-              itemStyle="text"
-              hoverEffect="glide"
-              indicator="pill"
-              accent
-              intro={false}
-              collapse="never"
-              ariaLabel="Authentication mode"
-              activeValue={mode}
-              items={[
-                { value: 'signin', label: 'Sign in' },
-                { value: 'signup', label: 'Create account' },
-              ]}
-              onValueChange={(nextMode) => {
-                const next = nextMode as AuthMode;
-                setMode(next);
-                setOtpStep(null);
-                selectMethod('password');
-              }}
-            />
-          </div>
+          {!otpStep && method !== 'reset' && (
+            <div className="mt-5">
+              {/* Mode Tabs */}
+              <PillNav
+                tabs
+                fullWidth
+                layout="joined"
+                size="sm"
+                surface="solid"
+                itemStyle="text"
+                hoverEffect="glide"
+                indicator="pill"
+                accent
+                intro={false}
+                collapse="never"
+                ariaLabel="Authentication mode"
+                activeValue={mode}
+                items={[
+                  { value: 'signin', label: 'Sign in' },
+                  { value: 'signup', label: 'Create account' },
+                ]}
+                onValueChange={(nextMode) => {
+                  if (!busy && nextMode !== mode) navigate('/' + nextMode + location.search);
+                }}
+              />
+            </div>
+          )}
           {/* OAuth Providers via Supabase */}
           {method !== 'reset' && !otpStep && (googleEnabled || githubEnabled) && (
             <div className="mt-5">
@@ -506,7 +509,7 @@ export function AuthPage() {
                   autoComplete="one-time-code"
                   maxLength={8}
                   value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value)}
+                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                   required
                   placeholder="Enter 6-digit code"
                   className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[16px] tracking-widest text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
@@ -537,10 +540,21 @@ export function AuthPage() {
 
               <div className="flex flex-wrap items-center gap-3">
                 <button type="submit" disabled={busy} className="r1-btn-primary flex-1">
-                  {busy ? 'Verifying...' : 'Confirm & Continue'}
+                  {busy ? 'Verifying...' : 'Verify code'}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
-                <button type="button" onClick={() => setOtpStep(null)} className="r1-btn-secondary">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setOtpStep(null);
+                    setOtpCode('');
+                    setNewPassword('');
+                    setErrorMsg('');
+                    setStatusMsg('');
+                  }}
+                  className="r1-btn-secondary"
+                >
                   Back
                 </button>
               </div>
@@ -551,6 +565,7 @@ export function AuthPage() {
                 <div role="group" aria-label="Email sign-in method" className="fh-email-method">
                   <button
                     type="button"
+                    disabled={busy}
                     aria-pressed={method === 'password'}
                     onClick={() => selectMethod('password')}
                   >
@@ -559,6 +574,7 @@ export function AuthPage() {
                   </button>
                   <button
                     type="button"
+                    disabled={busy}
                     aria-pressed={method === 'magic'}
                     onClick={() => selectMethod('magic')}
                   >
@@ -573,33 +589,53 @@ export function AuthPage() {
                 </p>
               )}
               {method === 'magic' && mode === 'signin' ? (
-                <form onSubmit={handleMagicLinkSubmit} className="space-y-4">
-                  <div>
-                    <label
-                      htmlFor="auth-work-email"
-                      className="block font-sans text-[14px] font-medium text-[var(--text)]"
+                statusMsg ? (
+                  <div className="grid gap-3 break-words text-sm">
+                    <p>
+                      Check the inbox and spam folder for <strong>{email.trim()}</strong>. Open the
+                      link to continue.
+                    </p>
+                    <button
+                      type="button"
+                      className="r1-btn-secondary"
+                      onClick={() => {
+                        selectMethod('magic');
+                        setCaptchaRefresh((n) => n + 1);
+                      }}
                     >
-                      Work email
-                    </label>
-                    <input
-                      id="auth-work-email"
-                      autoComplete="email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      placeholder="alex@company.com"
-                      className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                    />
+                      Change email or resend
+                    </button>
                   </div>
-                  <CaptchaField
-                    onPayloadChange={setCaptchaPayload}
-                    refreshSignal={captchaRefresh}
-                  />
-                  <button type="submit" disabled={busy} className="r1-btn-primary w-full">
-                    {busy ? 'Sending…' : 'Email me a sign-in link'}
-                  </button>
-                </form>
+                ) : (
+                  <form onSubmit={handleMagicLinkSubmit} className="space-y-4">
+                    <div>
+                      <label
+                        htmlFor="auth-work-email"
+                        className="block font-sans text-[14px] font-medium text-[var(--text)]"
+                      >
+                        Work email
+                      </label>
+                      <input
+                        id="auth-work-email"
+                        readOnly={busy}
+                        autoComplete="email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                        placeholder="alex@company.com"
+                        className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                      />
+                    </div>
+                    <CaptchaField
+                      onPayloadChange={setCaptchaPayload}
+                      refreshSignal={captchaRefresh}
+                    />
+                    <button type="submit" disabled={busy} className="r1-btn-primary w-full">
+                      {busy ? 'Sending…' : 'Email me a sign-in link'}
+                    </button>
+                  </form>
+                )
               ) : method === 'reset' && mode === 'signin' ? (
                 <form onSubmit={handleResetRequest} className="space-y-4">
                   <div>
@@ -703,6 +739,7 @@ export function AuthPage() {
                     </label>
                     <input
                       id="auth-work-email"
+                      readOnly={busy}
                       autoComplete="email"
                       type="email"
                       value={email}

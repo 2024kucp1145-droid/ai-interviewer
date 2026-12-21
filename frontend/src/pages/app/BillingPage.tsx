@@ -395,7 +395,9 @@ export function BillingPage() {
             </div>
 
             {orders.length === 0 ? (
-              <p className="p-6 text-[14px] text-[var(--muted)]">No billing orders recorded yet.</p>
+              <p className="p-6 text-[14px] text-[var(--muted)]">
+                Your purchases and invoices will appear here.
+              </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[13px]">

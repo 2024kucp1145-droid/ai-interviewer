@@ -72,7 +72,7 @@ export function SiteFooter() {
                   to="/blog"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
-                  Hiring playbooks
+                  Hiring guides
                 </Link>
               </li>
               <li>
@@ -84,11 +84,21 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
+                <Link className="text-[var(--muted)] hover:underline" to="/interview">
+                  Join an interview
+                </Link>
+              </li>
+              <li>
+                <Link className="text-[var(--muted)] hover:underline" to="/portal/profile">
+                  My interview reports
+                </Link>
+              </li>
+              <li>
                 <Link
                   to="/careers"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
-                  Careers portal
+                  Find open roles
                 </Link>
               </li>
               <li>

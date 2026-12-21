@@ -18,8 +18,7 @@ interface HealthStatus {
 export function AboutPage() {
   useDocumentHead({
     title: 'How interview scoring works — FlexHire',
-    description:
-      'Learn how FlexHire enforces quote-verified AI scoring, zero audio storage privacy, AES-256-GCM BYOK encryption, and human-in-the-loop accountability.',
+    description: 'See how interview answers are scored and how recruiters review the results.',
   });
 
   const [health, setHealth] = useState<HealthStatus | null>(null);
@@ -96,17 +95,21 @@ export function AboutPage() {
               <div className="flex flex-wrap items-center gap-3 font-mono text-[12px]">
                 <span
                   className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold"
-                  style={{
-                    color: 'var(--status-green-text)',
-                    backgroundColor: 'var(--status-green-bg)',
-                  }}
+                  style={
+                    health?.status === 'ok'
+                      ? {
+                          color: 'var(--status-green-text)',
+                          backgroundColor: 'var(--status-green-bg)',
+                        }
+                      : undefined
+                  }
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  API {health?.status === 'ok' ? 'OK' : 'CHECKING'}
+                  {health?.status === 'ok' && <CheckCircle2 className="h-3.5 w-3.5" />}
+                  {health?.status === 'ok' ? 'Service online' : 'Status unconfirmed'}
                 </span>
                 {health?.checks?.postgres?.connected && (
                   <span className="rounded-full border border-[var(--border)] px-3 py-1 text-[var(--text)]">
-                    Supabase Postgres Connected
+                    Database connected
                   </span>
                 )}
               </div>

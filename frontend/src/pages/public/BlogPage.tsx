@@ -240,7 +240,7 @@ export function BlogPage() {
           <div className="mt-8 flex flex-col justify-between gap-4 border-y border-[var(--border)] py-4 md:flex-row md:items-center">
             <div className="min-w-0 flex-1">
               <PillNav
-                ariaLabel="Filter playbooks by category"
+                ariaLabel="Filter guides by category"
                 tabs
                 layout="joined"
                 size="sm"
@@ -269,7 +269,8 @@ export function BlogPage() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search playbooks..."
+                placeholder="Search hiring guides"
+                aria-label="Search hiring guides"
                 className="h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] pr-3 pl-9 text-[14px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
@@ -294,7 +295,22 @@ export function BlogPage() {
             </div>
           ) : articles.length === 0 ? (
             <p className="mt-10 text-[16px] text-[var(--muted)]">
-              No guides match this search. Try another category or search term.
+              {query || selectedCategory !== 'All' ? (
+                <>
+                  No guides match your search.{' '}
+                  <button
+                    className="r1-btn-secondary"
+                    onClick={() => {
+                      setQuery('');
+                      setSelectedCategory('All');
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                </>
+              ) : (
+                'No hiring guides have been published yet.'
+              )}
             </p>
           ) : (
             <MagicBento

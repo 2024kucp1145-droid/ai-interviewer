@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { InterviewArt } from '@/components/shared/InterviewArt';
 import {
   ArrowDown,
@@ -68,6 +69,10 @@ export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
             See demo
           </a>
         </div>
+        <Link className="fh-invitation" to="/interview">
+          Have an invitation? <span>Join interview</span>{' '}
+          <ArrowUpRight size={16} aria-hidden="true" />
+        </Link>
       </div>
       <a className="fh-explore" href="#how-it-works">
         <ArrowDown size={18} />

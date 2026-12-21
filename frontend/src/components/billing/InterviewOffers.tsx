@@ -75,11 +75,12 @@ export function InterviewOffers({ onChoose }: { onChoose: (offer: InterviewOffer
                   </button>
                   <input
                     aria-label="Interview quantity"
+                    aria-invalid={!valid}
+                    aria-describedby={valid ? undefined : 'quantity-error'}
                     type="text"
                     inputMode="numeric"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    aria-invalid={!valid}
                     className="h-10 w-24 rounded-lg border border-[var(--border)] bg-[var(--bg)] text-center"
                   />
                   <button
@@ -93,7 +94,11 @@ export function InterviewOffers({ onChoose }: { onChoose: (offer: InterviewOffer
                   </button>
                 </div>
               )}
-              {single && !valid && <p className="mt-2 text-sm">Enter a positive whole number.</p>}
+              {single && !valid && (
+                <p id="quantity-error" role="alert" className="mt-2 text-sm">
+                  Enter a whole number of interviews, starting at 1.
+                </p>
+              )}
               <button
                 type="button"
                 disabled={!selected}

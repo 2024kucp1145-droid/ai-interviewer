@@ -122,29 +122,61 @@ export function CareersPage() {
                   Find open roles
                 </h1>
                 <p className="mt-2.5 text-[15px] text-[var(--muted)]">
-                  Enter the organization ID from the hiring team to see its open roles.
+                  Paste a company careers link or enter the organization ID from the recruiter.
                 </p>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (orgInput.trim())
-                      navigate(`/careers/${encodeURIComponent(orgInput.trim())}`);
+                    const input = orgInput.trim();
+                    let id = input;
+                    if (!/^[\w-]+$/.test(input)) {
+                      try {
+                        const url = new URL(input, window.location.origin + '/careers');
+                        const path = url.pathname.match(/^\/careers(?:\/([^/]+))?\/?$/);
+                        id = path ? path[1] || url.searchParams.get('org') || '' : '';
+                      } catch {
+                        id = '';
+                      }
+                    }
+                    if (!/^[\w-]+$/.test(id)) {
+                      setError(
+                        'Check the careers link or ask the recruiter for the organization ID.',
+                      );
+                      return;
+                    }
+                    navigate(`/careers/${encodeURIComponent(id)}`);
                   }}
                   className="mt-5 flex flex-col gap-3 sm:flex-row"
                 >
                   <input
                     type="text"
                     value={orgInput}
-                    onChange={(e) => setOrgInput(e.target.value)}
-                    aria-label="Organization ID"
-                    placeholder="Organization ID"
+                    onChange={(e) => {
+                      setOrgInput(e.target.value);
+                      setError('');
+                    }}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    aria-label="Careers link or ID"
+                    placeholder="Careers link or ID"
                     required
-                    className="h-[44px] flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[14px] text-[var(--text)]"
+                    className="min-h-11 min-w-0 flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[14px] text-[var(--text)]"
                   />
                   <button type="submit" className="r1-btn-primary">
                     View open roles
                   </button>
                 </form>
+                {error && (
+                  <p role="alert" className="mt-2 text-sm text-[var(--status-red-text)]">
+                    {error}
+                  </p>
+                )}
+                <Link
+                  to="/interview"
+                  className="mt-5 inline-flex text-sm font-semibold text-[var(--accent)] underline"
+                >
+                  Have an interview invitation? Join here
+                </Link>
               </div>
 
               <MagicBento
@@ -161,24 +193,21 @@ export function CareersPage() {
                 items={[
                   {
                     id: 'careers-browser',
-                    label: 'Candidate Room',
+                    label: 'Interview',
                     title: 'Join from your browser',
-                    description:
-                      'Zero downloads or plugins needed — join voice & code screens with a single link.',
+                    description: 'Open your invitation and check your audio before you start.',
                   },
                   {
                     id: 'careers-fair',
-                    label: 'Structured Rubric',
-                    title: 'Consistent Evaluation',
-                    description:
-                      'Every applicant answers role-aligned questions scored with direct quotes.',
+                    label: 'Scoring',
+                    title: 'Review your answers',
+                    description: 'Your AI report shows how each answer was assessed.',
                   },
                   {
                     id: 'careers-flex',
-                    label: 'On Your Schedule',
-                    title: 'Async & Flexible',
-                    description:
-                      'After submission, open your candidate profile to revisit your AI report and read the hiring team’s decision when published.',
+                    label: 'Results',
+                    title: 'See the hiring decision',
+                    description: 'Go to My reports to see feedback when the hiring team shares it.',
                   },
                 ]}
               />
@@ -189,8 +218,15 @@ export function CareersPage() {
             <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8">
               <h1 className="font-display text-[36px] text-[var(--text)]">Portal unavailable</h1>
               <p className="mt-2 text-[var(--muted)]">{error}</p>
-              <Link to="/" className="mt-5 inline-flex r1-btn-secondary no-underline">
-                Back to FlexHire
+              <Link
+                to="/careers"
+                onClick={() => {
+                  setOrgInput('');
+                  setError('');
+                }}
+                className="mt-5 inline-flex r1-btn-secondary no-underline"
+              >
+                Try a different link
               </Link>
             </div>
           ) : (
@@ -323,10 +359,15 @@ export function CareersPage() {
 
                     <form onSubmit={handleApplySubmit} className="mt-5 space-y-4">
                       <div>
-                        <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                        <label
+                          htmlFor="apply-name"
+                          className="block font-mono text-[12px] uppercase text-[var(--muted)]"
+                        >
                           Full Name
                         </label>
                         <input
+                          id="apply-name"
+                          autoComplete="name"
                           type="text"
                           required
                           value={name}
@@ -336,10 +377,15 @@ export function CareersPage() {
                       </div>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
-                          <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                          <label
+                            htmlFor="apply-email"
+                            className="block font-mono text-[12px] uppercase text-[var(--muted)]"
+                          >
                             Email
                           </label>
                           <input
+                            id="apply-email"
+                            autoComplete="email"
                             type="email"
                             required
                             value={email}
@@ -348,10 +394,15 @@ export function CareersPage() {
                           />
                         </div>
                         <div>
-                          <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                          <label
+                            htmlFor="apply-tel"
+                            className="block font-mono text-[12px] uppercase text-[var(--muted)]"
+                          >
                             Phone (optional)
                           </label>
                           <input
+                            id="apply-tel"
+                            autoComplete="tel"
                             type="tel"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
@@ -360,18 +411,22 @@ export function CareersPage() {
                         </div>
                       </div>
                       <div>
-                        <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
-                          Brief Resume / Experience Summary
+                        <label
+                          htmlFor="apply-resume"
+                          className="block font-mono text-[12px] uppercase text-[var(--muted)]"
+                        >
+                          Experience summary (optional)
                         </label>
                         <textarea
+                          id="apply-resume"
                           rows={3}
                           value={resumeText}
                           onChange={(e) => setResumeText(e.target.value)}
-                          placeholder="Key stacks, recent systems built..."
+                          placeholder="Relevant projects and experience"
                           className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[14px]"
                         />
                       </div>
-                      <div className="flex justify-end gap-2 pt-2">
+                      <div className="flex flex-wrap justify-end gap-2 pt-2">
                         <button
                           type="button"
                           onClick={() => setSelectedJob(null)}

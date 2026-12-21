@@ -2,7 +2,7 @@ import { questionCount, QuestionCount } from '@/components/shared/QuestionCount'
 import { compilerLanguages } from '@/data/roleCatalog';
 import { InterviewTools } from '@/components/app/interviews/InterviewTools';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -98,7 +98,14 @@ export function InterviewDetailPage() {
   >([]);
 
   // Modals
-  const [showShareModal, setShowShareModal] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const showShareModal = params.get('invite') === '1';
+  function setShowShareModal(open: boolean) {
+    const next = new URLSearchParams(params);
+    if (open) next.set('invite', '1');
+    else next.delete('invite');
+    setParams(next, { replace: true });
+  }
   const [showPreviewModal, setShowPreviewModal] = useState(false);
 
   useDocumentHead({
@@ -245,7 +252,7 @@ export function InterviewDetailPage() {
       if (d.email) setCandEmail(d.email);
       if (d.summary) setCandResumeText(d.summary);
       setParsedSkills(Array.isArray(d.skills) ? d.skills : []);
-      setParsedExp(d.experienceYears ? `${d.experienceYears} yrs exp` : 'Parsed cleanly');
+      setParsedExp(d.experienceYears ? `${d.experienceYears} yrs exp` : 'Resume processed');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to parse resume file.');
     } finally {
@@ -256,7 +263,7 @@ export function InterviewDetailPage() {
   const handleInviteCandidate = async (e: FormEvent) => {
     e.preventDefault();
     if (!candEmail.trim() && !candPhone.trim()) {
-      setError('Enter either Candidate Email or WhatsApp phone number.');
+      setError('Enter an email address or a WhatsApp number.');
       return;
     }
     setInviting(true);
@@ -292,8 +299,8 @@ export function InterviewDetailPage() {
       setParsedSkills([]);
       setMessage(
         res.emailSent
-          ? 'Invite generated and email dispatched cleanly.'
-          : 'Timed interview invite link created and ready to share.',
+          ? 'Invitation sent by email.'
+          : 'Your link is ready. Copy it below and send it to the candidate.',
       );
       refreshData();
     } catch (err) {
@@ -358,7 +365,7 @@ export function InterviewDetailPage() {
         <div className="flex flex-wrap gap-2">
           <Link to="/app/interviews" className="r1-btn-secondary h-[38px] text-[13px] no-underline">
             <ArrowLeft className="h-4 w-4" />
-            All interviews
+            Interviews
           </Link>
           <button
             type="button"
@@ -366,27 +373,36 @@ export function InterviewDetailPage() {
             className="r1-btn-secondary h-[38px] text-[13px]"
           >
             <Eye className="h-4 w-4" />
-            Preview Questions
+            Preview questions
           </button>
-          {job && (
+          {job && !job.hiring_closed && (
             <button
               type="button"
               onClick={() => setShowShareModal(true)}
               className="r1-btn-secondary h-[38px] text-[13px]"
             >
               <Share2 className="h-4 w-4 text-[var(--accent)]" />
-              Share interview link
+              Invite candidates
             </button>
           )}
           <Link
             to={`/app/interviews/${id}/results`}
             className="r1-btn-primary h-[38px] text-[13px] no-underline"
           >
-            Interview results ({interviews.length}) <ArrowRight className="h-4 w-4" />
+            Results ({interviews.length}) <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       }
     >
+      {showShareModal && !!job?.hiring_closed && (
+        <p className="mb-4 text-sm" role="status">
+          Hiring is paused.{' '}
+          <Link to="/app/interviews" className="underline">
+            Reopen the role in Interviews
+          </Link>{' '}
+          to invite candidates.
+        </p>
+      )}
       {error && (
         <div
           className="mb-5 rounded-[8px] border px-4 py-3 text-[14px]"
@@ -416,7 +432,7 @@ export function InterviewDetailPage() {
       )}
 
       {loading ? (
-        <p className="font-mono text-[13px] text-[var(--muted)]">Loading role configuration...</p>
+        <p className="font-mono text-[13px] text-[var(--muted)]">Loading interview settings…</p>
       ) : !job ? null : (
         <div className="space-y-6">
           <MagicBento
@@ -433,19 +449,19 @@ export function InterviewDetailPage() {
             items={[
               {
                 id: 'det-cadence',
-                label: 'Duration & Depth',
-                title: `${maxMinutes} mins · ${maxQuestions} Questions`,
+                label: 'Interview length',
+                title: `${maxMinutes} min · ${maxQuestions} questions`,
                 description: `${category} · ${questionMode.replace(/_/g, ' ')}`,
               },
               {
                 id: 'det-cutoffs',
-                label: 'Decision Gate',
-                title: `Select ≥ ${selectedCutoff}%`,
-                description: `Borderline floor at ${borderlineCutoff}%`,
+                label: 'Score thresholds',
+                title: `Select at ${selectedCutoff}%`,
+                description: `Borderline from ${borderlineCutoff}%`,
               },
               {
                 id: 'det-judge',
-                label: 'Workspace Mode',
+                label: 'Answer format',
                 title:
                   [
                     terminalRequired || leetcodeProblem ? 'Compiler' : '',
@@ -463,7 +479,7 @@ export function InterviewDetailPage() {
               },
               {
                 id: 'det-roster',
-                label: 'Role Pipeline',
+                label: 'Candidate progress',
                 title: `${interviews.length} Candidate${interviews.length === 1 ? '' : 's'}`,
                 description: `${interviews.filter((iv) => iv.state === 'completed').length} completed · ${interviews.filter((iv) => iv.state !== 'completed').length} pending`,
               },
@@ -858,102 +874,141 @@ export function InterviewDetailPage() {
                 radius={12}
               >
                 <h2 className="font-sans text-[17px] font-semibold text-[var(--text)]">
-                  Invite Candidate
+                  Invite a candidate
                 </h2>
-
-                <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                    Candidate name
-                  </label>
-                  <input
-                    type="text"
-                    value={candName}
-                    onChange={(e) => setCandName(e.target.value)}
-                    placeholder="Rohan Mehta"
-                    className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {job?.hiring_closed ? (
+                  <p className="text-sm">
+                    Hiring is paused.{' '}
+                    <Link to="/app/interviews" className="underline">
+                      Reopen this role in Interviews
+                    </Link>{' '}
+                    to invite candidates.
+                  </p>
+                ) : (
+                  <p className="text-sm text-[var(--muted)]">
+                    Enter an email address or a WhatsApp number. Each candidate gets a personal
+                    link.
+                  </p>
+                )}
+                <fieldset
+                  disabled={!!job?.hiring_closed || inviting}
+                  className="min-w-0 space-y-3.5 disabled:opacity-60"
+                >
                   <div>
-                    <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                      Email
+                    <label
+                      htmlFor="invite-name"
+                      className="block font-mono text-[11px] uppercase text-[var(--muted)]"
+                    >
+                      Candidate name
                     </label>
                     <input
-                      type="email"
-                      value={candEmail}
-                      onChange={(e) => setCandEmail(e.target.value)}
-                      placeholder="rohan@example.com"
-                      className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                      id="invite-name"
+                      type="text"
+                      value={candName}
+                      onChange={(e) => setCandName(e.target.value)}
+                      placeholder="Rohan Mehta"
+                      className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
                     />
                   </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="invite-email"
+                        className="block font-mono text-[11px] uppercase text-[var(--muted)]"
+                      >
+                        Email
+                      </label>
+                      <input
+                        id="invite-email"
+                        type="email"
+                        value={candEmail}
+                        onChange={(e) => setCandEmail(e.target.value)}
+                        placeholder="rohan@example.com"
+                        className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="invite-phone"
+                        className="block font-mono text-[11px] uppercase text-[var(--muted)]"
+                      >
+                        WhatsApp / Phone
+                      </label>
+                      <input
+                        id="invite-phone"
+                        type="tel"
+                        value={candPhone}
+                        onChange={(e) => setCandPhone(e.target.value)}
+                        placeholder="+919876543210"
+                        className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
+                      />
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                      WhatsApp / Phone
+                    <label
+                      htmlFor="invite-expiry"
+                      className="block font-mono text-[11px] uppercase text-[var(--muted)]"
+                    >
+                      Link expires after
                     </label>
-                    <input
-                      type="tel"
-                      value={candPhone}
-                      onChange={(e) => setCandPhone(e.target.value)}
-                      placeholder="+919876543210"
-                      className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
-                    />
+                    <select
+                      id="invite-expiry"
+                      value={linkExpiryMins}
+                      onChange={(e) => setLinkExpiryMins(Number(e.target.value))}
+                      className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[12px]"
+                    >
+                      <option value={60}>1 hour</option>
+                      <option value={1440}>24 hours</option>
+                      <option value={4320}>3 days</option>
+                      <option value={10080}>7 days</option>
+                    </select>
                   </div>
-                </div>
 
-                <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                    Link Expiration Window
-                  </label>
-                  <select
-                    value={linkExpiryMins}
-                    onChange={(e) => setLinkExpiryMins(Number(e.target.value))}
-                    className="mt-1 h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[12px]"
-                  >
-                    <option value={60}>60 Minutes (Live Interview)</option>
-                    <option value={1440}>24 Hours</option>
-                    <option value={4320}>3 Days</option>
-                    <option value={10080}>7 Days (Default)</option>
-                  </select>
-                </div>
-
-                <textarea
-                  rows={2}
-                  value={candResumeText}
-                  onChange={(e) => setCandResumeText(e.target.value)}
-                  placeholder="Optional candidate resume summary or notes..."
-                  className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 text-[12px]"
-                />
-
-                <label className="flex items-center gap-2 text-[13px] text-[var(--muted)]">
-                  <input
-                    type="checkbox"
-                    checked={sendEmail}
-                    onChange={(e) => setSendEmail(e.target.checked)}
+                  <textarea
+                    rows={2}
+                    aria-label="Candidate resume summary or notes"
+                    value={candResumeText}
+                    onChange={(e) => setCandResumeText(e.target.value)}
+                    placeholder="Optional candidate resume summary or notes..."
+                    className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-2.5 text-[12px]"
                   />
-                  Send invitation notification automatically
-                </label>
 
-                <button type="submit" disabled={inviting} className="r1-btn-primary w-full">
-                  <Send className="h-4 w-4" />
-                  {inviting ? 'Generating invite...' : 'Generate interview link'}
-                </button>
+                  <label className="flex items-center gap-2 text-[13px] text-[var(--muted)]">
+                    <input
+                      type="checkbox"
+                      checked={sendEmail}
+                      onChange={(e) => setSendEmail(e.target.checked)}
+                    />
+                    Send the invitation automatically
+                  </label>
+
+                  <button type="submit" disabled={inviting} className="r1-btn-primary w-full">
+                    <Send className="h-4 w-4" />
+                    {inviting ? 'Generating invite...' : 'Generate interview link'}
+                  </button>
+                </fieldset>
 
                 {generatedLink && (
                   <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3">
                     <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
                       Interview link
                     </p>
-                    <p className="mt-1 truncate font-mono text-[12px] text-[var(--text)]">
+                    <p className="mt-1 overflow-x-auto whitespace-nowrap select-all font-mono text-[12px] text-[var(--text)]">
                       {generatedLink}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(generatedLink);
-                          setCopiedLink(true);
-                          setTimeout(() => setCopiedLink(false), 2000);
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(generatedLink);
+                            setCopiedLink(true);
+                            setTimeout(() => setCopiedLink(false), 2000);
+                          } catch {
+                            setError('Select the invitation link and copy it manually.');
+                          }
                         }}
                         className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px]"
                       >
@@ -993,14 +1048,16 @@ export function InterviewDetailPage() {
                 bodyClassName="space-y-3 p-6"
                 radius={12}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Users className="h-4 w-4 text-[var(--accent)]" />
                     <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
-                      Batch Invite Dispatch
+                      Invite multiple candidates
                     </h2>
                   </div>
                   <select
+                    aria-label="Send invitations by"
+                    disabled={!!job?.hiring_closed}
                     value={batchChannel}
                     onChange={(e) =>
                       setBatchChannel(e.target.value as 'both' | 'email' | 'whatsapp')
@@ -1012,7 +1069,12 @@ export function InterviewDetailPage() {
                     <option value="whatsapp">WhatsApp only</option>
                   </select>
                 </div>
+                <label className="block text-sm" htmlFor="batch-lines">
+                  Enter one candidate per line
+                </label>
                 <textarea
+                  id="batch-lines"
+                  disabled={!!job?.hiring_closed}
                   rows={3}
                   value={batchLines}
                   onChange={(e) => setBatchLines(e.target.value)}
@@ -1021,10 +1083,10 @@ export function InterviewDetailPage() {
                 />
                 <button
                   type="submit"
-                  disabled={batchBusy}
+                  disabled={batchBusy || !!job?.hiring_closed}
                   className="r1-btn-secondary w-full text-[13px]"
                 >
-                  {batchBusy ? 'Dispatching...' : 'Send batch invitations'}
+                  {batchBusy ? 'Sending…' : 'Send invitations'}
                 </button>
 
                 {batchResults.length > 0 && (
@@ -1067,7 +1129,7 @@ export function InterviewDetailPage() {
         </div>
       )}
 
-      {showShareModal && job && (
+      {showShareModal && job && !job.hiring_closed && (
         <ShareJobModal
           job={job}
           onClose={() => setShowShareModal(false)}

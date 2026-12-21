@@ -23,7 +23,7 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
         <div className="mx-auto max-w-2xl space-y-6">
           <MagicBentoPanel bodyClassName="p-7 sm:p-9" radius={12}>
             <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Step 1 of 2 · Instructions and consent
+              Instructions and consent
             </p>
             <h1 className="mt-2 font-display text-[38px] leading-[1.06] tracking-[-0.02em]">
               {session?.candidate_name
@@ -117,7 +117,7 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
                 onClick={handleConsentContinue}
                 className="r1-btn-primary disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {consentSubmitting ? 'Confirming…' : 'Agree & test microphone'}
+                {consentSubmitting ? 'Confirming…' : 'Agree and check audio'}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>

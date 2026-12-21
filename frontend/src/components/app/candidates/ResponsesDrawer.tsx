@@ -1,3 +1,4 @@
+import { InvitationOptions } from '@/components/app/interviews/InvitationOptions';
 import { ModalDialog } from '@/components/shared/ModalDialog';
 import { useEffect, useState } from 'react';
 import { RefreshCw, Search, ShieldAlert, X } from 'lucide-react';
@@ -26,12 +27,14 @@ function resolveVerdictKey(row: EnrichedInterviewRow): string {
 
 export function ResponsesDrawer({ open, onClose, onCountChange }: ResponsesDrawerProps) {
   const [rows, setRows] = useState<EnrichedInterviewRow[]>([]);
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
   const [verdictFilter, setVerdictFilter] = useState('all');
   const [activeDossier, setActiveDossier] = useState<LoadedDossierPayload | null>(null);
 
   const loadResponses = () => {
+    setError('');
     setLoading(true);
     apiFetch<EnrichedInterviewRow[]>('/org/responses')
       .then((res) => {
@@ -39,7 +42,7 @@ export function ResponsesDrawer({ open, onClose, onCountChange }: ResponsesDrawe
         setRows(list);
         onCountChange?.(list.length);
       })
-      .catch(() => {})
+      .catch(() => setError('We couldn’t load responses. Refresh to try again.'))
       .finally(() => setLoading(false));
   };
 
@@ -63,10 +66,15 @@ export function ResponsesDrawer({ open, onClose, onCountChange }: ResponsesDrawe
   });
 
   const openReport = async (interviewId: string) => {
-    const data = await apiFetch<LoadedDossierPayload>(
-      `/interviews/${encodeURIComponent(interviewId)}/report`,
-    );
-    setActiveDossier(data);
+    setError('');
+    try {
+      const data = await apiFetch<LoadedDossierPayload>(
+        `/interviews/${encodeURIComponent(interviewId)}/report`,
+      );
+      setActiveDossier(data);
+    } catch {
+      setError('We couldn’t open the report. Try again in a moment.');
+    }
   };
 
   return (
@@ -88,7 +96,7 @@ export function ResponsesDrawer({ open, onClose, onCountChange }: ResponsesDrawe
                 Responses &amp; Scores
               </h2>
               <p className="mt-1 font-mono text-[11px] text-[var(--muted)]">
-                {rows.length} candidate session(s) across workspace
+                {rows.length} interviews in this workspace
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -119,7 +127,8 @@ export function ResponsesDrawer({ open, onClose, onCountChange }: ResponsesDrawe
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search candidate or role..."
+                aria-label="Search responses"
+                placeholder="Candidate name or role"
                 className="h-[34px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] pr-3 pl-8 text-[12px]"
               />
             </div>
@@ -139,13 +148,35 @@ export function ResponsesDrawer({ open, onClose, onCountChange }: ResponsesDrawe
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto p-5">
+            {error && (
+              <p role="alert" className="text-sm text-[var(--status-red-text)]">
+                {error}
+              </p>
+            )}
             {loading && rows.length === 0 ? (
               <p className="font-mono text-[12px] text-[var(--muted)]">
                 Loading candidate responses and AI scores...
               </p>
             ) : filtered.length === 0 ? (
               <p className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-6 text-center text-[13px] text-[var(--muted)]">
-                No candidate responses match the current filter.
+                {rows.length ? (
+                  <>
+                    No matching responses.{' '}
+                    <button
+                      className="underline"
+                      onClick={() => {
+                        setSearch('');
+                        setVerdictFilter('all');
+                      }}
+                    >
+                      Clear filters
+                    </button>
+                  </>
+                ) : error ? (
+                  'Use the refresh button above.'
+                ) : (
+                  'Candidate responses will appear here after you send invitations.'
+                )}
               </p>
             ) : (
               filtered.map((item) => {
@@ -229,17 +260,10 @@ export function ResponsesDrawer({ open, onClose, onCountChange }: ResponsesDrawe
                           onClick={() => openReport(item.interview_id)}
                           className="r1-btn-primary h-[30px] px-3 text-[11px]"
                         >
-                          Full Analysis
+                          View report
                         </button>
                       ) : (
-                        <a
-                          href={`/interview/${encodeURIComponent(item.interview_id)}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="r1-btn-secondary h-[30px] px-3 text-[11px] no-underline"
-                        >
-                          Open Room
-                        </a>
+                        <InvitationOptions jobId={item.job_id} onClick={onClose} />
                       )}
                     </div>
                   </div>

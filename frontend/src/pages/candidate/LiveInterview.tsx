@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { questionCount } from '@/components/shared/QuestionCount';
 import { COMPILER_LANGUAGE_OPTIONS } from '@/data/roleCatalog';
 import {
@@ -60,6 +61,9 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
   } = model;
   const total = questionCount(session?.max_questions);
   const current = turns.filter((t) => t.role === 'ai').length;
+  const [confirmFinish, setConfirmFinish] = useState(false);
+  useEffect(() => setConfirmFinish(false), [current, stage, submittingAnswer]);
+  const busy = finishing || submittingAnswer || recording || transcribing;
   return (
     <>
       {stage === 'in_progress' && (
@@ -212,7 +216,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                   placeholder={
                     session?.word_editor_required
                       ? 'Write your response here. Use paragraphs to structure your answer.'
-                      : 'Speak via Dictate answer or type your reasoning here…'
+                      : 'Type your answer or use Dictate answer above…'
                   }
                   className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3.5 text-[15px] leading-[1.55] text-[var(--text)] outline-none focus:border-[var(--accent)]"
                 />
@@ -224,8 +228,9 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <button
                     type="button"
-                    disabled={finishing}
-                    onClick={() => void completeInterviewSession()}
+                    disabled={busy}
+                    aria-expanded={confirmFinish}
+                    onClick={() => setConfirmFinish(!confirmFinish)}
                     className="inline-flex items-center gap-1.5 text-[13px] text-[var(--muted)] hover:text-[var(--text)]"
                   >
                     <MicOff className="h-3.5 w-3.5" />
@@ -250,12 +255,43 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                       </>
                     ) : (
                       <>
-                        Submit answer
+                        {current === total ? 'Submit final answer' : 'Submit answer'}
                         <Send className="h-4 w-4" aria-hidden="true" />
                       </>
                     )}
                   </button>
                 </div>
+                {confirmFinish && !busy && (
+                  <div
+                    role="group"
+                    aria-label="Finish early"
+                    className="mt-4 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4"
+                  >
+                    <p role="status" className="text-sm">
+                      {answerText.trim()
+                        ? 'You have an unsent answer. Submit it above, or clear the text to end early without it.'
+                        : 'End this interview now? Only submitted answers will count. You won’t be able to return.'}
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="r1-btn-primary"
+                        onClick={() => setConfirmFinish(false)}
+                      >
+                        Keep answering
+                      </button>
+                      {!answerText.trim() && (
+                        <button
+                          type="button"
+                          className="r1-btn-secondary"
+                          onClick={() => void completeInterviewSession()}
+                        >
+                          End interview
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </MagicBentoPanel>
 
               {/* Previous turns transcript */}

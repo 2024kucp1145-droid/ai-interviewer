@@ -1,11 +1,10 @@
+import { InvitationOptions } from '@/components/app/interviews/InvitationOptions';
 import { CandidatePipeline } from '@/components/app/candidates/CandidatePipeline';
-import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   CheckSquare,
-  Copy,
   Download,
-  ExternalLink,
   Eye,
   LayoutGrid,
   MessageSquare,
@@ -42,7 +41,10 @@ export function CandidatesPage() {
       'Find candidates by role, compare their interviews, and open their scorecards and transcripts.',
   });
 
-  const [subtab, setSubtab] = useState<'pipeline' | 'roster' | 'rounds'>('pipeline');
+  const [params] = useSearchParams();
+  const [subtab, setSubtab] = useState<'pipeline' | 'roster' | 'rounds'>(
+    params.has('round1') || params.has('round2') ? 'pipeline' : 'roster',
+  );
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [selectedJobId, setSelectedJobId] = useState('');
   const [rows, setRows] = useState<EnrichedInterviewRow[]>([]);
@@ -55,20 +57,23 @@ export function CandidatesPage() {
 
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [reportError, setReportError] = useState(false);
   const [activeReport, setActiveReport] = useState<LoadedDossierPayload | null>(null);
-  const [toast, setToast] = useState('');
 
+  const [loadError, setLoadError] = useState(false);
+  const latestRequest = useRef(0);
   const loadJobsAndResponses = (jobId = selectedJobId) => {
+    const request = ++latestRequest.current;
+    setLoadError(false);
     setLoading(true);
     const endpoint = jobId ? `/jobs/${encodeURIComponent(jobId)}/interviews` : '/org/responses';
-    Promise.all([
-      apiFetch<JobRecord[]>('/jobs').catch(() => []),
-      apiFetch<EnrichedInterviewRow[]>(endpoint).catch(() => []),
-    ])
+    Promise.all([apiFetch<JobRecord[]>('/jobs'), apiFetch<EnrichedInterviewRow[]>(endpoint)])
       .then(([j, r]) => {
-        const jobList = Array.isArray(j) ? j : [];
+        if (request !== latestRequest.current) return;
+        if (!Array.isArray(j) || !Array.isArray(r)) throw new Error('Invalid candidate response');
+        const jobList = j;
         setJobs(jobList);
-        const list = (Array.isArray(r) ? r : []).map((row) => ({
+        const list = r.map((row) => ({
           ...row,
           job_title:
             row.job_title ||
@@ -77,7 +82,12 @@ export function CandidatesPage() {
         }));
         setRows(list);
       })
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (request === latestRequest.current) setLoadError(true);
+      })
+      .finally(() => {
+        if (request === latestRequest.current) setLoading(false);
+      });
   };
 
   useEffect(() => {
@@ -86,6 +96,10 @@ export function CandidatesPage() {
   }, []);
 
   const handleRoundChange = (nextJobId: string) => {
+    setCompareIds([]);
+    setSearch('');
+    setFilter('all');
+    setRows([]);
     setSelectedJobId(nextJobId);
     setSubtab('roster');
     loadJobsAndResponses(nextJobId);
@@ -137,10 +151,15 @@ export function CandidatesPage() {
   }, [sortedRows, filter, search]);
 
   const inspectDossier = async (interviewId: string) => {
-    const data = await apiFetch<LoadedDossierPayload>(
-      `/interviews/${encodeURIComponent(interviewId)}/report`,
-    );
-    setActiveReport(data);
+    setReportError(false);
+    try {
+      const data = await apiFetch<LoadedDossierPayload>(
+        `/interviews/${encodeURIComponent(interviewId)}/report`,
+      );
+      setActiveReport(data);
+    } catch {
+      setReportError(true);
+    }
   };
 
   const handleDpdpErase = async (candidateId: string, candidateName: string) => {
@@ -172,20 +191,13 @@ export function CandidatesPage() {
     );
   };
 
-  const copyCandidateRoom = (interviewId: string) => {
-    const url = `${window.location.origin}/interview/${encodeURIComponent(interviewId)}`;
-    navigator.clipboard?.writeText(url);
-    setToast('Candidate interview URL copied.');
-    setTimeout(() => setToast(''), 3000);
-  };
-
   const compareCandidates = sortedRows.filter((r) => compareIds.includes(r.interview_id));
 
   return (
     <RecruiterShell
       title="Candidates"
       actions={
-        subtab === 'pipeline' ? undefined : (
+        subtab !== 'roster' || (!rows.length && !selectedJobId) ? undefined : (
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -209,7 +221,7 @@ export function CandidatesPage() {
             )}
             <button
               type="button"
-              disabled={compareIds.length < 2}
+              disabled={loadError || loading || compareIds.length < 2}
               onClick={() => setCompareOpen(true)}
               className="r1-btn-primary h-[38px] px-3.5 text-[13px] disabled:opacity-50"
             >
@@ -236,9 +248,9 @@ export function CandidatesPage() {
             ariaLabel="Candidates view mode"
             activeValue={subtab}
             items={[
-              { value: 'pipeline', label: 'Pipeline' },
-              { value: 'roster', label: `Candidates (${rows.length})` },
-              { value: 'rounds', label: `Interview rounds (${jobs.length})` },
+              { value: 'roster', label: `Candidate list (${rows.length})` },
+              { value: 'rounds', label: `By role (${jobs.length})` },
+              { value: 'pipeline', label: 'Next round' },
             ]}
             onValueChange={(nextSubtab) => setSubtab(nextSubtab as typeof subtab)}
           />
@@ -261,16 +273,23 @@ export function CandidatesPage() {
         )}
       </div>
 
-      {toast && (
-        <div
-          className="mt-4 rounded-[8px] px-3.5 py-2 font-mono text-[12px]"
-          style={{ color: 'var(--status-green-text)', backgroundColor: 'var(--status-green-bg)' }}
-        >
-          {toast}
-        </div>
+      {reportError && (
+        <p className="my-3 text-sm text-[var(--status-red-text)]" role="alert">
+          We couldn’t open this report. Try opening it again in a moment.
+        </p>
       )}
-
-      {subtab === 'pipeline' ? (
+      {loadError ? (
+        <div role="alert" className="my-6 space-y-3">
+          <p>We couldn’t load your candidates. Check your connection and try again.</p>
+          <button className="r1-btn-secondary" onClick={() => loadJobsAndResponses()}>
+            Try again
+          </button>
+        </div>
+      ) : subtab === 'rounds' && !jobs.length && !loading ? (
+        <Link className="r1-btn-primary mt-6" to="/app/interviews?create=1">
+          Create your first interview
+        </Link>
+      ) : subtab === 'pipeline' ? (
         loading && !jobs.length ? (
           <p role="status">Loading assessments…</p>
         ) : (
@@ -359,13 +378,13 @@ export function CandidatesPage() {
                       onClick={() => handleRoundChange(job.id)}
                       className="r1-btn-primary h-[34px] flex-1 px-3 text-[12px]"
                     >
-                      Roster
+                      View candidates
                     </button>
                     <Link
                       to={`/app/interviews/${job.id}/results`}
                       className="r1-btn-secondary h-[34px] px-2.5 text-[11px] no-underline"
                     >
-                      <SlidersHorizontal className="h-3.5 w-3.5" /> Customize
+                      <SlidersHorizontal className="h-3.5 w-3.5" /> Results
                     </Link>
                   </div>
                 </div>
@@ -373,6 +392,33 @@ export function CandidatesPage() {
             };
           })}
         />
+      ) : !loading && !rows.length ? (
+        <MagicBentoPanel className="mt-6" bodyClassName="p-7" radius={12}>
+          <h2 className="text-xl font-semibold">
+            {selectedJobId ? 'No candidates for this role yet' : 'Invite your first candidate'}
+          </h2>
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            {jobs.length
+              ? 'Open an interview to send an invitation or copy a link.'
+              : 'Set up an interview to start collecting applications and reviewing answers.'}
+          </p>
+          <Link
+            className="r1-btn-primary mt-4"
+            to={
+              selectedJobId
+                ? '/app/interviews/' + encodeURIComponent(selectedJobId)
+                : jobs.length
+                  ? '/app/interviews'
+                  : '/app/interviews?create=1'
+            }
+          >
+            {selectedJobId
+              ? 'Open interview'
+              : jobs.length
+                ? 'Go to interviews'
+                : 'Create your first interview'}
+          </Link>
+        </MagicBentoPanel>
       ) : (
         <>
           <div className="mt-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -393,7 +439,7 @@ export function CandidatesPage() {
                 items={(['all', 'selected', 'borderline', 'rejected', 'pending'] as const).map(
                   (cat) => ({
                     value: cat,
-                    label: `${cat.toUpperCase()} (${counts[cat]})`,
+                    label: `${cat.charAt(0).toUpperCase() + cat.slice(1)} (${counts[cat]})`,
                   }),
                 )}
                 onValueChange={(nextFilter) => setFilter(nextFilter as typeof filter)}
@@ -407,7 +453,8 @@ export function CandidatesPage() {
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Name, email, phone, skill..."
+                  aria-label="Search candidates"
+                  placeholder="Name, email, phone or skill"
                   className="h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] pr-3 pl-9 text-[13px]"
                 />
               </div>
@@ -446,7 +493,17 @@ export function CandidatesPage() {
               bodyClassName="p-8 text-center text-[14px] text-[var(--muted)]"
               radius={12}
             >
-              No candidates match. Try another name or role.
+              <p>No candidates match your filters.</p>
+              <button
+                type="button"
+                className="r1-btn-secondary mt-4"
+                onClick={() => {
+                  setSearch('');
+                  setFilter('all');
+                }}
+              >
+                Clear filters
+              </button>
             </MagicBentoPanel>
           ) : viewMode === 'cards' ? (
             <div className="mt-6 space-y-4">
@@ -489,7 +546,7 @@ export function CandidatesPage() {
                     radius={12}
                   >
                     <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 w-full sm:flex-1 [overflow-wrap:anywhere]">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
                             className="rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold"
@@ -508,7 +565,7 @@ export function CandidatesPage() {
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-3 font-mono text-[12px] text-[var(--muted)]">
                           <span>{row.job_title || 'Screen'}</span>
-                          <span>· {row.candidate_email}</span>
+                          {row.candidate_email && <span>{row.candidate_email}</span>}
                           {row.candidate_phone && (
                             <a
                               href={`https://wa.me/${row.candidate_phone.replace(/[^0-9]/g, '')}`}
@@ -523,19 +580,25 @@ export function CandidatesPage() {
                         </div>
                       </div>
 
-                      <div className="text-right">
-                        <span
-                          className="font-display text-[32px] leading-none tabular-nums"
-                          style={{ color: toneColor }}
-                        >
-                          {typeof row.score === 'number'
-                            ? `${row.score}`
-                            : row.state === 'disqualified'
-                              ? '0'
-                              : '—'}
+                      {!isDone ? (
+                        <span className="text-sm text-[var(--muted)]">
+                          {row.state === 'in_progress' ? 'In progress' : 'Awaiting answers'}
                         </span>
-                        <span className="font-mono text-[12px] text-[var(--muted)]"> / 100</span>
-                      </div>
+                      ) : (
+                        <div className="text-right">
+                          <span
+                            className="font-display text-[32px] leading-none tabular-nums"
+                            style={{ color: toneColor }}
+                          >
+                            {typeof row.score === 'number'
+                              ? `${row.score}`
+                              : row.state === 'disqualified'
+                                ? '0'
+                                : '—'}
+                          </span>
+                          <span className="font-mono text-[12px] text-[var(--muted)]"> / 100</span>
+                        </div>
+                      )}
                     </div>
 
                     {skillList.length > 0 && (
@@ -584,25 +647,7 @@ export function CandidatesPage() {
                             Report and transcript
                           </button>
                         ) : (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => copyCandidateRoom(row.interview_id)}
-                              className="r1-btn-secondary h-[34px] px-3 text-[12px]"
-                            >
-                              <Copy className="h-3.5 w-3.5" />
-                              Copy Link
-                            </button>
-                            <a
-                              href={`/interview/${encodeURIComponent(row.interview_id)}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="r1-btn-primary h-[34px] px-3 text-[12px] no-underline"
-                            >
-                              <ExternalLink className="h-3.5 w-3.5" />
-                              Open interview
-                            </a>
-                          </>
+                          <InvitationOptions jobId={row.job_id} />
                         )}
                         <button
                           type="button"

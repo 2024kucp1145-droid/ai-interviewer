@@ -41,7 +41,9 @@ export function ShareScorecardPage() {
   useEffect(() => {
     if (!shareToken) {
       setLoading(false);
-      setError('No share token was included in this URL.');
+      setError(
+        'This link is incomplete. Ask the person who shared the scorecard for the full link.',
+      );
       return;
     }
     setLoading(true);
@@ -74,8 +76,8 @@ export function ShareScorecardPage() {
                 This scorecard is unavailable
               </h1>
               <p className="mt-2 text-[15px] text-[var(--muted)]">{error}</p>
-              <Link to="/" className="mt-6 inline-flex r1-btn-secondary no-underline">
-                Return home
+              <Link to="/portal/profile" className="mt-6 inline-flex r1-btn-secondary no-underline">
+                Find my interview reports
               </Link>
             </MagicBentoPanel>
           ) : (

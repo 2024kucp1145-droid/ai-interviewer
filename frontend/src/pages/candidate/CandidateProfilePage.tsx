@@ -1,8 +1,9 @@
+import { CandidateNav } from '@/components/candidate/CandidateNav';
 import { AccessHeader } from '@/components/auth/AccessHeader';
 import { InterviewArt } from '@/components/shared/InterviewArt';
 import { Assistant } from '@/components/support/Support';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BriefcaseBusiness, ChevronDown, Mail, UserRound } from 'lucide-react';
 import { Brand } from '@/components/layout/Brand';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
@@ -48,26 +49,34 @@ export function CandidateProfilePage() {
     title: 'My interviews — FlexHire',
     description: 'Your interview history and feedback from hiring teams.',
   });
-  const [token, setToken] = useState(
-    () =>
-      new URLSearchParams(window.location.hash.slice(1)).get('session') ||
-      sessionStorage.getItem(sessionKey) ||
-      '',
-  );
+  const { hash, pathname, search } = useLocation();
+  const navigate = useNavigate();
+  const linkSession = new URLSearchParams(hash.slice(1)).get('session');
+  const [token, setToken] = useState(() => linkSession || sessionStorage.getItem(sessionKey) || '');
   const [data, setData] = useState<Profile | null>(null);
   const [error, setError] = useState('');
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState('');
   const [busy, setBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [refresh, setRefresh] = useState(0);
+
+  // A private email link can also be opened in the already active reports tab.
+  useEffect(() => {
+    if (!linkSession) return;
+    if (linkSession !== token) {
+      setData(null);
+      setToken(linkSession);
+    }
+    navigate({ pathname, search }, { replace: true });
+  }, [linkSession, token, navigate, pathname, search]);
 
   useEffect(() => {
     if (!token) return;
-    if (window.location.hash)
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
     sessionStorage.setItem(sessionKey, token);
     let active = true;
     setError('');
+    setRefreshing(true);
     apiFetch<Profile>('/api/candidate/profile', {
       skipAuth: true,
       headers: { Authorization: `Bearer ${token}` },
@@ -81,9 +90,13 @@ export function CandidateProfilePage() {
         if (err instanceof ApiError && err.status === 401) {
           sessionStorage.removeItem(sessionKey);
           setToken('');
+          setSentTo('');
           setData(null);
         }
         setError(err instanceof Error ? err.message : 'Unable to load your interviews.');
+      })
+      .finally(() => {
+        if (active) setRefreshing(false);
       });
     return () => {
       active = false;
@@ -139,13 +152,14 @@ export function CandidateProfilePage() {
         </header>
       )}
       <main className={`mx-auto px-5 py-10 sm:py-16 ${token ? 'max-w-4xl' : 'max-w-lg'}`}>
+        <CandidateNav />
         <div className="fh-candidate-title">
-          <h1 className="font-display text-4xl tracking-tight">My interviews</h1>
+          <h1 className="font-display text-4xl tracking-tight">My interview reports</h1>
           <InterviewArt scene="ai" />
         </div>
         {!token && (
           <p className="mt-3 text-[var(--muted)]">
-            Find your interviews, AI reports and feedback shared by the hiring team.
+            See your answers, AI scores and any feedback your hiring team has shared.
           </p>
         )}
         {error && (
@@ -162,33 +176,39 @@ export function CandidateProfilePage() {
           <section className="mt-7 max-w-lg">
             <MagicBentoPanel bodyClassName="p-6" radius={14}>
               <Mail aria-hidden="true" className="mb-3 text-[var(--accent)]" />
-              <h2 className="text-xl font-semibold">Candidate sign in</h2>
-              <p className="mt-2 text-sm text-[var(--muted)]">
-                Use the same email address that received your invitation.
-              </p>
-              <form onSubmit={sendLink} className="mt-5 grid gap-3">
-                <label className="grid gap-1 text-sm">
-                  Email address
-                  <input
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2"
-                  />
-                </label>
-                <button className="r1-btn-primary w-full" disabled={busy}>
-                  {busy ? 'Sending…' : 'Email me a sign-in link'}
-                </button>
-              </form>
-              <Link className="fh-join-link" to="/interview">
-                Join an interview with a code <span aria-hidden="true">→</span>
-              </Link>
-              {sentTo && (
-                <p role="status" className="mt-4 text-sm">
-                  Check {sentTo} for your private link. It expires in 30 minutes.
-                </p>
+              {sentTo ? (
+                <div role="status">
+                  <h2 className="text-xl font-semibold">Check your inbox</h2>
+                  <p className="my-3 break-words text-sm">
+                    Open the private link sent to <strong>{sentTo}</strong> within 30 minutes. Check
+                    your spam folder if you can’t find it.
+                  </p>
+                  <button type="button" className="r1-btn-secondary" onClick={() => setSentTo('')}>
+                    Change email or resend
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <p className="mt-2 text-sm text-[var(--muted)]">
+                    Use the email you gave the hiring team for your interview.
+                  </p>
+                  <form onSubmit={sendLink} className="mt-5 grid gap-3">
+                    <label className="grid gap-1 text-sm">
+                      Email address
+                      <input
+                        type="email"
+                        required
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2"
+                      />
+                    </label>
+                    <button className="r1-btn-primary w-full" disabled={busy}>
+                      {busy ? 'Sending…' : 'Email me a sign-in link'}
+                    </button>
+                  </form>
+                </>
               )}
             </MagicBentoPanel>
           </section>
@@ -226,7 +246,16 @@ export function CandidateProfilePage() {
                 </div>
               </dl>
             </MagicBentoPanel>
-            <h2 className="mb-3 mt-9 font-display text-2xl">Interview history</h2>
+            <div className="mb-3 mt-9 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-display text-2xl">Interview history</h2>
+              <button
+                className="r1-btn-secondary"
+                onClick={() => setRefresh((v) => v + 1)}
+                disabled={refreshing}
+              >
+                {refreshing ? 'Checking…' : 'Check for updates'}
+              </button>
+            </div>
             {!data.interviews.length && (
               <MagicBentoPanel bodyClassName="p-5">
                 <h3 className="text-lg font-semibold">No interviews yet</h3>
@@ -253,11 +282,13 @@ export function CandidateProfilePage() {
                     <span className="rounded-full bg-[var(--accent-tint)] px-3 py-1 text-sm">
                       {i.outcome
                         ? outcomeLabels[i.outcome]
-                        : finished(i)
-                          ? 'Awaiting hiring team review'
-                          : i.started_at
-                            ? 'In progress'
-                            : 'Invited'}
+                        : i.state === 'disqualified'
+                          ? 'Disqualified'
+                          : finished(i)
+                            ? 'Awaiting hiring team review'
+                            : i.started_at
+                              ? 'In progress'
+                              : 'Invited'}
                     </span>
                   </div>
                   {(i.ended_at || i.started_at) && (
@@ -265,10 +296,19 @@ export function CandidateProfilePage() {
                       {i.ended_at ? 'Ended' : 'Started'} {date((i.ended_at || i.started_at)!)}
                     </p>
                   )}
+                  {!finished(i) && !i.published_at && (
+                    <Link
+                      to="/interview"
+                      className="mt-3 inline-block text-sm font-semibold text-[var(--accent)] underline"
+                    >
+                      Use your invitation
+                    </Link>
+                  )}
                   {i.scorecard && (
                     <details className="mt-4 border-t border-[var(--border)] pt-3">
                       <summary className="cursor-pointer font-semibold">
-                        View AI interview report
+                        View AI report{' '}
+                        {i.scorecard.score != null && <span> · {i.scorecard.score}/100</span>}
                       </summary>
                       <div className="mt-3 space-y-3">
                         <CandidateScorecard report={i.scorecard} />
@@ -276,9 +316,12 @@ export function CandidateProfilePage() {
                     </details>
                   )}
                   {i.published_at && (
-                    <details className="mt-4 border-t border-[var(--border)] pt-3">
+                    <details
+                      open={i.outcome === 'rejected'}
+                      className="mt-4 border-t border-[var(--border)] pt-3"
+                    >
                       <summary className="flex cursor-pointer items-center gap-2 font-semibold">
-                        Read hiring team decision <ChevronDown size={16} aria-hidden="true" />
+                        Hiring team decision <ChevronDown size={16} aria-hidden="true" />
                       </summary>
                       <p className="mt-4 text-sm text-[var(--muted)]">
                         {i.outcome === 'rejected'
@@ -287,7 +330,7 @@ export function CandidateProfilePage() {
                         · {date(i.published_at)}
                       </p>
                       <p className="mt-1 whitespace-pre-wrap break-words">{i.feedback}</p>
-                      {i.ai_score != null && (
+                      {!i.scorecard && i.ai_score != null && (
                         <p className="mt-3 text-sm">
                           AI interview score <strong>{i.ai_score}/100</strong>
                         </p>

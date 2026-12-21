@@ -66,6 +66,8 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
           getRows(sourceId),
           targetId ? getRows(targetId) : [],
         ]);
+        if (!Array.isArray(first) || !Array.isArray(second))
+          throw new Error('Invalid candidate list');
         if (active) {
           setSnapshot({ sourceId, targetId, first, second });
           setLoadError('');
@@ -307,7 +309,22 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
           Loading candidates…
         </p>
       )}
+      {current && !current.first.length && !loadError && (
+        <div className="r1-card p-6">
+          <h2 className="text-xl font-semibold">No candidates in this round yet</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Invite candidates to the first interview before setting up the next round.
+          </p>
+          <Link
+            className="r1-btn-secondary mt-4"
+            to={`/app/interviews/${encodeURIComponent(sourceId)}`}
+          >
+            Open interview
+          </Link>
+        </div>
+      )}
       {current &&
+        current.first.length > 0 &&
         groups.map((group) => {
           const ids = group.rows.filter(eligible).map((row) => row.interview_id);
           const checked = ids.length > 0 && ids.every((id) => selected.includes(id));

@@ -13,8 +13,8 @@ const NAV_LINKS = [
   { label: 'How it works', to: '/#how-it-works' },
   { label: 'Interview demo', to: '/#inside-interview' },
   { label: 'Pricing', to: '/pricing' },
-  { label: 'For candidates', to: '/portal/profile' },
-  { label: 'About', to: '/about' },
+  { label: 'Join interview', to: '/interview' },
+  { label: 'My reports', to: '/portal/profile' },
 ];
 
 export function SiteHeader() {
@@ -132,7 +132,8 @@ export function SiteHeader() {
             </Link>
           ) : (
             <Link to="/signin" className="r1-btn-primary text-[14px] no-underline">
-              Sign in
+              <span className="hidden xl:inline">Recruiter sign in</span>
+              <span className="xl:hidden">Sign in</span>
             </Link>
           )}
 
@@ -199,7 +200,7 @@ export function SiteHeader() {
                     onClick={() => setMobileOpen(false)}
                     className="r1-btn-secondary w-full no-underline"
                   >
-                    Sign in
+                    Recruiter sign in
                   </Link>
                   <Link
                     to="/signup"

@@ -43,6 +43,7 @@ interface ShareJobModalProps {
 
 export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps) {
   const [tab, setTab] = useState<'direct' | 'dispatch'>('direct');
+  const [manualLink, setManualLink] = useState('');
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
 
@@ -60,9 +61,17 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
   const baseDirectUrl = candidateLink(job.id);
 
   const copyUrl = async (url: string, label: string) => {
-    await navigator.clipboard?.writeText(url);
-    setToast(`${label} copied to clipboard.`);
-    setTimeout(() => setToast(''), 3500);
+    setManualLink('');
+    setError('');
+    setToast('');
+    try {
+      await navigator.clipboard.writeText(url);
+      setToast(`${label} copied.`);
+      setTimeout(() => setToast(''), 3500);
+    } catch {
+      setError('Clipboard unavailable. Select and copy the link below.');
+      setManualLink(url);
+    }
   };
 
   const addToQueue = () => {
@@ -176,7 +185,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
             className="mt-3 flex items-center gap-1.5 rounded-[8px] px-3 py-2 font-mono text-[12px]"
             style={{ color: 'var(--status-green-text)', backgroundColor: 'var(--status-green-bg)' }}
           >
-            <Check className="h-3.5 w-3.5" /> {toast}
+            <Check className="h-3.5 w-3.5" /> <span role="status">{toast}</span>
           </div>
         )}
         {error && (
@@ -184,22 +193,36 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
             className="mt-3 rounded-[8px] px-3 py-2 font-mono text-[12px]"
             style={{ color: 'var(--status-red-text)', backgroundColor: 'var(--status-red-bg)' }}
           >
-            {error}
+            <span role="alert">{error}</span>
+            {manualLink && (
+              <input
+                className="mt-2 w-full rounded-md bg-[var(--bg)] p-2 text-[var(--text)]"
+                aria-label="Copy this link manually"
+                readOnly
+                value={manualLink}
+                onFocus={(event) => event.target.select()}
+              />
+            )}
           </div>
         )}
 
         {tab === 'direct' ? (
           <div className="mt-5 space-y-5">
             <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Interview link
+              <label htmlFor="role-invite" className="block text-sm font-semibold">
+                Public interview link
               </label>
+              <p className="mt-1 text-sm text-[var(--muted)]">
+                Anyone with this link can register. To resume an interview, candidates need their
+                original personal link.
+              </p>
               <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
                 <input
                   type="text"
                   readOnly
+                  id="role-invite"
                   value={baseDirectUrl}
-                  className="h-[40px] flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[12px]"
+                  className="min-h-10 min-w-0 flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[12px]"
                 />
                 <button
                   type="button"
@@ -241,15 +264,21 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
         ) : (
           <div className="mt-5 space-y-4">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+              <p className="text-sm text-[var(--muted)] sm:col-span-12">
+                Add each candidate with an email or WhatsApp number. Review your list before
+                sending.
+              </p>
               <input
                 type="text"
+                aria-label="Candidate name"
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
-                placeholder="Full Name"
+                placeholder="Name (optional)"
                 className="h-[38px] rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px] sm:col-span-3"
               />
               <input
                 type="email"
+                aria-label="Candidate email"
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
                 placeholder="candidate@email.com"
@@ -257,6 +286,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
               />
               <input
                 type="tel"
+                aria-label="WhatsApp number"
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
                 placeholder="+919876543210"

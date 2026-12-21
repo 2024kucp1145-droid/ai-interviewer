@@ -243,10 +243,10 @@ export function SettingsPage() {
       if (res.signupUrl) {
         setLastInviteUrl(`${window.location.origin}${res.signupUrl}`);
       }
-      setNotice(`HR invite created for ${res.email || cleanEmail}.`);
+      setNotice(`Invitation created for ${res.email || cleanEmail}.`);
       await loadTeamAndHistory();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send HR invite.');
+      setError(err instanceof Error ? err.message : 'Unable to send the invitation.');
     } finally {
       setBusy(false);
     }
@@ -281,7 +281,7 @@ export function SettingsPage() {
     setNotice('');
     try {
       await apiFetch(`/org/team/${encodeURIComponent(id)}`, { method: 'DELETE' });
-      setNotice('HR member / invite removed.');
+      setNotice('Team access removed.');
       await loadTeamAndHistory();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to remove.');
@@ -437,7 +437,7 @@ export function SettingsPage() {
             <div className="flex items-start gap-2.5">
               <UserPlus className="mt-1 h-5 w-5 text-[var(--accent)]" />
               <div>
-                <h2 className="font-display text-[22px] text-[var(--text)]">Invite HR</h2>
+                <h2 className="font-display text-[22px] text-[var(--text)]">Invite a teammate</h2>
                 <p className="text-[13px] text-[var(--muted)]">
                   <strong>1 HR member</strong> is included free with your workspace. Need more HR
                   team members? Each extra HR seat is <strong>$5 / person</strong>.
@@ -479,6 +479,7 @@ export function SettingsPage() {
             <input
               type="email"
               required
+              aria-label="Teammate email"
               value={inviteEmail}
               onChange={(e) => setInviteEmail(e.target.value)}
               placeholder="hr.teammate@company.com"
@@ -489,11 +490,11 @@ export function SettingsPage() {
               onChange={(e) =>
                 setInviteRole(e.target.value === 'reviewer' ? 'reviewer' : 'recruiter')
               }
-              aria-label="HR permission role"
+              aria-label="Teammate role"
               className="h-[42px] rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px]"
             >
-              <option value="recruiter">HR Recruiter (Create &amp; Review)</option>
-              <option value="reviewer">HR Reviewer (View Scorecards)</option>
+              <option value="recruiter">Recruiter · Create and review</option>
+              <option value="reviewer">Reviewer · View scorecards</option>
             </select>
             <button
               type="submit"
@@ -501,7 +502,7 @@ export function SettingsPage() {
               className="r1-btn-primary h-[42px] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
-              Send HR Invite
+              Send invitation
             </button>
           </form>
 

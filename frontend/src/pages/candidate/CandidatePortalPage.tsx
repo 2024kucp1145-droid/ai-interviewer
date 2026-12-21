@@ -244,6 +244,9 @@ export function CandidatePortalPage() {
               <p className="mt-3 text-[15px] text-[var(--muted)]">
                 Thank you for your interest. This interview is no longer accepting responses.
               </p>
+              <Link className="r1-btn-secondary mt-5" to="/portal/profile">
+                My reports
+              </Link>
             </MagicBentoPanel>
           )}
 
@@ -261,11 +264,11 @@ export function CandidatePortalPage() {
                         setEntryInput('');
                         navigate('/interview');
                       }}
-                      className="r1-btn-secondary"
+                      className="r1-btn-primary"
                     >
                       Try another invitation
                     </button>
-                    <Link to="/" className="r1-btn-primary no-underline">
+                    <Link to="/" className="r1-btn-secondary no-underline">
                       Back to FlexHire
                     </Link>
                   </div>

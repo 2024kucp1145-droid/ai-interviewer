@@ -22,13 +22,13 @@ export function Registration({ model }: { model: CandidatePortalModel }) {
       {stage === 'job_register' && (
         <MagicBentoPanel className="mx-auto max-w-xl" bodyClassName="p-7 sm:p-9" radius={12}>
           <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-            Role Screening · {session?.companyName || session?.company_name || 'Hiring Team'}
+            Interview · {session?.companyName || session?.company_name || 'Hiring Team'}
           </p>
           <h1 className="mt-2 font-display text-[38px] leading-[1.05] tracking-[-0.02em]">
             {session?.jobTitle || session?.job_title || 'Technical Interview'}
           </h1>
           <p className="mt-3 text-[15px] text-[var(--muted)]">
-            Confirm your details before starting the interview.
+            Use an email you can access later to view your report.
           </p>
           {errorMsg && (
             <div
@@ -44,9 +44,13 @@ export function Registration({ model }: { model: CandidatePortalModel }) {
           )}
           <form onSubmit={handleJobRegister} className="mt-6 space-y-4">
             <div>
-              <label className="mb-1.5 block text-[13px] font-medium">Full name</label>
+              <label className="mb-1.5 block text-[13px] font-medium" htmlFor="reg-name">
+                Full name
+              </label>
               <input
                 type="text"
+                id="reg-name"
+                autoComplete="name"
                 required
                 value={regName}
                 onChange={(e) => setRegName(e.target.value)}
@@ -56,9 +60,13 @@ export function Registration({ model }: { model: CandidatePortalModel }) {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium">Email</label>
+                <label className="mb-1.5 block text-[13px] font-medium" htmlFor="reg-email">
+                  Email
+                </label>
                 <input
                   type="email"
+                  id="reg-email"
+                  autoComplete="email"
                   required
                   value={regEmail}
                   onChange={(e) => setRegEmail(e.target.value)}
@@ -67,9 +75,13 @@ export function Registration({ model }: { model: CandidatePortalModel }) {
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-[13px] font-medium">Phone (optional)</label>
+                <label className="mb-1.5 block text-[13px] font-medium" htmlFor="reg-tel">
+                  Phone (optional)
+                </label>
                 <input
                   type="tel"
+                  id="reg-tel"
+                  autoComplete="tel"
                   value={regPhone}
                   onChange={(e) => setRegPhone(e.target.value)}
                   placeholder="+1 415 555 0140"
@@ -78,14 +90,15 @@ export function Registration({ model }: { model: CandidatePortalModel }) {
               </div>
             </div>
             <div>
-              <label className="mb-1.5 block text-[13px] font-medium">
-                Resume summary (or upload your resume in the next step)
+              <label className="mb-1.5 block text-[13px] font-medium" htmlFor="reg-summary">
+                Resume summary (optional)
               </label>
               <textarea
+                id="reg-summary"
                 rows={4}
                 value={regResumeText}
                 onChange={(e) => setRegResumeText(e.target.value)}
-                placeholder="Paste key projects, stack experience, or highlights..."
+                placeholder="Describe your relevant experience or a recent project"
                 className="w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[14px] outline-none focus:border-[var(--accent)]"
               />
             </div>

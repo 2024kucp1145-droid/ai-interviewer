@@ -158,11 +158,11 @@ function WorkspaceBilling({ orgId }: { orgId?: string }) {
               ['Workspace plan', billing.subscriptionPlan?.label || readable(billing.plan)],
               [
                 'Subscription status',
-                readable(billing.stripeSubscriptionStatus) || 'No status recorded',
+                readable(billing.stripeSubscriptionStatus) || 'Status unavailable',
               ],
               [
                 'Subscription expiry',
-                showDate(billing.subscriptionExpiresAt) || 'No expiry recorded',
+                showDate(billing.subscriptionExpiresAt) || 'No expiry date on file',
               ],
             ]}
           />

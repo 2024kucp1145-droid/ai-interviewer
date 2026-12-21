@@ -292,6 +292,26 @@ export function TemplatesPage() {
                 <span role="status">{matches.length} matching templates</span>
               </div>
               <RoleTemplates items={matches.slice(0, visibleRoles)} onChoose={setPreset} />
+              {!matches.length && (
+                <div className="mt-4 flex flex-wrap justify-center gap-3">
+                  <button
+                    className="r1-btn-primary"
+                    onClick={() => {
+                      setSearch('');
+                      setRoleCategoryFilter('');
+                      setVisibleRoles(8);
+                    }}
+                  >
+                    Show all templates
+                  </button>
+                  <button
+                    className="r1-btn-secondary"
+                    onClick={() => navigate('/app/interviews?create=1')}
+                  >
+                    Create from scratch
+                  </button>
+                </div>
+              )}
               {matches.length > visibleRoles && (
                 <button
                   className="r1-btn-secondary mt-4"

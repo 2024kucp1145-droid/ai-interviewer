@@ -247,17 +247,19 @@ export function OverviewPage() {
     <RecruiterShell
       title="Hiring overview"
       actions={
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={sampleBusy}
-            onClick={handleQuickSampleRole}
-            className="r1-btn-secondary h-[38px] px-3 text-[13px]"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-            {sampleBusy ? 'Adding...' : 'Add sample role'}
-          </button>
-        </div>
+        firstVisit && (
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={sampleBusy}
+              onClick={handleQuickSampleRole}
+              className="r1-btn-secondary h-[38px] px-3 text-[13px]"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
+              {sampleBusy ? 'Adding...' : 'Add sample role'}
+            </button>
+          </div>
+        )
       }
     >
       <HiringWorkshop
@@ -449,7 +451,7 @@ export function OverviewPage() {
 
           {loading || rolesLoading ? (
             <div className="mt-8 font-mono text-[13px] text-[var(--muted)]">
-              Loading workspace records...
+              Loading interview activity…
             </div>
           ) : (
             <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-12">
@@ -469,7 +471,7 @@ export function OverviewPage() {
 
                 {jobs.length === 0 ? (
                   <div className="p-6 text-[14px] text-[var(--muted)]">
-                    No role interviews created yet.{' '}
+                    No interviews yet.{' '}
                     <button
                       type="button"
                       onClick={() => setWizardOpen(true)}
@@ -504,13 +506,19 @@ export function OverviewPage() {
                             ),
                             onSelect: () => navigate(`/app/interviews/${job.id}/results`),
                           },
-                          {
-                            id: 'share',
-                            label: 'Share',
-                            color: 'var(--code-surface)',
-                            icon: <HugeiconsIcon icon={Share08Icon} size={18} strokeWidth={2} />,
-                            onSelect: () => setShareJob(job),
-                          },
+                          ...(job.hiring_closed
+                            ? []
+                            : [
+                                {
+                                  id: 'share',
+                                  label: 'Share',
+                                  color: 'var(--code-surface)',
+                                  icon: (
+                                    <HugeiconsIcon icon={Share08Icon} size={18} strokeWidth={2} />
+                                  ),
+                                  onSelect: () => setShareJob(job),
+                                },
+                              ]),
                         ]}
                         className="rounded-[9px] border border-[var(--border)]"
                       >
@@ -528,15 +536,19 @@ export function OverviewPage() {
                             </p>
                           </div>
                           <div className="flex shrink-0 items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => setShareJob(job)}
-                              title="Invite candidates"
-                              aria-label={`Share ${job.title}`}
-                              className="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--muted)] hover:text-[var(--text)]"
-                            >
-                              <Share2 className="h-3.5 w-3.5" />
-                            </button>
+                            {job.hiring_closed ? (
+                              <span className="text-xs text-[var(--muted)]">Paused</span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setShareJob(job)}
+                                title="Invite candidates"
+                                aria-label={`Share ${job.title}`}
+                                className="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] p-1.5 text-[var(--muted)] hover:text-[var(--text)]"
+                              >
+                                <Share2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
                             <Link
                               to={`/app/interviews/${job.id}/results`}
                               className="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text)] no-underline hover:border-[var(--border-strong)]"

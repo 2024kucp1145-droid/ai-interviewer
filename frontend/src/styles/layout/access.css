@@ -195,18 +195,6 @@
 .fh-admin-login .fh-admin-modes {
   border-radius: 14px;
 }
-.fh-candidate .fh-join-link {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 5px;
-  text-align: center;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--accent);
-  margin-top: 18px;
-  min-height: 40px;
-}
 .fh-candidate main:has(form) {
   width: 100%;
 }
