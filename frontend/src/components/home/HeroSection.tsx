@@ -32,6 +32,7 @@ export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
     let opening = true;
     let lastProgress = -1;
     let start = 0;
+    let watchedUntil = 0;
 
     function sync() {
       if (!root || !video) return;
@@ -40,17 +41,23 @@ export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
       const travel = root.offsetHeight - root.children[0].clientHeight;
       const progress = reduced ? 0 : Math.min(1, Math.max(0, (67 - top) / Math.max(1, travel)));
       if (progress === lastProgress) return;
+      // After a visitor presses Play, scrolling down should never rewind the film.
+      // Keep the watched frame until the scroll catches up or they scroll back.
+      if (manual.current) watchedUntil = Math.min(video.currentTime, lastFrame);
+      if (progress < lastProgress) watchedUntil = 0;
       lastProgress = progress;
       if (!progress && opening) return;
       const wasOpening = opening;
       opening = false;
+      manual.current = false;
       video.pause();
       // Never strand the visitor on a close-up of blank stationery.
       if (wasOpening) start = Math.min(openingEnd, video.currentTime);
-      const target =
+      const scrollTime =
         progress < 0.36
           ? start + (progress / 0.36) * (3.29 - start)
           : 3.97 + ((progress - 0.36) / 0.64) * (lastFrame - 3.97);
+      const target = Math.max(watchedUntil, scrollTime);
       setSecond(target >= cut);
       if (!failed && video.readyState >= 1 && Math.abs(video.currentTime - target) > 1 / 48) {
         video.currentTime = target;
@@ -101,7 +108,10 @@ export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
       setSecond(false);
     }
     manual.current = true;
-    void video.play().catch(() => setFailed(true));
+    void video.play().catch((error) => {
+      // Scrolling or pressing pause can interrupt play before the first frame.
+      if (error.name !== 'AbortError') setFailed(true);
+    });
   }
 
   return (

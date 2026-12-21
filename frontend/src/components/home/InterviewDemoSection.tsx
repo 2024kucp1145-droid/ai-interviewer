@@ -1,9 +1,19 @@
 import { useState } from 'react';
+import { SampleAudio } from './SampleAudio';
 import { ArrowLeft, ArrowRight, AudioLines, Highlighter, ListChecks } from 'lucide-react';
 
 const samples = [
   {
     skill: 'Listening',
+    clip: {
+      src: new URL('../../assets/sample/listening.mp3', import.meta.url).href,
+      answerAt: 3.87,
+      duration: 14.17,
+      waveform: [
+        3, 16, 13, 10, 13, 5, 15, 15, 12, 11, 12, 3, 3, 3, 3, 8, 14, 10, 7, 12, 12, 10, 10, 8, 5,
+        12, 7, 8, 3, 3, 10, 13, 5, 9, 15, 8, 8, 3, 3, 8, 24, 12, 9, 9, 9, 12, 11, 11, 9, 5, 3, 3,
+      ],
+    },
     prompt: 'Tell me about a time a delivery went wrong.',
     answer:
       'A dad called because his daughter’s birthday gift was still at the depot. I asked what time the party started. ',
@@ -14,6 +24,16 @@ const samples = [
   },
   {
     skill: 'Problem solving',
+    clip: {
+      src: new URL('../../assets/sample/problem-solving.mp3', import.meta.url).href,
+      answerAt: 3.47,
+      duration: 11.74,
+      waveform: [
+        3, 17, 20, 20, 17, 17, 6, 21, 21, 18, 16, 10, 3, 3, 3, 3, 11, 17, 19, 12, 15, 12, 6, 3, 3,
+        12, 14, 24, 19, 13, 12, 3, 19, 16, 15, 11, 15, 15, 10, 8, 3, 3, 11, 13, 20, 16, 15, 8, 11,
+        4, 3, 3,
+      ],
+    },
     prompt: 'What did you do once you knew the deadline?',
     answer: 'The driver had already left. ',
     key: 'I called the nearest shop and asked them to hold the same toy.',
@@ -24,6 +44,16 @@ const samples = [
   },
   {
     skill: 'Follow-through',
+    clip: {
+      src: new URL('../../assets/sample/follow-through.mp3', import.meta.url).href,
+      answerAt: 3.545,
+      duration: 10.24,
+      waveform: [
+        3, 15, 19, 18, 9, 15, 13, 11, 14, 19, 14, 20, 15, 4, 3, 3, 3, 3, 3, 9, 11, 18, 12, 15, 13,
+        9, 8, 3, 3, 3, 24, 13, 9, 9, 12, 10, 10, 11, 10, 8, 10, 5, 15, 21, 15, 11, 8, 6, 10, 6, 3,
+        3,
+      ],
+    },
     prompt: 'How did you make sure the issue was resolved?',
     answer: 'I stopped the original delivery, then ',
     key: 'checked his account the next day to make sure he’d only been charged once.',
@@ -78,6 +108,7 @@ export function InterviewDemoSection() {
                 <ArrowRight size={18} />
               </button>
             </div>
+            <SampleAudio key={item.skill} clip={item.clip} />
             <div aria-live="polite" aria-atomic="true">
               <div key={item.skill} className="fh-response">
                 <h3>{item.prompt}</h3>
