@@ -1,3 +1,4 @@
+import { AccessHeader } from '@/components/auth/AccessHeader';
 import { Assistant } from '@/components/support/Support';
 import { Link } from 'react-router-dom';
 import {
@@ -98,75 +99,94 @@ export function CandidatePortalPage() {
           </div>
         </div>
       )}
-      {/* Focused Your interview Header */}
-      <header
-        inert={blocked}
-        className="sticky top-0 z-30 border-b backdrop-blur-md"
-        style={{ backgroundColor: 'var(--header-bg)', borderColor: 'var(--border)' }}
-      >
-        <div className="r1-container flex h-16 items-center justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-3">
-            {!live && (
-              <Link
-                to="/"
-                className="flex shrink-0 items-center gap-2 no-underline"
-                style={{ color: 'var(--text)' }}
-              >
-                <Brand />
-              </Link>
-            )}
-            {session?.job_title || session?.jobTitle ? (
-              <div className="hidden min-w-0 items-center gap-2 border-l border-[var(--border)] pl-3 sm:flex">
-                <span className="truncate text-[14px] font-medium text-[var(--text)]">
-                  {session.job_title || session.jobTitle}
-                </span>
-                {(session.company_name || session.companyName) && (
-                  <span className="font-mono text-[12px] text-[var(--muted)]">
-                    · {session.company_name || session.companyName}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <span className="hidden font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] sm:inline">
-                Your interview
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            {stage === 'in_progress' && (
-              <>
-                <span
-                  className="hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[12px] sm:inline-flex"
-                  style={{
-                    borderColor: 'var(--border)',
-                    backgroundColor: 'var(--surface)',
-                    color:
-                      warningsCount > 0 ? 'var(--status-amber-text)' : 'var(--status-green-text)',
-                  }}
+      {stage === 'entry' ? (
+        <AccessHeader candidate />
+      ) : (
+        <header
+          inert={blocked}
+          className="sticky top-0 z-30 border-b backdrop-blur-md"
+          style={{ backgroundColor: 'var(--header-bg)', borderColor: 'var(--border)' }}
+        >
+          <div className="r1-container flex h-16 items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-3">
+              {!live && (
+                <Link
+                  to="/"
+                  className="flex shrink-0 items-center gap-2 no-underline"
+                  style={{ color: 'var(--text)' }}
                 >
-                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                  {warningsCount > 0 ? `${warningsCount} notice` : 'Verified room'}
+                  <Brand />
+                </Link>
+              )}
+              {session?.job_title || session?.jobTitle ? (
+                <div className="hidden min-w-0 items-center gap-2 border-l border-[var(--border)] pl-3 sm:flex">
+                  <span className="truncate text-[14px] font-medium text-[var(--text)]">
+                    {session.job_title || session.jobTitle}
+                  </span>
+                  {(session.company_name || session.companyName) && (
+                    <span className="font-mono text-[12px] text-[var(--muted)]">
+                      · {session.company_name || session.companyName}
+                    </span>
+                  )}
+                </div>
+              ) : (
+                <span className="hidden font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] sm:inline">
+                  Your interview
                 </span>
-                {(session?.show_timer === undefined || Boolean(session?.show_timer)) && (
+              )}
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              {stage === 'in_progress' && (
+                <>
                   <span
-                    className="inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1 font-mono text-[12px] font-semibold"
+                    className="hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[12px] sm:inline-flex"
                     style={{
                       borderColor: 'var(--border)',
                       backgroundColor: 'var(--surface)',
-                      color: remainingSeconds < 120 ? 'var(--status-red-text)' : 'var(--text)',
+                      color:
+                        warningsCount > 0 ? 'var(--status-amber-text)' : 'var(--status-green-text)',
                     }}
                   >
-                    {formatSeconds(remainingSeconds)}
+                    <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                    {warningsCount > 0 ? `${warningsCount} notice` : 'Verified room'}
                   </span>
-                )}
+                  {(session?.show_timer === undefined || Boolean(session?.show_timer)) && (
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-[8px] border px-2.5 py-1 font-mono text-[12px] font-semibold"
+                      style={{
+                        borderColor: 'var(--border)',
+                        backgroundColor: 'var(--surface)',
+                        color: remainingSeconds < 120 ? 'var(--status-red-text)' : 'var(--text)',
+                      }}
+                    >
+                      {formatSeconds(remainingSeconds)}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopAiAudio();
+                      setTtsMuted((v) => !v);
+                    }}
+                    aria-label={ttsMuted ? 'Unmute interviewer voice' : 'Mute interviewer voice'}
+                    className="flex h-9 w-9 items-center justify-center rounded-[8px] border transition-colors"
+                    style={{
+                      borderColor: 'var(--border)',
+                      backgroundColor: 'var(--surface)',
+                      color: 'var(--muted)',
+                    }}
+                  >
+                    {ttsMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                  </button>
+                </>
+              )}
+
+              {!live && (
                 <button
                   type="button"
-                  onClick={() => {
-                    stopAiAudio();
-                    setTtsMuted((v) => !v);
-                  }}
-                  aria-label={ttsMuted ? 'Unmute interviewer voice' : 'Mute interviewer voice'}
+                  onClick={toggleTheme}
+                  aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
                   className="flex h-9 w-9 items-center justify-center rounded-[8px] border transition-colors"
                   style={{
                     borderColor: 'var(--border)',
@@ -174,29 +194,13 @@ export function CandidatePortalPage() {
                     color: 'var(--muted)',
                   }}
                 >
-                  {ttsMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                  {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                 </button>
-              </>
-            )}
-
-            {!live && (
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-                className="flex h-9 w-9 items-center justify-center rounded-[8px] border transition-colors"
-                style={{
-                  borderColor: 'var(--border)',
-                  backgroundColor: 'var(--surface)',
-                  color: 'var(--muted)',
-                }}
-              >
-                {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              </button>
-            )}
+              )}
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
 
       <main
         inert={blocked}
@@ -218,7 +222,7 @@ export function CandidatePortalPage() {
               ))}
             </ol>
           )}
-        <MagicBentoGroup>
+        <MagicBentoGroup className="fh-room-pages" glowColor="31, 135, 95">
           {stage === 'loading' && (
             <MagicBentoPanel
               className="mx-auto max-w-lg"

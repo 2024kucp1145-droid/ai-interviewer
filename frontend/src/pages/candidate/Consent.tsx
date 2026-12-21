@@ -94,7 +94,7 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
                 type="checkbox"
                 checked={consentChecked}
                 onChange={(e) => setConsentChecked(e.target.checked)}
-                className="mt-1 h-4 w-4 accent-[var(--accent)]"
+                className="mt-1 size-5 shrink-0 accent-[var(--accent)]"
               />
               <span className="text-[14px] leading-[1.55] text-[var(--muted)]">
                 I consent to audio transcription, answer evaluation, and keeping this interview

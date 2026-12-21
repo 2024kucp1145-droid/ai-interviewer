@@ -1,13 +1,16 @@
 @import '@fontsource/instrument-serif/latin-400.css';
 @import '@fontsource/instrument-serif/latin-400-italic.css';
 
-/* Warm paper and ink for the public site and the two interview entry points. */
+/* Shared ink and paper across the public site, recruiter workspace and interviews. */
 :is(
   .fh-home,
   .r1-public,
   .fh-candidate,
-  .fh-interview[data-stage='entry'],
-  :is(.fh-home, .r1-public) ~ .fh-support
+  .fh-interview,
+  .r1-workspace,
+  .r1-setup-modal,
+  .fh-route-loading,
+  :is(.fh-home, .r1-public, .r1-workspace) ~ .fh-support
 ) {
   --heading-face: 'Instrument Serif', Georgia, serif;
   --text: #192f29;
@@ -36,8 +39,11 @@
     .fh-home,
     .r1-public,
     .fh-candidate,
-    .fh-interview[data-stage='entry'],
-    :is(.fh-home, .r1-public) ~ .fh-support
+    .fh-interview,
+    .r1-workspace,
+    .r1-setup-modal,
+    .fh-route-loading,
+    :is(.fh-home, .r1-public, .r1-workspace) ~ .fh-support
   ) {
   --text: #fcf6df;
   --muted: #c0cdbf;
@@ -53,7 +59,7 @@
   --paper-green: #1e372d;
   --marker: #77512a;
 }
-:is(.r1-public, .fh-candidate, .fh-interview[data-stage='entry'])::before {
+:is(.r1-public, .fh-candidate, .fh-interview, .r1-workspace)::before {
   display: none;
 }
 .fh-home,
@@ -1036,34 +1042,6 @@
 .fh-home .fh-site-header .r1-btn-primary,
 .r1-public .fh-site-header .r1-btn-primary {
   border-radius: 11px;
-}
-.fh-access .fh-auth-art {
-  background: var(--paper-green);
-  color: var(--text);
-  border: 0;
-  border-radius: 18px;
-  box-shadow: none;
-  gap: 16px;
-  padding: 36px;
-}
-.fh-access .fh-auth-art > span {
-  color: var(--accent);
-  font: 600 15px var(--font-sans);
-  text-transform: none;
-  letter-spacing: normal;
-}
-.fh-access .fh-auth-art h2 {
-  font: 400 clamp(48px, 4.8vw, 70px)/0.98 var(--heading-face);
-  color: var(--text);
-  letter-spacing: -0.03em;
-}
-.fh-access .fh-auth-art p {
-  color: var(--muted);
-}
-.fh-auth-portrait {
-  width: 85%;
-  height: auto;
-  margin: 8px auto;
 }
 .fh-home .magic-bento__card,
 .r1-public .magic-bento__card,

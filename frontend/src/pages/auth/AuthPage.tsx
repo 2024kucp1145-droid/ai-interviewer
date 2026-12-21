@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { AccessHeader } from '@/components/auth/AccessHeader';
 import { GoogleMark, GitHubMark } from '@/components/auth/ProviderMarks';
 import { CaptchaField } from '@/components/auth/CaptchaField';
-import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import { InterviewSpread } from '@/components/shared/InterviewSpread';
 import PillNav from '@/components/reactbits/PillNav';
 import { workspaceDestination } from '@/lib/recruiterSetup';
 import { ApiError, apiFetch } from '@/lib/api';
@@ -362,24 +362,12 @@ export function AuthPage() {
   return (
     <div className="r1-public fh-access">
       <AccessHeader />
-      <main className="fh-auth">
-        <section className="fh-auth-art">
-          <span>FlexHire for recruiters</span>
-          <h2>What would you like to ask?</h2>
-          <img
-            className="fh-auth-portrait"
-            alt=""
-            width="1402"
-            height="1122"
-            src={new URL('../../assets/priya-interview.webp', import.meta.url).href}
-          />
-          <p>
-            Start with a role you’re hiring for. You can change the questions and try the interview
-            before you send anyone a link.
-          </p>
-        </section>
-        <MagicBentoPanel radius={24} bodyClassName="fh-access-form">
-          <div className="fh-access-title">
+      <main className="fh-account">
+        <InterviewSpread page={mode}>
+          <div
+            className="fh-access-title"
+            key={otpStep ? 'verify' : method === 'reset' ? 'reset' : mode}
+          >
             <h1>
               {otpStep
                 ? 'Verify your email'
@@ -722,14 +710,14 @@ export function AuthPage() {
                         htmlFor="auth-role-title"
                         className="block font-sans text-[14px] font-medium text-[var(--text)]"
                       >
-                        Job title
+                        Job title (optional)
                       </label>
                       <input
                         id="auth-role-title"
                         type="text"
                         value={jobTitle}
                         onChange={(e) => setJobTitle(e.target.value)}
-                        placeholder="VP Engineering / Technical Recruiter"
+                        placeholder="Recruiter"
                         className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
                       />
                     </div>
@@ -823,7 +811,7 @@ export function AuthPage() {
             </Link>
             .
           </p>
-        </MagicBentoPanel>
+        </InterviewSpread>
       </main>
     </div>
   );

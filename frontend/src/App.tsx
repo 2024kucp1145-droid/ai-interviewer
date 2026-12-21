@@ -99,7 +99,7 @@ function PagePosition() {
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--muted)]">
+    <div className="fh-route-loading flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--muted)]">
       <span className="font-mono text-[12px] uppercase tracking-[0.12em]">Loading view…</span>
     </div>
   );
@@ -132,7 +132,7 @@ function RequireAuth() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--text)]">
+      <div className="fh-route-loading flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--text)]">
         <div className="flex items-center gap-3 font-mono text-[13px] text-[var(--muted)]">
           <span
             className="h-2.5 w-2.5 animate-pulse rounded-full"

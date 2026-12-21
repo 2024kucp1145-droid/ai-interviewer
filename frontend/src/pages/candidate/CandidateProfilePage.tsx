@@ -1,9 +1,10 @@
+import { CandidateAccess } from '@/components/candidate/CandidateAccess';
 import { CandidateNav } from '@/components/candidate/CandidateNav';
 import { AccessHeader } from '@/components/auth/AccessHeader';
 import { Assistant } from '@/components/support/Support';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BriefcaseBusiness, ChevronDown, Mail, UserRound } from 'lucide-react';
+import { BriefcaseBusiness, ChevronDown, UserRound } from 'lucide-react';
 import { Brand } from '@/components/layout/Brand';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { apiFetch, ApiError } from '@/lib/api';
@@ -122,95 +123,95 @@ export function CandidateProfilePage() {
     }
   }
 
+  if (!token) {
+    return (
+      <div className="fh-candidate fh-guest min-h-screen">
+        <AccessHeader candidate />
+        <main className="r1-container">
+          <CandidateAccess page="reports">
+            {error && (
+              <p role="alert" className="mt-4 text-[var(--status-red-text)]">
+                {error}
+              </p>
+            )}
+            {sentTo ? (
+              <div role="status">
+                <h2 className="text-xl font-semibold">Check your inbox</h2>
+                <p className="my-3 break-words text-sm">
+                  Open the private link sent to <strong>{sentTo}</strong> within 30 minutes. Check
+                  your spam folder if you can’t find it.
+                </p>
+                <button type="button" className="r1-btn-secondary" onClick={() => setSentTo('')}>
+                  Change email or resend
+                </button>
+              </div>
+            ) : (
+              <>
+                <p className="mt-3 text-[15px] text-[var(--muted)]">
+                  Use your interview email to see your AI report and any feedback the hiring team
+                  has shared.
+                </p>
+                <form onSubmit={sendLink} className="mt-5 grid gap-3">
+                  <label className="grid gap-1 text-sm">
+                    Email address
+                    <input
+                      type="email"
+                      required
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2"
+                    />
+                  </label>
+                  <button className="r1-btn-primary w-full" disabled={busy}>
+                    {busy ? 'Sending…' : 'Email me a sign-in link'}
+                  </button>
+                </form>
+              </>
+            )}
+          </CandidateAccess>
+        </main>
+        <Assistant audience="Candidate" />
+      </div>
+    );
+  }
+
   return (
     <div className="fh-candidate min-h-screen bg-[var(--bg)] text-[var(--text)]">
-      {!token ? (
-        <AccessHeader candidate />
-      ) : (
-        <header className="border-b border-[var(--border)] bg-[var(--surface)]">
-          <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-4">
-            <Link to="/" aria-label="FlexHire home">
-              <Brand />
-            </Link>
-            {token && (
-              <button
-                className="r1-btn-secondary"
-                onClick={() => {
-                  sessionStorage.removeItem(sessionKey);
-                  setToken('');
-                  setData(null);
-                  setError('');
-                  setSentTo('');
-                  setEmail('');
-                }}
-              >
-                Sign out
-              </button>
-            )}
-          </div>
-        </header>
-      )}
-      <main className={`mx-auto px-5 py-10 sm:py-16 ${token ? 'max-w-4xl' : 'max-w-lg'}`}>
+      <header className="border-b border-[var(--border)] bg-[var(--surface)]">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-5 py-4">
+          <Link to="/" aria-label="FlexHire home">
+            <Brand />
+          </Link>
+          <button
+            className="r1-btn-secondary"
+            onClick={() => {
+              sessionStorage.removeItem(sessionKey);
+              setToken('');
+              setData(null);
+              setError('');
+              setSentTo('');
+              setEmail('');
+            }}
+          >
+            Sign out
+          </button>
+        </div>
+      </header>
+      <main className="fh-reports mx-auto max-w-4xl px-5 pt-8 pb-24 sm:pt-12">
         <CandidateNav />
         <div className="fh-candidate-title">
           <h1 className="font-display text-4xl tracking-tight">My interview reports</h1>
         </div>
-        {!token && (
-          <p className="mt-3 text-[var(--muted)]">
-            See your answers, AI scores and any feedback your hiring team has shared.
-          </p>
-        )}
         {error && (
           <div className="r1-card my-5 p-4" role="alert">
             {error}{' '}
-            {token && (
-              <button className="underline" onClick={() => setRefresh((v) => v + 1)}>
-                Retry
-              </button>
-            )}
+            <button className="underline" onClick={() => setRefresh((v) => v + 1)}>
+              Retry
+            </button>
           </div>
         )}
-        {!token ? (
-          <section className="mt-7 max-w-lg">
-            <MagicBentoPanel bodyClassName="p-6" radius={14}>
-              <Mail aria-hidden="true" className="mb-3 text-[var(--accent)]" />
-              {sentTo ? (
-                <div role="status">
-                  <h2 className="text-xl font-semibold">Check your inbox</h2>
-                  <p className="my-3 break-words text-sm">
-                    Open the private link sent to <strong>{sentTo}</strong> within 30 minutes. Check
-                    your spam folder if you can’t find it.
-                  </p>
-                  <button type="button" className="r1-btn-secondary" onClick={() => setSentTo('')}>
-                    Change email or resend
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <p className="mt-2 text-sm text-[var(--muted)]">
-                    Use the email you gave the hiring team for your interview.
-                  </p>
-                  <form onSubmit={sendLink} className="mt-5 grid gap-3">
-                    <label className="grid gap-1 text-sm">
-                      Email address
-                      <input
-                        type="email"
-                        required
-                        autoComplete="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2"
-                      />
-                    </label>
-                    <button className="r1-btn-primary w-full" disabled={busy}>
-                      {busy ? 'Sending…' : 'Email me a sign-in link'}
-                    </button>
-                  </form>
-                </>
-              )}
-            </MagicBentoPanel>
-          </section>
-        ) : !data ? (
+        {!data ? (
           !error && (
             <p role="status" className="mt-5">
               Loading your interviews…
@@ -220,7 +221,7 @@ export function CandidateProfilePage() {
           <>
             <MagicBentoPanel
               as="section"
-              className="mt-6"
+              className="fh-report-owner mt-6"
               bodyClassName="flex flex-wrap items-center justify-between gap-4 p-5"
             >
               <div className="flex min-w-0 items-center gap-3">
@@ -266,7 +267,7 @@ export function CandidateProfilePage() {
                 </Link>
               </MagicBentoPanel>
             )}
-            <div className="grid gap-3">
+            <div className="fh-report-list grid gap-4">
               {data.interviews.map((i) => (
                 <MagicBentoPanel as="article" key={i.id} bodyClassName="p-5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -316,7 +317,7 @@ export function CandidateProfilePage() {
                   {i.published_at && (
                     <details
                       open={i.outcome === 'rejected'}
-                      className="mt-4 border-t border-[var(--border)] pt-3"
+                      className="fh-team-decision mt-4 border-t border-[var(--border)] pt-3"
                     >
                       <summary className="flex cursor-pointer items-center gap-2 font-semibold">
                         Hiring team decision <ChevronDown size={16} aria-hidden="true" />
@@ -340,7 +341,7 @@ export function CandidateProfilePage() {
             </div>
           </>
         )}
-        <Assistant key={token ? 'signed' : 'guest'} audience="Candidate" />
+        <Assistant audience="Candidate" />
       </main>
     </div>
   );

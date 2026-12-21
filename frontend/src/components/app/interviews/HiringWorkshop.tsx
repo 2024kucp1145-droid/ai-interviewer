@@ -1,14 +1,7 @@
-import { InterviewArt } from '@/components/shared/InterviewArt';
+import { InterviewNote } from '@/components/shared/InterviewNote';
 import { questionCount } from '@/components/shared/QuestionCount';
 import { useState } from 'react';
-import {
-  BriefcaseBusiness,
-  Plus,
-  ArrowUpRight,
-  FileCheck2,
-  Send,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { Plus, ArrowUpRight, FileCheck2, Send, SlidersHorizontal } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { JobRecord } from '@/types/app';
@@ -38,15 +31,15 @@ export function HiringWorkshop({
     <section aria-label="Hiring workshop" className="r1-workbench">
       <MagicBentoPanel radius={18} bodyClassName="r1-workbench-layout">
         <div className="r1-workbench-role">
-          <span className="fh-workshop-label">
-            <BriefcaseBusiness size={18} aria-hidden="true" /> Hiring workspace
-          </span>
+          {role && <InterviewNote moment="questions" />}
           <h2>
-            {loading || error
-              ? 'Interview setup'
-              : role
-                ? 'Interview setup'
-                : 'Create your first interview'}
+            {loading || error || role ? (
+              'Interview setup'
+            ) : (
+              <>
+                Create your <em>first interview</em>
+              </>
+            )}
           </h2>
           {loading ? (
             <p role="status">Loading roles…</p>
@@ -95,7 +88,7 @@ export function HiringWorkshop({
         </div>
         {!role ? (
           <div className="fh-workshop-guide">
-            <InterviewArt />
+            <InterviewNote moment={(['questions', 'invite', 'review'] as const)[step]} />
             <div role="group" aria-label="How interviews work">
               {['Set up', 'Invite', 'Review'].map((label, i) => (
                 <button
@@ -120,7 +113,7 @@ export function HiringWorkshop({
           </div>
         ) : (
           <div className="r1-workbench-tasks" key={role.id}>
-            <h2>{loading || error ? 'Interview setup' : role ? 'Next steps' : 'How it works'}</h2>
+            <h2>Next steps</h2>
             <ol>
               <li>
                 <SlidersHorizontal aria-hidden="true" />

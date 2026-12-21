@@ -64,7 +64,7 @@ export function RoleTemplates({
       interactive
       enableTilt
       enableBorderGlow
-      intro
+      intro={items.length <= columns}
       textAutoHide={false}
       items={items.map((item) => {
         const { category, title } = item;

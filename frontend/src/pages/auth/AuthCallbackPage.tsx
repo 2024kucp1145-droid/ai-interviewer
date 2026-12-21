@@ -57,7 +57,9 @@ function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
   }
 
   return (
-    <main className="fh-admin-login grid min-h-screen place-items-center px-5 py-16">
+    <main
+      className={`${admin ? 'fh-admin-login' : 'fh-confirm r1-public fh-access'} grid min-h-screen place-items-center px-5 py-16`}
+    >
       <MagicBentoPanel className="r1-entry-sheet w-full max-w-lg" bodyClassName="p-6 sm:p-8">
         <span className="text-sm font-semibold text-[var(--accent)]">FlexHire</span>
         <h1 className="mt-2 font-display text-3xl">
