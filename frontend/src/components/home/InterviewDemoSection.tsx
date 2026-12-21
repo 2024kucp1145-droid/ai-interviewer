@@ -1,161 +1,117 @@
-import { InterviewArt } from '@/components/shared/InterviewArt';
-import {
-  AudioLines,
-  CalendarDays,
-  Check,
-  CheckCheck,
-  Clock3,
-  Mic,
-  Send,
-  Sparkles,
-} from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 
-const waveform = [
-  12, 22, 38, 58, 35, 20, 45, 75, 96, 56, 33, 19, 15, 25, 17, 36, 22, 68, 89, 61, 42, 26, 17, 25,
-  42, 68, 94, 73, 36, 23, 38, 55, 30, 16, 23, 11,
+const samples = [
+  {
+    skill: 'Listening',
+    prompt: 'Tell me about a time a delivery went wrong.',
+    answer:
+      'A dad called because his daughter’s birthday gift was still at the depot. I asked what time the party started. ',
+    key: 'He needed it by four, not just by the end of the day.',
+    score: 90,
+    observation: 'Priya found out what mattered to the customer before offering a fix.',
+    followUp: 'How did you keep him updated while you checked on the gift?',
+  },
+  {
+    skill: 'Problem solving',
+    prompt: 'What did you do once you knew the deadline?',
+    answer: 'The driver had already left. ',
+    key: 'I called the nearest shop and asked them to hold the same toy.',
+    after: ' He picked it up on the way to the party.',
+    score: 86,
+    observation: 'Priya checked stock locally and gave the customer a way to get the gift on time.',
+    followUp: 'What would you have tried if that shop had sold out?',
+  },
+  {
+    skill: 'Follow-through',
+    prompt: 'How did you make sure the issue was resolved?',
+    answer: 'I stopped the original delivery, then ',
+    key: 'checked his account the next day to make sure he’d only been charged once.',
+    score: 82,
+    observation:
+      'Priya checked the payment. We still don’t know if she confirmed the outcome with the customer.',
+    followUp: 'What did you tell the customer after you checked his account?',
+  },
 ];
-export function VoicePrint() {
-  return (
-    <span className="fh-voiceprint" aria-hidden="true">
-      {waveform.map((peak, index) => (
-        <i key={index} style={{ height: peak + '%', animationDelay: -index * 0.17 + 's' }} />
-      ))}
-    </span>
-  );
-}
-
-export function CandidateAvatar() {
-  return (
-    <span className="fh-initials" aria-hidden="true">
-      MR
-    </span>
-  );
-}
-
-export function ScoreRing() {
-  return (
-    <span className="fh-score-ring">
-      <strong>88</strong>
-      <small>/100</small>
-    </span>
-  );
-}
-
-export function SkillBars() {
-  return (
-    <div className="fh-bars">
-      {(
-        [
-          ['Research', 90],
-          ['Prototyping', 86],
-          ['Communication', 88],
-        ] as const
-      ).map(([label, score]) => (
-        <div key={label}>
-          <span>{label}</span>
-          <b>{score}</b>
-          <i>
-            <span style={{ width: score + '%' }} />
-          </i>
-        </div>
-      ))}
-    </div>
-  );
-}
 
 export function InterviewDemoSection() {
+  const [index, setIndex] = useState(0);
+  const item = samples[index];
   return (
-    <>
-      <div className="fh-window-label">
-        <AudioLines /> FlexHire interviewer <small>3 of 6</small>
-      </div>
-      <p className="fh-prompt">How did user research change a design you shipped?</p>
-      <div className="fh-reply">
-        <div className="fh-person">
-          <CandidateAvatar />
-          <strong>Maya Rao</strong>
-          <VoicePrint />
-        </div>
-        <p>
-          “I watched five shoppers miss the guest checkout link. We moved it above the form, and{' '}
-          <mark>completed orders rose 12%</mark> in our A/B test.”
-        </p>
-      </div>
-    </>
-  );
-}
-
-export function CalendarDemo() {
-  return (
-    <>
-      <div className="fh-window-label">
-        <CalendarDays /> Monday <small>Recruiter calendar</small>
-      </div>
-      <div className="fh-calendar">
-        <InterviewArt scene="busy" />
-        <div>
-          {['Screening call', 'Reschedule', 'Screening call', 'Write up notes'].map(
-            (item, index) => (
-              <div key={index}>
-                <Clock3 size={15} /> {9 + index}:00 <strong>{item}</strong>
+    <section
+      id="inside-interview"
+      aria-labelledby="example-heading"
+      className="fh-example r1-section"
+    >
+      <div className="r1-container">
+        <h2 id="example-heading">What would you ask Priya next?</h2>
+        <p className="fh-subtitle">A sample interview for a customer support role.</p>
+        <div className="fh-conversation">
+          <div id="sample-answer">
+            <div className="fh-question-controls">
+              <strong>
+                Question {index + 1} of {samples.length}
+              </strong>
+              <button
+                type="button"
+                disabled={!index}
+                aria-label="Previous question"
+                onClick={() => setIndex(index - 1)}
+              >
+                <ArrowLeft size={18} />
+              </button>
+              <button
+                type="button"
+                disabled={index === samples.length - 1}
+                aria-label="Next question"
+                onClick={() => setIndex(index + 1)}
+              >
+                <ArrowRight size={18} />
+              </button>
+            </div>
+            <div aria-live="polite" aria-atomic="true">
+              <div key={item.skill} className="fh-response">
+                <h3>{item.prompt}</h3>
+                <p>Priya’s answer</p>
+                <blockquote>
+                  “{item.answer}
+                  <mark>{item.key}</mark>
+                  {item.after}”
+                </blockquote>
               </div>
-            ),
-          )}
+            </div>
+          </div>
+          <aside id="sample-scorecard" aria-labelledby="sample-scorecard-heading">
+            <div className="fh-review-title">
+              <h3 id="sample-scorecard-heading">Priya’s scorecard</h3>
+              <span>
+                86<small> / 100</small>
+              </span>
+            </div>
+            <div className="fh-ratings">
+              {samples.map((question, i) => (
+                <button
+                  type="button"
+                  key={question.skill}
+                  aria-pressed={index === i}
+                  onClick={() => setIndex(i)}
+                >
+                  {question.skill} <span>{question.score}</span>
+                </button>
+              ))}
+            </div>
+            <div className="fh-review-note" aria-live="polite">
+              <strong>What the AI picked up</strong>
+              <p>{item.observation}</p>
+              <strong>One question for your next call</strong>
+              <p>{item.followUp}</p>
+            </div>
+            <a className="fh-text-link fh-answer-link" href="#sample-answer">
+              Read Priya’s answer to question {index + 1}
+            </a>
+          </aside>
         </div>
       </div>
-    </>
-  );
-}
-
-export function InviteDemo() {
-  return (
-    <>
-      <div className="fh-window-label">
-        <Send /> Interview invitation{' '}
-        <small>
-          <CheckCheck size={17} /> Sent
-        </small>
-      </div>
-      <div className="fh-person">
-        <CandidateAvatar />
-        <div>
-          <strong>Maya Rao</strong>
-          <p>Product designer</p>
-        </div>
-      </div>
-      <div className="fh-reply">
-        <strong>Hi Maya,</strong>
-        <p>
-          We’d love to hear about your design process. Open your interview link and answer six
-          questions when you’re ready.
-        </p>
-        <span className="fh-format">
-          <Mic size={15} /> Voice or text <Check size={16} /> Browser link
-        </span>
-      </div>
-    </>
-  );
-}
-
-export function ScorecardDemo() {
-  return (
-    <>
-      <div className="fh-window-label">
-        <Sparkles /> Sample scorecard <small>6 answers</small>
-      </div>
-      <div className="fh-person">
-        <CandidateAvatar />
-        <div>
-          <strong>Maya Rao</strong>
-          <p>Product designer</p>
-        </div>
-        <ScoreRing />
-      </div>
-      <SkillBars />
-      <p className="fh-evidence">
-        Maya spotted a checkout problem in five sessions and tested a change that increased orders
-        by 12%.
-      </p>
-    </>
+    </section>
   );
 }

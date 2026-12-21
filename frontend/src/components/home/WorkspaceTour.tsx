@@ -1,136 +1,101 @@
 import { useState } from 'react';
-import {
-  ArrowUpRight,
-  BriefcaseBusiness,
-  FileChartColumn,
-  Users,
-  Check,
-  Clock,
-  LayoutGrid,
-} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { RevealBlock } from './RevealBlock';
-import { CandidateAvatar, SkillBars, ScoreRing } from './InterviewDemoSection';
+import { ArrowRight, Users, ListChecks, NotebookPen } from 'lucide-react';
 
 const views = [
-  {
-    title: 'Interviews',
-    Icon: BriefcaseBusiness,
-    caption: 'Choose a role, adjust the questions and set a time limit.',
-    path: '/app/interviews',
-  },
-  {
-    title: 'Candidates',
-    Icon: Users,
-    caption: 'Check who received an invite and who finished their interview.',
-    path: '/app/candidates',
-  },
-  {
-    title: 'Reports',
-    Icon: FileChartColumn,
-    caption: 'Compare skills and read each answer before you decide.',
-    path: '/app',
-  },
-];
-
-function Example({ view }: { view: string }) {
-  if (view === 'Reports')
-    return (
-      <div className="fh-tour-report">
-        <div className="fh-person">
-          <CandidateAvatar />
-          <div>
-            <strong>Maya Rao</strong>
-            <p>Product designer</p>
-          </div>
-          <ScoreRing />
-        </div>
-        <SkillBars />
-      </div>
-    );
-  const rows =
-    view === 'Interviews'
-      ? [
-          ['Product designer', '6 questions', '15 min'],
-          ['Sales executive', '5 questions', '12 min'],
-          ['Data analyst', '6 questions', '20 min'],
-        ]
-      : [
-          ['Maya Rao', 'Product designer', 'Complete'],
-          ['Alex Yu', 'Sales executive', 'Invited'],
-          ['Riya Das', 'Data analyst', 'Invited'],
-        ];
-  return (
-    <ul>
-      {rows.map(([name, detail, status], index) => (
-        <li key={name}>
-          {view === 'Interviews' ? (
-            <span className="fh-tour-icon">
-              <BriefcaseBusiness size={20} />
-            </span>
-          ) : index === 0 ? (
-            <CandidateAvatar />
-          ) : (
-            <span className="fh-tour-icon">{name.charAt(0)}</span>
-          )}
-          <div>
-            <strong>{name}</strong>
-            <p>{detail}</p>
-          </div>
-          <span>
-            {status === 'Complete' ? <Check size={16} /> : <Clock size={15} />}
-            {status}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
+  { id: 'people', label: 'Compare answers', icon: Users },
+  { id: 'skills', label: 'Choose skills', icon: ListChecks },
+  { id: 'notes', label: 'Plan a follow-up', icon: NotebookPen },
+] as const;
+const applicants = [
+  ['Priya Nair', 'He needed it by four, not just by the end of the day.', 86],
+  ['Rhea Shah', 'I stayed on the phone while she checked the replacement order.', 83],
+  ['Kabir Ali', 'I asked the courier to call me when the parcel arrived.', 78],
+] as const;
 
 export function WorkspaceTour() {
-  const [selected, setSelected] = useState(0);
-  const view = views[selected];
   const { isAuthenticated } = useAuth();
+  const [view, setView] = useState<(typeof views)[number]['id']>('people');
+
+  const destination =
+    view === 'skills' ? '/app/interviews' : view === 'people' ? '/app/candidates' : '/app';
   return (
-    <section id="workspace-tour" className="fh-tour" aria-labelledby="dashboard-heading">
+    <section
+      id="workspace-tour"
+      className="fh-tour r1-section"
+      aria-labelledby="workspace-tour-heading"
+    >
       <div className="r1-container">
-        <RevealBlock>
-          <span className="fh-kicker">
-            <LayoutGrid size={17} /> Recruiter dashboard
-          </span>
-          <h2 id="dashboard-heading">Your hiring workspace.</h2>
-          <div role="group" aria-label="Explore dashboard views" className="fh-views">
-            {views.map(({ title, Icon }, index) => (
-              <button
-                key={title}
-                type="button"
-                aria-pressed={index === selected}
-                onClick={() => setSelected(index)}
-              >
-                <Icon size={18} />
-                {title}
+        <div>
+          <h2 id="workspace-tour-heading">Your side of the interview</h2>
+          <p className="fh-subtitle">
+            Explore a sample hiring workspace. Your team decides who moves forward.
+          </p>
+          <div role="group" aria-label="Workspace views" className="fh-tour-actions">
+            {views.map(({ id, label, icon: Icon }) => (
+              <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
+                <Icon size={18} aria-hidden="true" />
+                {label}
               </button>
             ))}
           </div>
-        </RevealBlock>
-        <RevealBlock className="fh-desk" delayIndex={2}>
-          <div className="fh-glass">
-            <div className="fh-window-label">
-              <view.Icon />
-              {view.title}
-              <small>Sample workspace</small>
-            </div>
-            <div className="fh-view" key={selected}>
-              <Example view={view.title} />
-            </div>
-          </div>
-        </RevealBlock>
-        <p aria-live="polite">{view.caption}</p>
-        <Link to={isAuthenticated ? view.path : '/signup'} className="fh-start">
-          {isAuthenticated ? 'Open workspace' : 'Start free trial'}
-          <ArrowUpRight size={18} />
-        </Link>
+          <Link className="fh-text-link mt-4" to={isAuthenticated ? destination : '/signup'}>
+            {isAuthenticated ? 'Open workspace' : 'Start free trial'}{' '}
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+        <div className="fh-tour-preview" aria-live="polite">
+          <p>Customer support · Sample role</p>
+          {view === 'people' && (
+            <ul>
+              {applicants.map(([name, quote, score]) => (
+                <li key={name}>
+                  <h3>
+                    {name}
+                    <span>{score}/100</span>
+                  </h3>
+                  <p>“{quote}”</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          {view === 'skills' && (
+            <ul>
+              <li>
+                <h3>Listening</h3>
+                <p>Did they find out why the delivery mattered?</p>
+              </li>
+              <li>
+                <h3>Problem solving</h3>
+                <p>Could the customer actually use the solution they offered?</p>
+              </li>
+              <li>
+                <h3>Follow-through</h3>
+                <p>How did they check that the problem was resolved?</p>
+              </li>
+            </ul>
+          )}
+          {view === 'notes' && (
+            <ul>
+              <li>
+                <h3>Priya Nair</h3>
+                <p>“I called the nearest shop and asked them to hold the same toy.”</p>
+              </li>
+              <li>
+                <h3>Recruiter’s note</h3>
+                <p>
+                  Priya found a local solution under pressure. I’d like to hear how she handles a
+                  situation she can’t fix straight away.
+                </p>
+              </li>
+              <li>
+                <h3>Ask on the next call</h3>
+                <p>“What would you have tried if that shop had sold out?”</p>
+              </li>
+            </ul>
+          )}
+        </div>
       </div>
     </section>
   );

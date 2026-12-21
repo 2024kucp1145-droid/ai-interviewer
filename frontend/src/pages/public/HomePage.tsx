@@ -13,9 +13,9 @@ import { FinalCtaSection } from '@/components/home/FinalCtaSection';
 
 export function HomePage() {
   useDocumentHead({
-    title: 'FlexHire — First-round interviews and candidate scorecards',
+    title: 'FlexHire — Get to know your candidates',
     description:
-      'Set up a role, invite candidates to interview by voice or text, and review their answers alongside skill scores.',
+      'Invite candidates to a first interview by voice or text. Read their answers and decide who you’d like to meet.',
   });
 
   const navigate = useNavigate();

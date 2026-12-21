@@ -20,10 +20,10 @@ export function CapabilitiesSection() {
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 id="capabilities-heading" className="fh-heading">
-              Start with a role
+              Who’s joining your team?
             </h2>
             <p className="mt-3 text-[var(--muted)]">
-              Edit the skills and questions before you send an invitation.
+              Choose a starting point. You can edit every question.
             </p>
           </div>
           <Link className="r1-btn-secondary" to={destination('/app/templates')}>

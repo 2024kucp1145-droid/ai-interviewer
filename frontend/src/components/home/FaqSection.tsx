@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ChevronDown } from 'lucide-react';
 import { RevealBlock } from '@/components/home/RevealBlock';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
@@ -13,27 +13,33 @@ interface FaqItem {
 const FAQ_ITEMS: FaqItem[] = [
   {
     id: 'beginner',
-    question: 'Do I need any technical skills to set up and run interviews?',
+    question: 'How do I set up my first interview?',
     answer:
-      'Choose a role template, review the suggested skills and questions, then set the interview length and send an invitation.',
+      'Pick a role, edit the suggested questions and choose how long the interview should last. Then send the link to your candidates.',
   },
   {
     id: 'candidate-setup',
     question: 'Do candidates need to download an app or create an account?',
     answer:
-      'Candidates can take the interview from their invitation link in a browser. They can speak or type their answers.',
+      'No. Open the invitation link in a browser and check your audio. You can speak or type your answers.',
   },
   {
     id: 'roles',
     question: 'Which types of jobs work with FlexHire?',
     answer:
-      'Any role that starts with a screening conversation — customer support, sales, operations, marketing, finance, management, as well as software and engineering jobs.',
+      'You can start with a template for customer support, sales, engineering and many other roles, or write your own questions.',
   },
   {
     id: 'followups',
     question: 'Who reviews the interview answers?',
     answer:
-      'FlexHire suggests skill scores and highlights examples from the interview. The hiring team checks the evidence and makes the decision.',
+      'FlexHire suggests scores and highlights parts of each answer. The hiring team reads the answers and makes the decision.',
+  },
+  {
+    id: 'feedback',
+    question: 'Where can I see my interview report?',
+    answer:
+      'Open My reports with the email you used for the interview. Your AI report and any feedback shared by the hiring team appear there.',
   },
   {
     id: 'sharing',
@@ -51,6 +57,7 @@ const FAQ_ITEMS: FaqItem[] = [
 
 export function FaqSection() {
   const [openId, setOpenId] = useState<string>(FAQ_ITEMS[0].id);
+  const reduceMotion = useReducedMotion();
 
   return (
     <section
@@ -68,7 +75,7 @@ export function FaqSection() {
               Common questions
             </h2>
             <p className="mt-3 max-w-[36ch] text-[16px] leading-[1.6] text-[var(--muted)]">
-              What to expect before, during, and after a first-round interview.
+              A few things you might want to know before you start.
             </p>
           </RevealBlock>
 
@@ -103,7 +110,10 @@ export function FaqSection() {
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: 'auto', opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                          transition={{
+                            duration: reduceMotion ? 0 : 0.2,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
                           className="overflow-hidden"
                         >
                           <p className="max-w-[65ch] px-6 pb-5 text-[15px] leading-[1.6] text-[var(--muted)]">

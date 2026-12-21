@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Eye, EyeOff, KeyRound, Mail } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { InterviewArt } from '@/components/shared/InterviewArt';
 import { AccessHeader } from '@/components/auth/AccessHeader';
 import { GoogleMark, GitHubMark } from '@/components/auth/ProviderMarks';
 import { CaptchaField } from '@/components/auth/CaptchaField';
@@ -366,11 +365,17 @@ export function AuthPage() {
       <main className="fh-auth">
         <section className="fh-auth-art">
           <span>FlexHire for recruiters</span>
-          <h2>From first question to shortlist.</h2>
-          <InterviewArt />
+          <h2>What would you like to ask?</h2>
+          <img
+            className="fh-auth-portrait"
+            alt=""
+            width="1402"
+            height="1122"
+            src={new URL('../../assets/priya-interview.webp', import.meta.url).href}
+          />
           <p>
-            Choose your questions. FlexHire runs the interview. You review the answers and decide
-            who moves forward.
+            Start with a role you’re hiring for. You can change the questions and try the interview
+            before you send anyone a link.
           </p>
         </section>
         <MagicBentoPanel radius={24} bodyClassName="fh-access-form">
@@ -384,7 +389,6 @@ export function AuthPage() {
                     ? 'Reset your password'
                     : 'Recruiter sign in'}
             </h1>
-            <InterviewArt scene="ai" />
           </div>
           {mode === 'signup' && !otpStep && (
             <p className="mt-2 text-[var(--muted)]">Your first ten interviews are free.</p>
@@ -401,7 +405,8 @@ export function AuthPage() {
                 itemStyle="text"
                 hoverEffect="glide"
                 indicator="pill"
-                accent
+                highlightColor="var(--accent)"
+                highlightTextColor="var(--button-ink)"
                 intro={false}
                 collapse="never"
                 ariaLabel="Authentication mode"

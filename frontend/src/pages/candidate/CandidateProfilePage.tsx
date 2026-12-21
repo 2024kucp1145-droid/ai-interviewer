@@ -1,6 +1,5 @@
 import { CandidateNav } from '@/components/candidate/CandidateNav';
 import { AccessHeader } from '@/components/auth/AccessHeader';
-import { InterviewArt } from '@/components/shared/InterviewArt';
 import { Assistant } from '@/components/support/Support';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -155,7 +154,6 @@ export function CandidateProfilePage() {
         <CandidateNav />
         <div className="fh-candidate-title">
           <h1 className="font-display text-4xl tracking-tight">My interview reports</h1>
-          <InterviewArt scene="ai" />
         </div>
         {!token && (
           <p className="mt-3 text-[var(--muted)]">

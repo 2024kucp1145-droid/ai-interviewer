@@ -1,83 +1,64 @@
 import { Link } from 'react-router-dom';
-import { InterviewArt } from '@/components/shared/InterviewArt';
-import {
-  ArrowDown,
-  ArrowUpRight,
-  AudioLines,
-  CheckCheck,
-  CirclePlay,
-  Mic,
-  Send,
-} from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import { ScoreRing, SkillBars, VoicePrint } from './InterviewDemoSection';
+
+const interview = new URL('../../assets/priya-interview.webp', import.meta.url).href;
 
 export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
   const { isAuthenticated } = useAuth();
   return (
-    <section aria-labelledby="hero-heading" className="fh-hero">
-      <div className="fh-orbit" aria-hidden="true">
-        <div className="fh-orbit-card fh-video">
-          <div className="fh-glass">
-            <InterviewArt scene="ai" />
-            <span className="fh-live">Interview</span>
-            <div>
-              AI interviewer <Mic size={18} />
-            </div>
+    <section className="fh-hero" aria-labelledby="hero-heading">
+      <div className="r1-container fh-hero-grid">
+        <div className="fh-intro">
+          <h1 id="hero-heading">
+            Meet the person
+            <br />
+            <em>
+              behind the{' '}
+              <span>
+                résumé.
+                <svg viewBox="0 0 240 20" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M4 15Q94 -3 234 8Q136 3 30 16" />
+                </svg>
+              </span>
+            </em>
+          </h1>
+          <p className="fh-hero-copy">
+            FlexHire runs a short AI interview by voice or text. Read each candidate’s answers and
+            decide who to meet next.
+          </p>
+          <div className="fh-hero-actions">
+            <button type="button" onClick={onStartTrial} className="r1-btn-primary">
+              {isAuthenticated ? 'Open workspace' : 'Start free trial'}
+              <ArrowRight size={18} aria-hidden="true" />
+            </button>
+            <a href="#inside-interview" className="fh-text-link">
+              See an example <ArrowDown size={16} aria-hidden="true" />
+            </a>
           </div>
+          <p className="fh-hero-invite">
+            Have an invitation? <Link to="/interview">Join your interview</Link>
+          </p>
         </div>
-        <div className="fh-orbit-card fh-result">
-          <div className="fh-glass">
-            <div>
-              <ScoreRing />
-              <strong>
-                AI scorecard<small>Product designer</small>
-              </strong>
-            </div>
-            <SkillBars />
-          </div>
-        </div>
-        <div className="fh-orbit-card fh-note">
-          <div className="fh-glass">
-            <span>
-              <Send size={21} />
+        <div className="fh-portrait">
+          <img
+            width="1402"
+            height="1122"
+            fetchPriority="high"
+            alt="Priya answering an interview question at her kitchen table"
+            src={interview}
+          />
+          <a className="fh-sample-note" href="#sample-scorecard">
+            <span className="fh-note-score">
+              86<small>/100</small>
             </span>
-            <strong>
-              Invite sent<small>To Maya Rao</small>
-            </strong>
-            <CheckCheck size={19} />
-          </div>
-        </div>
-        <div className="fh-orbit-card fh-sound">
-          <div className="fh-glass">
-            <div>
-              <AudioLines size={19} /> Voice answer <small>0:24</small>
-            </div>
-            <VoicePrint />
-          </div>
-        </div>
-      </div>
-      <div className="fh-title">
-        <h1 id="hero-heading">FlexHire</h1>
-        <p>AI interviews. Human decisions.</p>
-        <div className="fh-actions">
-          <button type="button" onClick={onStartTrial} className="fh-start">
-            {isAuthenticated ? 'Open workspace' : 'Start free trial'} <ArrowUpRight size={18} />
-          </button>
-          <a href="#inside-interview" className="fh-watch">
-            <CirclePlay size={19} />
-            See demo
+            <span>
+              <small>Sample scorecard</small>Priya Nair
+            </span>
+            <ArrowUpRight aria-hidden="true" size={19} />
           </a>
         </div>
-        <Link className="fh-invitation" to="/interview">
-          Have an invitation? <span>Join interview</span>{' '}
-          <ArrowUpRight size={16} aria-hidden="true" />
-        </Link>
       </div>
-      <a className="fh-explore" href="#how-it-works">
-        <ArrowDown size={18} />
-        Scroll to explore
-      </a>
     </section>
   );
 }

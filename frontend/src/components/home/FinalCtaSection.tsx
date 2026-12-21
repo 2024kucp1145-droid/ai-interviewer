@@ -1,20 +1,24 @@
-import { ArrowUpRight } from 'lucide-react';
-import { RevealBlock } from './RevealBlock';
+import { ArrowRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
 
 export function FinalCtaSection({ onStartTrial }: { onStartTrial: () => void }) {
+  const { isAuthenticated } = useAuth();
   return (
     <section className="fh-finale" aria-labelledby="cta-heading">
-      <RevealBlock>
-        <h2 id="cta-heading">Ready for your first interview?</h2>
-        <div className="fh-actions">
-          <button type="button" onClick={onStartTrial} className="fh-start">
-            Set up an interview <ArrowUpRight size={18} />
+      <div className="r1-container">
+        <h2 id="cta-heading">Who are you hiring?</h2>
+        <p>Pick a role and read through the questions before you invite anyone.</p>
+        <div className="flex flex-wrap justify-center items-center gap-4">
+          <button type="button" onClick={onStartTrial} className="r1-btn-primary">
+            {isAuthenticated ? 'Open workspace' : 'Start free trial'}{' '}
+            <ArrowRight size={16} aria-hidden="true" />
           </button>
-          <a href="#sample-scorecard" className="fh-watch">
-            See sample scorecard
-          </a>
+          <Link to="/pricing" className="fh-text-link">
+            View pricing
+          </Link>
         </div>
-      </RevealBlock>
+      </div>
     </section>
   );
 }

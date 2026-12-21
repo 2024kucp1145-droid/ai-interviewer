@@ -1,8 +1,7 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 
-import PillNav from '@/components/reactbits/PillNav';
 import { useTheme } from '@/hooks/useTheme';
 import { useAuth } from '@/contexts/AuthContext';
 import { Brand } from './Brand';
@@ -11,7 +10,7 @@ import { isSafeUrl } from '@/lib/sanitizeHtml';
 
 const NAV_LINKS = [
   { label: 'How it works', to: '/#how-it-works' },
-  { label: 'Interview demo', to: '/#inside-interview' },
+  { label: 'Sample interview', to: '/#inside-interview' },
   { label: 'Pricing', to: '/pricing' },
   { label: 'Join interview', to: '/interview' },
   { label: 'My reports', to: '/portal/profile' },
@@ -48,6 +47,7 @@ export function SiteHeader() {
     ...customHeaderLinks,
   ];
 
+  const menuOnly = customHeaderLinks.length > 0;
   const handleLinkClick = (to: string) => {
     setMobileOpen(false);
     if (to.startsWith('/#') && location.pathname === '/') {
@@ -58,13 +58,13 @@ export function SiteHeader() {
 
   return (
     <header
-      className="fh-site-header sticky top-0 z-40 border-b backdrop-blur-md"
+      className="fh-site-header sticky top-0 z-40 border-b"
       style={{
-        backgroundColor: 'var(--header-bg)',
+        backgroundColor: 'var(--bg)',
         borderColor: 'var(--border)',
       }}
     >
-      <div className="r1-container flex h-[74px] items-center justify-between gap-2">
+      <div className="r1-container flex h-[68px] items-center justify-between gap-4">
         {/* Brand */}
         <Link
           to={location.pathname === '/' ? '/#top' : '/'}
@@ -76,49 +76,62 @@ export function SiteHeader() {
         </Link>
 
         {/* Desktop Nav */}
-        <div className="hidden min-w-0 flex-1 justify-center lg:flex">
-          <PillNav
-            ariaLabel="Primary navigation"
-            theme={location.pathname === '/' ? 'dark' : 'auto'}
-            layout="joined"
-            size="sm"
-            surface="none"
-            itemStyle="text"
-            hoverEffect="glide"
-            indicator="pill"
-            collapse="auto"
-            intro={false}
-            style={
-              {
-                '--pn-shadow': 'none',
-              } as CSSProperties
-            }
-            activeValue={
-              allNavItems.find((item) =>
-                item.to && item.to.startsWith('/#')
-                  ? location.pathname === '/' && location.hash === item.to.slice(1)
-                  : item.to
-                    ? location.pathname.startsWith(item.to)
-                    : false,
-              )?.to ?? ''
-            }
-            items={allNavItems.map((item) => ({
-              value: item.to || item.href || item.label,
-              label: item.label,
-              ...(item.to ? { to: item.to } : { href: item.href }),
-            }))}
-            onItemClick={(item) => handleLinkClick(item.to || item.href || '/')}
-          />
-        </div>
+        <nav
+          aria-label="Primary navigation"
+          className={`hidden min-w-0 flex-1 items-center justify-center gap-1 ${menuOnly ? '2xl:flex' : 'lg:flex'}`}
+        >
+          {allNavItems.map((item) => {
+            const active = item.to
+              ? item.to.startsWith('/#')
+                ? location.pathname === '/' && location.hash === item.to.slice(1)
+                : location.pathname.startsWith(item.to)
+              : false;
+            const linkCls = `relative inline-flex h-[40px] items-center rounded-[8px] px-3 text-[14px] font-medium whitespace-nowrap no-underline transition-colors duration-150 ${
+              active
+                ? 'text-[var(--text)] font-semibold'
+                : 'text-[var(--muted)] hover:text-[var(--text)] hover:bg-[var(--surface-subtle)]'
+            }`;
+            const activeBar = active ? (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 bottom-1 left-3 h-[2px] rounded-full bg-[var(--accent)]"
+              />
+            ) : null;
+
+            return item.href ? (
+              <a
+                key={item.href}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => handleLinkClick(item.href || '/')}
+                className={linkCls}
+              >
+                {item.label}
+              </a>
+            ) : (
+              <Link
+                key={item.to}
+                to={item.to}
+                aria-current={active ? 'page' : undefined}
+                onClick={() => handleLinkClick(item.to)}
+                className={linkCls}
+              >
+                {item.label}
+                {activeBar}
+              </Link>
+            );
+          })}
+        </nav>
 
         {/* Right Controls */}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2.5">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] transition-colors duration-150 hover:border-[var(--border-strong)]"
+            className="inline-flex h-[42px] w-[42px] cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] transition-colors duration-150 hover:border-[var(--accent)]"
           >
             {isDark ? <Sun size={17} strokeWidth={1.75} /> : <Moon size={17} strokeWidth={1.75} />}
           </button>
@@ -143,7 +156,7 @@ export function SiteHeader() {
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-panel"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] lg:hidden"
+            className={`inline-flex h-[42px] w-[42px] cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] ${menuOnly ? '2xl:hidden' : 'lg:hidden'}`}
           >
             {mobileOpen ? (
               <X size={18} strokeWidth={1.75} />
@@ -158,7 +171,7 @@ export function SiteHeader() {
       {mobileOpen && (
         <div
           id="mobile-nav-panel"
-          className="max-h-[calc(100dvh-74px)] overflow-y-auto border-t border-[var(--border)] bg-[var(--surface)] lg:hidden"
+          className={`max-h-[calc(100dvh-74px)] overflow-y-auto border-t border-[var(--border)] bg-[var(--surface)] ${menuOnly ? '2xl:hidden' : 'lg:hidden'}`}
         >
           <div className="r1-container flex flex-col gap-1 py-4">
             {allNavItems.map((item) =>
