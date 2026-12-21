@@ -308,12 +308,22 @@ export function AuthPage() {
     setBusy(true);
     try {
       const res = await sendMagicLink(email, captchaPayload);
-      setStatusMsg(res.message || `Magic link sent to ${email.trim().toLowerCase()}.`);
+      setStatusMsg(res.message || `Sign-in link sent to ${email.trim().toLowerCase()}.`);
     } catch (err) {
       if (err instanceof ApiError && err.payload?.captchaFailed) {
         setCaptchaRefresh((n) => n + 1);
       }
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to send magic link.');
+      if (
+        err instanceof Error &&
+        /status code returned from hook|error sending magic link/i.test(err.message)
+      ) {
+        selectMethod('password');
+        setErrorMsg(
+          'Email links are unavailable right now. Use your password or another sign-in method.',
+        );
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : 'Unable to send a sign-in link.');
+      }
     } finally {
       setBusy(false);
     }

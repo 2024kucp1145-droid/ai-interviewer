@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, KeyRound, Loader2, Mail, Moon, Sun, ShieldCheck } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { AUTH_MODE_LABELS } from './session';
+import type { AuthMode } from './types';
 import { GoogleMark, GitHubMark } from '@/components/auth/ProviderMarks';
 import type { AdminConsoleModel } from './useAdminConsole';
 export function SignIn({ model }: { model: AdminConsoleModel }) {
@@ -52,6 +53,16 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
     handleResetRequest,
     handleResetVerify,
   } = model;
+  const switchMode = (mode: AuthMode) => {
+    setAuthMode(mode);
+    setAuthStep('request');
+    setAuthError('');
+    setAuthHint('');
+    setProviderError('');
+    setProviderNotice('');
+    setProviderPassword('');
+    setAuthOtp('');
+  };
   return (
     <>
       <div className="fh-admin-login flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
@@ -115,14 +126,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                     key={m}
                     aria-pressed={authMode === m}
                     type="button"
-                    onClick={() => {
-                      setAuthMode(m);
-                      setAuthStep('request');
-                      setAuthError('');
-                      setAuthHint('');
-                      setProviderError('');
-                      setProviderNotice('');
-                    }}
+                    onClick={() => switchMode(m)}
                     className="rounded-[6px] py-2 font-sans text-[13px] uppercase tracking-[0.06em] transition-colors"
                     style={{
                       backgroundColor: authMode === m ? 'var(--surface)' : 'transparent',
@@ -166,6 +170,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
               <div className="mt-5 space-y-4">
                 {providerNotice && (
                   <div
+                    role="status"
                     className="rounded-[8px] border px-3.5 py-2.5 text-[13px]"
                     style={{
                       borderColor: 'var(--status-green-text)',
@@ -179,6 +184,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
 
                 {providerError && (
                   <div
+                    role="alert"
                     className="rounded-[8px] border px-3.5 py-2.5 text-[13px]"
                     style={{
                       borderColor: 'var(--status-red-text)',
@@ -186,7 +192,14 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                       color: 'var(--status-red-text)',
                     }}
                   >
-                    {providerError}
+                    <p>{providerError}</p>
+                    <button
+                      type="button"
+                      className="mt-1 min-h-10 font-semibold underline underline-offset-4"
+                      onClick={() => switchMode('login')}
+                    >
+                      Use Admin ID instead
+                    </button>
                   </div>
                 )}
 
@@ -235,6 +248,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                     <input
                       id="admin-providerEmail"
                       type="email"
+                      autoComplete="email"
                       required
                       value={providerEmail}
                       onChange={(e) => setProviderEmail(e.target.value)}
@@ -252,6 +266,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                     <input
                       id="admin-providerPassword"
                       type="password"
+                      autoComplete="current-password"
                       value={providerPassword}
                       onChange={(e) => setProviderPassword(e.target.value)}
                       placeholder="Your password"
@@ -269,7 +284,11 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                     </button>
                     <button
                       type="button"
-                      onClick={handleProviderMagicLink}
+                      onClick={(event) => {
+                        if (event.currentTarget.form?.reportValidity()) {
+                          void handleProviderMagicLink(event);
+                        }
+                      }}
                       disabled={providerBusy}
                       className="r1-btn-secondary flex-1"
                     >
@@ -320,7 +339,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   ) : (
                     <KeyRound className="h-4 w-4" />
                   )}
-                  Send login OTP
+                  Email my sign-in code
                 </button>
               </form>
             )}

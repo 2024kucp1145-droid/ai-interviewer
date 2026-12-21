@@ -267,14 +267,23 @@ export function useAdminConsole() {
       }
       const { error } = await client.auth.signInWithOtp({
         email: cleanEmail,
-        options: { emailRedirectTo: getCanonicalRedirectUrl('/admin', config) },
+        options: {
+          emailRedirectTo: getCanonicalRedirectUrl('/admin', config),
+          shouldCreateUser: false,
+        },
       });
       if (error) throw error;
       setProviderNotice(
         `Magic link sent to ${cleanEmail}. Open it on this device to finish signing in.`,
       );
     } catch (err) {
-      setProviderError(err instanceof Error ? err.message : 'Could not send the magic link.');
+      if (err instanceof Error && /rate limit|after \d+ seconds/i.test(err.message)) {
+        setProviderError('Too many email requests. Please wait before requesting another link.');
+      } else {
+        setProviderError(
+          'We couldn’t send a sign-in link. Check your address or use your Admin ID to get an email code.',
+        );
+      }
     } finally {
       setProviderBusy(false);
     }
