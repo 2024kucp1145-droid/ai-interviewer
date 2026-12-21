@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { SampleAudio } from './SampleAudio';
 import { ArrowLeft, ArrowRight, AudioLines, Highlighter, ListChecks } from 'lucide-react';
 
@@ -147,9 +148,9 @@ export function InterviewDemoSection() {
               <strong>Ask next</strong>
               <p>{item.followUp}</p>
             </div>
-            <a className="fh-text-link fh-answer-link" href="#sample-answer">
+            <Link className="fh-text-link fh-answer-link" to="#sample-answer">
               Back to answer {index + 1}
-            </a>
+            </Link>
           </aside>
         </div>
       </div>

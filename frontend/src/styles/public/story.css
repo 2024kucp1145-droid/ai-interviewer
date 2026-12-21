@@ -174,7 +174,7 @@
   text-underline-offset: 4px;
 }
 
-/* Only the decorative edges overlap. Keep every real link and sheet in reading order. */
+/* Paper workbook. With reduced motion the chapters are an ordinary vertical list. */
 .fh-desk {
   isolation: isolate;
   overflow: clip;
@@ -182,6 +182,7 @@
   padding: clamp(88px, 13svh, 164px) 5% clamp(74px, 10svh, 122px);
 }
 .fh-book {
+  --pin: 116px;
   display: grid;
   gap: clamp(52px, 8svh, 88px);
   grid-template-columns: minmax(0, 1fr);
@@ -192,9 +193,91 @@
   position: relative;
   scroll-margin-top: 26px;
 }
+.fh-leaf {
+  position: relative;
+}
+.fh-fold {
+  display: none;
+}
+
+/* Each rail starts one turn before its anchor. Its sticky sheet waits underneath
+   the previous page, scrolls normally through any extra text, then pins at the end. */
+.fh-book[data-bound] {
+  display: block;
+  --pause: clamp(72px, 17svh, 168px);
+}
+.fh-book[data-bound] .fh-page {
+  display: flow-root;
+  pointer-events: none;
+}
+.fh-book[data-bound] .fh-page:not(:last-child) {
+  margin-bottom: calc(-1 * var(--read));
+}
+.fh-book[data-bound] .fh-page:not(:first-child) .fh-rail {
+  margin-top: calc(-1 * var(--travel));
+}
+.fh-book[data-bound] .fh-page:not(:first-child) .fh-rail::before,
+.fh-book[data-bound] .fh-page:not(:last-child) .fh-rail::after {
+  display: block;
+  content: '';
+  height: var(--travel);
+}
+.fh-book[data-bound] .fh-page:not(:last-child) .fh-rail::after {
+  height: calc(var(--pause) + var(--travel));
+}
+.fh-book[data-bound] .fh-leaf {
+  position: sticky;
+  top: calc(var(--pin) + var(--read) - var(--height));
+  bottom: calc(100dvh - var(--pin) - var(--height));
+  pointer-events: auto;
+}
+.fh-book[data-bound] .fh-sheet {
+  min-height: var(--read);
+}
+.fh-book[data-bound] .fh-leaf[data-covered] {
+  clip-path: inset(100%);
+  pointer-events: none;
+}
+.fh-leaf[data-underneath] {
+  clip-path: inset(-36px -48px max(-40px, calc(100% - var(--read) - var(--reveal))) -48px);
+}
+.fh-leaf[data-turning] .fh-paper-edges {
+  opacity: var(--stack-opacity);
+}
+.fh-leaf[data-turning] .fh-sheet {
+  box-shadow: none;
+  --cut: calc(100% - var(--read) + var(--crease));
+  clip-path: polygon(0 -100%, 100% -100%, 100% calc(var(--cut) - var(--rise)), 0 var(--cut));
+}
+.fh-leaf[data-turning] .fh-fold {
+  display: block;
+  pointer-events: none;
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--read) + var(--pin));
+  overflow: clip;
+  border-radius: 12px;
+}
+.fh-fold > div {
+  transform-origin: top left;
+  transform: translateY(calc(var(--crease) + var(--pin))) rotate(var(--angle));
+  filter: drop-shadow(0 8px 10px #14241547);
+}
+.fh-fold > div::before {
+  content: '';
+  position: absolute;
+  inset: auto -25% -1px 0;
+  height: var(--curl);
+  clip-path: var(--flap);
+  background:
+    linear-gradient(180deg, #14241914, #ffffff55 21%, transparent 44%, #1e281b33 88%, #111a1366),
+    repeating-linear-gradient(-7deg, transparent 0 24px, var(--border) 24px 25px),
+    color-mix(in srgb, var(--surface) 85%, var(--marker));
+}
 .fh-paper-edges {
   position: absolute;
   inset: 0 0 auto;
+  clip-path: inset(-30px 0 0);
   pointer-events: none;
 }
 .fh-paper-edges i {
@@ -407,25 +490,9 @@
   margin: 0 auto 24px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* A stable page supplies scroll progress, even for sheets taller than the viewport.
-     Stop moving as soon as the first third enters, leaving the reading area still. */
   @supports (animation-timeline: view()) {
     .fh-page {
       view-timeline-name: --chapter;
-      --paper-lift: 32px;
-    }
-    /* A fragment may target the answer while its parent is still below the viewport. */
-    .fh-conversation > [id] {
-      scroll-margin-top: var(--paper-lift);
-    }
-    .fh-sheet,
-    .fh-paper-edges {
-      animation: fh-settle ease-out both;
-      animation-timeline: --chapter;
-      animation-range: entry 0% entry 35%;
-    }
-    .fh-paper-edges {
-      --paper-lift: 60px;
     }
     .fh-plane g {
       animation: fh-fly ease-out both;
@@ -452,14 +519,6 @@
   }
   .fh-sheet .fh-tour-preview li:nth-child(3) {
     animation-delay: 0.16s;
-  }
-}
-@keyframes fh-settle {
-  from {
-    transform: translateY(var(--paper-lift));
-  }
-  to {
-    transform: none;
   }
 }
 @keyframes fh-score-fill {
@@ -830,6 +889,16 @@
 .fh-question-controls {
   padding-bottom: 16px;
   border-bottom: 1px solid var(--border);
+}
+@media (max-width: 879px) {
+  .fh-question-controls {
+    padding-inline-end: 36px;
+  }
+}
+@media (min-width: 640px) and (max-width: 879px) {
+  .fh-question-controls {
+    padding-inline-end: 60px;
+  }
 }
 .fh-question-controls strong {
   flex: 1;

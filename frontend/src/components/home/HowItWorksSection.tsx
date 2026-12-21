@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronRight, ClipboardList, FileCheck2, AudioLines } from 'lucide-react';
 
 const steps = [
@@ -65,13 +66,13 @@ export function HowItWorksSection() {
           src={new URL('../../assets/priya-interview.webp', import.meta.url).href}
         />
         <figcaption id="interview-step-preview" aria-live="polite" aria-atomic="true">
-          <a href={href}>
+          <Link to={href}>
             <Icon size={26} aria-hidden="true" />
             <span key={preview}>
               <small>{preview}</small>
               {action} <ArrowRight size={16} aria-hidden="true" />
             </span>
-          </a>
+          </Link>
         </figcaption>
       </figure>
     </section>

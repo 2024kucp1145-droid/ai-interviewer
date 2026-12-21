@@ -1,3 +1,6 @@
+import { useLayoutEffect, useRef } from 'react';
+import { useReducedMotion } from 'motion/react';
+import { bindPages } from './pageTurn';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { HowItWorksSection } from './HowItWorksSection';
 import { InterviewDemoSection } from './InterviewDemoSection';
@@ -14,48 +17,62 @@ const chapters = [
 ];
 
 export function InterviewStory({ onStartTrial }: { onStartTrial: () => void }) {
+  const book = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  useLayoutEffect(() => {
+    if (book.current && !reduced) return bindPages(book.current);
+  }, [reduced]);
+
   return (
     <div className="fh-desk">
-      <div className="fh-book">
+      <div className="fh-book" ref={book}>
         {chapters.map(({ id, title, view: View }, index) => {
           const previous = chapters[index - 1];
           const next = chapters[index + 1];
           return (
-            <div id={id} key={id} className="fh-page">
-              {/* Only the paper edges stack. Each chapter keeps its own space in the document. */}
-              {next && (
-                <div className="fh-paper-edges" aria-hidden="true">
-                  {chapters
-                    .slice(index + 1)
-                    .reverse()
-                    .map((chapter, i) => {
-                      const depth = chapters.length - index - i - 1;
-                      return (
-                        <i
-                          key={chapter.id}
-                          style={{ insetInline: depth * 1.5 + '%', top: -6 * depth }}
-                        />
-                      );
-                    })}
-                </div>
-              )}
-              <div className="fh-sheet">
-                <div className="fh-folio">
-                  <span>{title}</span>
-                  <span>
-                    {index + 1} / {chapters.length}
-                  </span>
-                </div>
-                <View onStartTrial={onStartTrial} />
-                <div className="fh-page-links">
-                  <a href={previous ? '#' + previous.id : '#top'}>
-                    <ArrowUp size={15} />
-                    {previous ? 'Previous' : 'Film'}
-                  </a>
-                  <a href={next ? '#' + next.id : '#pricing'}>
-                    {next?.title ?? 'Pricing'}
-                    <ArrowDown size={15} />
-                  </a>
+            <div id={id} key={id} className="fh-page" style={{ zIndex: chapters.length - index }}>
+              <div className="fh-rail">
+                <div className="fh-leaf">
+                  {next && (
+                    <div className="fh-paper-edges" aria-hidden="true">
+                      {chapters
+                        .slice(index + 1)
+                        .reverse()
+                        .map((chapter, i) => {
+                          const depth = chapters.length - index - i - 1;
+                          return (
+                            <i
+                              key={chapter.id}
+                              style={{ insetInline: depth * 1.5 + '%', top: -6 * depth }}
+                            />
+                          );
+                        })}
+                    </div>
+                  )}
+                  <div className="fh-sheet">
+                    <div className="fh-folio">
+                      <span>{title}</span>
+                      <span>
+                        {index + 1} / {chapters.length}
+                      </span>
+                    </div>
+                    <View onStartTrial={onStartTrial} />
+                    <div className="fh-page-links">
+                      <a href={previous ? '#' + previous.id : '#top'}>
+                        <ArrowUp size={15} />
+                        {previous ? 'Previous' : 'Film'}
+                      </a>
+                      <a href={next ? '#' + next.id : '#pricing'}>
+                        {next?.title ?? 'Pricing'}
+                        <ArrowDown size={15} />
+                      </a>
+                    </div>
+                  </div>
+                  {next && (
+                    <div className="fh-fold" aria-hidden="true">
+                      <div />
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

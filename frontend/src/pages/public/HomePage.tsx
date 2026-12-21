@@ -5,6 +5,7 @@ import { useDocumentHead } from '@/lib/seo';
 import { SiteHeader } from '@/components/layout/SiteHeader';
 import { SiteFooter } from '@/components/layout/SiteFooter';
 import { HeroSection } from '@/components/home/HeroSection';
+import { revealOnPage } from '@/components/home/pageTurn';
 import { InterviewStory } from '@/components/home/InterviewStory';
 import { PricingTeaserSection } from '@/components/home/PricingTeaserSection';
 import { FaqSection } from '@/components/home/FaqSection';
@@ -17,11 +18,15 @@ export function HomePage() {
   });
 
   const navigate = useNavigate();
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
   useEffect(() => {
     if (!hash) return;
-    document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash]);
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    const page = target.closest<HTMLElement>('.fh-book[data-bound] .fh-page');
+    if (page && page !== target) revealOnPage(target, page);
+    else target.scrollIntoView();
+  }, [hash, key]);
   const { isAuthenticated } = useAuth();
 
   const startTrial = () => navigate(isAuthenticated ? '/app' : '/signup');
