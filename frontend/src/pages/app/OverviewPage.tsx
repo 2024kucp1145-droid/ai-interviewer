@@ -32,68 +32,44 @@ import type { EnrichedInterviewRow, JobRecord } from '@/types/app';
 // Mounted only with the post-login overview, including its inline creation wizard.
 const overviewTheme = `
   .r1-workspace:has(.r1-workbench), body:has(.r1-workbench) .fh-support {
-    --bg: #f1f7ff;
-    --surface: #fcfdff;
-    --surface-subtle: #e5efff;
-    --paper-green: #e3efff;
-    --text: #122853;
-    --muted: #465e83;
-    --accent: #244dbb;
-    --accent-hover: #173c9c;
+    color-scheme: light;
+    --bg: #fff;
+    --surface: #fff;
+    --surface-subtle: #edf5ff;
+    --paper-green: #fff;
+    --text: #132f57;
+    --muted: #455d7c;
+    --accent: #1455c5;
+    --accent-hover: #0e409e;
     --button-ink: #fff;
-    --border: #cbdcf4;
-    --border-strong: #96b5e3;
-    --status-green-text: #175aaa;
-    --marker: #ffe5a3;
-    --sky-glow: #b7dfff70;
-    --header-bg: color-mix(in srgb, var(--surface) 85%, transparent);
+    --border: #b4d3fa;
+    --border-strong: #76aef0;
+    --status-green-text: #1559a6;
+    --marker: #d5ebff;
+    --header-bg: #fff;
     --accent-btn: var(--accent);
     --accent-btn-hover: var(--accent-hover);
     --accent-ink: var(--button-ink);
-    --accent-tint: color-mix(in srgb, var(--accent) 11%, transparent);
-    --hero-tint: color-mix(in srgb, var(--accent) 6%, transparent);
+    --accent-tint: #e6f1ff;
+    --hero-tint: #f1f8ff;
     --status-green-bg: var(--accent-tint);
     --fh-edge: var(--border);
-    --fh-shadow: 0 8px 26px -16px #18387355;
-  }
-  [data-theme='dark'] :is(.r1-workspace:has(.r1-workbench), .fh-support) {
-    --bg: #09142f;
-    --surface: #101f41;
-    --surface-subtle: #192f58;
-    --paper-green: #0e2046;
-    --text: #f1f7ff;
-    --muted: #b2c6e6;
-    --accent: #94d8ff;
-    --accent-hover: #c0efff;
-    --button-ink: #081b41;
-    --border: #2b4571;
-    --border-strong: #446695;
-    --status-green-text: #89d2ff;
-    --marker: #775224;
-    --sky-glow: #26429b55;
+    --fh-shadow: 0 6px 18px -10px #235da526;
   }
   .r1-workspace:has(.r1-workbench) {
-    background: radial-gradient(ellipse at 85% 0%, var(--sky-glow), transparent 65%), var(--bg);
+    background: var(--bg);
   }
   .r1-workspace .magic-bento__card {
     --mb-glow-rgb: 79, 149, 255 !important;
     --mb-accent-rgb: 79, 149, 255 !important;
     box-shadow: var(--fh-shadow);
+    border-color: var(--border);
+    background: linear-gradient(125deg, #fff, #f4faff 55%, #e5f2ff);
   }
   .r1-workspace .r1-workbench-role {
-    --text: #f8fbff;
-    --muted: #d5e6ff;
-    --accent: #a7e7ff;
-    --accent-btn: #b7ecff;
-    --accent-btn-hover: #d9f6ff;
-    --button-ink: #10265b;
-    --accent-ink: var(--button-ink);
-    --surface: #183679;
-    --border-strong: #789ee0;
-    color-scheme: dark;
     background:
-      radial-gradient(ellipse at 98% 115%, #1e78af 0%, transparent 55%),
-      linear-gradient(135deg, #101f53 5%, #233d8e 68%, #285cb1);
+      radial-gradient(ellipse at 5% 25%, #ffffffed, transparent 70%),
+      linear-gradient(115deg, #e1f2ff, #bcdeff);
   }
   .r1-workspace .r1-workbench-role::before {
     content: '';
@@ -102,27 +78,25 @@ const overviewTheme = `
     pointer-events: none;
     z-index: -1;
     background:
-      radial-gradient(circle at 20% 12%, #ffffffc9 1px, transparent 1.7px) 0 0 / 87px 95px,
-      radial-gradient(circle at 78% 52%, #f8fcff99 1.5px, transparent 2px) 0 0 / 123px 107px,
-      radial-gradient(circle at 40% 85%, #bde7ffbd 1px, transparent 1.6px) 0 0 / 63px 73px;
-    mask-image: linear-gradient(100deg, #0002 25%, #000 100%);
+      radial-gradient(circle at 20% 12%, white 1.5px, transparent 2px) 0 0 / 67px 89px,
+      radial-gradient(circle at 78% 52%, #fffe 2px, transparent 3px) 0 0 / 113px 103px,
+      radial-gradient(circle at 40% 85%, #fffd 1px, transparent 1.8px) 0 0 / 47px 59px;
+    mask-image: linear-gradient(100deg, #0002 15%, #000 85%);
   }
-  .r1-workspace .r1-workbench-role:not(:has(.fh-note))::after {
+  .r1-workspace .r1-workbench-role::after {
     content: '';
     position: absolute;
-    z-index: -1;
-    right: 7%;
-    top: 7%;
-    width: 35px;
-    height: 35px;
-    border-radius: 50%;
-    box-shadow: -8px 5px 0 -1px #ffdf99;
-    filter: drop-shadow(0 0 10px #ffdc9077);
     pointer-events: none;
+    z-index: -1;
+    inset: auto 0 0;
+    height: 48px;
+    background:
+      radial-gradient(ellipse 80% 95% at 98% 110%, #fff 99%, transparent 100%),
+      radial-gradient(ellipse 85% 70% at 23% 110%, #ffffffad 99%, transparent 100%);
   }
-  .r1-workspace .fh-workshop-actions a { color: #e2f6ff; }
+  .r1-workspace .fh-workshop-actions a { color: #12489f; }
   .r1-workspace .fh-workshop-guide {
-    background: radial-gradient(ellipse at 50% 20%, var(--sky-glow), transparent 75%);
+    background: radial-gradient(ellipse at 50% 25%, #dfedff, transparent 65%), white;
   }
   .r1-workspace .fh-note { stroke: #203e72; }
   .r1-workspace .fh-note [fill='#d7e7ce'] { fill: #c3e4ff; }
