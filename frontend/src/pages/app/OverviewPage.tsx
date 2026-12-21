@@ -29,6 +29,112 @@ import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 import type { EnrichedInterviewRow, JobRecord } from '@/types/app';
 
+// Mounted only with the post-login overview, including its inline creation wizard.
+const overviewTheme = `
+  .r1-workspace:has(.r1-workbench), body:has(.r1-workbench) .fh-support {
+    --bg: #f1f7ff;
+    --surface: #fcfdff;
+    --surface-subtle: #e5efff;
+    --paper-green: #e3efff;
+    --text: #122853;
+    --muted: #465e83;
+    --accent: #244dbb;
+    --accent-hover: #173c9c;
+    --button-ink: #fff;
+    --border: #cbdcf4;
+    --border-strong: #96b5e3;
+    --status-green-text: #175aaa;
+    --marker: #ffe5a3;
+    --sky-glow: #b7dfff70;
+    --header-bg: color-mix(in srgb, var(--surface) 85%, transparent);
+    --accent-btn: var(--accent);
+    --accent-btn-hover: var(--accent-hover);
+    --accent-ink: var(--button-ink);
+    --accent-tint: color-mix(in srgb, var(--accent) 11%, transparent);
+    --hero-tint: color-mix(in srgb, var(--accent) 6%, transparent);
+    --status-green-bg: var(--accent-tint);
+    --fh-edge: var(--border);
+    --fh-shadow: 0 8px 26px -16px #18387355;
+  }
+  [data-theme='dark'] :is(.r1-workspace:has(.r1-workbench), .fh-support) {
+    --bg: #09142f;
+    --surface: #101f41;
+    --surface-subtle: #192f58;
+    --paper-green: #0e2046;
+    --text: #f1f7ff;
+    --muted: #b2c6e6;
+    --accent: #94d8ff;
+    --accent-hover: #c0efff;
+    --button-ink: #081b41;
+    --border: #2b4571;
+    --border-strong: #446695;
+    --status-green-text: #89d2ff;
+    --marker: #775224;
+    --sky-glow: #26429b55;
+  }
+  .r1-workspace:has(.r1-workbench) {
+    background: radial-gradient(ellipse at 85% 0%, var(--sky-glow), transparent 65%), var(--bg);
+  }
+  .r1-workspace .magic-bento__card {
+    --mb-glow-rgb: 79, 149, 255 !important;
+    --mb-accent-rgb: 79, 149, 255 !important;
+    box-shadow: var(--fh-shadow);
+  }
+  .r1-workspace .r1-workbench-role {
+    --text: #f8fbff;
+    --muted: #d5e6ff;
+    --accent: #a7e7ff;
+    --accent-btn: #b7ecff;
+    --accent-btn-hover: #d9f6ff;
+    --button-ink: #10265b;
+    --accent-ink: var(--button-ink);
+    --surface: #183679;
+    --border-strong: #789ee0;
+    color-scheme: dark;
+    background:
+      radial-gradient(ellipse at 98% 115%, #1e78af 0%, transparent 55%),
+      linear-gradient(135deg, #101f53 5%, #233d8e 68%, #285cb1);
+  }
+  .r1-workspace .r1-workbench-role::before {
+    content: '';
+    position: absolute;
+    inset: -50px 0 0;
+    pointer-events: none;
+    z-index: -1;
+    background:
+      radial-gradient(circle at 20% 12%, #ffffffc9 1px, transparent 1.7px) 0 0 / 87px 95px,
+      radial-gradient(circle at 78% 52%, #f8fcff99 1.5px, transparent 2px) 0 0 / 123px 107px,
+      radial-gradient(circle at 40% 85%, #bde7ffbd 1px, transparent 1.6px) 0 0 / 63px 73px;
+    mask-image: linear-gradient(100deg, #0002 25%, #000 100%);
+  }
+  .r1-workspace .r1-workbench-role:not(:has(.fh-note))::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    right: 7%;
+    top: 7%;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    box-shadow: -8px 5px 0 -1px #ffdf99;
+    filter: drop-shadow(0 0 10px #ffdc9077);
+    pointer-events: none;
+  }
+  .r1-workspace .fh-workshop-actions a { color: #e2f6ff; }
+  .r1-workspace .fh-workshop-guide {
+    background: radial-gradient(ellipse at 50% 20%, var(--sky-glow), transparent 75%);
+  }
+  .r1-workspace .fh-note { stroke: #203e72; }
+  .r1-workspace .fh-note [fill='#d7e7ce'] { fill: #c3e4ff; }
+  .r1-workspace .fh-note [stroke='#759382'] { stroke: #6791c7; }
+  @media (prefers-reduced-motion: no-preference) {
+    .r1-workspace .r1-workbench-role::before {
+      animation: overview-snow 4.8s ease-out forwards;
+    }
+  }
+  @keyframes overview-snow { to { transform: translateY(44px); } }
+`;
+
 interface UsageResponse {
   totalJobs: number;
   completedInterviews: number;
@@ -262,6 +368,7 @@ export function OverviewPage() {
         )
       }
     >
+      <style>{overviewTheme}</style>
       <HiringWorkshop
         jobs={jobs}
         loading={rolesLoading}
