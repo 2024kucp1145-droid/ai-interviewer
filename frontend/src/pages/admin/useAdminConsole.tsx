@@ -32,7 +32,6 @@ export function useAdminConsole() {
   const { isDark, toggleTheme } = useTheme();
   const [adminToken, setAdminToken] = useState<string | null>(() => readAdminToken());
   const [adminUser, setAdminUser] = useState<AdminUser | null>(() => readAdminUser());
-  const [registeredAdmins, setRegisteredAdmins] = useState<number>(0);
 
   // Auth form state
   const [inviteToken, setInviteToken] = useState(
@@ -97,6 +96,21 @@ export function useAdminConsole() {
   const suppressExchange = useRef(false);
   const clearAdminSession = useCallback(() => {
     suppressExchange.current = true;
+    setAuthMode(supabaseRuntime?.isConfigured === false ? 'login' : 'provider');
+    setAuthStep('request');
+    setAuthHint('');
+    setAuthError('');
+    setProviderNotice('');
+    setProviderError('');
+    setProviderPassword('');
+    setInviteToken('');
+    setAuthPassword('');
+    setAuthOtp('');
+    setAuthOtpToken('');
+    setAuthEmail('');
+    setProviderEmail('');
+    setAuthName('');
+    setAuthAdminId('');
     setChallenge(null);
     setVerifiedToken(null);
     setAdminToken(null);
@@ -113,7 +127,7 @@ export function useAdminConsole() {
     void getSupabaseBrowserClient(false, true)
       .then(({ client }) => client?.auth.signOut({ scope: 'local' }))
       .catch(() => {});
-  }, []);
+  }, [supabaseRuntime?.isConfigured]);
 
   useEffect(() => {
     if (!adminToken) return;
@@ -272,12 +286,6 @@ export function useAdminConsole() {
       setProviderBusy(false);
     }
   };
-
-  useEffect(() => {
-    void apiFetch<{ registeredAdmins?: number }>('/api/admin/auth/status', { skipAuth: true })
-      .then((res) => setRegisteredAdmins(res.registeredAdmins ?? 0))
-      .catch(() => {});
-  }, []);
 
   // Provider session bootstrap: load the public Supabase runtime config and exchange an
   // existing provider session for an admin session (covers OAuth redirects back to /admin).
@@ -554,7 +562,7 @@ export function useAdminConsole() {
     setAuthBusy(true);
     setAuthError('');
     try {
-      const res = await apiFetch<{ message?: string }>('/api/admin/auth/forgot-password-verify', {
+      await apiFetch<{ message?: string }>('/api/admin/auth/forgot-password-verify', {
         method: 'POST',
         skipAuth: true,
         body: JSON.stringify({
@@ -567,7 +575,8 @@ export function useAdminConsole() {
       setAuthMode('login');
       setAuthStep('request');
       setAuthOtp('');
-      setAuthHint(res.message || 'Password updated. Sign in with your Name and Admin ID.');
+      setAuthPassword('');
+      setAuthHint('Admin password updated. Enter your name and Admin ID to continue.');
     } catch (err) {
       setAuthError(err instanceof ApiError ? err.message : 'Password reset failed.');
     } finally {
@@ -605,13 +614,15 @@ export function useAdminConsole() {
 
   const handleAdjustCredits = async (userId: string) => {
     if (!adminToken) return;
-    const delta = parseInt(creditAdjustMap[userId] || '10', 10) || 10;
+    const delta = Number(creditAdjustMap[userId]);
+    if (!Number.isSafeInteger(delta) || delta === 0) return;
     try {
       const res = await apiFetch<{ message?: string }>(`/api/admin/users/${userId}/credits`, {
         method: 'PUT',
         tokenOverride: adminToken,
         body: JSON.stringify({ creditsDelta: delta }),
       });
+      setCreditAdjustMap((prev) => ({ ...prev, [userId]: '' }));
       setNotice({ kind: 'ok', text: res.message || 'Credits updated.' });
       void loadConsoleTab('users', adminToken);
     } catch (err) {
@@ -752,7 +763,6 @@ export function useAdminConsole() {
     verifiedToken,
     toggleTheme,
     isDark,
-    registeredAdmins,
     authMode,
     setAuthMode,
     setAuthStep,

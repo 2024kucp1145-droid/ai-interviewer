@@ -42,6 +42,9 @@ export function AdminPage() {
     refreshTeam,
     loadConsoleTab,
     loadingData,
+    statsData,
+    setUserSearch,
+    setUserStatusFilter,
     toggleTheme,
     isDark,
     setTab,
@@ -78,6 +81,7 @@ export function AdminPage() {
 
   // Authenticated SuperAdmin workspace
   const { isOwner } = model;
+  const pendingAccounts = Number(statsData?.users.pending || 0);
   const allTabs: Array<{ id: AdminTab; label: string; icon: typeof Activity }> = [
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'team', label: 'Team', icon: UserPlus },
@@ -226,9 +230,31 @@ export function AdminPage() {
           )}
           {isOwner && tab === 'team' && <AdminTeam token={adminToken} revision={teamRevision} />}
           {isOwner && tab === 'overview' && (
-            <button className="r1-btn-secondary mb-5" onClick={() => setTab('team')}>
-              <UserPlus size={16} /> Invite and manage team
-            </button>
+            <div role="group" aria-label="Quick actions" className="mb-6 grid gap-2 sm:grid-cols-3">
+              <button type="button" className="r1-btn-primary" onClick={() => setTab('team')}>
+                <UserPlus size={17} /> Manage team
+              </button>
+              <button
+                type="button"
+                className="r1-btn-secondary"
+                onClick={() => {
+                  setUserSearch('');
+                  setUserStatusFilter(pendingAccounts ? 'pending_approval' : 'all');
+                  setTab('users');
+                }}
+              >
+                <Users size={17} />
+                {pendingAccounts ? 'Review pending (' + pendingAccounts + ')' : 'View accounts'}
+              </button>
+              <button type="button" className="r1-btn-secondary" onClick={() => setTab('support')}>
+                <LifeBuoy size={17} /> Support inbox
+              </button>
+            </div>
+          )}
+          {tab === 'overview' && loadingData && !statsData && (
+            <p role="status" className="text-sm text-[var(--muted)]">
+              Loading overview…
+            </p>
           )}
           <Overview model={model} />
 

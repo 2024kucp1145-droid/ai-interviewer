@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, KeyRound, Loader2, Mail, Moon, Sun, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, KeyRound, Loader2, Mail, Moon, Sun } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
-import { AUTH_MODE_LABELS } from './session';
+import { useState } from 'react';
+import { AdminProgress } from '@/components/admin/AdminProgress';
 import type { AuthMode } from './types';
 import { GoogleMark, GitHubMark } from '@/components/auth/ProviderMarks';
 import type { AdminConsoleModel } from './useAdminConsole';
@@ -53,7 +54,14 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
     handleResetRequest,
     handleResetVerify,
   } = model;
-  const switchMode = (mode: AuthMode) => {
+  const [passwordMode, setPasswordMode] = useState(false);
+  const busy = providerBusy || authBusy;
+  const hasProvider = supabaseRuntime?.isConfigured !== false;
+  const homeMode = hasProvider ? 'provider' : 'login';
+  const verifying = authStep === 'verify';
+  const switchMode = (mode: AuthMode, password = false) => {
+    setPasswordMode(password);
+    setAuthPassword('');
     setAuthMode(mode);
     setAuthStep('request');
     setAuthError('');
@@ -95,49 +103,27 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
             className="r1-entry-sheet w-full max-w-lg"
             bodyClassName="p-7 sm:p-8"
           >
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent)]">
-                <ShieldCheck size={18} aria-hidden="true" /> FlexHire team access
-              </span>
-            </div>
-            <h1 className="mt-2 font-display text-[36px] leading-[1.08] tracking-[-0.02em]">
-              {authMode === 'register'
-                ? 'Join the admin team'
-                : authMode === 'reset'
-                  ? 'Reset admin password'
-                  : 'Admin sign in'}
+            {authMode !== 'reset' && <AdminProgress step={1} />}
+            <h1 className="font-display text-[36px] leading-[1.08] tracking-[-0.02em]">
+              {verifying
+                ? 'Check your email'
+                : authMode === 'register'
+                  ? 'Join the admin team'
+                  : authMode === 'reset'
+                    ? 'Reset admin password'
+                    : 'Admin sign in'}
             </h1>
-            <p className="mt-2 text-[14px] text-[var(--muted)]">
-              {authMode === 'provider'
-                ? 'Use your team account. We’ll verify your access before opening the admin panel.'
-                : authMode === 'login'
-                  ? 'Verify your email, then enter your access code and authenticator code.'
-                  : authMode === 'register'
-                    ? 'Use your invitation and verify the email address it was issued to.'
-                    : 'Reset an administrator password with an email OTP.'}
-            </p>
-
-            {/* Mode Switch */}
-            <div className="fh-admin-modes mt-5 grid grid-cols-2 gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-1 sm:grid-cols-4">
-              {(['provider', 'login', 'register', 'reset'] as const)
-                .filter((m) => m !== 'provider' || supabaseRuntime?.isConfigured !== false)
-                .map((m) => (
-                  <button
-                    key={m}
-                    aria-pressed={authMode === m}
-                    type="button"
-                    onClick={() => switchMode(m)}
-                    className="rounded-[6px] py-2 font-sans text-[13px] uppercase tracking-[0.06em] transition-colors"
-                    style={{
-                      backgroundColor: authMode === m ? 'var(--surface)' : 'transparent',
-                      color: authMode === m ? 'var(--text)' : 'var(--muted)',
-                    }}
-                  >
-                    {AUTH_MODE_LABELS[m]}
-                  </button>
-                ))}
-            </div>
-
+            {!verifying && (
+              <p className="mt-2 text-sm text-[var(--muted)]">
+                {authMode === 'register'
+                  ? 'Use the invitation code and email address from your invite.'
+                  : authMode === 'reset'
+                    ? 'We’ll email you a code to reset your FlexHire admin password. Your authenticator stays the same.'
+                    : authMode === 'login'
+                      ? 'Enter the name and Admin ID on your team account.'
+                      : 'Use your FlexHire team account.'}
+              </p>
+            )}
             {authHint && (
               <div
                 role="status"
@@ -166,8 +152,78 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
               </div>
             )}
 
-            {authMode === 'provider' && (
+            {hasProvider && !verifying && (authMode === 'provider' || authMode === 'login') && (
               <div className="mt-5 space-y-4">
+                {(googleEnabled || githubEnabled) && (
+                  <>
+                    <div className="flex gap-2">
+                      {googleEnabled && (
+                        <button
+                          type="button"
+                          onClick={() => void handleProviderOAuth('google')}
+                          disabled={busy}
+                          aria-label="Continue with Google"
+                          className="r1-btn-secondary min-h-11 flex-1 justify-center"
+                        >
+                          <GoogleMark />
+                          Google
+                        </button>
+                      )}
+                      {githubEnabled && (
+                        <button
+                          type="button"
+                          onClick={() => void handleProviderOAuth('github')}
+                          disabled={busy}
+                          aria-label="Continue with GitHub"
+                          className="r1-btn-secondary min-h-11 flex-1 justify-center"
+                        >
+                          <GitHubMark />
+                          GitHub
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 text-xs text-[var(--muted)]">
+                      <hr className="flex-1 border-[var(--border)]" />
+                      or
+                      <hr className="flex-1 border-[var(--border)]" />
+                    </div>
+                  </>
+                )}
+                <div
+                  className="fh-admin-modes grid gap-1 rounded-[14px] bg-[var(--surface-subtle)] p-1"
+                  role="group"
+                  aria-label="Sign-in method"
+                >
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={authMode === 'provider' && !passwordMode}
+                    onClick={() => switchMode('provider')}
+                  >
+                    Email link
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={authMode === 'provider' && passwordMode}
+                    onClick={() => switchMode('provider', true)}
+                  >
+                    Password
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-pressed={authMode === 'login'}
+                    onClick={() => switchMode('login')}
+                  >
+                    Admin ID
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {authMode === 'provider' && (
+              <div className="mt-4 space-y-4">
                 {providerNotice && (
                   <div
                     role="status"
@@ -203,105 +259,86 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   </div>
                 )}
 
-                {supabaseRuntime && !supabaseRuntime.isConfigured && (
-                  <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-[13px] text-[var(--muted)]">
-                    Provider sign-in is not configured on this server. Choose Admin ID to sign in by
-                    email.
-                  </div>
-                )}
-
-                {(googleEnabled || githubEnabled) && (
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {googleEnabled && (
-                      <button
-                        type="button"
-                        onClick={() => void handleProviderOAuth('google')}
-                        disabled={providerBusy}
-                        className="r1-btn-secondary h-11 w-full justify-center"
+                {providerNotice ? (
+                  <button
+                    type="button"
+                    className="r1-btn-secondary w-full"
+                    onClick={() => {
+                      setProviderEmail('');
+                      switchMode('provider');
+                    }}
+                  >
+                    Use another email
+                  </button>
+                ) : (
+                  <form
+                    onSubmit={passwordMode ? handleProviderPasswordLogin : handleProviderMagicLink}
+                    className="space-y-4"
+                  >
+                    <div>
+                      <label
+                        htmlFor="admin-providerEmail"
+                        className="mb-1.5 block text-[13px] font-medium"
                       >
-                        <GoogleMark />
-                        Continue with Google
-                      </button>
+                        Admin email
+                      </label>
+                      <input
+                        id="admin-providerEmail"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        value={providerEmail}
+                        onChange={(e) => setProviderEmail(e.target.value)}
+                        placeholder="admin@company.com"
+                        className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px]"
+                      />
+                    </div>
+                    {passwordMode && (
+                      <div>
+                        <label
+                          htmlFor="admin-providerPassword"
+                          className="mb-1.5 block text-[13px] font-medium"
+                        >
+                          Password
+                        </label>
+                        <input
+                          id="admin-providerPassword"
+                          type="password"
+                          autoComplete="current-password"
+                          required
+                          value={providerPassword}
+                          onChange={(e) => setProviderPassword(e.target.value)}
+                          placeholder="Your password"
+                          className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px]"
+                        />
+                      </div>
                     )}
-                    {githubEnabled && (
-                      <button
-                        type="button"
-                        onClick={() => void handleProviderOAuth('github')}
-                        disabled={providerBusy}
-                        className="r1-btn-secondary h-11 w-full justify-center"
-                      >
-                        <GitHubMark />
-                        Continue with GitHub
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                <form onSubmit={handleProviderPasswordLogin} className="space-y-3">
-                  <div>
-                    <label
-                      htmlFor="admin-providerEmail"
-                      className="mb-1.5 block text-[13px] font-medium"
-                    >
-                      Admin email
-                    </label>
-                    <input
-                      id="admin-providerEmail"
-                      type="email"
-                      autoComplete="email"
-                      required
-                      value={providerEmail}
-                      onChange={(e) => setProviderEmail(e.target.value)}
-                      placeholder="admin@company.com"
-                      className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px]"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="admin-providerPassword"
-                      className="mb-1.5 block text-[13px] font-medium"
-                    >
-                      Password
-                    </label>
-                    <input
-                      id="admin-providerPassword"
-                      type="password"
-                      autoComplete="current-password"
-                      value={providerPassword}
-                      onChange={(e) => setProviderPassword(e.target.value)}
-                      placeholder="Your password"
-                      className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px]"
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <button type="submit" disabled={providerBusy} className="r1-btn-primary flex-1">
-                      {providerBusy ? (
+                    <button type="submit" disabled={busy} className="r1-btn-primary w-full">
+                      {busy ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : passwordMode ? (
+                        <KeyRound size={17} />
                       ) : (
-                        <KeyRound className="h-4 w-4" />
+                        <Mail size={17} />
                       )}
-                      Sign in
+                      {busy
+                        ? 'Please wait…'
+                        : passwordMode
+                          ? 'Sign in with password'
+                          : 'Email me a sign-in link'}
                     </button>
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        if (event.currentTarget.form?.reportValidity()) {
-                          void handleProviderMagicLink(event);
-                        }
-                      }}
-                      disabled={providerBusy}
-                      className="r1-btn-secondary flex-1"
-                    >
-                      <Mail className="h-4 w-4" />
-                      Email link
-                    </button>
-                  </div>
-                </form>
+                  </form>
+                )}
               </div>
             )}
 
             {authMode === 'login' && authStep === 'request' && (
               <form onSubmit={handleLoginRequest} className="mt-5 space-y-4">
+                {providerError && (
+                  <p role="alert" className="text-sm text-[var(--status-red-text)]">
+                    {providerError}
+                  </p>
+                )}
                 <div>
                   <label htmlFor="admin-authName" className="mb-1.5 block text-[13px] font-medium">
                     Admin full name
@@ -321,7 +358,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                     htmlFor="admin-authAdminId"
                     className="mb-1.5 block text-[13px] font-medium"
                   >
-                    Unique Admin ID
+                    Admin ID
                   </label>
                   <input
                     id="admin-authAdminId"
@@ -348,40 +385,29 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
               <form onSubmit={handleLoginVerify} className="mt-5 space-y-4">
                 <div>
                   <label htmlFor="admin-authOtp" className="mb-1.5 block text-[13px] font-medium">
-                    6-digit email OTP
+                    6-digit email code
                   </label>
                   <input
                     id="admin-authOtp"
                     autoComplete="one-time-code"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
                     type="text"
                     required
                     value={authOtp}
-                    onChange={(e) => setAuthOtp(e.target.value)}
+                    onChange={(e) => setAuthOtp(e.target.value.replace(/\s/g, ''))}
                     placeholder="000000"
                     className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[16px] tracking-[0.2em]"
                   />
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAuthStep('request')}
-                    className="r1-btn-secondary flex-1"
-                  >
-                    Back
-                  </button>
-                  <button type="submit" disabled={authBusy} className="r1-btn-primary flex-1">
-                    {authBusy ? 'Verifying…' : 'Continue to verification'}
-                  </button>
-                </div>
+                <button type="submit" disabled={authBusy} className="r1-btn-primary w-full">
+                  {authBusy ? 'Verifying…' : 'Verify email'}
+                </button>
               </form>
             )}
 
             {authMode === 'register' && authStep === 'request' && (
               <form onSubmit={handleRegisterRequest} className="mt-5 space-y-4">
-                <p className="text-sm text-[var(--muted)]">
-                  Enter the code and exact email from your invitation. We’ll email you a
-                  verification code.
-                </p>
                 <label className="block">
                   Invitation code
                   <input
@@ -430,10 +456,11 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                     htmlFor="admin-authPassword"
                     className="mb-1.5 block text-[13px] font-medium"
                   >
-                    Password (min 8 chars)
+                    Create an admin password (8+ characters)
                   </label>
                   <input
                     id="admin-authPassword"
+                    autoComplete="new-password"
                     type="password"
                     required
                     minLength={8}
@@ -443,7 +470,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   />
                 </div>
                 <button type="submit" disabled={authBusy} className="r1-btn-primary w-full">
-                  {authBusy ? 'Sending OTP…' : 'Send verification OTP'}
+                  {authBusy ? 'Sending…' : 'Send verification code'}
                 </button>
               </form>
             )}
@@ -452,20 +479,22 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
               <form onSubmit={handleRegisterVerify} className="mt-5 space-y-4">
                 <div>
                   <label htmlFor="admin-authOtp" className="mb-1.5 block text-[13px] font-medium">
-                    6-digit email OTP
+                    6-digit email code
                   </label>
                   <input
                     id="admin-authOtp"
                     autoComplete="one-time-code"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
                     type="text"
                     required
                     value={authOtp}
-                    onChange={(e) => setAuthOtp(e.target.value)}
+                    onChange={(e) => setAuthOtp(e.target.value.replace(/\s/g, ''))}
                     className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[16px]"
                   />
                 </div>
                 <button type="submit" disabled={authBusy} className="r1-btn-primary w-full">
-                  {authBusy ? 'Creating account…' : 'Verify & create admin'}
+                  {authBusy ? 'Creating account…' : 'Verify and join team'}
                 </button>
               </form>
             )}
@@ -486,7 +515,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   />
                 </div>
                 <button type="submit" disabled={authBusy} className="r1-btn-primary w-full">
-                  {authBusy ? 'Sending reset OTP…' : 'Send reset OTP'}
+                  {authBusy ? 'Sending…' : 'Send reset code'}
                 </button>
               </form>
             )}
@@ -495,15 +524,17 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
               <form onSubmit={handleResetVerify} className="mt-5 space-y-4">
                 <div>
                   <label htmlFor="admin-authOtp" className="mb-1.5 block text-[13px] font-medium">
-                    6-digit reset OTP
+                    6-digit reset code
                   </label>
                   <input
                     id="admin-authOtp"
                     autoComplete="one-time-code"
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
                     type="text"
                     required
                     value={authOtp}
-                    onChange={(e) => setAuthOtp(e.target.value)}
+                    onChange={(e) => setAuthOtp(e.target.value.replace(/\s/g, ''))}
                     className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[15px]"
                   />
                 </div>
@@ -516,6 +547,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   </label>
                   <input
                     id="admin-authPassword"
+                    autoComplete="new-password"
                     type="password"
                     required
                     minLength={8}
@@ -529,6 +561,55 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                 </button>
               </form>
             )}
+
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 border-t border-[var(--border)] pt-3 text-sm">
+              {verifying ? (
+                <button
+                  type="button"
+                  className="fh-admin-link"
+                  disabled={busy}
+                  onClick={() => {
+                    setAuthStep('request');
+                    setAuthError('');
+                    setAuthHint('');
+                    setAuthOtp('');
+                  }}
+                >
+                  Back to details
+                </button>
+              ) : authMode === 'register' || authMode === 'reset' ? (
+                <button
+                  type="button"
+                  className="fh-admin-link"
+                  disabled={busy}
+                  onClick={() => switchMode(homeMode)}
+                >
+                  Back to sign in
+                </button>
+              ) : (
+                <>
+                  {authMode === 'login' && (
+                    <button
+                      type="button"
+                      className="fh-admin-link"
+                      disabled={busy}
+                      onClick={() => switchMode('reset')}
+                    >
+                      Reset admin password
+                    </button>
+                  )}
+                  <span className="text-[var(--muted)]">Have an invitation?</span>
+                  <button
+                    type="button"
+                    className="fh-admin-link"
+                    disabled={busy}
+                    onClick={() => switchMode('register')}
+                  >
+                    Join with a code
+                  </button>
+                </>
+              )}
+            </div>
           </MagicBentoPanel>
         </main>
       </div>
