@@ -173,7 +173,7 @@ export function AdminCode({
               const options = {
                 method: 'POST',
                 tokenOverride: token,
-                signal: AbortSignal.timeout(20000),
+                signal: AbortSignal.timeout(60000),
               };
               if (mfa) {
                 const result = await apiFetch<{ token: string }>('/api/admin/auth/mfa', {

@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 export function AdminProgress({ step }: { step: 1 | 2 | 3 }) {
   return (
     <ol aria-label="Admin sign-in progress" className="fh-admin-steps">
-      {['Account', 'Access code', 'Authenticator'].map((label, index) => (
+      {['Account', 'Access code'].map((label, index) => (
         <li
           key={label}
           aria-current={step === index + 1 ? 'step' : undefined}
