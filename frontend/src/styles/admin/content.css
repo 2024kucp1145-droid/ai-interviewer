@@ -1,4 +1,4 @@
-/* Rich HTML content rendered from Admin CMS (/blog/:slug, /p/:slug, live preview & visual editor) */
+/* Rich HTML content rendered from Admin CMS (/blog/:slug, /p/:slug, live preview) */
 .r1-rich-content {
   color: var(--text);
   font-size: 17px;
@@ -147,14 +147,4 @@
   color: var(--text);
   padding: 0.05rem 0.25rem;
   border-radius: 4px;
-}
-
-.r1-cms-visual-editor:focus {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-.r1-cms-visual-editor:empty::before {
-  content: attr(data-placeholder);
-  color: var(--muted);
-  pointer-events: none;
 }

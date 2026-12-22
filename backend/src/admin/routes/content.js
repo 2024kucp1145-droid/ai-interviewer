@@ -1,3 +1,5 @@
+import { loadMainPages, saveMainPage } from '../../services/platform/mainPages.js';
+import { isPostgresConfigured } from '../../db/database.js';
 import crypto from 'crypto';
 import { adminStore } from '../../db/adminStore.js';
 import { logActivity } from '../../services/platform/activityService.js';
@@ -10,6 +12,7 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
   async function ensureCmsSeoColumns() {
     if (seoColumnsReady) return;
     const alters = [
+      "ALTER TABLE site_pages ADD COLUMN tags TEXT DEFAULT ''",
       "ALTER TABLE site_pages ADD COLUMN seo_title TEXT DEFAULT ''",
       "ALTER TABLE site_pages ADD COLUMN seo_description TEXT DEFAULT ''",
       'ALTER TABLE site_pages ADD COLUMN noindex INTEGER DEFAULT 0',
@@ -19,8 +22,12 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
     ];
     for (const sql of alters) {
       try {
-        await adminStore.run(sql);
-      } catch (_) {}
+        await adminStore.run(
+          isPostgresConfigured() ? sql.replace('ADD COLUMN', 'ADD COLUMN IF NOT EXISTS') : sql,
+        );
+      } catch (error) {
+        if (!/duplicate column name/i.test(error.message)) throw error;
+      }
     }
     seoColumnsReady = true;
   }
@@ -40,12 +47,34 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
       const pages = await adminStore.all(
         'SELECT * FROM site_pages ORDER BY sort_order ASC, created_at DESC',
       );
-      res.json({ success: true, pages });
+      res
+        .set('Cache-Control', 'no-store')
+        .json({ success: true, pages, mainPages: await loadMainPages() });
     } catch (err) {
       recordServerEvent({ level: 'error', source: 'admin', message: err.message });
       res.status(500).json({
         error: process.env.NODE_ENV === 'production' ? 'Admin operation failed.' : err.message,
       });
+    }
+  });
+
+  adminRouter.put('/main-pages', requireAdmin, async (req, res) => {
+    const path = req.body?.path;
+    try {
+      if (!(await saveMainPage(path, req.body)))
+        return res.status(400).json({ error: 'Check the page, title and field lengths.' });
+      await refreshSettings();
+      await logActivity({
+        action: 'MAIN_PAGE_SAVED',
+        actorType: 'admin',
+        actorId: req.admin.id,
+        actorEmail: req.admin.email,
+        details: { path, action: req.body.action },
+      });
+      res.json({ success: true });
+    } catch (err) {
+      recordServerEvent({ level: 'error', source: 'admin', message: err.message });
+      res.status(500).json({ error: 'Could not save the main page.' });
     }
   });
 
@@ -56,8 +85,12 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
       const slug = normalizeSlug(req.body?.slug || title);
       const content = String(req.body?.content || '');
       const linkUrl = String(req.body?.link_url ?? req.body?.linkUrl ?? '').trim();
-      const seoTitle = String(req.body?.seo_title ?? req.body?.seoTitle ?? '').trim().slice(0, 120);
-      const seoDescription = String(req.body?.seo_description ?? req.body?.seoDescription ?? '').trim().slice(0, 320);
+      const seoTitle = String(req.body?.seo_title ?? req.body?.seoTitle ?? '')
+        .trim()
+        .slice(0, 120);
+      const seoDescription = String(req.body?.seo_description ?? req.body?.seoDescription ?? '')
+        .trim()
+        .slice(0, 320);
       const noindex = req.body?.noindex === true || req.body?.noindex === 1 ? 1 : 0;
       const placement = ['header', 'footer', 'both', 'hidden'].includes(req.body?.placement)
         ? req.body.placement
@@ -73,28 +106,18 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
       if (!title || !slug) {
         return res.status(400).json({ error: 'Page title and valid slug are required.' });
       }
-      if (linkUrl && !/^(\/|https?:\/\/|mailto:)/i.test(linkUrl)) {
+      if (linkUrl && !isSafeHttpOrRelativeUrl(linkUrl, { allowMailto: true, allowHash: false })) {
         return res.status(400).json({
           error: 'External/custom link must start with /, http://, https://, or mailto:.',
         });
       }
 
       const id = 'pg_' + crypto.randomUUID().slice(0, 12);
-      await adminStore.run(
+      const inserted = await adminStore.run(
         `
-      INSERT INTO site_pages (id, slug, title, content, link_url, placement, is_published, sort_order, seo_title, seo_description, noindex, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-      ON CONFLICT(slug) DO UPDATE SET
-        title = excluded.title,
-        content = excluded.content,
-        link_url = excluded.link_url,
-        placement = excluded.placement,
-        is_published = excluded.is_published,
-        sort_order = excluded.sort_order,
-        seo_title = excluded.seo_title,
-        seo_description = excluded.seo_description,
-        noindex = excluded.noindex,
-        updated_at = CURRENT_TIMESTAMP
+      INSERT INTO site_pages (id, slug, title, content, link_url, placement, is_published, sort_order, tags, seo_title, seo_description, noindex, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      ON CONFLICT(slug) DO NOTHING
     `,
         id,
         slug,
@@ -104,11 +127,18 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
         placement,
         isPublished,
         sortOrder,
+        String(req.body?.tags ?? '').trim(),
         seoTitle,
         seoDescription,
         noindex,
       );
 
+      if (!inserted.changes)
+        return res
+          .status(409)
+          .json({
+            error: 'That slug already exists. Choose a different slug or edit the existing item.',
+          });
       const saved = await adminStore.get('SELECT * FROM site_pages WHERE slug = ?', slug);
       await refreshSettings();
       await logActivity({
@@ -143,11 +173,15 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
           : existing.link_url;
       const seoTitle =
         (req.body?.seo_title ?? req.body?.seoTitle) !== undefined
-          ? String(req.body.seo_title ?? req.body.seoTitle).trim().slice(0, 120)
+          ? String(req.body.seo_title ?? req.body.seoTitle)
+              .trim()
+              .slice(0, 120)
           : existing.seo_title || '';
       const seoDescription =
         (req.body?.seo_description ?? req.body?.seoDescription) !== undefined
-          ? String(req.body.seo_description ?? req.body.seoDescription).trim().slice(0, 320)
+          ? String(req.body.seo_description ?? req.body.seoDescription)
+              .trim()
+              .slice(0, 320)
           : existing.seo_description || '';
       const noindex =
         req.body?.noindex !== undefined
@@ -177,7 +211,7 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
 
       if (!title || !slug)
         return res.status(400).json({ error: 'Title and slug cannot be empty.' });
-      if (linkUrl && !/^(\/|https?:\/\/|mailto:)/i.test(linkUrl)) {
+      if (linkUrl && !isSafeHttpOrRelativeUrl(linkUrl, { allowMailto: true, allowHash: false })) {
         return res
           .status(400)
           .json({ error: 'Link URL must start with /, http://, https://, or mailto:.' });
@@ -194,7 +228,7 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
       await adminStore.run(
         `
       UPDATE site_pages
-      SET slug = ?, title = ?, content = ?, link_url = ?, placement = ?, is_published = ?, sort_order = ?, seo_title = ?, seo_description = ?, noindex = ?, updated_at = CURRENT_TIMESTAMP
+      SET slug = ?, title = ?, content = ?, link_url = ?, placement = ?, is_published = ?, sort_order = ?, tags = ?, seo_title = ?, seo_description = ?, noindex = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `,
         slug,
@@ -204,6 +238,7 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
         placement,
         isPublished,
         sortOrder,
+        String(req.body?.tags ?? existing.tags ?? '').trim(),
         seoTitle,
         seoDescription,
         noindex,
@@ -280,8 +315,12 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
       const summary = String(req.body?.summary || '').trim();
       const content = String(req.body?.content || '');
       const category = String(req.body?.category || 'Guides').trim();
-      const seoTitle = String(req.body?.seo_title ?? req.body?.seoTitle ?? '').trim().slice(0, 120);
-      const seoDescription = String(req.body?.seo_description ?? req.body?.seoDescription ?? '').trim().slice(0, 320);
+      const seoTitle = String(req.body?.seo_title ?? req.body?.seoTitle ?? '')
+        .trim()
+        .slice(0, 120);
+      const seoDescription = String(req.body?.seo_description ?? req.body?.seoDescription ?? '')
+        .trim()
+        .slice(0, 320);
       const noindex = req.body?.noindex === true || req.body?.noindex === 1 ? 1 : 0;
       const authorName = String(
         req.body?.author_name || req.body?.authorName || 'FlexHire Team',
@@ -313,28 +352,13 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
       }
 
       const id = 'res_' + crypto.randomUUID().slice(0, 12);
-      await adminStore.run(
+      const inserted = await adminStore.run(
         `
       INSERT INTO resources (
         id, slug, title, summary, content, category, author_name, author_role,
         read_time, cover_image, tags, is_published, views_count, sort_order, seo_title, seo_description, noindex, created_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-      ON CONFLICT(slug) DO UPDATE SET
-        title = excluded.title,
-        summary = excluded.summary,
-        content = excluded.content,
-        category = excluded.category,
-        author_name = excluded.author_name,
-        author_role = excluded.author_role,
-        read_time = excluded.read_time,
-        cover_image = excluded.cover_image,
-        tags = excluded.tags,
-        is_published = excluded.is_published,
-        sort_order = excluded.sort_order,
-        seo_title = excluded.seo_title,
-        seo_description = excluded.seo_description,
-        noindex = excluded.noindex,
-        updated_at = CURRENT_TIMESTAMP
+      ON CONFLICT(slug) DO NOTHING
     `,
         id,
         slug,
@@ -354,6 +378,12 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
         noindex,
       );
 
+      if (!inserted.changes)
+        return res
+          .status(409)
+          .json({
+            error: 'That slug already exists. Choose a different slug or edit the existing item.',
+          });
       const saved = await adminStore.get('SELECT * FROM resources WHERE slug = ?', slug);
       await logActivity({
         action: 'RESOURCE_ARTICLE_SAVED',
@@ -400,11 +430,15 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
         req.body?.category !== undefined ? String(req.body.category).trim() : existing.category;
       const seoTitle =
         (req.body?.seo_title ?? req.body?.seoTitle) !== undefined
-          ? String(req.body.seo_title ?? req.body.seoTitle).trim().slice(0, 120)
+          ? String(req.body.seo_title ?? req.body.seoTitle)
+              .trim()
+              .slice(0, 120)
           : existing.seo_title || '';
       const seoDescription =
         (req.body?.seo_description ?? req.body?.seoDescription) !== undefined
-          ? String(req.body.seo_description ?? req.body.seoDescription).trim().slice(0, 320)
+          ? String(req.body.seo_description ?? req.body.seoDescription)
+              .trim()
+              .slice(0, 320)
           : existing.seo_description || '';
       const noindex =
         req.body?.noindex !== undefined

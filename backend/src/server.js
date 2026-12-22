@@ -257,16 +257,26 @@ app.get('/sitemap.xml', async (req, res) => {
   let resources = [];
   let pages = [];
   try {
-    resources = await adminStore.all(
-      'SELECT slug, updated_at, created_at FROM resources WHERE is_published = 1 ORDER BY sort_order ASC, created_at DESC',
+    // Older installations acquire SEO columns on their first CMS save.
+    const sitemapRows = async (sql) => {
+      try {
+        return await adminStore.all(sql);
+      } catch (err) {
+        if (!/noindex/i.test(err.message)) throw err;
+        return adminStore.all(sql.replace('noindex, ', ''));
+      }
+    };
+    resources = await sitemapRows(
+      'SELECT noindex, slug, updated_at, created_at FROM resources WHERE is_published = 1 ORDER BY sort_order ASC, created_at DESC',
     );
-    pages = await adminStore.all(
-      "SELECT slug, content, updated_at, created_at FROM site_pages WHERE is_published = 1 AND length(trim(coalesce(content, ''))) > 0 ORDER BY sort_order ASC, created_at DESC",
+    pages = await sitemapRows(
+      "SELECT noindex, slug, content, updated_at, created_at FROM site_pages WHERE is_published = 1 AND length(trim(coalesce(content, ''))) > 0 ORDER BY sort_order ASC, created_at DESC",
     );
   } catch (err) {
     console.warn('Sitemap dynamic fetch fallback:', err?.message);
   }
   const xml = buildSitemapXml({
+    mainPages: getEffectiveSiteConfig().mainPages,
     baseUrl: process.env.CANONICAL_SITE_URL || DEFAULT_CANONICAL_SITE_URL,
     resources,
     pages,
@@ -425,13 +435,11 @@ app.use((err, req, res, next) => {
     message: err?.message || 'Unhandled Express error',
   });
   if (res.headersSent) return next(err);
-  res
-    .status(err?.status || 500)
-    .json({
-      error: production()
-        ? 'Unable to process this request.'
-        : err?.message || 'Internal Server Error',
-    });
+  res.status(err?.status || 500).json({
+    error: production()
+      ? 'Unable to process this request.'
+      : err?.message || 'Internal Server Error',
+  });
 });
 
 if (!process.env.VERCEL) {

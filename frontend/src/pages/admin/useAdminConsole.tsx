@@ -89,6 +89,10 @@ export function useAdminConsole() {
   const [newCouponPct, setNewCouponPct] = useState('25');
 
   const [resources, setResources] = useState<CmsResourceRow[]>([]);
+  const [mainPages, setMainPages] = useState<import('@/lib/mainPages').MainCollection>({
+    live: {},
+    drafts: {},
+  });
   const [pages, setPages] = useState<CmsPageRow[]>([]);
 
   const [diagnostics, setDiagnostics] = useState<DiagnosticsPayload | null>(null);
@@ -425,9 +429,13 @@ export function useAdminConsole() {
             apiFetch<{ resources?: CmsResourceRow[] }>('/api/admin/resources', {
               tokenOverride: tok,
             }),
-            apiFetch<{ pages?: CmsPageRow[] }>('/api/admin/pages', { tokenOverride: tok }),
+            apiFetch<{
+              pages?: CmsPageRow[];
+              mainPages?: import('@/lib/mainPages').MainCollection;
+            }>('/api/admin/pages', { tokenOverride: tok }),
           ]);
           setResources(rRes.resources || []);
+          setMainPages(pRes.mainPages ?? { live: {}, drafts: {} });
           setPages(pRes.pages || []);
         } else if (activeTab === 'system') {
           const [dRes, sRes] = await Promise.all([
@@ -882,6 +890,7 @@ export function useAdminConsole() {
     orders,
     handleMarkOrderPaid,
     resources,
+    mainPages,
     pages,
     diagnostics,
     supabaseConfigured,

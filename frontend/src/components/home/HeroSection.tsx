@@ -8,7 +8,13 @@ const movie = new URL('../../assets/first-interviews.mp4', import.meta.url).href
 const queue = new URL('../../assets/interview-line.webp', import.meta.url).href;
 const conversation = new URL('../../assets/interview-at-home.webp', import.meta.url).href;
 
-export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
+export function HeroSection({
+  copy,
+  onStartTrial,
+}: {
+  copy?: import('@/lib/mainPages').MainCopy;
+  onStartTrial: () => void;
+}) {
   const { isAuthenticated } = useAuth();
   const player = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -39,11 +45,18 @@ export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
       <div className="fh-film-stage">
         <div className="fh-intro r1-container">
           <h1 id="hero-heading">
-            AI interviews <em>by voice or text</em>
+            {!copy || copy.title === 'AI interviews by voice or text' ? (
+              <>
+                AI interviews <em>by voice or text</em>
+              </>
+            ) : (
+              copy.title
+            )}
           </h1>
           <div className="fh-intro-actions">
             <p className="fh-hero-copy">
-              Send candidates one link. Review their answers and compare scores by skill.
+              {copy?.summary ??
+                'Send candidates one link. Review their answers and compare scores by skill.'}
             </p>
             <div className="fh-hero-actions">
               <button type="button" onClick={onStartTrial} className="r1-btn-primary">

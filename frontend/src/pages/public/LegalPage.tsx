@@ -1,3 +1,4 @@
+import { useMainPage, pageMeta } from '@/lib/mainPages';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
@@ -11,11 +12,13 @@ interface LegalPageProps {
 export function LegalPage({ doc }: LegalPageProps) {
   const isPrivacy = doc === 'privacy';
 
+  const copy = useMainPage('/' + doc);
   useDocumentHead({
     title: isPrivacy ? 'Privacy Policy (DPDP Act 2023) | FlexHire' : 'Terms of Service | FlexHire',
     description: isPrivacy
       ? 'Zero audio storage policy, data minimization, 90-day retention, and candidate rights under the DPDP Act 2023.'
       : 'Terms of Service, human-in-the-loop requirement, fairness constraints, and BYOK security obligations.',
+    ...pageMeta(copy),
   });
 
   return (
@@ -42,8 +45,10 @@ export function LegalPage({ doc }: LegalPageProps) {
               {isPrivacy ? 'India DPDP Act 2023 Aligned' : 'Human-in-the-Loop Policy'}
             </span>
             <h1 className="mt-3 font-display text-[42px] leading-tight text-[var(--text)] md:text-[52px]">
-              {isPrivacy ? 'Privacy Notice & Data Processing' : 'Terms of Service'}
+              {copy.title}
             </h1>
+            {copy.summary && <p>{copy.summary}</p>}
+            {copy.content && <p className="mt-4 whitespace-pre-line break-words">{copy.content}</p>}
             <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
               Last updated October 2026 · Version 1.0
             </p>

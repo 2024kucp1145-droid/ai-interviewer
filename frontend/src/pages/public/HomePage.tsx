@@ -1,3 +1,4 @@
+import { useMainPage, pageMeta } from '@/lib/mainPages';
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -11,10 +12,12 @@ import { PricingTeaserSection } from '@/components/home/PricingTeaserSection';
 import { FaqSection } from '@/components/home/FaqSection';
 
 export function HomePage() {
+  const copy = useMainPage('/');
   useDocumentHead({
     title: 'AI interviews and candidate scorecards | FlexHire',
     description:
       'Invite candidates to a first interview by voice or text. Read their answers and decide who you’d like to meet.',
+    ...pageMeta(copy),
   });
 
   const navigate = useNavigate();
@@ -51,7 +54,10 @@ export function HomePage() {
       <SiteHeader />
 
       <main>
-        <HeroSection onStartTrial={startTrial} />
+        <HeroSection copy={copy} onStartTrial={startTrial} />
+        {copy.content && (
+          <div className="r1-container whitespace-pre-line break-words py-8">{copy.content}</div>
+        )}
         <InterviewStory onStartTrial={startTrial} />
         <PricingTeaserSection />
         <FaqSection />

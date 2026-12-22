@@ -1,3 +1,4 @@
+import { useMainPage, pageMeta, mainDefaults } from '@/lib/mainPages';
 import { Link } from 'react-router-dom';
 import { ArrowRight, AudioLines, FileCheck2, ListChecks } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
@@ -30,11 +31,13 @@ const steps = [
 ];
 
 export function AboutPage() {
+  const copy = useMainPage('/about');
   useDocumentHead({
     title: 'About FlexHire | AI interviews and candidate scorecards',
     description:
       'Why we built FlexHire, how our AI interviews work and how hiring teams review the answers behind each score.',
     canonicalPath: '/about',
+    ...pageMeta(copy),
   });
 
   return (
@@ -43,12 +46,15 @@ export function AboutPage() {
         <section className="r1-container about-intro">
           <p className="about-label">About FlexHire</p>
           <h1>
-            Meet the person <em>behind the résumé.</em>
+            {copy.title === mainDefaults['/about'].title ? (
+              <>
+                Meet the person <em>behind the résumé.</em>
+              </>
+            ) : (
+              copy.title
+            )}
           </h1>
-          <p className="about-lead">
-            We build AI interviews that let candidates explain how they work and help hiring teams
-            review the answers behind each score.
-          </p>
+          <p className="about-lead">{copy.summary}</p>
           <img
             src={illustration}
             width="1600"
@@ -62,18 +68,11 @@ export function AboutPage() {
             <div>
               <p className="about-label">Our story</p>
               <h2>Why we built FlexHire</h2>
-              <p>
-                A résumé might say “customer support.” It rarely tells you how someone handled a
-                late delivery when a child’s birthday party was just hours away.
-              </p>
-              <p>
-                We built FlexHire to give more applicants a chance to tell that story. A first
-                interview can happen without finding a time that works for two calendars.
-              </p>
-              <p>
-                For the hiring team, the important part is being able to revisit what a candidate
-                actually said, ask a better follow-up question and make their own decision.
-              </p>
+              {copy.content.split(/\n{2,}/).map((para, i) => (
+                <p className="whitespace-pre-line break-words" key={i}>
+                  {para}
+                </p>
+              ))}
             </div>
             <figure className="about-sample">
               <figcaption className="about-label">

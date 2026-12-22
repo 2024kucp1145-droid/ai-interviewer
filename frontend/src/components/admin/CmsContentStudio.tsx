@@ -1,301 +1,287 @@
+import { useState } from 'react';
 import {
-  Check,
-  Code,
-  Code2,
-  Copy,
-  Edit3,
-  ExternalLink,
-  Eye,
-  FilePlus2,
+  ArrowLeft,
+  ArrowUpRight,
+  BookOpen,
+  FileText,
   Globe,
-  Save,
-  Sparkles,
+  Pencil,
+  Plus,
+  Search,
 } from 'lucide-react';
-import { RichContent } from '@/components/shared/RichContent';
-import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
-import PillNav from '@/components/reactbits/PillNav';
-import { STARTER_TEMPLATES, toSlug, type CmsEditorView, type CmsTargetType } from './cmsPresets';
-import { StudioHeader } from './cms/StudioHeader';
-import { Metadata } from './cms/Metadata';
-import { FormattingToolbar } from './cms/FormattingToolbar';
-import { ArticlePreview } from './cms/ArticlePreview';
-import { ContentLibrary } from './cms/ContentLibrary';
-import { useContentStudio, type CmsContentStudioProps } from './cms/useContentStudio';
-export function CmsContentStudio(props: CmsContentStudioProps) {
-  const model = useContentStudio(props);
-  const {
-    targetType,
-    setTargetType,
-    setEditingId,
-    livePreviewUrl,
-    handleCopyText,
-    copiedId,
-    isPublished,
-    setIsPublished,
-    saving,
-    handleSave,
-    editingId,
-    title,
-    setTitle,
-    slugLocked,
-    setSlug,
-    setCategory,
-    summary,
-    setSummary,
-    lastSyncedVisualHtmlRef,
-    updateContentWithHistory,
-    setSyncNonce,
-    onNotice,
-    editorView,
-    setEditorView,
-    visualRef,
-    syncFromVisual,
-    captureVisualSelection,
-    htmlTextareaRef,
-    content,
-    setContent,
-    readStats,
-  } = model;
+import { mainDefaults, type MainCollection } from '@/lib/mainPages';
+import type { CmsPageRow, CmsResourceRow } from './cmsPresets';
+import { ContentForm, type RecordData, type Kind } from './cms/ContentForm';
+import './cms/manager.css';
 
+interface Props {
+  adminToken: string;
+  resources: CmsResourceRow[];
+  pages: CmsPageRow[];
+  mainPages: MainCollection;
+  loading: boolean;
+  onRefresh: () => void;
+  onNotice: (notice: { kind: 'ok' | 'err'; text: string }) => void;
+}
+const sections = [
+  {
+    kind: 'main',
+    label: 'Main pages',
+    icon: Globe,
+    caption: 'Edit the text and search settings on your existing website.',
+  },
+  {
+    kind: 'page',
+    label: 'Custom pages',
+    icon: FileText,
+    caption: 'Manage standalone pages and links in the header and footer.',
+  },
+  {
+    kind: 'article',
+    label: 'Blog posts',
+    icon: BookOpen,
+    caption: 'Manage articles, categories and tags.',
+  },
+] as const;
+type Entry = {
+  key: string;
+  name: string;
+  url: string;
+  status: string;
+  record: RecordData;
+  search: string;
+  info: string;
+};
+type Screen = { kind: Kind; entry?: Entry } | 'add' | null;
+export function CmsContentStudio({
+  adminToken,
+  resources,
+  pages,
+  mainPages,
+  loading,
+  onRefresh,
+}: Props) {
+  const [kind, setKind] = useState<Kind>('main');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('All');
+  const [screen, setScreen] = useState<Screen>(null);
+  const [message, setMessage] = useState('');
+  function choose(next: Kind) {
+    setKind(next);
+    setQuery('');
+    setFilter('All');
+    setScreen(null);
+    setMessage('');
+  }
+  const main = Object.entries(mainDefaults).map(([path, defaults]) => {
+    const live = mainPages.live[path];
+    const draft = mainPages.drafts[path];
+    const record = draft ?? live ?? defaults;
+    return {
+      key: path,
+      name: defaults.name,
+      url: path,
+      record,
+      status: draft ? 'Draft' : live ? 'Published' : 'Default',
+      search: record.title,
+      info: record.title,
+    };
+  });
+  const lists: Record<Kind, Entry[]> = {
+    main,
+    page: pages.map((row) => ({
+      key: row.id,
+      name: row.title,
+      url: '/p/' + row.slug,
+      record: row,
+      status: row.is_published ? 'Published' : 'Draft',
+      search: row.tags || '',
+      info:
+        row.placement === 'hidden'
+          ? 'Direct link'
+          : row.placement === 'both'
+            ? 'Header & footer'
+            : row.placement,
+    })),
+    article: resources.map((row) => ({
+      key: row.id,
+      name: row.title,
+      url: '/blog/' + row.slug,
+      record: row,
+      status: row.is_published ? 'Published' : 'Draft',
+      search: row.tags || '',
+      info: [row.category, row.author_name].filter(Boolean).join(' · '),
+    })),
+  };
+  const filtered = lists[kind].filter(
+    (r) =>
+      (filter === 'All' || r.status === filter) &&
+      [r.name, r.url, r.search, r.info]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  );
+  const current = sections.find((x) => x.kind === kind)!;
   return (
-    <div className="space-y-6">
-      {/* Top Studio Header & Instructions Toggle */}
-      <StudioHeader model={model} />
-
-      {/* Main Writing Workspace Card */}
-      <MagicBentoPanel bodyClassName="p-5 sm:p-6 space-y-5" radius={14}>
-        {/* Target Switcher + Live URL + Action Buttons */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
-          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
-            <PillNav
-              ariaLabel="Content destination"
-              tabs
-              size="sm"
-              surface="solid"
-              layout="joined"
-              intro={false}
-              activeValue={targetType}
-              items={[
-                {
-                  value: 'article',
-                  label: 'Blog Article (/blog)',
-                  icon: <FilePlus2 className="h-3.5 w-3.5" />,
-                },
-                {
-                  value: 'page',
-                  label: 'Custom Site Page (/p/)',
-                  icon: <Globe className="h-3.5 w-3.5" />,
-                },
-              ]}
-              onValueChange={(next) => {
-                const nextType = next as CmsTargetType;
-                setTargetType(nextType);
-                setEditingId(null);
-              }}
-            />
-            {livePreviewUrl && (
-              <div className="flex min-w-0 max-w-full items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-xs text-[var(--muted)]">
-                <span className="truncate max-w-[220px]">{livePreviewUrl}</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    void handleCopyText('live_url', `${window.location.origin}${livePreviewUrl}`)
-                  }
-                  title="Copy URL"
-                  className="hover:text-[var(--text)]"
-                >
-                  {copiedId === 'live_url' ? (
-                    <Check className="h-3 w-3 text-[var(--status-green-text)]" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                </button>
-                <a
-                  href={livePreviewUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Open live page"
-                  className="text-[var(--accent)] hover:opacity-80"
-                >
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              </div>
-            )}
+    <div className="cms-manager">
+      {screen === 'add' ? (
+        <>
+          <button className="cm-back" onClick={() => setScreen(null)}>
+            <ArrowLeft /> Back to library
+          </button>
+          <h2>Add content</h2>
+          <p>Choose where your content will appear.</p>
+          <div className="cm-options">
+            {sections.slice(1).map(({ kind: target, icon: Icon }) => (
+              <button key={target} onClick={() => setScreen({ kind: target })}>
+                <Icon />
+                <strong>{target === 'article' ? 'Add blog post' : 'Add custom page'}</strong>
+                <span>
+                  {target === 'article'
+                    ? 'Paste an article and add its author, category and tags.'
+                    : 'Create a page or add a navigation link.'}
+                </span>
+                <code>{target === 'article' ? '/blog/your-post' : '/p/your-page'}</code>
+              </button>
+            ))}
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[12px] font-medium">
-              <input
-                type="checkbox"
-                checked={isPublished}
-                onChange={(e) => setIsPublished(e.target.checked)}
-              />
-              Publish live
-            </label>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void handleSave(false)}
-              className="r1-btn-secondary h-10 px-3.5 text-[13px]"
-            >
-              Save draft
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => void handleSave(true)}
-              className="r1-btn-primary h-10 px-4 text-[13px]"
-            >
-              <Save className="h-4 w-4" />
-              {saving ? 'Saving…' : editingId ? 'Update & Publish' : 'Publish Live'}
-            </button>
-          </div>
-        </div>
-
-        {/* Metadata Grid */}
-        <Metadata model={model} />
-
-        {/* Starter Templates Strip & View Mode Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[var(--muted)]">
-              <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-              Starter layouts:
-            </span>
-            {STARTER_TEMPLATES.filter((t) => t.target === 'both' || t.target === targetType).map(
-              (tpl) => (
-                <button
-                  key={tpl.id}
-                  type="button"
-                  onClick={() => {
-                    if (!title.trim()) {
-                      setTitle(tpl.title);
-                      if (!slugLocked) setSlug(toSlug(tpl.title));
-                    }
-                    if (tpl.category && targetType === 'article') setCategory(tpl.category);
-                    if (!summary.trim() && targetType === 'article') setSummary(tpl.summary);
-                    lastSyncedVisualHtmlRef.current = '';
-                    updateContentWithHistory(tpl.content);
-                    setSyncNonce((n) => n + 1);
-                    onNotice({ kind: 'ok', text: `Loaded "${tpl.name}" template.` });
-                  }}
-                  className="min-h-8 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium hover:border-[var(--accent)]"
-                >
-                  {tpl.name}
-                </button>
-              ),
-            )}
-          </div>
-
-          <PillNav
-            ariaLabel="Editor view mode"
-            tabs
-            size="sm"
-            surface="solid"
-            layout="joined"
-            intro={false}
-            activeValue={editorView}
-            items={[
-              { value: 'visual', label: 'Visual', icon: <Edit3 className="h-3.5 w-3.5" /> },
-              { value: 'split', label: 'HTML + Preview', icon: <Code2 className="h-3.5 w-3.5" /> },
-              { value: 'html', label: 'HTML Source', icon: <Code className="h-3.5 w-3.5" /> },
-              { value: 'preview', label: 'Preview', icon: <Eye className="h-3.5 w-3.5" /> },
-            ]}
-            onValueChange={(v) => setEditorView(v as CmsEditorView)}
-          />
-        </div>
-
-        {/* Full Rich HTML Customization Toolbar */}
-        <FormattingToolbar model={model} />
-
-        {/* Editor Surfaces: Visual / HTML + Preview Split / HTML Code / Full Preview */}
-        {editorView === 'visual' && (
-          <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-7">
-            <div
-              ref={visualRef}
-              contentEditable
-              suppressContentEditableWarning
-              role="textbox"
-              aria-multiline="true"
-              aria-label="Visual HTML content editor"
-              data-placeholder="Start typing here, or click H1, H2, px font size, colors, or starter layouts above…"
-              onInput={() => syncFromVisual(false)}
-              onMouseUp={captureVisualSelection}
-              onKeyUp={captureVisualSelection}
-              onBlur={() => {
-                captureVisualSelection();
-                syncFromVisual(true);
-              }}
-              className="r1-rich-content r1-cms-visual-editor min-h-[380px] w-full"
-            />
-          </div>
-        )}
-
-        {editorView === 'html' && (
-          <textarea
-            ref={htmlTextareaRef}
-            rows={18}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            onBlur={(e) => updateContentWithHistory(e.target.value)}
-            placeholder="Write semantic HTML (<h1>, <h2>, <p style='font-size: 20px'>, <div>, <table>...) or Markdown…"
-            className="min-h-[400px] w-full rounded-[12px] border border-[var(--border)] bg-[var(--code-surface)] p-4 font-mono text-[13px] leading-[1.6] text-[var(--code-text)]"
-          />
-        )}
-
-        {editorView === 'split' && (
-          <div className="grid gap-4 lg:grid-cols-2">
+        </>
+      ) : screen ? (
+        <ContentForm
+          kind={screen.kind}
+          initial={screen.entry?.record}
+          path={screen.entry?.url}
+          adminToken={adminToken}
+          onBack={() => setScreen(null)}
+          onSaved={(msg) => {
+            choose(screen.kind);
+            setMessage(msg);
+            onRefresh();
+            window.scrollTo({ top: 0 });
+          }}
+        />
+      ) : (
+        <>
+          <div className="cm-header">
             <div>
-              <p className="mb-1.5 font-mono text-xs text-[var(--muted)]">HTML / Markdown Source</p>
-              <textarea
-                ref={htmlTextareaRef}
-                rows={18}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                onBlur={(e) => updateContentWithHistory(e.target.value)}
-                placeholder="Write or paste custom HTML here and watch the live preview update on the right…"
-                className="min-h-[420px] w-full rounded-[12px] border border-[var(--border)] bg-[var(--code-surface)] p-4 font-mono text-[13px] leading-[1.6] text-[var(--code-text)]"
-              />
+              <h2>Content library</h2>
+              <p>Select a page or post to edit it, or add something new.</p>
             </div>
-            <div>
-              <p className="mb-1.5 font-mono text-xs text-[var(--muted)]">Live Sanitized Preview</p>
-              <div className="min-h-[420px] rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-5 sm:p-6">
-                {title.trim() && (
-                  <h1 className="mb-4 border-b border-[var(--border)] pb-3 font-display text-[36px] leading-tight">
-                    {title}
-                  </h1>
-                )}
-                {content.trim() ? (
-                  <RichContent source={content} className="mt-0" />
+            <button className="r1-btn-primary" onClick={() => setScreen('add')}>
+              <Plus />
+              Add content
+            </button>
+          </div>
+          {message && (
+            <p className="cm-message" role="status">
+              {message}
+            </p>
+          )}
+          <nav aria-label="Content types" className="cm-tabs">
+            {sections.map(({ kind: id, label, icon: Icon }) => (
+              <button key={id} aria-pressed={kind === id} onClick={() => choose(id)}>
+                <Icon />
+                {label}
+                <small>{lists[id].length}</small>
+              </button>
+            ))}
+          </nav>
+          <section className="cm-panel cm-library">
+            <div className="cm-tools">
+              <label>
+                <Search />
+                <input
+                  aria-label="Search content"
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search title, slug or tag"
+                />
+              </label>
+              <select
+                value={filter}
+                aria-label="Filter by status"
+                onChange={(e) => setFilter(e.target.value)}
+              >
+                {['All', 'Published', 'Draft', ...(kind === 'main' ? ['Default'] : [])].map((f) => (
+                  <option key={f} value={f}>
+                    {f === 'All' ? 'All statuses' : f}
+                  </option>
+                ))}
+              </select>
+              {kind !== 'main' && (
+                <button className="r1-btn-secondary" onClick={() => setScreen({ kind })}>
+                  <Plus />
+                  {kind === 'article' ? 'Add blog post' : 'Add custom page'}
+                </button>
+              )}
+            </div>
+            <p className="cm-caption">{current.caption}</p>
+            {loading ? (
+              <p className="cm-empty" role="status">
+                Loading content…
+              </p>
+            ) : filtered.length === 0 ? (
+              <div className="cm-empty">
+                {query || filter !== 'All' ? (
+                  <>
+                    <h3>No matching results</h3>
+                    <button className="cm-back" onClick={() => choose(kind)}>
+                      Clear filters
+                    </button>
+                  </>
                 ) : (
-                  <p className="text-[14px] text-[var(--muted)]">
-                    Live preview will appear here as you write.
-                  </p>
+                  <>
+                    <h3>No {current.label.toLowerCase()} yet</h3>
+                    <p>Use Add content to create your first draft.</p>
+                  </>
                 )}
               </div>
-            </div>
-          </div>
-        )}
-
-        <ArticlePreview model={model} />
-
-        {/* Footer Telemetry Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 font-mono text-xs text-[var(--muted)]">
-          <span>
-            {readStats.words} words · {readStats.chars} chars · est. {readStats.readTime}
-          </span>
-          <span>
-            {content.trim()
-              ? /<[a-z][\s\S]*>/i.test(content)
-                ? 'Rendering as Rich HTML (sanitized)'
-                : 'Rendering as Markdown'
-              : 'Empty draft'}
-          </span>
-        </div>
-      </MagicBentoPanel>
-
-      {/* Published & Draft Library: Blog Articles & Custom Site Pages */}
-      <ContentLibrary model={model} />
+            ) : (
+              <ul>
+                {filtered.map((entry) => (
+                  <li key={entry.key}>
+                    <div className="cm-name">
+                      <strong>{entry.name}</strong>
+                      <code>{entry.url}</code>
+                    </div>
+                    <div className="cm-info">
+                      <span>{entry.info}</span>
+                      {kind !== 'main' && entry.search && <small>{entry.search}</small>}
+                    </div>
+                    <span className="cm-status" data-status={entry.status}>
+                      {entry.status}
+                    </span>
+                    <div className="cm-row-actions">
+                      {(kind === 'main' || entry.status === 'Published') && (
+                        <a
+                          href={entry.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={'View ' + entry.name}
+                          title="Open live page"
+                        >
+                          <ArrowUpRight />
+                        </a>
+                      )}
+                      <button
+                        className="r1-btn-secondary"
+                        aria-label={'Edit ' + entry.name}
+                        onClick={() => {
+                          setScreen({ kind, entry });
+                          window.scrollTo({ top: 0 });
+                        }}
+                      >
+                        <Pencil /> Edit
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }

@@ -111,6 +111,7 @@ export function allowed(permission, route, method) {
   )
     return true;
   if (['/auth/me', '/auth/logout'].includes(route)) return true;
+  if (route === '/main-pages' && method === 'PUT') return true;
   if (['/pages', '/pages/:id', '/resources', '/resources/:id'].includes(route)) return true;
   return (
     permission === 'administrator' &&

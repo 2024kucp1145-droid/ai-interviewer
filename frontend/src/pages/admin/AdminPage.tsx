@@ -260,6 +260,8 @@ export function AdminPage() {
 
           {tab === 'cms' && (
             <CmsContentStudio
+              mainPages={model.mainPages}
+              loading={model.loadingData}
               adminToken={adminToken}
               resources={resources}
               pages={pages}

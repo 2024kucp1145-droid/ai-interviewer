@@ -1,3 +1,4 @@
+import { useMainPage, pageMeta } from '@/lib/mainPages';
 import { AgeGate } from '@/components/auth/AgeGate';
 import { ModalDialog } from '@/components/shared/ModalDialog';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -50,11 +51,13 @@ export function CareersPage() {
   const [resumeText, setResumeText] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const copy = useMainPage('/careers');
   useDocumentHead({
     title: org ? `${org.name} Open Roles | FlexHire` : 'Company Careers Portal | FlexHire',
     description: org
       ? `Apply directly for engineering and technical positions at ${org.name}. Complete your first-round voice screen anytime.`
       : 'Open an organization careers portal to inspect open technical roles and start a screen.',
+    ...pageMeta(resolvedOrgId ? undefined : copy),
   });
 
   useEffect(() => {
@@ -120,11 +123,12 @@ export function CareersPage() {
               <div className="mx-auto max-w-[540px] rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8">
                 <p className="font-mono text-[12px] text-[var(--accent)]">Company careers</p>
                 <h1 className="mt-2 font-display text-[38px] leading-tight text-[var(--text)]">
-                  Find open roles
+                  {copy.title}
                 </h1>
-                <p className="mt-2.5 text-[15px] text-[var(--muted)]">
-                  Paste a company careers link or enter the organization ID from the recruiter.
-                </p>
+                <p className="mt-2.5 text-[15px] text-[var(--muted)]">{copy.summary}</p>
+                {copy.content && (
+                  <p className="mt-4 whitespace-pre-line break-words">{copy.content}</p>
+                )}
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();

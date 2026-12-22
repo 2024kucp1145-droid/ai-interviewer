@@ -24,7 +24,7 @@ export function registerContentRoutes(app) {
         .trim()
         .toLowerCase();
       const page = await adminStore.get(
-        'SELECT id, slug, title, content, link_url, placement, updated_at FROM site_pages WHERE slug = ? AND is_published = 1',
+        'SELECT * FROM site_pages WHERE slug = ? AND is_published = 1',
         slug,
       );
       if (!page) return res.status(404).json({ error: 'Page not found' });
@@ -131,7 +131,7 @@ export function registerContentRoutes(app) {
         .trim()
         .toLowerCase();
       const page = await adminStore.get(
-        'SELECT id, slug, title, content, link_url, updated_at FROM site_pages WHERE slug = ? AND is_published = 1',
+        'SELECT * FROM site_pages WHERE slug = ? AND is_published = 1',
         slug,
       );
       if (!page) {
@@ -156,7 +156,9 @@ export function registerContentRoutes(app) {
       const bodyHtml = renderCmsContentToHtml(page.content);
       res.status(200).type('html').send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(page.title)} — ${escapeHtml(siteCfg.brandName)}</title>
+<title>${escapeHtml(page.seo_title || page.title + ' | ' + siteCfg.brandName)}</title>
+<meta name="description" content="${escapeHtml(page.seo_description || page.title)}">
+<meta name="robots" content="${Number(page.noindex) === 1 ? 'noindex, nofollow' : 'index, follow'}">
 <style>${pageTheme}
   *{box-sizing:border-box;}
   body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:2rem 1rem;line-height:1.65;}
