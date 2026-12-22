@@ -186,7 +186,7 @@ export function AdminCode({
               } else {
                 const result = await apiFetch<{ reference: string }>(
                   '/api/admin/auth/request-code',
-                  options,
+                  { ...options, body: JSON.stringify({}) },
                 );
                 setReference(result.reference);
               }
