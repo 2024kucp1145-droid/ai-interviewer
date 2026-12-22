@@ -41,7 +41,7 @@ export function WorkspaceTour() {
           </Link>
         </div>
         <div className="fh-tour-preview" aria-live="polite">
-          <p>Customer support · Sample role</p>
+          <p>Customer support · Example candidates and scores</p>
           {view === 'people' && (
             <ul>
               {applicants.map(([name, quote, score]) => (

@@ -113,10 +113,10 @@ export function AuthPage() {
   useDocumentHead({
     title:
       roleStep === 'choose' && mode === 'signin'
-        ? 'Sign In — Choose Role — FlexHire'
+        ? 'Sign In | Choose Role | FlexHire'
         : mode === 'signup'
-          ? 'Create Workspace — FlexHire'
-          : 'Sign In — FlexHire',
+          ? 'Create Workspace | FlexHire'
+          : 'Sign In | FlexHire',
     description: 'Sign in as a candidate or recruiter, or create a hiring workspace with Google, GitHub or your work email.',
   });
 

@@ -51,7 +51,7 @@ export function CareersPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useDocumentHead({
-    title: org ? `${org.name} Open Roles — FlexHire` : 'Company Careers Portal — FlexHire',
+    title: org ? `${org.name} Open Roles | FlexHire` : 'Company Careers Portal | FlexHire',
     description: org
       ? `Apply directly for engineering and technical positions at ${org.name}. Complete your first-round voice screen anytime.`
       : 'Open an organization careers portal to inspect open technical roles and start a screen.',

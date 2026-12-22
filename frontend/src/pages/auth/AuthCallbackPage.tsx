@@ -24,7 +24,7 @@ function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
   const [error, setError] = useState('');
   const { syncSupabaseAccessToken } = useAuth();
   useDocumentHead({
-    title: 'Confirm sign-in — FlexHire',
+    title: 'Confirm sign-in | FlexHire',
     description: 'Confirm your one-time email link.',
   });
   useEffect(() => {
@@ -99,7 +99,7 @@ function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
 
 function ProviderCallback() {
   useDocumentHead({
-    title: 'Completing Sign-In — FlexHire',
+    title: 'Completing Sign-In | FlexHire',
     description: 'Verifying Supabase authentication session and syncing organization workspace.',
   });
 

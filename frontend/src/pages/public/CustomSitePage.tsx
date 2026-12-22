@@ -25,7 +25,7 @@ export function CustomSitePage() {
   const [error, setError] = useState('');
 
   useDocumentHead({
-    title: page ? `${page.title} — FlexHire` : 'Page — FlexHire',
+    title: page ? `${page.title} | FlexHire` : 'Page | FlexHire',
     description: page?.title || 'Published custom page on FlexHire.',
   });
 

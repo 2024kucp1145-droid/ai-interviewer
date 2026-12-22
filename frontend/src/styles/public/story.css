@@ -13,7 +13,7 @@
   :is(.fh-home, .r1-public, .r1-workspace) ~ .fh-support
 ) {
   --heading-face: 'Instrument Serif', Georgia, serif;
-  --radius-btn: 12px;
+  --radius-btn: 10px;
   --header-bg: var(--bg);
   --fh-edge: var(--border);
 }
@@ -64,19 +64,11 @@
   text-decoration-thickness: 2px;
 }
 
-/* The first screen stays still as the visitor moves through the two shots. */
 .fh-film {
   background: var(--bg);
 }
-.fh-film::after {
-  content: '';
-  display: block;
-  height: 108svh;
-}
 .fh-film-stage {
   min-height: calc(100svh - 69px);
-  position: sticky;
-  top: 69px;
   display: flex;
   flex-direction: column;
   justify-content: space-evenly;
@@ -233,7 +225,7 @@
    the previous page, scrolls normally through any extra text, then pins at the end. */
 .fh-book[data-bound] {
   display: block;
-  --pause: clamp(72px, 17svh, 168px);
+  --pause: clamp(24px, 5svh, 56px);
 }
 .fh-book[data-bound] .fh-page {
   display: flow-root;
@@ -519,21 +511,6 @@
   margin: 0 auto 24px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .fh-page {
-      view-timeline-name: --chapter;
-    }
-    .fh-plane g {
-      animation: fh-fly ease-out both;
-      animation-timeline: --chapter;
-      animation-range: entry 15% entry 64%;
-    }
-    .fh-score-track span {
-      animation: fh-score-fill ease-out both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 22%;
-    }
-  }
   .fh-process button {
     transition:
       background-color 180ms,
@@ -541,24 +518,13 @@
   }
   .fh-invite a span,
   .fh-sheet .fh-tour-preview li {
-    animation: fh-answer 0.35s ease-out both;
+    animation: fh-answer 0.18s ease-out both;
   }
   .fh-sheet .fh-tour-preview li:nth-child(2) {
     animation-delay: 0.08s;
   }
   .fh-sheet .fh-tour-preview li:nth-child(3) {
     animation-delay: 0.16s;
-  }
-}
-@keyframes fh-score-fill {
-  from {
-    transform: scaleX(0);
-  }
-}
-@keyframes fh-fly {
-  from {
-    transform: translate(-107px, 40px) rotate(7deg);
-    opacity: 0;
   }
 }
 .fh-sheet .fh-conversation {
@@ -877,24 +843,7 @@
     display: none;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .fh-film-controls a:first-of-type svg {
-    animation: fh-next 1.4s ease-in-out 3;
-  }
-}
-@keyframes fh-next {
-  50% {
-    transform: translateY(4px);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .fh-film::after {
-    display: none;
-  }
-  .fh-film-stage {
-    position: relative;
-    top: 0;
-  }
   .fh-sheet {
     min-height: 0;
   }

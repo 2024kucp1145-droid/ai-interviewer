@@ -72,7 +72,7 @@ export function InterviewDemoSection() {
     <section aria-labelledby="example-heading" className="fh-example r1-section">
       <div className="r1-container">
         <h2 id="example-heading">
-          Hear Priya’s <em>AI interview.</em>
+          Hear a <em>sample interview.</em>
         </h2>
         <ul className="fh-feature-key" aria-label="Interview features">
           <li>
