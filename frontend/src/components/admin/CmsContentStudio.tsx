@@ -124,7 +124,7 @@ export function CmsContentStudio(props: CmsContentStudioProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[12px] font-medium">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-[12px] font-medium">
               <input
                 type="checkbox"
                 checked={isPublished}
@@ -179,7 +179,7 @@ export function CmsContentStudio(props: CmsContentStudioProps) {
                     setSyncNonce((n) => n + 1);
                     onNotice({ kind: 'ok', text: `Loaded "${tpl.name}" template.` });
                   }}
-                  className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium hover:border-[var(--accent)]"
+                  className="min-h-8 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium hover:border-[var(--accent)]"
                 >
                   {tpl.name}
                 </button>

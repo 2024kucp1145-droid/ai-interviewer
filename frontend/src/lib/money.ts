@@ -4,5 +4,5 @@ export function formatInr(amount: number) {
 }
 
 export function priceInRupees(usd: number, rate?: number) {
-  return rate && rate > 0 ? formatInr(usd * rate) : '—';
+  return rate && rate > 0 ? formatInr(usd * rate) : 'N/A';
 }

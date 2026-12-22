@@ -35,32 +35,32 @@ export const PURPOSE_OPTIONS = [
   {
     key: 'job',
     label: 'Full-Time Job Hiring',
-    desc: 'Screen candidates for permanent engineering or domain roles.',
+    desc: 'Check the skills needed for a permanent role.',
   },
   {
     key: 'internship',
     label: 'Internship Assessment',
-    desc: 'Evaluate foundational skills and learning agility for interns.',
+    desc: 'Ask about coursework, projects and how applicants learn.',
   },
   {
     key: 'campus',
     label: 'Campus Placement Drive',
-    desc: 'High-volume batch screening for college placement seasons.',
+    desc: 'Use the same interview for a group of students.',
   },
   {
     key: 'freelance',
     label: 'Freelance / Contractor',
-    desc: 'Validate domain readiness before contractor onboarding.',
+    desc: 'Check experience with similar projects and deadlines.',
   },
   {
     key: 'trainee',
     label: 'Apprenticeship / Trainee',
-    desc: 'Assess entry-level aptitude, communication, and core concepts.',
+    desc: 'Ask about basic skills and how applicants follow instructions.',
   },
   {
     key: 'promotion',
     label: 'Internal Promotion',
-    desc: 'Objective benchmark for senior advancement or role moves.',
+    desc: 'Review experience and readiness for new responsibilities.',
   },
 ] as const;
 

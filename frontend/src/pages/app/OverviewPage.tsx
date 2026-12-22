@@ -47,7 +47,7 @@ const starterRoles = templates.filter((t) =>
 
 export function OverviewPage() {
   useDocumentHead({
-    title: 'Hiring overview — FlexHire',
+    title: 'Hiring overview | FlexHire',
     description:
       'Set up a role, invite candidates, and review completed interviews in your hiring workspace.',
   });
@@ -321,7 +321,7 @@ export function OverviewPage() {
                     <p className="mt-2 font-display text-[32px] leading-none text-[var(--text)] tabular-nums">
                       {typeof balance?.creditsRemaining === 'number'
                         ? balance.creditsRemaining
-                        : '—'}
+                        : 'N/A'}
                     </p>
                     <Link
                       to="/app/billing"
@@ -361,8 +361,8 @@ export function OverviewPage() {
                       {completedCount}
                     </p>
                     <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                      {responses.length} responses · Avg{' '}
-                      {avgScore !== null ? `${avgScore}/100` : '—'}
+                      {responses.length} {responses.length === 1 ? 'response' : 'responses'}
+                      {avgScore !== null && ` · Average ${avgScore}/100`}
                     </p>
                   </div>
                 ),
@@ -580,7 +580,7 @@ export function OverviewPage() {
                         actions={[
                           {
                             id: 'inspect',
-                            label: 'Dossier',
+                            label: 'View scorecard',
                             dismiss: false,
                             icon: <Eye size={16} aria-hidden="true" />,
                             onSelect: () => openDossier(row.interview_id),

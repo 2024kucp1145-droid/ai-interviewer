@@ -243,7 +243,7 @@ export default function WatermelonHeroStudio() {
             className="grid grid-cols-1 gap-3.5 bg-white p-5 dark:bg-zinc-950 sm:grid-cols-2 lg:grid-cols-4"
           >
             {[
-              { k: 'Gaze Lock', v: '99.8%', sub: 'Centered on IDE', badge: 'Verified' },
+              { k: 'Camera', v: 'Preview', sub: 'Device check', badge: 'Example' },
               { k: 'Clipboard Guard', v: '0 Pastes', sub: 'Native typing cadence', badge: 'Clean' },
               {
                 k: 'Multi-Face Scan',

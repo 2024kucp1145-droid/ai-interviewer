@@ -43,7 +43,7 @@ export function Qualifications({ model }: { model: RoleWizardModel }) {
                   key={tag}
                   type="button"
                   onClick={() => toggleQualTag(tag)}
-                  className="rounded-full border px-3 py-1 font-mono text-[12px]"
+                  className="min-h-8 rounded-lg border px-3 py-1 font-mono text-[12px]"
                   style={{
                     backgroundColor: active ? 'var(--accent-tint)' : 'var(--bg)',
                     borderColor: active ? 'var(--accent)' : 'var(--border)',

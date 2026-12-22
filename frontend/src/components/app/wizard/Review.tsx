@@ -38,7 +38,7 @@ export function Review({ model }: { model: RoleWizardModel }) {
             </p>
             <p className="mt-1 text-[12px] text-[var(--muted)]">
               {questionMode === 'ai_adaptive'
-                ? 'AI Adaptive mode is active — AI will dynamically generate questions from your JD & skills, or go back to Step 6 to tick specific questions.'
+                ? 'FlexHire will generate questions from the job description and skills. To choose your own questions, return to step 6.'
                 : 'Go back to Step 6 to tick questions from AI Dynamic, Custom Bank, Top Companies, or LeetCode.'}
             </p>
           </div>

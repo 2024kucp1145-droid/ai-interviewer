@@ -4,7 +4,7 @@ Open **Admin → Team** as the configured owner. Enter a teammate’s email, cho
 
 Developers manage CMS pages and resources. Administrators also have read access to users, orders and coupons. Only the owner can invite people, grant access, change roles or revoke membership. Existing team members without a saved role keep per-session approval until the owner selects **Assign role**.
 
-For each sign-in, compare the request ID with the teammate’s ID before issuing the one-time code. Share it privately. The request expires ten minutes after sign-in. A verified session lasts one hour.
+For each sign-in, compare the request ID with the teammate’s ID before issuing the one-time code. Share it privately. The request expires ten minutes after sign-in. A verified session lasts one hour. Only one verified session per admin email can be active. A successful authenticator check replaces older sessions in the same transaction. Pending requests and failed codes do not sign anyone out. The server checks access on every protected request. An open console also checks every 20 seconds while visible and when the tab becomes visible again.
 
 - **End session** closes one session.
 - **Change role** signs the member out everywhere and cancels outstanding codes.

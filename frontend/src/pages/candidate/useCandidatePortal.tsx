@@ -784,7 +784,7 @@ export function useCandidatePortal() {
       if (res.blindMode) {
         setJudgeOutput(
           res.message ||
-            'Solution recorded and evaluated on the server. Results are attached to your dossier.',
+            'Your solution has been evaluated. The results are in your interview report.',
         );
       } else if (res.result) {
         const passed = res.result.passed ?? 0;

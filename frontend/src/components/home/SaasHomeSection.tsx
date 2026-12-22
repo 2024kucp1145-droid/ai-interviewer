@@ -54,15 +54,15 @@ const ROLE_TEMPLATES: RoleTemplate[] = [
 ];
 
 const METRICS = [
-  { value: '4,111+', label: 'Blind LeetCode & system challenges' },
-  { value: '< 450ms', label: 'Conversational AI turn latency' },
+  { value: 'Coding', label: 'Programming and system design questions' },
+  { value: 'Voice', label: 'Follow-up questions based on answers' },
   { value: '5 Runtimes', label: 'Node, Python, C++, Java & SQL' },
   { value: 'AES-256-GCM', label: 'BYOK encrypted provider vault' },
 ];
 
 export default function SaasHomeSection() {
   const { isDark, palette } = useRoundOneTheme();
-  const [voiceStatus, setVoiceStatus] = useState('Standby — test live Alex Voice AI probe');
+  const [voiceStatus, setVoiceStatus] = useState('Ready to test the interviewer voice');
   const [judgeStatus, setJudgeStatus] = useState<'idle' | 'running' | 'done' | 'error'>('done');
 
   const openTrial = () => {

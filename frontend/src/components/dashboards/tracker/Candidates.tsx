@@ -70,7 +70,7 @@ export function CandidateRowsTable({ rows }: { rows: RoundOneInterview[] }) {
                 </div>
               </TableCell>
               <TableCell className="truncate px-4 text-muted-foreground">
-                {cand.candidate_email || '—'}
+                {cand.candidate_email || 'N/A'}
               </TableCell>
               <TableCell className="truncate px-4 text-muted-foreground">
                 {cand.job_title || 'AI Screening'}

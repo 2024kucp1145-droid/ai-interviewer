@@ -26,13 +26,13 @@ const AUTH_HIGHLIGHTS = [
   {
     icon: 'bi-lightning-charge-fill',
     title: 'Instant 10 Free Rounds',
-    subtitle: 'Start interviewing immediately — no credit card required.',
+    subtitle: 'Create your first interview without a credit card.',
     caption: 'Zero Card Required',
     backText: 'Provisioned automatically on Google, GitHub, or email workspace signup.',
   },
   {
     icon: 'bi-code-slash',
-    title: '4,111+ LeetCode & Voice AI',
+    title: 'Coding questions and voice interviews',
     subtitle: 'Live adaptive voice rounds paired with verified code compilation.',
     caption: 'Python • C++ • JS • SQL',
     backText: 'Isolated multi-language judging paired with real-time architectural follow-ups.',

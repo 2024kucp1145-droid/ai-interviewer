@@ -162,7 +162,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
             size="sm"
             surface="solid"
             itemStyle="text"
-            hoverEffect="glide"
+            hoverEffect="none"
             indicator="pill"
             accent
             intro={false}

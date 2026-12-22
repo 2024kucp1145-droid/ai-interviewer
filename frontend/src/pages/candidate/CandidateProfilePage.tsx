@@ -46,7 +46,7 @@ const date = (value: string) =>
 
 export function CandidateProfilePage() {
   useDocumentHead({
-    title: 'My interviews — FlexHire',
+    title: 'My interviews | FlexHire',
     description: 'Your interview history and feedback from hiring teams.',
   });
   const { hash, pathname, search } = useLocation();

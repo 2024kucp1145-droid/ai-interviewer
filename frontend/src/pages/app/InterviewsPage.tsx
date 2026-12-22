@@ -34,7 +34,7 @@ type SortOption = 'newest' | 'oldest' | 'title' | 'duration';
 
 export function InterviewsPage() {
   useDocumentHead({
-    title: 'Interviews — FlexHire Workspace',
+    title: 'Interviews | FlexHire Workspace',
     description:
       'Create an interview role from a template, preview its questions, and invite candidates.',
   });
@@ -474,7 +474,7 @@ export function InterviewsPage() {
                         <span className="font-semibold text-[var(--text)]">
                           {job.avg_score !== null && job.avg_score !== undefined
                             ? `${job.avg_score}%`
-                            : '—'}
+                            : 'N/A'}
                         </span>
                       </div>
                     </div>

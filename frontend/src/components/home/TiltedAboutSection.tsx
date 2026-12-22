@@ -24,24 +24,24 @@ function useIsDarkTheme() {
 
 const ABOUT_STATS = [
   {
-    value: '4,111+',
-    label: 'LeetCode DSA Bank',
+    value: 'Coding',
+    label: 'Question bank',
     caption: 'Curated & Blind-Graded',
     imageSrc: '/img/hero-bg-dark.jpg',
     backText:
       'Every round strips hints & company tags while verifying code against hidden edge-case suites.',
   },
   {
-    value: '< 450ms',
-    label: 'Voice AI Latency',
+    value: 'Voice',
+    label: 'Adaptive interviews',
     caption: 'Low-Latency Turn Stream',
     imageSrc: '/img/mpl-hero-stage.jpg',
     backText:
       'Natural adaptive follow-up questions with real-time PCM voice synthesis and diarized transcripts.',
   },
   {
-    value: '99.8%',
-    label: 'Anti-Cheat Precision',
+    value: 'Review',
+    label: 'Interview activity',
     caption: 'Keystroke + Vision Telemetry',
     imageSrc: '/img/mpl-editorial-feature.jpg',
     backText:

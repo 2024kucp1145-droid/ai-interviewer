@@ -65,7 +65,7 @@ const baseUrl = `http://127.0.0.1:${port}`;
 
 try {
   const keys = new Map();
-  async function authenticate(response) {
+  async function authenticate(response, priorFailures = 0) {
     const {
       ticket,
       secret,
@@ -92,7 +92,10 @@ try {
     const key = keys.get(email);
     const step = Math.floor(Date.now() / 30000);
     const send = (code) => call(ticket, 'auth/mfa', { code });
-    assert.match((await (await send('invalid')).json()).error, /4 attempts left/);
+    assert.match(
+      (await (await send('invalid')).json()).error,
+      new RegExp(4 - priorFailures + ' attempts left'),
+    );
     if (!secret) {
       const last = db.prepare('SELECT last_step FROM admin_mfa WHERE email=?').get(email).last_step;
       assert.match((await (await send(totp(key, last))).json()).error, /already used/);
@@ -413,6 +416,11 @@ try {
     const responses = await Promise.all([verify(pending, code), verify(pending, code)]);
     assert.deepEqual(responses.map((r) => r.status).sort(), [200, 400]);
     const token = await authenticate(responses.find((r) => r.ok));
+    assert.equal(
+      (await call(ownerToken, 'auth/me')).status,
+      200,
+      'A different admin must stay signed in',
+    );
     const check = async (method, endpoint, status, body) => {
       const response = await call(token, endpoint, body, method);
       assert.equal(response.status, status, `${permission} ${method} ${endpoint}`);
@@ -619,7 +627,23 @@ try {
     '   ✓ Name + Unique ID -> linked Email OTP, /stats, /activity-tree & multi-admin portal access PASSED\n',
   );
 
-  assert.equal((await call(ownerToken, 'auth/logout', {})).status, 200);
+  // Only a completed second login may replace the current admin session.
+  const anotherLogin = pendingAdmin({
+    id: targetAdmin.id,
+    email: process.env.ADMIN_EMAIL,
+    role: 'superadmin',
+  });
+  assert.equal((await call(anotherLogin, 'auth/request-code', {})).status, 200);
+  const secondChallenge = await verify(anotherLogin, ownerCode);
+  const { ticket: secondTicket } = await secondChallenge.clone().json();
+  assert.equal((await call(secondTicket, 'auth/mfa', { code: 'invalid' })).status, 400);
+  assert.equal((await call(ownerToken, 'auth/me')).status, 200);
+  const replacement = await authenticate(secondChallenge, 1);
+  assert.equal((await call(ownerToken, 'auth/me')).status, 403);
+  assert.equal((await call(ownerToken, 'auth/logout', {})).status, 403);
+  assert.equal((await call(replacement, 'auth/me')).status, 200);
+  assert.equal((await call(replacement, 'auth/logout', {})).status, 200);
+  assert.equal((await call(replacement, 'stats')).status, 403);
   assert.equal((await call(ownerToken, 'stats')).status, 403);
 
   // An owner with a recruiter profile still needs the challenge and active membership.

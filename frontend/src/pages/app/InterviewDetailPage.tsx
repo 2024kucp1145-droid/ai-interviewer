@@ -109,7 +109,7 @@ export function InterviewDetailPage() {
   const [showPreviewModal, setShowPreviewModal] = useState(false);
 
   useDocumentHead({
-    title: job ? `${job.title} — Interview setup` : 'Interview setup — FlexHire',
+    title: job ? `${job.title} | Interview setup` : 'Interview setup | FlexHire',
     description:
       'Choose the skills, questions and exercises for this role, then invite candidates.',
   });

@@ -129,11 +129,11 @@ export function Completion({ model }: { model: CandidatePortalModel }) {
                   onChange={(e) => setFbRating(e.target.value)}
                   className="h-10 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
                 >
-                  <option value="5">5 — Smooth session</option>
-                  <option value="4">4 — Good overall</option>
-                  <option value="3">3 — Minor friction</option>
-                  <option value="2">2 — Audio or UI delay</option>
-                  <option value="1">1 — Blocked by issue</option>
+                  <option value="5">5. Smooth session</option>
+                  <option value="4">4. Good overall</option>
+                  <option value="3">3. Minor issue</option>
+                  <option value="2">2. Audio or screen delay</option>
+                  <option value="1">1. Could not finish</option>
                 </select>
               </div>
             </div>

@@ -177,7 +177,7 @@ export function AdminPage() {
               size="sm"
               surface="solid"
               itemStyle="text"
-              hoverEffect="glide"
+              hoverEffect="none"
               indicator="pill"
               accent
               intro={false}

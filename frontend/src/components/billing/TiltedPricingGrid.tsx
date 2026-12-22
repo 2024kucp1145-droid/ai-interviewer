@@ -39,7 +39,7 @@ const PRICING_TIERS = [
     darkImageSrc: '/img/hero-bg-dark.jpg',
     features: [
       '10 Free AI Interviews on sign up',
-      '4,111+ LeetCode DSA challenge bank',
+      'Coding question bank',
       'AI Tech Lead voice interviewer (Alex)',
       'Keystroke telemetry & camera anti-cheat',
       'Instant 0-100 rubric & PDF report',
@@ -98,13 +98,13 @@ const PRICING_TIERS = [
       'Multi-recruiter team seats & RBAC roles',
       'ATS integrations & HMAC-signed webhooks',
       'Custom DSA problems & test suites',
-      '99.9% uptime SLA & compliance exports',
+      'Account reports and exports',
     ],
     backSpecs: [
       'Dedicated RBAC roles for Owners, Recruiters & Viewers',
       'SHA-256 HMAC outbound webhooks for ATS sync',
       'Custom private coding problem banks & hidden suites',
-      'Priority support with 99.9% SLA guarantee',
+      'Contact support',
     ],
   },
 ];

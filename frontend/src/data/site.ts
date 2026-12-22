@@ -17,9 +17,9 @@ export type Site = PendulumOptions & {
 };
 
 export const SITE: Site = {
-  title: 'FlexHire — We got you',
+  title: 'FlexHire | AI interviews and candidate scorecards',
   description:
-    'Autonomous AI technical interviews, live code grading across 4,111+ LeetCode problems, and verified 30-second scorecards.',
+    'Interview candidates by voice or text and review their answers, code and scores by skill.',
 
   brand: 'FlexHire',
   brandSub: 'ai',
@@ -32,10 +32,10 @@ export const SITE: Site = {
     { text: 'Need scorecards?', link: '#about' },
     { text: 'Hiring fast?', link: '#pricing' },
   ],
-  answer: 'We got you.',
+  answer: 'Create an interview.',
   answerLink: '#pricing',
 
-  tagline: 'Voice AI · 4,111+ LeetCode Bank · 30-Sec Scorecards',
+  tagline: 'Voice interviews · Coding questions · Scorecards',
   link: { label: 'flexhire.live', href: '#home' },
 
   colors: { bg: '#ff6a2b', ink: '#3a1306', paper: '#fff8f1', tile: '#2a0c03', bg2: '#241008' },

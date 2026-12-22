@@ -205,10 +205,9 @@
   content: none;
 }
 .r1-workspace .r1-workbench h2 {
-  font-size: clamp(28px, 2.5vw, 36px);
+  font: 600 clamp(20px, 1.8vw, 24px)/1.25 var(--font-display);
   max-width: none;
 }
-.r1-workspace .r1-workbench-tasks h2,
 .fh-reports .font-display {
   font-size: 34px;
 }
@@ -319,65 +318,9 @@
 }
 
 /* Keep motion local to illustrations, dialogs and controls. */
-@keyframes fh-unfold {
-  from {
-    opacity: 0;
-    transform: perspective(1100px) translateY(12px) rotateX(-5deg) rotateZ(-0.6deg);
-  }
-}
-@keyframes fh-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-@keyframes fh-write {
-  0% {
-    transform: translate(-36px, -18px) rotate(-12deg);
-  }
-  55% {
-    transform: translate(-18px, 3px) rotate(2deg);
-  }
-}
-@keyframes fh-send {
-  from {
-    opacity: 0;
-    transform: translate(-48px, 25px) rotate(-15deg);
-  }
-}
-@keyframes fh-sound-ink {
-  from {
-    transform: scaleY(0.18);
-  }
-}
 @media (prefers-reduced-motion: no-preference) {
-  .fh-note-pages {
-    animation: fh-unfold 0.48s cubic-bezier(0.19, 0.8, 0.32, 1) backwards;
-    transform-origin: center 14%;
-  }
-  .fh-note-check {
-    stroke-dasharray: 1;
-    animation: fh-draw 0.27s ease-out backwards;
-  }
-  .fh-note-wave path + path {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: fh-sound-ink 0.4s ease-in-out 3 alternate;
-  }
-  .fh-note-pencil {
-    animation: fh-write 0.8s 0.2s ease-out backwards;
-  }
-  .fh-note-flight {
-    animation: fh-send 0.65s 0.1s ease-out backwards;
-  }
   .fh-report-list details[open] > div:not(.fh-report) {
-    animation: fh-rise 0.36s ease-out backwards;
-  }
-  .r1-workspace .r1-btn-primary svg,
-  .fh-paper-form .r1-btn-primary svg {
-    transition: transform var(--feedback);
-  }
-  :is(.r1-workspace, .fh-paper-form) .r1-btn-primary:hover svg {
-    transform: translateX(2px);
+    animation: fh-rise 160ms ease-out backwards;
   }
 }
 @media (max-width: 1199px) and (min-width: 901px) {
@@ -456,7 +399,7 @@
     width: calc(100% - 82px);
   }
   .r1-workspace .r1-workbench h2 {
-    font-size: 32px;
+    font-size: 20px;
   }
   .r1-workspace .r1-workbench-role {
     padding: 20px;
@@ -584,14 +527,8 @@
   --stepper-faint: var(--border-strong) !important;
 }
 .r1-workspace dialog h2.font-display {
-  font: 400 clamp(30px, 3vw, 38px)/1.1 var(--heading-face);
+  font: 600 clamp(22px, 2vw, 26px)/1.25 var(--font-display);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .r1-workspace dialog[open] > div {
-    animation: fh-unfold 0.33s ease-out backwards;
-  }
-}
-
 /* In fullscreen the free end of the toolbar keeps Help clear of the answer box. */
 @media (max-width: 919px) {
   .fh-interview[data-stage='live'] > header > .r1-container {

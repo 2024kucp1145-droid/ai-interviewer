@@ -54,7 +54,7 @@ export function InterviewOffers({ onChoose }: { onChoose: (offer: InterviewOffer
             <Plus aria-hidden="true" />
           </button>
         </div>
-        <output aria-live="polite">{custom ? dollars(custom.totalUsd) : '—'}</output>
+        <output aria-live="polite">{custom ? dollars(custom.totalUsd) : 'Enter quantity'}</output>
         <button
           type="button"
           disabled={!custom}

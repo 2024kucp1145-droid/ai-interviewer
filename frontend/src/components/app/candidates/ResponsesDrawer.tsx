@@ -205,7 +205,7 @@ export function ResponsesDrawer({ open, onClose, onCountChange }: ResponsesDrawe
                     item.report?.hiring_clarification ||
                     item.report?.overall_summary ||
                     (isDone
-                      ? 'Evaluation dossier ready for review.'
+                      ? 'Scorecard ready for review.'
                       : 'Invite active · awaiting completion.');
 
                 return (
@@ -232,7 +232,7 @@ export function ResponsesDrawer({ open, onClose, onCountChange }: ResponsesDrawe
                             ? `${item.score}/100`
                             : isDisq
                               ? '0/100'
-                              : '—'}
+                              : 'N/A'}
                         </p>
                         <span
                           className="mt-1 inline-flex items-center gap-1 font-mono text-xs uppercase"

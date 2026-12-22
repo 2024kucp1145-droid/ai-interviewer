@@ -17,7 +17,7 @@ const DEFAULT_FAQ_ITEMS: SplitFaqItem[] = [
     title: 'How quickly can our team launch live interviews?',
     icon: <Sparkles size={17} className="text-[#e8551a] dark:text-[#ff6a2b]" />,
     content:
-      'Pick any of our 4,111+ LeetCode tracks or paste your job description to generate a voice + IDE interview link in under 60 seconds. Every workspace starts with 10 free rounds and no credit card required.',
+      'Choose a role or paste your job description. Review the questions, then send the interview link to candidates.',
   },
   {
     id: 2,
@@ -38,7 +38,7 @@ const DEFAULT_FAQ_ITEMS: SplitFaqItem[] = [
     title: 'Can we integrate custom JDs and ATS webhooks?',
     icon: <Webhook size={17} className="text-[#e8551a] dark:text-[#ff6a2b]" />,
     content:
-      'Yes — define custom hidden edge-case suites in JS, Python, C++, Java, or SQL, host a branded careers portal, and stream HMAC-SHA256 signed webhook events directly into your ATS.',
+      'Yes. Define custom hidden edge-case suites in JS, Python, C++, Java, or SQL, host a branded careers portal, and stream HMAC-SHA256 signed webhook events directly into your ATS.',
   },
 ];
 

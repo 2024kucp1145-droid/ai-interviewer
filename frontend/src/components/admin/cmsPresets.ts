@@ -262,7 +262,7 @@ export const STARTER_TEMPLATES: StarterTemplate[] = [
 <p><span style="font-size: 19px;">Engineering managers shouldn&rsquo;t have to gamble on a 4-line summary from a phone call.</span> Every score inside FlexHire pairs rubric percentages with exact transcript quotes and executed code signals.</p>
 
 <div style="padding: 16px 20px; border-left: 4px solid var(--accent); background-color: rgba(31, 135, 95, 0.12); border-radius: 8px; margin: 20px 0;">
-  <strong>Core Principle:</strong> Automated interviews are strictly advisory—human hiring panels retain 100% decision authority.
+  <strong>Core Principle:</strong> The interview report is advisory. Your hiring team makes the final decision.
 </div>
 
 <h2>What Changed in Your Workflow</h2>

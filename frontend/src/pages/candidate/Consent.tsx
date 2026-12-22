@@ -45,7 +45,8 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
                         : 'Attach resume'}
                   </p>
                   <p className="text-[13px] text-[var(--muted)]">
-                    PDF, TXT, MD, or DOCX — used to tailor follow-up questions to your work.
+                    Upload a PDF, TXT, MD or DOCX file. Your resume helps us ask follow-up questions
+                    about your work.
                   </p>
                 </div>
                 <input

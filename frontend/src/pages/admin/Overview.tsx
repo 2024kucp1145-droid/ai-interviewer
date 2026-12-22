@@ -60,10 +60,12 @@ export function Overview({ model }: { model: AdminConsoleModel }) {
                   <div>
                     <span className="font-mono text-xs text-[var(--muted)]">Average score</span>
                     <p className="mt-2 font-display text-[32px] tabular-nums leading-none">
-                      {statsData.avgScore ?? '—'}
+                      {statsData.avgScore ?? 'N/A'}
                     </p>
                     <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                      {statsData.candidates} candidates · {statsData.jobs} roles
+                      {statsData.candidates}{' '}
+                      {Number(statsData.candidates) === 1 ? 'candidate' : 'candidates'} ·{' '}
+                      {statsData.jobs} {Number(statsData.jobs) === 1 ? 'role' : 'roles'}
                     </p>
                   </div>
                 ),

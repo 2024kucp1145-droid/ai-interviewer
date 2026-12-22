@@ -39,7 +39,8 @@ export function Launch({ model }: { model: RoleWizardModel }) {
           <p className="font-mono text-xs text-[var(--accent)]">Summary</p>
           <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div>
-              <span className="text-[var(--muted)]">Role:</span> <strong>{title || '—'}</strong>
+              <span className="text-[var(--muted)]">Role:</span>{' '}
+              <strong>{title || 'Untitled role'}</strong>
             </div>
             <div>
               <span className="text-[var(--muted)]">Category:</span> <strong>{category}</strong>

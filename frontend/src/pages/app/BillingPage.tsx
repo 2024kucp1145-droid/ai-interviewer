@@ -89,7 +89,7 @@ interface UsageTelemetry {
 
 export function BillingPage() {
   useDocumentHead({
-    title: 'Usage & Billing — FlexHire Workspace',
+    title: 'Usage & Billing | FlexHire Workspace',
     description: 'View remaining interview credits, compare plans, and find your workspace orders.',
   });
 
@@ -256,7 +256,7 @@ export function BillingPage() {
                   <span>Credits left</span>
                 </div>
                 <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
-                  {loading ? '—' : credits.toLocaleString()}
+                  {loading ? '...' : credits.toLocaleString()}
                 </p>
                 <p className="mt-2 font-mono text-xs text-[var(--muted)]">
                   Credits never expire on pay-as-you-go
@@ -328,7 +328,7 @@ export function BillingPage() {
           size="sm"
           surface="solid"
           itemStyle="text"
-          hoverEffect="glide"
+          hoverEffect="none"
           indicator="pill"
           accent
           intro={false}
@@ -455,7 +455,9 @@ export function BillingPage() {
                               <Download className="h-3 w-3" /> Fetch
                             </button>
                           ) : (
-                            <span className="font-mono text-xs text-[var(--muted)]">—</span>
+                            <span className="font-mono text-xs text-[var(--muted)]">
+                              Unavailable
+                            </span>
                           )}
                         </td>
                       </tr>

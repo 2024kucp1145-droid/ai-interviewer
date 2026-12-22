@@ -100,7 +100,7 @@ export function R1TopNavbar({
           onClick={() => (window as any).openQuestionBankModal?.()}
         >
           <BookOpen className="size-4 text-primary" />
-          <span>4,111+ Bank</span>
+          <span>Question bank</span>
         </Button>
 
         <Button
@@ -177,7 +177,7 @@ export function R1TopNavbar({
                 onClick={() => (window as any).openQuestionBankModal?.()}
               >
                 <BookOpen />
-                4,111+ LeetCode Bank
+                Coding questions
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="rounded-lg"

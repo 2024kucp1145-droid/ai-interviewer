@@ -165,7 +165,7 @@ export function R1Sidebar({
             onClick={() => (window as any).openQuestionBankModal?.()}
           >
             <BookOpen className="size-3.5 text-primary" />
-            <span>4,111+ LeetCode Bank</span>
+            <span>Coding questions</span>
           </Button>
         </div>
       </SidebarContent>

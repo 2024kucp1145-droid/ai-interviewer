@@ -156,6 +156,7 @@ export function registerIdentityRoutes(
   adminRouter.get(
     '/auth/me',
     (req, res, next) => {
+      res.set('Cache-Control', 'no-store');
       const claims = verifyToken(req.headers.authorization?.split(' ')[1]);
       if (claims?.type === 'admin_pending') {
         return res.json({
