@@ -1,5 +1,6 @@
+import { SectionLink } from '../layout/SectionLink';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+
 import { ArrowRight, ChevronRight, ClipboardList, FileCheck2, AudioLines } from 'lucide-react';
 
 const steps = [
@@ -9,7 +10,7 @@ const steps = [
     preview: 'Customer support',
     icon: ClipboardList,
     action: 'Browse templates',
-    href: '#capabilities',
+    section: 'capabilities',
   },
   {
     title: 'Invite a candidate',
@@ -17,7 +18,7 @@ const steps = [
     preview: 'Priya can speak or type',
     icon: AudioLines,
     action: 'Hear the interview',
-    href: '#sample-answer',
+    section: 'sample-answer',
   },
   {
     title: 'Review the answers',
@@ -25,13 +26,13 @@ const steps = [
     preview: 'Priya scored 86/100',
     icon: FileCheck2,
     action: 'See the scorecard',
-    href: '#sample-scorecard',
+    section: 'sample-scorecard',
   },
 ];
 
 export function HowItWorksSection() {
   const [selected, setSelected] = useState(0);
-  const { preview, icon: Icon, action, href } = steps[selected];
+  const { preview, icon: Icon, action, section } = steps[selected];
   return (
     <section className="fh-process" aria-labelledby="how-it-works-heading">
       <div>
@@ -66,13 +67,13 @@ export function HowItWorksSection() {
           src={new URL('../../assets/priya-interview.webp', import.meta.url).href}
         />
         <figcaption id="interview-step-preview" aria-live="polite" aria-atomic="true">
-          <Link to={href}>
+          <SectionLink section={section}>
             <Icon size={26} aria-hidden="true" />
             <span key={preview}>
               <small>{preview}</small>
               {action} <ArrowRight size={16} aria-hidden="true" />
             </span>
-          </Link>
+          </SectionLink>
         </figcaption>
       </figure>
     </section>

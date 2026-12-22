@@ -1,3 +1,4 @@
+import { SectionLink } from '../layout/SectionLink';
 import { useLayoutEffect, useRef } from 'react';
 import { useReducedMotion } from './useReducedMotion';
 import { bindPages } from './pageTurn';
@@ -58,14 +59,14 @@ export function InterviewStory({ onStartTrial }: { onStartTrial: () => void }) {
                     </div>
                     <View onStartTrial={onStartTrial} />
                     <div className="fh-page-links">
-                      <a href={previous ? '#' + previous.id : '#top'}>
+                      <SectionLink section={previous?.id ?? 'top'}>
                         <ArrowUp size={15} />
                         {previous ? 'Previous' : 'Film'}
-                      </a>
-                      <a href={next ? '#' + next.id : '#pricing'}>
+                      </SectionLink>
+                      <SectionLink section={next?.id ?? 'pricing'}>
                         {next?.title ?? 'Pricing'}
                         <ArrowDown size={15} />
-                      </a>
+                      </SectionLink>
                     </div>
                   </div>
                   {next && (

@@ -27,7 +27,7 @@ export function alertText(row) {
     row.action && row.state === 'auto' ? row.action : '',
     solution,
     'Incident ' + row.id,
-    'https://www.flexhire.live/admin#incidents',
+    'https://www.flexhire.live/admin?tab=incidents',
   ]
     .filter(Boolean)
     .join('\n');

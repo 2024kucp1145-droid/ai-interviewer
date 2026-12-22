@@ -1,3 +1,4 @@
+import { SectionLink } from './SectionLink';
 import { Link } from 'react-router-dom';
 import { Brand } from './Brand';
 import { useSitePages } from '@/lib/siteConfig';
@@ -25,20 +26,20 @@ export function SiteFooter() {
             <h3 className="text-sm font-semibold text-[var(--text)]">Product</h3>
             <ul className="mt-4 flex list-none flex-col gap-3 p-0 text-[14px]">
               <li>
-                <Link
-                  to="/#how-it-works"
+                <SectionLink
+                  section="how-it-works"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
                   How it works
-                </Link>
+                </SectionLink>
               </li>
               <li>
-                <Link
-                  to="/#inside-interview"
+                <SectionLink
+                  section="inside-interview"
                   className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
                 >
                   Interview demo
-                </Link>
+                </SectionLink>
               </li>
               <li>
                 <Link

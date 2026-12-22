@@ -34,13 +34,18 @@ export function useAdminConsole() {
   const [adminUser, setAdminUser] = useState<AdminUser | null>(() => readAdminUser());
 
   // Auth form state
+  const [openIncidents] = useState(
+    () =>
+      location.hash === '#incidents' ||
+      new URLSearchParams(location.search).get('tab') === 'incidents',
+  );
   const [inviteToken, setInviteToken] = useState(
     () => new URLSearchParams(location.hash.slice(1)).get('invite') || '',
   );
   const [authMode, setAuthMode] = useState<AuthMode>(inviteToken ? 'register' : 'provider');
   const [teamRevision, refreshTeam] = useState(0);
   useEffect(() => {
-    if (new URLSearchParams(location.hash.slice(1)).has('invite'))
+    if (location.hash === '#incidents' || new URLSearchParams(location.hash.slice(1)).has('invite'))
       history.replaceState(history.state, '', location.pathname + location.search);
   }, []);
   const [authStep, setAuthStep] = useState<'request' | 'verify'>('request');
@@ -148,13 +153,7 @@ export function useAdminConsole() {
           setChallenge({ token: adminToken, owner: !!owner });
           return;
         }
-        setTab(
-          user.permission === 'owner'
-            ? location.hash === '#incidents'
-              ? 'incidents'
-              : 'overview'
-            : 'cms',
-        );
+        setTab(user.permission === 'owner' ? (openIncidents ? 'incidents' : 'overview') : 'cms');
         if (user?.role !== 'superadmin') throw new Error('Invalid administrator session.');
         setAdminUser(user);
         setVerifiedToken(adminToken);
@@ -170,7 +169,7 @@ export function useAdminConsole() {
       active = false;
       window.removeEventListener('roundone:admin-denied', denied);
     };
-  }, [adminToken, clearAdminSession]);
+  }, [adminToken, clearAdminSession, openIncidents]);
 
   const persistAdminSession = useCallback(
     (token: string, user: AdminUser, profileToken?: string) => {

@@ -1,3 +1,4 @@
+import { SectionLink } from '../layout/SectionLink';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowRight, Pause, Play } from 'lucide-react';
@@ -139,9 +140,9 @@ export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
                 {isAuthenticated ? 'Open workspace' : 'Start free trial'}
                 <ArrowRight size={17} aria-hidden="true" />
               </button>
-              <a href="#inside-interview" className="fh-text-link">
+              <SectionLink section="inside-interview" className="fh-text-link">
                 See an example
-              </a>
+              </SectionLink>
             </div>
           </div>
         </div>
@@ -182,9 +183,9 @@ export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
               {playing ? 'Pause film' : second ? 'Watch film' : 'Play film'}
             </button>
           )}
-          <a href="#how-it-works">
+          <SectionLink section="how-it-works">
             <ArrowDown size={17} /> {reduced ? 'How it works' : 'Scroll to explore'}
-          </a>
+          </SectionLink>
           <Link to="/interview">
             Join interview <ArrowRight size={15} />
           </Link>

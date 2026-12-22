@@ -1,5 +1,6 @@
+import { SectionLink } from '../layout/SectionLink';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+
 import { SampleAudio } from './SampleAudio';
 import { ArrowLeft, ArrowRight, AudioLines, Highlighter, ListChecks } from 'lucide-react';
 
@@ -148,9 +149,9 @@ export function InterviewDemoSection() {
               <strong>Ask next</strong>
               <p>{item.followUp}</p>
             </div>
-            <Link className="fh-text-link fh-answer-link" to="#sample-answer">
+            <SectionLink className="fh-text-link fh-answer-link" section="sample-answer">
               Back to answer {index + 1}
-            </Link>
+            </SectionLink>
           </aside>
         </div>
       </div>

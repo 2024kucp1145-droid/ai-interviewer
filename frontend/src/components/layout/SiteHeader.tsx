@@ -1,3 +1,4 @@
+import { SectionLink } from './SectionLink';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Menu, Moon, Sun, X } from 'lucide-react';
@@ -9,8 +10,8 @@ import { useSitePages } from '@/lib/siteConfig';
 import { isSafeUrl } from '@/lib/sanitizeHtml';
 
 const NAV_LINKS = [
-  { label: 'How it works', to: '/#how-it-works' },
-  { label: 'Sample interview', to: '/#inside-interview' },
+  { label: 'How it works', to: '/', section: 'how-it-works' },
+  { label: 'Sample interview', to: '/', section: 'inside-interview' },
   { label: 'Pricing', to: '/pricing' },
   { label: 'Join interview', to: '/interview' },
   { label: 'My reports', to: '/portal/profile' },
@@ -41,21 +42,14 @@ export function SiteHeader() {
   const allNavItems = [
     ...NAV_LINKS.map((item) => ({
       label: item.label,
+      section: item.section,
       to: item.to,
       href: undefined as string | undefined,
     })),
-    ...customHeaderLinks,
+    ...customHeaderLinks.map((item) => ({ ...item, section: undefined })),
   ];
 
   const menuOnly = customHeaderLinks.length > 0;
-  const handleLinkClick = (to: string) => {
-    setMobileOpen(false);
-    if (to.startsWith('/#') && location.pathname === '/') {
-      const targetId = to.slice(2);
-      document.getElementById(targetId)?.scrollIntoView();
-    }
-  };
-
   return (
     <header
       className="fh-site-header sticky top-0 z-40 border-b"
@@ -66,14 +60,14 @@ export function SiteHeader() {
     >
       <div className="r1-container flex h-[68px] items-center justify-between gap-4">
         {/* Brand */}
-        <Link
-          to={location.pathname === '/' ? '/#top' : '/'}
-          onClick={() => handleLinkClick('/#top')}
+        <SectionLink
+          section="top"
+          onClick={() => setMobileOpen(false)}
           className="flex shrink-0 items-center gap-2 no-underline"
           style={{ color: 'var(--text)' }}
         >
           <Brand />
-        </Link>
+        </SectionLink>
 
         {/* Desktop Nav */}
         <nav
@@ -82,8 +76,8 @@ export function SiteHeader() {
         >
           {allNavItems.map((item) => {
             const active = item.to
-              ? item.to.startsWith('/#')
-                ? location.pathname === '/' && location.hash === item.to.slice(1)
+              ? item.section
+                ? location.pathname === '/' && location.state?.homeSection === item.section
                 : location.pathname.startsWith(item.to)
               : false;
             const linkCls = `relative inline-flex h-[40px] items-center rounded-[8px] px-3 text-[14px] font-medium whitespace-nowrap no-underline transition-colors duration-150 ${
@@ -104,22 +98,23 @@ export function SiteHeader() {
                 href={item.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => handleLinkClick(item.href || '/')}
+                onClick={() => setMobileOpen(false)}
                 className={linkCls}
               >
                 {item.label}
               </a>
             ) : (
-              <Link
-                key={item.to}
+              <SectionLink
+                key={item.section || item.to}
+                section={item.section}
                 to={item.to}
                 aria-current={active ? 'page' : undefined}
-                onClick={() => handleLinkClick(item.to)}
+                onClick={() => setMobileOpen(false)}
                 className={linkCls}
               >
                 {item.label}
                 {activeBar}
-              </Link>
+              </SectionLink>
             );
           })}
         </nav>
@@ -188,14 +183,15 @@ export function SiteHeader() {
                   {item.label}
                 </a>
               ) : (
-                <Link
-                  key={item.to}
+                <SectionLink
+                  key={item.section || item.to}
+                  section={item.section}
                   to={item.to}
-                  onClick={() => handleLinkClick(item.to)}
+                  onClick={() => setMobileOpen(false)}
                   className="flex h-[44px] items-center rounded-[8px] px-3 text-[15px] text-[var(--text)] no-underline hover:bg-[var(--surface-subtle)]"
                 >
                   {item.label}
-                </Link>
+                </SectionLink>
               ),
             )}
             <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border)] pt-3">
