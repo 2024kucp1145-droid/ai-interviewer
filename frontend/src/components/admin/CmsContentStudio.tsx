@@ -66,7 +66,7 @@ export function CmsContentStudio(props: CmsContentStudioProps) {
       <MagicBentoPanel bodyClassName="p-5 sm:p-6 space-y-5" radius={14}>
         {/* Target Switcher + Live URL + Action Buttons */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
             <PillNav
               ariaLabel="Content destination"
               tabs
@@ -94,7 +94,7 @@ export function CmsContentStudio(props: CmsContentStudioProps) {
               }}
             />
             {livePreviewUrl && (
-              <div className="flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] text-[var(--muted)]">
+              <div className="flex min-w-0 max-w-full items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-xs text-[var(--muted)]">
                 <span className="truncate max-w-[220px]">{livePreviewUrl}</span>
                 <button
                   type="button"
@@ -179,7 +179,7 @@ export function CmsContentStudio(props: CmsContentStudioProps) {
                     setSyncNonce((n) => n + 1);
                     onNotice({ kind: 'ok', text: `Loaded "${tpl.name}" template.` });
                   }}
-                  className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11.5px] font-medium hover:border-[var(--accent)]"
+                  className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs font-medium hover:border-[var(--accent)]"
                 >
                   {tpl.name}
                 </button>
@@ -246,9 +246,7 @@ export function CmsContentStudio(props: CmsContentStudioProps) {
         {editorView === 'split' && (
           <div className="grid gap-4 lg:grid-cols-2">
             <div>
-              <p className="mb-1.5 font-mono text-[11px] uppercase text-[var(--muted)]">
-                HTML / Markdown Source
-              </p>
+              <p className="mb-1.5 font-mono text-xs text-[var(--muted)]">HTML / Markdown Source</p>
               <textarea
                 ref={htmlTextareaRef}
                 rows={18}
@@ -260,9 +258,7 @@ export function CmsContentStudio(props: CmsContentStudioProps) {
               />
             </div>
             <div>
-              <p className="mb-1.5 font-mono text-[11px] uppercase text-[var(--muted)]">
-                Live Sanitized Preview
-              </p>
+              <p className="mb-1.5 font-mono text-xs text-[var(--muted)]">Live Sanitized Preview</p>
               <div className="min-h-[420px] rounded-[12px] border border-[var(--border)] bg-[var(--bg)] p-5 sm:p-6">
                 {title.trim() && (
                   <h1 className="mb-4 border-b border-[var(--border)] pb-3 font-display text-[36px] leading-tight">
@@ -284,7 +280,7 @@ export function CmsContentStudio(props: CmsContentStudioProps) {
         <ArticlePreview model={model} />
 
         {/* Footer Telemetry Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 font-mono text-[11px] text-[var(--muted)]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 font-mono text-xs text-[var(--muted)]">
           <span>
             {readStats.words} words · {readStats.chars} chars · est. {readStats.readTime}
           </span>

@@ -1,10 +1,13 @@
+import { adminStore, writeBatch } from '../db/adminStore.js';
+import { rememberChallenge } from '../auth/recruiterOtp.js';
 import crypto from 'crypto';
-import { db } from '../db/database.js';
+import { db, isPostgresConfigured } from '../db/database.js';
 import {
   hashPassword,
   comparePassword,
   signToken,
   requireAuth,
+  requirePendingVerification,
   createStatelessOtpChallenge,
 } from '../auth/auth.js';
 import { recruiterSetupRouter } from '../auth/recruiterSetup.js';
@@ -18,12 +21,7 @@ import {
 
 export function registerSignupRoutes(
   app,
-  {
-    generate6DigitOtp,
-    markRecruiterOtpUsed,
-    verifyRecruiterOtpCode,
-    verifyAuthCaptchaIfApplicable,
-  },
+  { generate6DigitOtp, verifyRecruiterOtpCode, verifyAuthCaptchaIfApplicable },
 ) {
   app.post('/auth/signup', async (req, res) => {
     try {
@@ -59,10 +57,9 @@ export function registerSignupRoutes(
 
       const cleanEmail = email.toLowerCase().trim();
       const otpCode = generate6DigitOtp();
-      let user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
-      if (!user) {
-        user = await hydrateUserFromPostgres({ email: cleanEmail });
-      }
+      const user = isPostgresConfigured()
+        ? await hydrateUserFromPostgres({ email: cleanEmail })
+        : db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
 
       if (user) {
         if (!comparePassword(password, user.password_hash)) {
@@ -72,16 +69,16 @@ export function registerSignupRoutes(
           });
         }
 
-        db.prepare(
-          `UPDATE users SET verification_code = ?, last_login_at = CURRENT_TIMESTAMP WHERE id = ?`,
-        ).run(otpCode, user.id);
         const org = db.prepare('SELECT * FROM organizations WHERE id = ?').get(user.org_id);
-        const token = signToken({
-          id: user.id,
-          org_id: user.org_id,
-          email: user.email,
-          role: user.role,
-        });
+        const token = signToken(
+          {
+            id: user.id,
+            org_id: user.org_id,
+            email: user.email,
+            type: 'pending_verification',
+          },
+          '15m',
+        );
         const mode = user.is_verified ? 'login' : 'signup';
         const purpose = user.is_verified ? 'recruiter_login' : 'recruiter_signup';
         const otpToken = createStatelessOtpChallenge(cleanEmail, otpCode, purpose, {
@@ -93,6 +90,10 @@ export function registerSignupRoutes(
           orgName: org?.name || companyName || 'My Organization',
         });
 
+        if (!(await rememberChallenge(cleanEmail, otpToken)))
+          return res
+            .status(400)
+            .json({ error: 'Unable to send a verification code. Check the account address.' });
         const mailRes = await sendRecruiterVerificationEmail(
           cleanEmail,
           otpCode,
@@ -129,14 +130,10 @@ export function registerSignupRoutes(
       let inviteRecord = null;
       if (inviteToken) {
         const inviteHash = crypto.createHash('sha256').update(String(inviteToken)).digest('hex');
-        inviteRecord = db
-          .prepare(
-            `
-        SELECT * FROM org_team_invites
-        WHERE token_hash = ? AND status = 'pending' AND datetime(expires_at) > datetime('now')
-      `,
-          )
-          .get(inviteHash);
+        inviteRecord = await adminStore.get(
+          "SELECT * FROM org_team_invites WHERE token_hash=? AND status='pending' AND datetime(expires_at)>datetime('now')",
+          inviteHash,
+        );
         if (!inviteRecord) {
           return res.status(400).json({ error: 'Invalid or expired team invite token.' });
         }
@@ -194,7 +191,7 @@ export function registerSignupRoutes(
           userRole,
           userRole,
           authCfg.requireEmailOtp ? 0 : 1,
-          authCfg.requireEmailOtp ? otpCode : null,
+          null,
           initialApprovalStatus,
         );
       })();
@@ -214,9 +211,47 @@ export function registerSignupRoutes(
 
       const persistedOrg = db.prepare('SELECT * FROM organizations WHERE id = ?').get(orgId);
       const persistedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
-      await persistOrgAndUserToPostgres(persistedOrg, persistedUser);
+      if (isPostgresConfigured() && inviteRecord) {
+        await writeBatch([
+          [
+            "UPDATE org_team_invites SET status='accepted' WHERE id=? AND status='pending' AND datetime(expires_at)>datetime('now')",
+            [inviteRecord.id],
+            true,
+          ],
+          [
+            'INSERT INTO users (id,org_id,full_name,phone,job_title,email,password_hash,role,org_role,is_verified,approval_status) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+            [
+              userId,
+              orgId,
+              persistedUser.full_name,
+              persistedUser.phone,
+              persistedUser.job_title,
+              cleanEmail,
+              passHash,
+              userRole,
+              userRole,
+              persistedUser.is_verified,
+              initialApprovalStatus,
+            ],
+            true,
+          ],
+        ]);
+      } else if (
+        isPostgresConfigured() &&
+        !(await persistOrgAndUserToPostgres(persistedOrg, persistedUser))
+      )
+        return res.status(503).json({ error: 'Account storage unavailable.' });
 
-      const token = signToken({ id: userId, org_id: orgId, email: cleanEmail, role: userRole });
+      const pending = authCfg.requireEmailOtp || initialApprovalStatus !== 'approved';
+      const token = signToken(
+        {
+          id: userId,
+          org_id: orgId,
+          email: cleanEmail,
+          ...(pending ? { type: 'pending_verification' } : { role: userRole }),
+        },
+        pending ? '15m' : '30d',
+      );
       if (!authCfg.requireEmailOtp && initialApprovalStatus === 'approved') {
         return res.json({
           token,
@@ -248,6 +283,10 @@ export function registerSignupRoutes(
         role: userRole,
         orgName: (companyName || 'My Organization').trim(),
       });
+      if (!(await rememberChallenge(cleanEmail, otpToken)))
+        return res
+          .status(400)
+          .json({ error: 'Unable to send a verification code. Check the account address.' });
       const mailRes = await sendRecruiterVerificationEmail(
         cleanEmail,
         otpCode,
@@ -286,16 +325,15 @@ export function registerSignupRoutes(
   });
 
   // Verify recruiter signup OTP
-  app.post('/auth/verify', requireAuth, async (req, res) => {
+  app.post('/auth/verify', requirePendingVerification, async (req, res) => {
     try {
       const { code, otp, otpToken } = req.body || {};
       const cleanEmail = (req.user.email || '').toLowerCase().trim();
-      let user = db
-        .prepare('SELECT * FROM users WHERE id = ? OR email = ?')
-        .get(req.user.id, cleanEmail);
+      let user = isPostgresConfigured()
+        ? await hydrateUserFromPostgres({ email: cleanEmail })
+        : db.prepare('SELECT * FROM users WHERE id = ? OR email = ?').get(req.user.id, cleanEmail);
 
-      const check = verifyRecruiterOtpCode({
-        dbUser: user,
+      const check = await verifyRecruiterOtpCode({
         cleanEmail: user?.email || cleanEmail,
         code: code || otp,
         purposes: ['recruiter_signup', 'recruiter_login'],
@@ -305,50 +343,29 @@ export function registerSignupRoutes(
         return res.status(400).json({ error: check.error });
       }
 
-      const userId = user?.id || req.user.id;
-      const orgId = user?.org_id || req.user.org_id;
-      if (!user) {
-        const dec = check.decoded || {};
-        db.prepare(
-          `INSERT OR IGNORE INTO organizations (id, name, plan, included_interviews) VALUES (?, ?, 'free_trial', 10)`,
-        ).run(orgId, dec.orgName || 'My Organization');
-        db.prepare(
-          `
-        INSERT OR IGNORE INTO users (id, org_id, full_name, phone, job_title, email, password_hash, role, is_verified, verification_code, approval_status, last_login_at)
-        VALUES (?, ?, ?, '', ?, ?, '', ?, 1, NULL, 'approved', CURRENT_TIMESTAMP)
-      `,
-        ).run(
-          userId,
-          orgId,
-          dec.fullName || 'Hiring Manager',
-          dec.jobTitle || 'Recruiter',
-          cleanEmail,
-          dec.role || 'owner',
-        );
-        user = db.prepare('SELECT * FROM users WHERE id = ?').get(userId);
-      } else {
-        if (user.approval_status === 'suspended' || user.approval_status === 'rejected') {
-          return res
-            .status(403)
-            .json({ error: 'Your account has been suspended or rejected by the administrator.' });
-        }
-        if (user.approval_status === 'pending_approval') {
-          db.prepare('UPDATE users SET is_verified = 1, verification_code = NULL WHERE id = ?').run(
-            user.id,
-          );
-          return res.status(403).json({
-            error: 'Your email is verified, and your account is awaiting administrator approval.',
-          });
-        }
-        db.prepare(
-          'UPDATE users SET is_verified = 1, verification_code = NULL, last_login_at = CURRENT_TIMESTAMP WHERE id = ?',
-        ).run(user.id);
+      if (!user || user.id !== req.user.id || user.org_id !== req.user.org_id)
+        return res.status(403).json({ error: 'Account unavailable.' });
+      if (user.approval_status === 'suspended' || user.approval_status === 'rejected') {
+        return res
+          .status(403)
+          .json({ error: 'Your account has been suspended or rejected by the administrator.' });
       }
-
-      markRecruiterOtpUsed(otpToken);
+      if (user.approval_status === 'pending_approval') {
+        await adminStore.run('UPDATE users SET is_verified=1 WHERE id=?', user.id);
+        return res.status(403).json({
+          error: 'Your email is verified, and your account is awaiting administrator approval.',
+        });
+      }
+      db.prepare(
+        'UPDATE users SET is_verified = 1, last_login_at = CURRENT_TIMESTAMP WHERE id = ?',
+      ).run(user.id);
       const org = db.prepare('SELECT * FROM organizations WHERE id = ?').get(user.org_id);
-      const verifiedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(user.id) || user;
-      await persistOrgAndUserToPostgres(org, verifiedUser);
+
+      if (isPostgresConfigured())
+        await adminStore.run(
+          "UPDATE users SET is_verified=1 WHERE id=? AND approval_status='approved'",
+          user.id,
+        );
       const token = signToken({
         id: user.id,
         org_id: user.org_id,
@@ -383,28 +400,15 @@ export function registerSignupRoutes(
 
   async function handleRecruiterResendCode(req, res) {
     try {
-      const cleanEmail = (req.body?.email || req.user?.email || '').toLowerCase().trim();
-      if (!cleanEmail) {
-        return res
-          .status(400)
-          .json({ error: 'Email address is required to resend verification code.' });
-      }
-
-      const mode = ['login', 'reset', 'signup'].includes(req.body?.mode) ? req.body.mode : 'signup';
-      const purpose =
-        mode === 'login'
-          ? 'recruiter_login'
-          : mode === 'reset'
-            ? 'recruiter_reset'
-            : 'recruiter_signup';
-      const user = req.user?.id
-        ? db.prepare('SELECT * FROM users WHERE id = ? OR email = ?').get(req.user.id, cleanEmail)
-        : db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
-
+      const cleanEmail = req.user.email.toLowerCase().trim();
+      const user = isPostgresConfigured()
+        ? await hydrateUserFromPostgres({ email: cleanEmail })
+        : db.prepare('SELECT * FROM users WHERE id=?').get(req.user.id);
+      if (!user || user.id !== req.user.id || user.org_id !== req.user.org_id)
+        return res.status(403).json({ error: 'Account unavailable.' });
+      const mode = user.is_verified ? 'login' : 'signup';
+      const purpose = user.is_verified ? 'recruiter_login' : 'recruiter_signup';
       const otpCode = generate6DigitOtp();
-      if (user) {
-        db.prepare('UPDATE users SET verification_code = ? WHERE id = ?').run(otpCode, user.id);
-      }
 
       const otpToken = createStatelessOtpChallenge(cleanEmail, otpCode, purpose, {
         userId: user?.id || req.user?.id,
@@ -414,6 +418,10 @@ export function registerSignupRoutes(
         role: user?.role || 'owner',
       });
 
+      if (!(await rememberChallenge(cleanEmail, otpToken)))
+        return res
+          .status(400)
+          .json({ error: 'Unable to send a verification code. Check the account address.' });
       const mailRes = await sendRecruiterVerificationEmail(
         cleanEmail,
         otpCode,
@@ -438,12 +446,7 @@ export function registerSignupRoutes(
     }
   }
 
-  app.post('/auth/resend-code', (req, res) => {
-    if (!req.body?.email && req.headers.authorization) {
-      return requireAuth(req, res, () => handleRecruiterResendCode(req, res));
-    }
-    return handleRecruiterResendCode(req, res);
-  });
+  app.post('/auth/resend-code', requirePendingVerification, handleRecruiterResendCode);
 
   app.use('/auth/recruiter-setup', requireAuth, recruiterSetupRouter);
 

@@ -1,3 +1,4 @@
+import { questionCount } from '@/components/shared/QuestionCount';
 import { compilerLanguages } from '@/data/roleCatalog';
 import { useEffect, useState, type FormEvent } from 'react';
 import { getDefaultsForRole, ROLE_PRESETS, STANDARD_ASSESSMENT_RULES } from '@/data/roleCatalog';
@@ -168,7 +169,7 @@ export function useRoleWizard({
       setDsaTimeLimit(editingJob.dsa_time_limit_ms || 2000);
       setDsaMemLimit(editingJob.dsa_memory_limit_mb || 256);
       setDsaBlindMode(editingJob.dsa_blind_mode !== 0);
-      setMaxQuestions(editingJob.max_questions || 6);
+      setMaxQuestions(questionCount(editingJob.max_questions));
     } else if (initialPreset) {
       const defaults = getDefaultsForRole(initialPreset.title, initialPreset.category);
       setPurpose('job');

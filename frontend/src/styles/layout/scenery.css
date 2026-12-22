@@ -1,0 +1,261 @@
+/* Solid, grounded editorial cardstock and slate surfaces without decorative scenery or frosted blur. */
+:root {
+  --fh-pane: var(--surface);
+  --fh-edge: var(--border);
+  --fh-shadow: var(--glass-edge);
+}
+:is(.r1-public, .r1-workspace, .fh-interview, .fh-candidate, .fh-admin, .fh-admin-login) {
+  position: relative;
+  isolation: isolate;
+  --radius-btn: 10px;
+  --fh-shadow: var(--glass-edge);
+}
+:is(.fh-admin-login, .fh-interview, .fh-candidate, .fh-admin, .r1-public) > header,
+.r1-workspace > aside,
+.r1-workspace > div > header {
+  background: var(--header-bg) !important;
+  border-color: var(--border);
+}
+:is(.r1-workspace, .fh-admin, .fh-admin-login, .fh-candidate, .fh-interview, .r1-public, .fh-home)
+  .magic-bento__card {
+  background: var(--surface);
+  box-shadow: var(--fh-shadow);
+  border: 1px solid var(--border);
+}
+.r1-public .r1-reading-column {
+  line-height: 1.75;
+}
+.r1-workspace > aside {
+  border-right: 1px solid var(--border);
+}
+.r1-workspace > aside .magic-bento__card,
+.fh-metrics .magic-bento__card {
+  background: var(--surface);
+}
+.r1-workspace > div > header {
+  padding-block: 12px;
+}
+.r1-workspace h1,
+.fh-admin h1,
+.fh-candidate h1 {
+  letter-spacing: -0.03em;
+}
+.r1-workspace .r1-workbench {
+  margin-bottom: 24px;
+}
+.r1-workbench .magic-bento__card {
+  border-radius: var(--radius-card);
+}
+.r1-workbench-role {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--surface-subtle);
+  border-right: 1px solid var(--border);
+  color: var(--text);
+  justify-content: center;
+  padding: clamp(24px, 3vw, 40px);
+}
+.fh-workshop-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.r1-workspace .r1-workbench-role h2 {
+  font-size: clamp(28px, 2.8vw, 40px);
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  max-width: 16ch;
+}
+.r1-workbench-role p {
+  font-size: 15px;
+  color: var(--muted);
+  max-width: 34ch;
+}
+.r1-workbench-role .r1-btn-primary {
+  margin-top: 10px;
+}
+.r1-workbench-role select {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-btn);
+  font-size: 15px;
+  color: var(--text);
+}
+.r1-workbench-role option {
+  background: var(--surface);
+  color: var(--text);
+}
+.r1-workbench-role > a {
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  min-height: 36px;
+}
+.r1-workbench-tasks {
+  align-self: center;
+}
+.r1-workspace .r1-workbench-tasks h2 {
+  font-size: 1.65rem;
+}
+.r1-workbench-tasks li > svg {
+  background: var(--surface-subtle);
+  box-shadow: inset 0 0 0 3px var(--surface);
+}
+.r1-workbench-tasks li:not(:last-child)::after {
+  border-color: var(--border-strong);
+}
+.fh-metrics .magic-bento__card {
+  border-radius: var(--radius-card);
+}
+.fh-metrics .magic-bento__card span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.fh-metrics .magic-bento__card svg {
+  width: 20px;
+  height: 20px;
+}
+.fh-metrics p.font-display {
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+.fh-outcomes {
+  display: flex;
+  align-items: center;
+  gap: 6px 15px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  list-style: none;
+}
+.fh-outcomes li {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+.fh-outcomes i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 2px;
+}
+.fh-outcome-track {
+  height: 10px;
+  border-radius: 99px;
+  display: flex;
+  overflow: hidden;
+  margin-top: 16px;
+  background: var(--surface-subtle);
+  transform-origin: left;
+}
+.fh-outcomes strong {
+  color: var(--text);
+}
+.fh-template span {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.fh-template span svg {
+  box-sizing: content-box;
+  flex-shrink: 0;
+  border-radius: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+.fh-template h3 {
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.fh-template button {
+  border-radius: var(--radius-btn);
+}
+.fh-auth .magic-bento__card,
+.fh-join .magic-bento__card,
+.fh-candidate .magic-bento__card,
+.fh-admin-login .magic-bento__card {
+  border-radius: var(--radius-card);
+}
+.fh-admin-login .r1-entry-sheet {
+  border-top: none;
+}
+.fh-candidate > main > h1 {
+  font-size: clamp(2.1rem, 3.6vw, 3rem);
+}
+.fh-interview[data-stage='entry'] main,
+.fh-candidate > main:has(form) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 70svh;
+}
+.fh-interview .r1-interview-progress {
+  padding: 12px 16px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.fh-interview .r1-interview-progress li {
+  border: 0;
+  border-radius: 8px;
+  padding: 0.6rem 0.2rem;
+  text-align: center;
+}
+.fh-interview .r1-interview-progress [aria-current='step'] {
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.fh-admin .r1-operations-title {
+  font: 500 clamp(24px, 2.2vw, 32px)/1.15 var(--font-display);
+  border: 0;
+  padding-bottom: 0;
+}
+.fh-admin .r1-operations-title::after {
+  content: '';
+  display: block;
+  height: 2px;
+  width: 32px;
+  background: var(--accent);
+  margin-top: 12px;
+}
+@media (max-width: 900px) {
+  .r1-workbench-role {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}
+@media (max-width: 640px) {
+  .r1-workspace > div > header {
+    padding-block: 12px;
+  }
+  .fh-auth h1 {
+    font-size: 2rem;
+  }
+  .r1-workbench-tasks li > svg {
+    padding: 9px;
+  }
+  .r1-workbench-tasks li:not(:last-child)::after {
+    inset-inline-start: 20px;
+  }
+  .fh-template {
+    padding: 8px;
+  }
+  .fh-template button {
+    width: 100%;
+    justify-content: center;
+  }
+  .fh-outcomes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}

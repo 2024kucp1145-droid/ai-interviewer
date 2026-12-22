@@ -1,3 +1,4 @@
+import { QuestionCount } from '@/components/shared/QuestionCount';
 import { Eye } from 'lucide-react';
 import type { RoleWizardModel } from './useRoleWizard';
 export function Launch({ model }: { model: RoleWizardModel }) {
@@ -24,22 +25,10 @@ export function Launch({ model }: { model: RoleWizardModel }) {
       <div className="space-y-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-              Total Interview Questions
-            </label>
-            <input
-              type="number"
-              min={2}
-              max={25}
-              value={maxQuestions}
-              onChange={(e) => setMaxQuestions(Number(e.target.value) || 6)}
-              className="mt-1 h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[14px]"
-            />
+            <QuestionCount value={maxQuestions} onChange={setMaxQuestions} />
           </div>
           <div>
-            <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-              Duration
-            </label>
+            <label className="block font-mono text-xs text-[var(--muted)]">Duration</label>
             <div className="mt-1 flex h-[40px] items-center rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[13px]">
               {maxMinutes} mins · {showTimer ? 'Timed' : 'Untimed'}
             </div>
@@ -47,7 +36,7 @@ export function Launch({ model }: { model: RoleWizardModel }) {
         </div>
 
         <div className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4 text-[13px]">
-          <p className="font-mono text-[11px] uppercase text-[var(--accent)]">Summary</p>
+          <p className="font-mono text-xs text-[var(--accent)]">Summary</p>
           <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div>
               <span className="text-[var(--muted)]">Role:</span> <strong>{title || '—'}</strong>
@@ -77,14 +66,14 @@ export function Launch({ model }: { model: RoleWizardModel }) {
 
         <div className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
           <div className="flex items-center justify-between">
-            <span className="font-mono text-[11px] uppercase text-[var(--muted)]">
+            <span className="font-mono text-xs text-[var(--muted)]">
               AI Planned Questions Preview
             </span>
             <button
               type="button"
               onClick={runPreview}
               disabled={loadingPreview}
-              className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px]"
+              className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-xs"
             >
               <Eye className="h-3 w-3" />
               {loadingPreview ? 'Generating...' : 'Refresh Preview'}
@@ -96,7 +85,7 @@ export function Launch({ model }: { model: RoleWizardModel }) {
                 key={i}
                 className="rounded border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
               >
-                <span className="font-mono text-[10px] text-[var(--accent)]">
+                <span className="font-mono text-xs text-[var(--accent)]">
                   Q{i + 1} · {q.skill || q.type || 'Core'}:
                 </span>{' '}
                 {q.question || q.text}

@@ -32,16 +32,20 @@ export function useAdminConsole() {
   const { isDark, toggleTheme } = useTheme();
   const [adminToken, setAdminToken] = useState<string | null>(() => readAdminToken());
   const [adminUser, setAdminUser] = useState<AdminUser | null>(() => readAdminUser());
-  const [registeredAdmins, setRegisteredAdmins] = useState<number>(0);
 
   // Auth form state
+  const [openIncidents] = useState(
+    () =>
+      location.hash === '#incidents' ||
+      new URLSearchParams(location.search).get('tab') === 'incidents',
+  );
   const [inviteToken, setInviteToken] = useState(
     () => new URLSearchParams(location.hash.slice(1)).get('invite') || '',
   );
   const [authMode, setAuthMode] = useState<AuthMode>(inviteToken ? 'register' : 'provider');
   const [teamRevision, refreshTeam] = useState(0);
   useEffect(() => {
-    if (new URLSearchParams(location.hash.slice(1)).has('invite'))
+    if (location.hash === '#incidents' || new URLSearchParams(location.hash.slice(1)).has('invite'))
       history.replaceState(history.state, '', location.pathname + location.search);
   }, []);
   const [authStep, setAuthStep] = useState<'request' | 'verify'>('request');
@@ -97,6 +101,21 @@ export function useAdminConsole() {
   const suppressExchange = useRef(false);
   const clearAdminSession = useCallback(() => {
     suppressExchange.current = true;
+    setAuthMode(supabaseRuntime?.isConfigured === false ? 'login' : 'provider');
+    setAuthStep('request');
+    setAuthHint('');
+    setAuthError('');
+    setProviderNotice('');
+    setProviderError('');
+    setProviderPassword('');
+    setInviteToken('');
+    setAuthPassword('');
+    setAuthOtp('');
+    setAuthOtpToken('');
+    setAuthEmail('');
+    setProviderEmail('');
+    setAuthName('');
+    setAuthAdminId('');
     setChallenge(null);
     setVerifiedToken(null);
     setAdminToken(null);
@@ -113,7 +132,7 @@ export function useAdminConsole() {
     void getSupabaseBrowserClient(false, true)
       .then(({ client }) => client?.auth.signOut({ scope: 'local' }))
       .catch(() => {});
-  }, []);
+  }, [supabaseRuntime?.isConfigured]);
 
   useEffect(() => {
     if (!adminToken) return;
@@ -134,13 +153,7 @@ export function useAdminConsole() {
           setChallenge({ token: adminToken, owner: !!owner });
           return;
         }
-        setTab(
-          user.permission === 'owner'
-            ? location.hash === '#incidents'
-              ? 'incidents'
-              : 'overview'
-            : 'cms',
-        );
+        setTab(user.permission === 'owner' ? (openIncidents ? 'incidents' : 'overview') : 'cms');
         if (user?.role !== 'superadmin') throw new Error('Invalid administrator session.');
         setAdminUser(user);
         setVerifiedToken(adminToken);
@@ -156,7 +169,7 @@ export function useAdminConsole() {
       active = false;
       window.removeEventListener('roundone:admin-denied', denied);
     };
-  }, [adminToken, clearAdminSession]);
+  }, [adminToken, clearAdminSession, openIncidents]);
 
   const persistAdminSession = useCallback(
     (token: string, user: AdminUser, profileToken?: string) => {
@@ -253,38 +266,25 @@ export function useAdminConsole() {
     setProviderNotice('');
     setProviderBusy(true);
     try {
-      const { client, config } = await getSupabaseBrowserClient(false, true);
-      if (!client) {
-        setProviderError(
-          'Supabase authentication is not configured on this server. Use Admin ID sign-in below.',
-        );
-        return;
-      }
-      const cleanEmail = providerEmail.trim().toLowerCase();
-      if (!cleanEmail) {
-        setProviderError('Enter your admin email first.');
-        return;
-      }
-      const { error } = await client.auth.signInWithOtp({
-        email: cleanEmail,
-        options: { emailRedirectTo: getCanonicalRedirectUrl('/admin', config) },
+      const result = await apiFetch<{ message: string }>('/api/admin/auth/email-link', {
+        method: 'POST',
+        skipAuth: true,
+        body: JSON.stringify({ email: providerEmail.trim().toLowerCase() }),
+        signal: AbortSignal.timeout(25000),
       });
-      if (error) throw error;
-      setProviderNotice(
-        `Magic link sent to ${cleanEmail}. Open it on this device to finish signing in.`,
-      );
+      setProviderNotice(result.message);
     } catch (err) {
-      setProviderError(err instanceof Error ? err.message : 'Could not send the magic link.');
+      if (err instanceof ApiError && err.status === 429) {
+        setProviderError('Too many email requests. Please wait before requesting another link.');
+      } else {
+        setProviderError(
+          'We couldn’t send a sign-in link. Check your address or use your Admin ID to get an email code.',
+        );
+      }
     } finally {
       setProviderBusy(false);
     }
   };
-
-  useEffect(() => {
-    void apiFetch<{ registeredAdmins?: number }>('/api/admin/auth/status', { skipAuth: true })
-      .then((res) => setRegisteredAdmins(res.registeredAdmins ?? 0))
-      .catch(() => {});
-  }, []);
 
   // Provider session bootstrap: load the public Supabase runtime config and exchange an
   // existing provider session for an admin session (covers OAuth redirects back to /admin).
@@ -561,7 +561,7 @@ export function useAdminConsole() {
     setAuthBusy(true);
     setAuthError('');
     try {
-      const res = await apiFetch<{ message?: string }>('/api/admin/auth/forgot-password-verify', {
+      await apiFetch<{ message?: string }>('/api/admin/auth/forgot-password-verify', {
         method: 'POST',
         skipAuth: true,
         body: JSON.stringify({
@@ -574,7 +574,8 @@ export function useAdminConsole() {
       setAuthMode('login');
       setAuthStep('request');
       setAuthOtp('');
-      setAuthHint(res.message || 'Password updated. Sign in with your Name and Admin ID.');
+      setAuthPassword('');
+      setAuthHint('Admin password updated. Enter your name and Admin ID to continue.');
     } catch (err) {
       setAuthError(err instanceof ApiError ? err.message : 'Password reset failed.');
     } finally {
@@ -612,13 +613,15 @@ export function useAdminConsole() {
 
   const handleAdjustCredits = async (userId: string) => {
     if (!adminToken) return;
-    const delta = parseInt(creditAdjustMap[userId] || '10', 10) || 10;
+    const delta = Number(creditAdjustMap[userId]);
+    if (!Number.isSafeInteger(delta) || delta === 0) return;
     try {
       const res = await apiFetch<{ message?: string }>(`/api/admin/users/${userId}/credits`, {
         method: 'PUT',
         tokenOverride: adminToken,
         body: JSON.stringify({ creditsDelta: delta }),
       });
+      setCreditAdjustMap((prev) => ({ ...prev, [userId]: '' }));
       setNotice({ kind: 'ok', text: res.message || 'Credits updated.' });
       void loadConsoleTab('users', adminToken);
     } catch (err) {
@@ -759,7 +762,6 @@ export function useAdminConsole() {
     verifiedToken,
     toggleTheme,
     isDark,
-    registeredAdmins,
     authMode,
     setAuthMode,
     setAuthStep,

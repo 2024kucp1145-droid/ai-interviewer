@@ -30,14 +30,19 @@
   outline-offset: 2px;
 }
 .fh-support .fh-launch {
-  background: var(--accent);
-  color: var(--bg);
-  min-width: 46px;
-  min-height: 46px;
-  padding: 0 14px;
-  border-radius: 30px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-btn);
+  font-size: 13px;
   font-weight: 600;
-  box-shadow: 0 4px 20px #0002;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 10%);
+}
+.fh-support .fh-launch:hover {
+  border-color: var(--accent);
 }
 .fh-dialog,
 .fh-detail,
@@ -173,7 +178,15 @@
   }
   .fh-float {
     right: 12px;
-    bottom: max(12px, env(safe-area-inset-bottom));
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .fh-support .fh-launch {
+    min-width: 40px;
+    min-height: 36px;
+    padding: 0 10px;
+  }
+  .fh-support .fh-launch span {
+    display: none;
   }
 }
 .fh-alerts {

@@ -42,9 +42,9 @@ export class GeminiProvider {
     let lastError = 'Key validation failed';
     for (const model of this._candidateModels()) {
       try {
-        const response = await fetch(`${geminiEndpointFor(model)}?key=${encodeURIComponent(key)}`, {
+        const response = await fetch(geminiEndpointFor(model), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{ parts: [{ text: 'Hello, respond with {"status": "ok"}' }] }],
           }),
@@ -111,15 +111,12 @@ export class GeminiProvider {
           };
         }
 
-        const response = await fetch(
-          `${geminiEndpointFor(model)}?key=${encodeURIComponent(this.apiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(requestBody),
-            signal: AbortSignal.timeout(timeoutMs),
-          },
-        );
+        const response = await fetch(geminiEndpointFor(model), {
+          method: 'POST',
+          headers: { 'x-goog-api-key': this.apiKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify(requestBody),
+          signal: AbortSignal.timeout(timeoutMs),
+        });
 
         if (!response.ok) {
           const errBody = await response.text();

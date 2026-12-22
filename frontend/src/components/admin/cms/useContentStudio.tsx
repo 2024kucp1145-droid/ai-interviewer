@@ -101,7 +101,7 @@ export function useContentStudio({
 
   // Typography & colors state
   const [selectedFontSize, setSelectedFontSize] = useState('18');
-  const [textColor, setTextColor] = useState('#818cf8');
+  const [textColor, setTextColor] = useState('#146047');
   const [highlightColor, setHighlightColor] = useState('rgba(250, 204, 21, 0.28)');
 
   // History for undo / redo inside studio
@@ -736,7 +736,7 @@ export function useContentStudio({
     const escHref = safeHref.replace(/"/g, '&quot;');
     const targetAttr = linkBuilder.newTab ? ' target="_blank" rel="noopener noreferrer"' : '';
     const styleAttr = linkBuilder.buttonStyle
-      ? ' style="display: inline-block; padding: 10px 20px; border-radius: 999px; background-color: #818cf8; color: #111827; font-weight: 600; text-decoration: none;"'
+      ? ' style="display: inline-block; padding: 10px 20px; border-radius: 999px; background-color: #146047; color: #fffdf6; font-weight: 600; text-decoration: none;"'
       : '';
     insertHtmlSnippet(`<a href="${escHref}"${targetAttr}${styleAttr}>${label}</a>`);
     setActivePopover('none');

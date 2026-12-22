@@ -1,3 +1,4 @@
+import { questionCount } from '@/components/shared/QuestionCount';
 import { ArrowRight, FileUp, Loader2 } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { CandidatePortalModel } from './useCandidatePortal';
@@ -21,18 +22,15 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
       {stage === 'consent' && (
         <div className="mx-auto max-w-2xl space-y-6">
           <MagicBentoPanel bodyClassName="p-7 sm:p-9" radius={12}>
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Step 1 of 2 · Instructions and consent
-            </p>
+            <p className="font-mono text-xs text-[var(--muted)]">Instructions and consent</p>
             <h1 className="mt-2 font-display text-[38px] leading-[1.06] tracking-[-0.02em]">
-              {session?.candidate_name
-                ? `Welcome, ${session.candidate_name}`
-                : 'Prepare for your screening'}
+              Before your interview
             </h1>
             <p className="mt-3 text-[15px] leading-[1.6] text-[var(--muted)]">
-              {session?.job_title || 'Technical Screening'} · {session?.max_questions || 6}{' '}
-              structured questions · {session?.max_minutes || 15} minutes max. Responses are
-              transcribed, quoted verbatim, and scored strictly against this role’s rubric.
+              {session?.candidate_name && <>{session.candidate_name} · </>}
+              {session?.job_title || 'Interview'} · {questionCount(session?.max_questions)}{' '}
+              questions · Up to {session?.max_minutes || 15} minutes. We transcribe spoken answers
+              and show the hiring team how each score relates to your responses.
             </p>
 
             {/* Resume upload */}
@@ -92,7 +90,7 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
                 type="checkbox"
                 checked={consentChecked}
                 onChange={(e) => setConsentChecked(e.target.checked)}
-                className="mt-1 h-4 w-4 accent-[var(--accent)]"
+                className="mt-1 size-5 shrink-0 accent-[var(--accent)]"
               />
               <span className="text-[14px] leading-[1.55] text-[var(--muted)]">
                 I consent to audio transcription, answer evaluation, and keeping this interview

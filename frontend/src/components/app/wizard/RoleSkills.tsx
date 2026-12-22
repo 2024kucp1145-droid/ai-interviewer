@@ -28,9 +28,7 @@ export function RoleSkills({ model }: { model: RoleWizardModel }) {
         {fromTemplate && (
           <div className="flex items-center justify-between gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
             <div className="min-w-0">
-              <p className="font-mono text-[11px] uppercase tracking-wide text-[var(--accent)]">
-                Selected role
-              </p>
+              <p className="font-mono text-xs text-[var(--accent)]">Selected role</p>
               <p className="mt-1 break-words text-base font-semibold">{title}</p>
               <p className="text-[13px] text-[var(--muted)]">{category}</p>
             </div>
@@ -56,7 +54,7 @@ export function RoleSkills({ model }: { model: RoleWizardModel }) {
                 onSelect={applyCatalogRole}
                 onPreset={fromTemplate ? undefined : applyQuickPreset}
               />
-              <span className="self-center text-center font-mono text-[11px] uppercase text-[var(--muted)] sm:mt-6">
+              <span className="self-center text-center font-mono text-xs text-[var(--muted)] sm:mt-6">
                 or
               </span>
               <label className="min-w-0 text-sm font-medium">
@@ -109,7 +107,7 @@ export function RoleSkills({ model }: { model: RoleWizardModel }) {
         )}
 
         <div>
-          <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+          <label className="block font-mono text-xs text-[var(--muted)]">
             Evaluated Skills (comma separated)
           </label>
           <input
@@ -135,7 +133,7 @@ export function RoleSkills({ model }: { model: RoleWizardModel }) {
         </div>
 
         <div>
-          <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+          <label className="block font-mono text-xs text-[var(--muted)]">
             Job Description / Rubric Focus *
           </label>
           <textarea

@@ -1,155 +1,40 @@
-import {
-  Analytics01Icon,
-  CheckmarkBadge02Icon,
-  FingerPrintIcon,
-  Mic01Icon,
-  Share08Icon,
-  ShieldCheckIcon,
-  UserGroupIcon,
-} from '@hugeicons/core-free-icons';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { RevealBlock } from '@/components/home/RevealBlock';
-import MagicBento, { type MagicBentoItem } from '@/components/reactbits/MagicBento';
-import { useTheme } from '@/hooks/useTheme';
-
-const HIRING_BENTO_ITEMS: MagicBentoItem[] = [
-  {
-    id: 'screening-pace',
-    label: 'Screening Pace',
-    title: 'Interview on your own schedule',
-    description: 'Candidates open their link and answer before the invitation expires.',
-    icon: <HugeiconsIcon icon={Analytics01Icon} size={14} strokeWidth={1.9} />,
-    visual: 'analytics',
-    visualOptions: {
-      chartValues: [18, 24, 22, 34, 31, 46, 52, 68, 74, 96, 118, 142],
-      chartUnit: '',
-      chartBadge: 'Sample activity',
-      chartNotePrefix: 'Day',
-    },
-  },
-  {
-    id: 'clear-rankings',
-    label: 'Clear Rankings',
-    title: 'Scores with supporting answers',
-    description: 'Open a completed interview to review skill scores and transcript excerpts.',
-    icon: <HugeiconsIcon icon={CheckmarkBadge02Icon} size={14} strokeWidth={1.9} />,
-    visual: 'dashboard',
-    visualOptions: {
-      barValue: '88/100',
-      barNote: 'Top shortlist',
-    },
-  },
-  {
-    id: 'team-alignment',
-    label: 'Team Review',
-    title: 'Share clear scorecards with hiring managers',
-    description:
-      'Review quote-backed summaries, voice transcripts, and hiring decisions together in one live link without exporting spreadsheets.',
-    icon: <HugeiconsIcon icon={UserGroupIcon} size={14} strokeWidth={1.9} />,
-    visual: 'collaboration',
-    colSpan: 2,
-    visualOptions: {
-      docTitle: 'Scorecard · Priya Nair',
-      cursors: ['Sarah (HR)', 'Raj (Lead)'],
-    },
-  },
-  {
-    id: 'automated-flow',
-    textFirst: true,
-    label: 'Interview workflow',
-    title: 'From invitation to team review',
-    description:
-      'Start from a role template. Send candidates an interview link, then review their answers with your hiring team.',
-    icon: <HugeiconsIcon icon={Mic01Icon} size={14} strokeWidth={1.9} />,
-    visual: 'automation',
-    colSpan: 2,
-    visualOptions: {
-      triggerTitle: 'Invite link shared',
-      triggerMeta: 'Role templates',
-      triggerIcon: <HugeiconsIcon icon={Share08Icon} size={15} strokeWidth={1.9} />,
-      steps: [
-        { label: 'Candidate opens link', time: 'Start' },
-        { label: 'Natural voice screen', time: '15m' },
-        { label: 'Answers scored', time: 'Review' },
-        { label: 'Ready for team review', time: 'Done' },
-      ],
-    },
-  },
-  {
-    id: 'team-sync',
-    label: 'No App Downloads',
-    title: 'Join from a browser',
-    description: 'Candidates use their invitation link to open the interview on a phone or laptop.',
-    icon: <HugeiconsIcon icon={Share08Icon} size={14} strokeWidth={1.9} />,
-    visual: 'integration',
-  },
-  {
-    id: 'trust-checks',
-    label: 'Honest Screening',
-    title: 'Built-in trust checks',
-    description: 'Monitors tab switches and activity without invasive software.',
-    icon: <HugeiconsIcon icon={ShieldCheckIcon} size={14} strokeWidth={1.9} />,
-    visual: 'security',
-    visualOptions: {
-      securityItems: [
-        {
-          label: 'Tab-switch check',
-          icon: <HugeiconsIcon icon={ShieldCheckIcon} size={14} strokeWidth={1.9} />,
-        },
-        {
-          label: 'Activity log',
-          icon: <HugeiconsIcon icon={FingerPrintIcon} size={14} strokeWidth={1.9} />,
-        },
-      ],
-    },
-  },
-];
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { RoleTemplates, templates } from '@/components/shared/RoleTemplates';
+const featured = templates.filter((item) =>
+  ['Data Analyst', 'UI/UX Designer', 'Sales Executive'].includes(item.title),
+);
 
 export function CapabilitiesSection() {
-  const { isDark } = useTheme();
-
+  const { isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const destination = (path: string) =>
+    isAuthenticated ? path : '/signup?next=' + encodeURIComponent(path);
   return (
     <section
-      id="capabilities"
-      className="r1-section border-b border-[var(--border)] bg-[var(--bg)]"
+      className="r1-section bg-[var(--surface)] border-b border-[var(--border)]"
       aria-labelledby="capabilities-heading"
     >
       <div className="r1-container">
-        <RevealBlock className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-          <div className="max-w-[60ch]">
-            <h2
-              id="capabilities-heading"
-              className="mt-2.5 font-display text-[38px] leading-[1.06] tracking-[-0.02em] text-[var(--text)] md:text-[46px]"
-            >
-              Tools for your hiring team
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 id="capabilities-heading" className="fh-heading">
+              Choose a <em>role template.</em>
             </h2>
+            <p className="mt-3 text-[var(--muted)]">Edit the questions before you invite anyone.</p>
           </div>
-          <p className="max-w-[42ch] text-[16px] leading-[1.6] text-[var(--muted)]">
-            Set interview questions, invite candidates, and compare their responses in one
-            workspace.
-          </p>
-        </RevealBlock>
-
-        <RevealBlock className="mt-10" delayIndex={1}>
-          <MagicBento
-            items={HIRING_BENTO_ITEMS}
-            columns={2}
-            minCellWidth={280}
-            style={{ gridAutoRows: 'minmax(214px, 1fr)' }}
-            gap={14}
-            radius={14}
-            theme={isDark ? 'dark' : 'light'}
-            textAutoHide={false}
-            enableSpotlight={true}
-            enableBorderGlow={true}
-            spotlightRadius={300}
-            enableTilt={true}
-            enableMagnetism={true}
-            enableStars={false}
-            clickEffect={true}
-            intro={true}
-          />
-        </RevealBlock>
+          <Link className="r1-btn-secondary" to={destination('/app/templates')}>
+            Browse all {templates.length} templates
+          </Link>
+        </div>
+        <RoleTemplates
+          items={featured}
+          columns={3}
+          action={isAuthenticated ? 'View template' : 'Start with this role'}
+          onChoose={(item) =>
+            navigate(destination('/app/templates?role=' + encodeURIComponent(item.title)))
+          }
+        />
       </div>
     </section>
   );

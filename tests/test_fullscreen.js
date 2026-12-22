@@ -1,3 +1,6 @@
+import { randomBytes as securityRandom } from 'node:crypto';
+process.env.JWT_SECRET = securityRandom(32).toString('hex');
+process.env.ENCRYPTION_MASTER_KEY = securityRandom(32).toString('hex');
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
@@ -13,6 +16,8 @@ const { db, isPostgresConfigured } = await import('../backend/src/db/database.js
 assert.equal(db.name, ':memory:');
 assert.equal(isPostgresConfigured(), false);
 const { default: app } = await import('../backend/src/server.js');
+// Use the isolated SQLite store for the consent fixture after suppressing auto-listen.
+delete process.env.VERCEL;
 const org = 'hiring_test';
 db.prepare(
   "INSERT INTO jobs(id,org_id,title,jd_text,skills) VALUES('role',?,'Developer','Build APIs','SQL')",
@@ -48,6 +53,11 @@ async function request(path, status, body, token) {
   return result;
 }
 try {
+  await request('/api/privacy/candidate', 200, {
+    invitation: 'invite_created',
+    action: 'declare',
+    age: 18,
+  });
   const path = '/i/invite_in_progress';
   const escape = { type: 'fullscreen_escape' };
   await request('/i/invite_created/disqualify', 409, escape);

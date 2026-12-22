@@ -1,10 +1,11 @@
+import { FlexHireIcon } from './BrandMark';
 export function Brand() {
   return (
     <span className="r1-brand">
-      <span className="r1-brand-mark" aria-hidden="true">
-        FH
+      <FlexHireIcon />
+      <span>
+        Flex<span style={{ color: 'var(--accent)' }}>Hire</span>
       </span>
-      FlexHire
     </span>
   );
 }

@@ -1,17 +1,15 @@
-import crypto from 'crypto';
-import { db } from '../db/database.js';
+import { hydrateUserFromPostgres } from '../services/sync/accounts.js';
+import { adminStore } from '../db/adminStore.js';
+import { rememberChallenge } from '../auth/recruiterOtp.js';
+
+import { db, isPostgresConfigured } from '../db/database.js';
 import { hashPassword, signToken, createStatelessOtpChallenge } from '../auth/auth.js';
 import { logActivity } from '../services/platform/activityService.js';
 import { sendRecruiterVerificationEmail } from '../services/notifications/emailService.js';
 
 export function registerPasswordRoutes(
   app,
-  {
-    generate6DigitOtp,
-    markRecruiterOtpUsed,
-    verifyRecruiterOtpCode,
-    verifyAuthCaptchaIfApplicable,
-  },
+  { generate6DigitOtp, verifyRecruiterOtpCode, verifyAuthCaptchaIfApplicable },
 ) {
   // Password Reset Step 1 -> Send 6-digit Email OTP (never overwrites password without OTP verification)
   app.post('/auth/reset-password', async (req, res) => {
@@ -26,21 +24,25 @@ export function registerPasswordRoutes(
         return res.status(400).json({ error: 'Email and new password are required' });
       }
       const cleanEmail = email.toLowerCase().trim();
-      const user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+      const user = isPostgresConfigured()
+        ? await hydrateUserFromPostgres({ email: cleanEmail })
+        : db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+      if (!user || user.approval_status !== 'approved')
+        return res.json({ message: 'If eligible, a reset email will arrive shortly.' });
       const otpCode = generate6DigitOtp();
 
-      if (user) {
-        db.prepare('UPDATE users SET verification_code = ? WHERE id = ?').run(otpCode, user.id);
-      }
-
       const otpToken = createStatelessOtpChallenge(cleanEmail, otpCode, 'recruiter_reset', {
-        userId: user?.id || 'usr_' + crypto.randomUUID(),
-        orgId: user?.org_id || 'org_' + crypto.randomUUID(),
+        userId: user.id,
+        orgId: user.org_id,
         fullName: user?.full_name || 'Hiring Manager',
         jobTitle: user?.job_title || 'Recruiter',
         role: user?.role || 'owner',
       });
 
+      if (!(await rememberChallenge(cleanEmail, otpToken)))
+        return res
+          .status(400)
+          .json({ error: 'Unable to send a verification code. Check the account address.' });
       const mailRes = await sendRecruiterVerificationEmail(
         cleanEmail,
         otpCode,
@@ -65,7 +67,7 @@ export function registerPasswordRoutes(
   });
 
   // Password Reset Step 2 -> Verify 6-digit Email OTP, update password, and sign in
-  app.post('/auth/reset-password-verify', (req, res) => {
+  app.post('/auth/reset-password-verify', async (req, res) => {
     try {
       const { email, password, code, otp, otpToken } = req.body || {};
       if (!email || !password || !(code || otp)) {
@@ -75,9 +77,10 @@ export function registerPasswordRoutes(
       }
 
       const cleanEmail = email.toLowerCase().trim();
-      let user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
-      const check = verifyRecruiterOtpCode({
-        dbUser: user,
+      let user = isPostgresConfigured()
+        ? await hydrateUserFromPostgres({ email: cleanEmail })
+        : db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+      const check = await verifyRecruiterOtpCode({
         cleanEmail,
         code: code || otp,
         purposes: ['recruiter_reset'],
@@ -87,39 +90,16 @@ export function registerPasswordRoutes(
         return res.status(400).json({ error: check.error });
       }
 
+      if (!user || user.approval_status !== 'approved')
+        return res.status(403).json({ error: 'Account unavailable.' });
       const passHash = hashPassword(password);
-      if (!user) {
-        const dec = check.decoded || {};
-        const resolvedOrgId = dec.orgId || 'org_' + crypto.randomUUID();
-        const resolvedUserId = dec.userId || 'usr_' + crypto.randomUUID();
-        db.transaction(() => {
-          db.prepare(
-            `
-          INSERT OR IGNORE INTO organizations (id, name, plan, included_interviews)
-          VALUES (?, 'My Organization', 'free_trial', 10)
-        `,
-          ).run(resolvedOrgId);
-          db.prepare(
-            `
-          INSERT OR IGNORE INTO users (id, org_id, full_name, phone, job_title, email, password_hash, role, is_verified, verification_code, approval_status, last_login_at)
-          VALUES (?, ?, ?, '', ?, ?, ?, ?, 1, NULL, 'approved', CURRENT_TIMESTAMP)
-        `,
-          ).run(
-            resolvedUserId,
-            resolvedOrgId,
-            dec.fullName || 'Hiring Manager',
-            dec.jobTitle || 'Recruiter',
-            cleanEmail,
-            passHash,
-            dec.role || 'owner',
-          );
-        })();
-        user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
-      } else {
-        db.prepare(
-          "UPDATE users SET password_hash = ?, is_verified = 1, verification_code = NULL, approval_status = 'approved', last_login_at = CURRENT_TIMESTAMP WHERE id = ?",
-        ).run(passHash, user.id);
-      }
+      const updated = await adminStore.run(
+        "UPDATE users SET password_hash=?, is_verified=1, last_login_at=CURRENT_TIMESTAMP WHERE id=? AND approval_status='approved'",
+        passHash,
+        user.id,
+      );
+      if (updated.changes !== 1) return res.status(403).json({ error: 'Account unavailable.' });
+      if (isPostgresConfigured()) await hydrateUserFromPostgres({ id: user.id });
 
       let org = db.prepare('SELECT * FROM organizations WHERE id = ?').get(user.org_id);
       if (!org) {
@@ -132,7 +112,6 @@ export function registerPasswordRoutes(
         org = db.prepare('SELECT * FROM organizations WHERE id = ?').get(user.org_id);
       }
 
-      markRecruiterOtpUsed(otpToken);
       const token = signToken({
         id: user.id,
         org_id: user.org_id,

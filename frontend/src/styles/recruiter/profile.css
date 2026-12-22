@@ -5,7 +5,7 @@
   border-radius: 50%;
   color: var(--accent);
   background: var(--accent-tint);
-  font-weight: 650;
+  font-weight: 600;
 }
 .r1-profile-initial {
   width: 1.6rem;
@@ -27,7 +27,7 @@
   overflow-wrap: anywhere;
 }
 .r1-account-identity h2 {
-  font: 650 clamp(1.65rem, 3vw, 2.65rem)/1.12 var(--font-display);
+  font: 600 clamp(1.65rem, 3vw, 2.65rem)/1.12 var(--font-display);
   letter-spacing: -0.035em;
 }
 .r1-account-identity p {
@@ -38,7 +38,7 @@
   flex: none;
   width: 3.65rem;
   height: 3.65rem;
-  font: 650 1.55rem var(--font-display);
+  font: 600 1.55rem var(--font-display);
 }
 .r1-account-role {
   margin-inline-start: auto;
@@ -69,7 +69,7 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  font: 650 1.35rem/1.25 var(--font-display);
+  font: 600 1.35rem/1.25 var(--font-display);
 }
 .r1-account-panel h2 svg {
   width: 1.2rem;
@@ -97,7 +97,7 @@
 }
 .r1-account-details dd {
   overflow-wrap: anywhere;
-  font-weight: 550;
+  font-weight: 500;
 }
 .r1-credit-summary {
   width: 100%;
@@ -122,7 +122,7 @@
   color: var(--accent);
 }
 .r1-profile-orders h3 {
-  font-weight: 650;
+  font-weight: 600;
   margin-bottom: 0.4rem;
 }
 .r1-profile-orders li {
@@ -140,7 +140,7 @@
   text-align: end;
 }
 .r1-profile-orders strong {
-  font-weight: 550;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .r1-account-feedback {

@@ -1,3 +1,4 @@
+import { AgeGate } from '@/components/auth/AgeGate';
 import { ModalDialog } from '@/components/shared/ModalDialog';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -43,6 +44,7 @@ export function CareersPage() {
 
   const [selectedJob, setSelectedJob] = useState<CareerJob | null>(null);
   const [name, setName] = useState('');
+  const [ageNonce, setAgeNonce] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [resumeText, setResumeText] = useState('');
@@ -80,7 +82,7 @@ export function CareersPage() {
 
   const handleApplySubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!selectedJob) return;
+    if (!selectedJob || !ageNonce) return;
     setSubmitting(true);
     setError('');
     try {
@@ -90,6 +92,7 @@ export function CareersPage() {
           method: 'POST',
           skipAuth: true,
           body: JSON.stringify({
+            ageNonce,
             name: name.trim(),
             email: email.trim(),
             phone: phone.trim(),
@@ -115,35 +118,66 @@ export function CareersPage() {
           {!resolvedOrgId ? (
             <div className="mx-auto max-w-[820px]">
               <div className="mx-auto max-w-[540px] rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8">
-                <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-                  Company careers
-                </p>
+                <p className="font-mono text-[12px] text-[var(--accent)]">Company careers</p>
                 <h1 className="mt-2 font-display text-[38px] leading-tight text-[var(--text)]">
-                  Find a company’s open roles
+                  Find open roles
                 </h1>
                 <p className="mt-2.5 text-[15px] text-[var(--muted)]">
-                  Enter the organization ID from the hiring team to see its open roles.
+                  Paste a company careers link or enter the organization ID from the recruiter.
                 </p>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (orgInput.trim())
-                      navigate(`/careers/${encodeURIComponent(orgInput.trim())}`);
+                    const input = orgInput.trim();
+                    let id = input;
+                    if (!/^[\w-]+$/.test(input)) {
+                      try {
+                        const url = new URL(input, window.location.origin + '/careers');
+                        const path = url.pathname.match(/^\/careers(?:\/([^/]+))?\/?$/);
+                        id = path ? path[1] || url.searchParams.get('org') || '' : '';
+                      } catch {
+                        id = '';
+                      }
+                    }
+                    if (!/^[\w-]+$/.test(id)) {
+                      setError(
+                        'Check the careers link or ask the recruiter for the organization ID.',
+                      );
+                      return;
+                    }
+                    navigate(`/careers/${encodeURIComponent(id)}`);
                   }}
                   className="mt-5 flex flex-col gap-3 sm:flex-row"
                 >
                   <input
                     type="text"
                     value={orgInput}
-                    onChange={(e) => setOrgInput(e.target.value)}
-                    placeholder="org_..."
+                    onChange={(e) => {
+                      setOrgInput(e.target.value);
+                      setError('');
+                    }}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    aria-label="Careers link or ID"
+                    placeholder="Careers link or ID"
                     required
-                    className="h-[44px] flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[14px] text-[var(--text)]"
+                    className="min-h-11 min-w-0 flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[14px] text-[var(--text)]"
                   />
                   <button type="submit" className="r1-btn-primary">
                     View open roles
                   </button>
                 </form>
+                {error && (
+                  <p role="alert" className="mt-2 text-sm text-[var(--status-red-text)]">
+                    {error}
+                  </p>
+                )}
+                <Link
+                  to="/interview"
+                  className="mt-5 inline-flex text-sm font-semibold text-[var(--accent)] underline"
+                >
+                  Have an interview invitation? Join here
+                </Link>
               </div>
 
               <MagicBento
@@ -153,31 +187,27 @@ export function CareersPage() {
                 rowHeight={138}
                 autoHeight
                 interactive
-                enableTilt
                 textAutoHide={false}
                 gap={14}
                 radius={14}
                 items={[
                   {
                     id: 'careers-browser',
-                    label: 'Candidate Room',
-                    title: 'Runs in Any Browser',
-                    description:
-                      'Zero downloads or plugins needed — join voice & code screens with a single link.',
+                    label: 'Interview',
+                    title: 'Join from your browser',
+                    description: 'Open your invitation and check your audio before you start.',
                   },
                   {
                     id: 'careers-fair',
-                    label: 'Structured Rubric',
-                    title: 'Consistent Evaluation',
-                    description:
-                      'Every applicant answers role-aligned questions scored with direct quotes.',
+                    label: 'Scoring',
+                    title: 'Review your answers',
+                    description: 'Your AI report shows how each answer was assessed.',
                   },
                   {
                     id: 'careers-flex',
-                    label: 'On Your Schedule',
-                    title: 'Async & Flexible',
-                    description:
-                      'After submission, open your candidate profile to revisit your AI report and read the hiring team’s decision when published.',
+                    label: 'Results',
+                    title: 'See the hiring decision',
+                    description: 'Go to My reports to see feedback when the hiring team shares it.',
                   },
                 ]}
               />
@@ -188,16 +218,21 @@ export function CareersPage() {
             <div className="rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8">
               <h1 className="font-display text-[36px] text-[var(--text)]">Portal unavailable</h1>
               <p className="mt-2 text-[var(--muted)]">{error}</p>
-              <Link to="/" className="mt-5 inline-flex r1-btn-secondary no-underline">
-                Back to FlexHire
+              <Link
+                to="/careers"
+                onClick={() => {
+                  setOrgInput('');
+                  setError('');
+                }}
+                className="mt-5 inline-flex r1-btn-secondary no-underline"
+              >
+                Try a different link
               </Link>
             </div>
           ) : (
             <div>
               <div className="border-b border-[var(--border)] pb-8">
-                <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-                  Careers Portal
-                </p>
+                <p className="font-mono text-[12px] text-[var(--accent)]">Careers Portal</p>
                 <h1 className="mt-2 font-display text-[44px] leading-tight text-[var(--text)] md:text-[56px]">
                   {org?.name}
                 </h1>
@@ -229,7 +264,6 @@ export function CareersPage() {
                   rowHeight={240}
                   autoHeight
                   interactive
-                  enableTilt
                   intro={false}
                   textAutoHide={false}
                   gap={18}
@@ -240,7 +274,7 @@ export function CareersPage() {
                     content: (
                       <div className="flex h-full flex-col justify-between">
                         <div>
-                          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                          <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
                             <span>{job.category || 'Engineering'}</span>
                             <span className="inline-flex items-center gap-1">
                               <Clock className="h-3.5 w-3.5" />
@@ -261,7 +295,7 @@ export function CareersPage() {
                                 .map((s) => (
                                   <span
                                     key={s.trim()}
-                                    className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--muted)]"
+                                    className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-0.5 font-mono text-xs text-[var(--muted)]"
                                   >
                                     {s.trim()}
                                   </span>
@@ -273,7 +307,10 @@ export function CareersPage() {
                         <div className="mt-6">
                           <button
                             type="button"
-                            onClick={() => setSelectedJob(job)}
+                            onClick={() => {
+                              setAgeNonce('');
+                              setSelectedJob(job);
+                            }}
                             className="r1-btn-primary w-full"
                           >
                             <Briefcase className="h-4 w-4" />
@@ -294,10 +331,14 @@ export function CareersPage() {
                   aria-label="Apply for a role"
                   className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
                 >
-                  <MagicBentoPanel className="w-full max-w-[520px]" radius={14} bodyClassName="p-6">
+                  <MagicBentoPanel
+                    className="max-h-[90dvh] w-full max-w-[520px] overflow-y-auto"
+                    radius={14}
+                    bodyClassName="p-6"
+                  >
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="font-mono text-[11px] uppercase text-[var(--accent)]">
+                        <p className="font-mono text-xs text-[var(--accent)]">
                           Start your application
                         </p>
                         <h3 className="mt-1 text-[20px] font-semibold text-[var(--text)]">
@@ -320,12 +361,31 @@ export function CareersPage() {
                       </p>
                     )}
 
-                    <form onSubmit={handleApplySubmit} className="mt-5 space-y-4">
+                    {!ageNonce && (
+                      <AgeGate
+                        kind="registration"
+                        jobId={selectedJob.id}
+                        onAllowed={(address, nonce) => {
+                          setEmail(address);
+                          setAgeNonce(nonce);
+                        }}
+                      />
+                    )}
+                    <form
+                      hidden={!ageNonce}
+                      onSubmit={handleApplySubmit}
+                      className="mt-5 space-y-4"
+                    >
                       <div>
-                        <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                        <label
+                          htmlFor="apply-name"
+                          className="block font-mono text-[12px] text-[var(--muted)]"
+                        >
                           Full Name
                         </label>
                         <input
+                          id="apply-name"
+                          autoComplete="name"
                           type="text"
                           required
                           value={name}
@@ -335,22 +395,39 @@ export function CareersPage() {
                       </div>
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
-                          <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                          <label
+                            htmlFor="apply-email"
+                            className="block font-mono text-[12px] text-[var(--muted)]"
+                          >
                             Email
                           </label>
+                          <button
+                            type="button"
+                            className="underline text-sm"
+                            onClick={() => setAgeNonce('')}
+                          >
+                            Change email
+                          </button>
                           <input
+                            id="apply-email"
+                            autoComplete="email"
                             type="email"
                             required
                             value={email}
-                            onChange={(e) => setEmail(e.target.value)}
+                            readOnly
                             className="mt-1 h-[42px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[14px]"
                           />
                         </div>
                         <div>
-                          <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
+                          <label
+                            htmlFor="apply-tel"
+                            className="block font-mono text-[12px] text-[var(--muted)]"
+                          >
                             Phone (optional)
                           </label>
                           <input
+                            id="apply-tel"
+                            autoComplete="tel"
                             type="tel"
                             value={phone}
                             onChange={(e) => setPhone(e.target.value)}
@@ -359,18 +436,22 @@ export function CareersPage() {
                         </div>
                       </div>
                       <div>
-                        <label className="block font-mono text-[12px] uppercase text-[var(--muted)]">
-                          Brief Resume / Experience Summary
+                        <label
+                          htmlFor="apply-resume"
+                          className="block font-mono text-[12px] text-[var(--muted)]"
+                        >
+                          Experience summary (optional)
                         </label>
                         <textarea
+                          id="apply-resume"
                           rows={3}
                           value={resumeText}
                           onChange={(e) => setResumeText(e.target.value)}
-                          placeholder="Key stacks, recent systems built..."
+                          placeholder="Relevant projects and experience"
                           className="mt-1 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3 text-[14px]"
                         />
                       </div>
-                      <div className="flex justify-end gap-2 pt-2">
+                      <div className="flex flex-wrap justify-end gap-2 pt-2">
                         <button
                           type="button"
                           onClick={() => setSelectedJob(null)}

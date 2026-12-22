@@ -11,8 +11,6 @@ jobs:
     env:
       NODE_ENV: test
       PORT: 3001
-      JWT_SECRET: ci_test_jwt_secret_key_849204910284019284019
-      ENCRYPTION_MASTER_KEY: e83a9f1b4c7d0e2f5a6b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f
 
     steps:
       - name: Checkout repository
@@ -23,6 +21,11 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
+
+      - name: Generate isolated test secrets
+        run: |
+          echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          echo "ENCRYPTION_MASTER_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
 
       - name: Install dependencies
         run: npm ci

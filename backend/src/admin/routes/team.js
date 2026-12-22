@@ -49,6 +49,7 @@ export function registerTeamRoutes(adminRouter, { requireAdmin }) {
         const delivery = await sendPlatformEmail({
           to: email,
           recipientOnly: true,
+          optional: true,
           subject: 'Your FlexHire platform admin invitation',
           html: `<p>You have been invited to register for FlexHire admin access. Your assigned role is <strong>${permission}</strong>. The owner approves each sign-in.</p>
           <p><a href="${adminUrl.href}" rel="noreferrer">Accept invitation</a> to register. If needed, open ${adminUrl.origin}/admin and choose <strong>Join with a code</strong>.</p>
@@ -58,12 +59,10 @@ export function registerTeamRoutes(adminRouter, { requireAdmin }) {
         if (!delivery.sent) {
           await cancelUndelivered(inviteToken);
           if (/5\.1\.1|no such user|user unknown/i.test(delivery.error || ''))
-            return res
-              .status(422)
-              .json({
-                error:
-                  'The receiving mail server rejected this address. Check the spelling with your teammate before inviting them again.',
-              });
+            return res.status(422).json({
+              error:
+                'The receiving mail server rejected this address. Check the spelling with your teammate before inviting them again.',
+            });
           return res.status(503).json({ error: 'Email delivery failed. Please try again.' });
         }
         await teamWrite([audit('INVITE_SENT', req.admin.email, email, permission)]);

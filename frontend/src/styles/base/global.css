@@ -21,12 +21,23 @@
     background-color: var(--bg);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: 17px;
+    font-size: 16px;
     line-height: 1.6;
     font-weight: 400;
-    scroll-behavior: smooth;
+    accent-color: var(--accent);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html:has(.fh-home) {
+      scroll-behavior: smooth;
+    }
+  }
+
+  ::selection {
+    color: var(--button-ink);
+    background: var(--accent);
   }
 
   body {
@@ -35,7 +46,7 @@
     background-color: var(--bg);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: 17px;
+    font-size: 16px;
     line-height: 1.6;
     font-weight: 400;
   }

@@ -26,10 +26,9 @@ export function Billing({ model }: { model: AdminConsoleModel }) {
             rowHeight={116}
             autoHeight
             interactive
-            enableTilt
             intro={false}
             textAutoHide={false}
-            gap={14}
+            gap={16}
             radius={14}
             items={[
               {
@@ -37,9 +36,7 @@ export function Billing({ model }: { model: AdminConsoleModel }) {
                 title: 'Paid Revenue',
                 content: (
                   <div>
-                    <span className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                      Paid Revenue
-                    </span>
+                    <span className="font-mono text-xs text-[var(--muted)]">Paid Revenue</span>
                     <p className="mt-2 font-display text-[36px] leading-none">
                       ${orderStats.totalRevenue.toFixed(2)}
                     </p>
@@ -51,9 +48,7 @@ export function Billing({ model }: { model: AdminConsoleModel }) {
                 title: 'Paid Orders',
                 content: (
                   <div>
-                    <span className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                      Paid Orders
-                    </span>
+                    <span className="font-mono text-xs text-[var(--muted)]">Paid Orders</span>
                     <p className="mt-2 font-display text-[36px] leading-none">
                       {orderStats.paidOrders}
                     </p>
@@ -65,7 +60,7 @@ export function Billing({ model }: { model: AdminConsoleModel }) {
                 title: 'Pending Verification',
                 content: (
                   <div>
-                    <span className="font-mono text-[11px] uppercase text-[var(--muted)]">
+                    <span className="font-mono text-xs text-[var(--muted)]">
                       Pending Verification
                     </span>
                     <p className="mt-2 font-display text-[36px] leading-none">
@@ -133,7 +128,7 @@ export function Billing({ model }: { model: AdminConsoleModel }) {
           <MagicBentoPanel bodyClassName="overflow-x-auto" radius={12}>
             <table className="w-full min-w-[700px] border-collapse text-left text-[13px]">
               <thead>
-                <tr className="border-b border-[var(--border)] font-mono text-[11px] uppercase text-[var(--muted)]">
+                <tr className="border-b border-[var(--border)] font-mono text-xs text-[var(--muted)]">
                   <th className="p-3.5">Organization</th>
                   <th className="p-3.5">Type / Plan</th>
                   <th className="p-3.5">Amount</th>
@@ -147,7 +142,7 @@ export function Billing({ model }: { model: AdminConsoleModel }) {
                   <tr key={o.id}>
                     <td className="p-3.5">
                       <p className="font-medium">{o.org_name || o.org_id}</p>
-                      <p className="font-mono text-[11px] text-[var(--muted)]">
+                      <p className="font-mono text-xs text-[var(--muted)]">
                         {o.recruiter_email || '—'}
                       </p>
                     </td>
@@ -164,7 +159,7 @@ export function Billing({ model }: { model: AdminConsoleModel }) {
                         <button
                           type="button"
                           onClick={() => void handleMarkOrderPaid(o.id)}
-                          className="rounded-[7px] border border-[var(--border)] px-3 py-1 font-mono text-[11px] font-medium hover:border-[var(--accent)]"
+                          className="rounded-[7px] border border-[var(--border)] px-3 py-1 font-mono text-xs font-medium hover:border-[var(--accent)]"
                         >
                           Mark paid
                         </button>

@@ -74,7 +74,7 @@ export function ContentLibrary({ model }: { model: ContentStudioModel }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-[14px] font-semibold">{r.title}</p>
                     <span
-                      className="rounded-full px-2 py-0.5 font-mono text-[10px] uppercase"
+                      className="rounded-full px-2 py-0.5 font-mono text-xs uppercase"
                       style={{
                         backgroundColor: r.is_published
                           ? 'var(--status-green-bg)'
@@ -87,7 +87,7 @@ export function ContentLibrary({ model }: { model: ContentStudioModel }) {
                       {r.is_published ? 'Published' : 'Draft'}
                     </span>
                   </div>
-                  <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--muted)]">
+                  <p className="mt-0.5 truncate font-mono text-xs text-[var(--muted)]">
                     /blog/{r.slug} · {r.category} {r.read_time ? `· ${r.read_time}` : ''}
                     {typeof r.views_count === 'number' ? ` · ${r.views_count} views` : ''}
                   </p>
@@ -145,7 +145,7 @@ export function ContentLibrary({ model }: { model: ContentStudioModel }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-[14px] font-semibold">{p.title}</p>
                     <span
-                      className="rounded-full px-2 py-0.5 font-mono text-[10px] uppercase"
+                      className="rounded-full px-2 py-0.5 font-mono text-xs uppercase"
                       style={{
                         backgroundColor: p.is_published
                           ? 'var(--status-green-bg)'
@@ -158,7 +158,7 @@ export function ContentLibrary({ model }: { model: ContentStudioModel }) {
                       {p.is_published ? 'Published' : 'Draft'}
                     </span>
                   </div>
-                  <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--muted)]">
+                  <p className="mt-0.5 truncate font-mono text-xs text-[var(--muted)]">
                     /p/{p.slug} · Placement: {p.placement}
                     {p.link_url ? ` · Link: ${p.link_url}` : ''}
                   </p>

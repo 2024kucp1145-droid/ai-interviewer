@@ -149,10 +149,15 @@ export function RecruiterSetupPage({
               ? 'Tell us about your company'
               : 'Choose a workspace plan'}
         </h1>
+        {!editCompany && step === 1 && (
+          <p className="mt-2 text-sm text-[var(--muted)]">
+            You can update these details later in My profile.
+          </p>
+        )}
         {step === 2 && (
           <p className="mt-2 text-sm text-[var(--muted)]">
-            Keep your current access or review a paid plan at checkout. You can review the price and
-            payment method before paying.
+            Keep your current plan or review an upgrade at checkout. You can change plans later in
+            Billing.
           </p>
         )}
         <MagicBentoPanel className="mt-6" bodyClassName="p-5 sm:p-8">

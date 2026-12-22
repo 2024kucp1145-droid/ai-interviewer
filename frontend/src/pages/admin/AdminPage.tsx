@@ -1,3 +1,4 @@
+import { FlexHireIcon } from '@/components/layout/BrandMark';
 import { SupportInbox } from '@/components/support/Support';
 import { IncidentCenter } from './incidents/IncidentCenter';
 import { LifeBuoy, ShieldAlert } from 'lucide-react';
@@ -41,6 +42,9 @@ export function AdminPage() {
     refreshTeam,
     loadConsoleTab,
     loadingData,
+    statsData,
+    setUserSearch,
+    setUserStatusFilter,
     toggleTheme,
     isDark,
     setTab,
@@ -77,15 +81,16 @@ export function AdminPage() {
 
   // Authenticated SuperAdmin workspace
   const { isOwner } = model;
+  const pendingAccounts = Number(statsData?.users.pending || 0);
   const allTabs: Array<{ id: AdminTab; label: string; icon: typeof Activity }> = [
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'team', label: 'Team', icon: UserPlus },
-    { id: 'users', label: 'Users & Orgs', icon: Users },
-    { id: 'billing', label: 'Billing & Coupons', icon: Coins },
-    { id: 'cms', label: 'Content & CMS', icon: FileText },
-    { id: 'support', label: 'Customer support', icon: LifeBuoy },
-    { id: 'incidents', label: 'Incident Center', icon: ShieldAlert },
-    { id: 'system', label: 'System & DB', icon: Server },
+    { id: 'users', label: 'Accounts', icon: Users },
+    { id: 'billing', label: 'Billing', icon: Coins },
+    { id: 'cms', label: 'Content', icon: FileText },
+    { id: 'support', label: 'Support', icon: LifeBuoy },
+    { id: 'incidents', label: 'Incidents', icon: ShieldAlert },
+    { id: 'system', label: 'System', icon: Server },
   ];
   const TABS = allTabs.filter(
     (item) =>
@@ -96,7 +101,7 @@ export function AdminPage() {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
+    <div className="fh-admin flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
       <header
         className="sticky top-0 z-30 border-b backdrop-blur-md"
         style={{ backgroundColor: 'var(--header-bg)', borderColor: 'var(--border)' }}
@@ -108,23 +113,13 @@ export function AdminPage() {
               className="flex items-center gap-2 no-underline"
               style={{ color: 'var(--text)' }}
             >
-              <span
-                className="flex h-7 items-center gap-1.5 rounded-[7px] border px-2 font-mono text-[12px] font-semibold"
-                style={{
-                  backgroundColor: 'var(--code-surface)',
-                  borderColor: 'var(--border-strong)',
-                  color: 'var(--code-text)',
-                }}
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />
-                FH
-              </span>
+              <FlexHireIcon />
               <span className="font-display text-[18px] sm:text-[21px]">
                 Admin<span className="hidden sm:inline"> workspace</span>
               </span>
             </Link>
             {adminUser?.admin_uid && (
-              <span className="hidden rounded-[6px] border border-[var(--border)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted)] sm:inline">
+              <span className="hidden rounded-[6px] border border-[var(--border)] px-2 py-1 font-mono text-xs text-[var(--muted)] sm:inline">
                 {adminUser.permission} · {adminUser.admin_uid}
               </span>
             )}
@@ -139,7 +134,7 @@ export function AdminPage() {
                   : void loadConsoleTab(tab, adminToken)
               }
               aria-label="Refresh admin view"
-              className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
+              className="flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
             >
               <RefreshCw className={`h-4 w-4 ${loadingData ? 'animate-spin' : ''}`} />
             </button>
@@ -147,7 +142,7 @@ export function AdminPage() {
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle color theme"
-              className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
+              className="flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
             >
               {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -165,7 +160,7 @@ export function AdminPage() {
                 }
               }}
               aria-label="Sign out"
-              className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Sign out</span>
@@ -201,7 +196,9 @@ export function AdminPage() {
       </header>
 
       <main className="r1-container flex-1 py-8">
-        <h1 className="r1-operations-title">{TABS.find((item) => item.id === tab)?.label}</h1>
+        <h1 key={tab} className="r1-operations-title">
+          {TABS.find((item) => item.id === tab)?.label}
+        </h1>
         <MagicBentoGroup>
           {notice && (
             <div
@@ -215,11 +212,7 @@ export function AdminPage() {
               }}
             >
               <span>{notice.text}</span>
-              <button
-                type="button"
-                onClick={() => setNotice(null)}
-                className="font-mono text-[11px]"
-              >
+              <button type="button" onClick={() => setNotice(null)} className="font-mono text-xs">
                 Close
               </button>
             </div>
@@ -233,9 +226,31 @@ export function AdminPage() {
           )}
           {isOwner && tab === 'team' && <AdminTeam token={adminToken} revision={teamRevision} />}
           {isOwner && tab === 'overview' && (
-            <button className="r1-btn-secondary mb-5" onClick={() => setTab('team')}>
-              <UserPlus size={16} /> Invite and manage team
-            </button>
+            <div role="group" aria-label="Quick actions" className="mb-6 grid gap-2 sm:grid-cols-3">
+              <button type="button" className="r1-btn-primary" onClick={() => setTab('team')}>
+                <UserPlus size={17} /> Manage team
+              </button>
+              <button
+                type="button"
+                className="r1-btn-secondary"
+                onClick={() => {
+                  setUserSearch('');
+                  setUserStatusFilter(pendingAccounts ? 'pending_approval' : 'all');
+                  setTab('users');
+                }}
+              >
+                <Users size={17} />
+                {pendingAccounts ? 'Review pending (' + pendingAccounts + ')' : 'View accounts'}
+              </button>
+              <button type="button" className="r1-btn-secondary" onClick={() => setTab('support')}>
+                <LifeBuoy size={17} /> Support inbox
+              </button>
+            </div>
+          )}
+          {tab === 'overview' && loadingData && !statsData && (
+            <p role="status" className="text-sm text-[var(--muted)]">
+              Loading overview…
+            </p>
           )}
           <Overview model={model} />
 

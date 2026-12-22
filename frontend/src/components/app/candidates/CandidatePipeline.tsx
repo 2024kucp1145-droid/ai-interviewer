@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Copy, Eye, Plus, RefreshCw } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { RoleWizardModal } from '@/components/app/interviews/RoleWizardModal';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { apiFetch } from '@/lib/api';
@@ -66,6 +66,8 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
           getRows(sourceId),
           targetId ? getRows(targetId) : [],
         ]);
+        if (!Array.isArray(first) || !Array.isArray(second))
+          throw new Error('Invalid candidate list');
         if (active) {
           setSnapshot({ sourceId, targetId, first, second });
           setLoadError('');
@@ -193,9 +195,15 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
 
   if (!jobs.length) {
     return (
-      <p className="mt-6 text-[14px] text-[var(--muted)]">
-        Create an assessment to start a candidate pipeline.
-      </p>
+      <div className="r1-card mt-6 p-7">
+        <h2 className="text-2xl">Invite your first candidate</h2>
+        <p className="mt-2 mb-5 text-[var(--muted)]">
+          Set up an interview to track invitations, answers and hiring decisions here.
+        </p>
+        <Link className="r1-btn-primary" to="/app/templates">
+          Choose a template <ArrowRight size={16} />
+        </Link>
+      </div>
     );
   }
 
@@ -301,7 +309,22 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
           Loading candidates…
         </p>
       )}
+      {current && !current.first.length && !loadError && (
+        <div className="r1-card p-6">
+          <h2 className="text-xl font-semibold">No candidates in this round yet</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Invite candidates to the first interview before setting up the next round.
+          </p>
+          <Link
+            className="r1-btn-secondary mt-4"
+            to={`/app/interviews/${encodeURIComponent(sourceId)}`}
+          >
+            Open interview
+          </Link>
+        </div>
+      )}
       {current &&
+        current.first.length > 0 &&
         groups.map((group) => {
           const ids = group.rows.filter(eligible).map((row) => row.interview_id);
           const checked = ids.length > 0 && ids.every((id) => selected.includes(id));
@@ -344,7 +367,7 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
                 </p>
               ) : (
                 <div className="border-t border-[var(--border)]">
-                  <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] border-b border-[var(--border)] bg-[var(--bg)] font-mono text-[10px] uppercase text-[var(--muted)]">
+                  <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] border-b border-[var(--border)] bg-[var(--bg)] font-mono text-xs text-[var(--muted)]">
                     <div className="px-4 py-2">Candidate · Round 1</div>
                     <div className="border-l border-[var(--border)] px-3 py-2">Round 2 result</div>
                   </div>
@@ -372,10 +395,10 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
                               <p className="break-words text-[13px] font-semibold">
                                 {row.candidate_name}
                               </p>
-                              <p className="break-all text-[11px] text-[var(--muted)]">
+                              <p className="break-all text-xs text-[var(--muted)]">
                                 {row.candidate_email}
                               </p>
-                              <p className="mt-1.5 font-mono text-[11px] text-[var(--muted)]">
+                              <p className="mt-1.5 font-mono text-xs text-[var(--muted)]">
                                 {scoreText(row)}
                               </p>
                             </div>

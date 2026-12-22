@@ -1,9 +1,9 @@
+import { InvitationOptions } from '@/components/app/interviews/InvitationOptions';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   CheckSquare,
-  Copy,
   Download,
   Eye,
   Printer,
@@ -194,7 +194,7 @@ export function InterviewResultsPage() {
           },
         }),
       });
-      setToast('Cutoffs & view customization saved cleanly.');
+      setToast('Report settings saved.');
       setTimeout(() => setToast(''), 3000);
     } finally {
       setSavingConfig(false);
@@ -202,10 +202,14 @@ export function InterviewResultsPage() {
   };
 
   const openReport = async (interviewId: string) => {
-    const data = await apiFetch<LoadedDossierPayload>(
-      `/interviews/${encodeURIComponent(interviewId)}/report`,
-    );
-    setActiveReport(data);
+    try {
+      const data = await apiFetch<LoadedDossierPayload>(
+        `/interviews/${encodeURIComponent(interviewId)}/report`,
+      );
+      setActiveReport(data);
+    } catch {
+      setLoadError('We couldn’t open the candidate report. Try again in a moment.');
+    }
   };
 
   const handleDecisionChange = async (
@@ -219,6 +223,8 @@ export function InterviewResultsPage() {
         body: JSON.stringify({ manual_decision }),
       });
       loadData();
+    } catch {
+      setLoadError('We couldn’t save this decision. Check your connection and try again.');
     } finally {
       setDecisionBusyId('');
     }
@@ -264,7 +270,7 @@ export function InterviewResultsPage() {
           <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
             {title}{' '}
             <span
-              className="ml-1.5 rounded-full px-2 py-0.5 font-mono text-[11px]"
+              className="ml-1.5 rounded-full px-2 py-0.5 font-mono text-xs"
               style={{ color: toneColor, backgroundColor: toneBg }}
             >
               {list.length}
@@ -288,7 +294,7 @@ export function InterviewResultsPage() {
                 radius={12}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 w-full sm:flex-1 [overflow-wrap:anywhere]">
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
@@ -306,7 +312,7 @@ export function InterviewResultsPage() {
                         {row.candidate_name}
                       </strong>
                       <span
-                        className="rounded-full px-2 py-0.5 font-mono text-[10px] uppercase"
+                        className="rounded-full px-2 py-0.5 font-mono text-xs uppercase"
                         style={{ color: toneColor, backgroundColor: toneBg }}
                       >
                         {row.state}
@@ -325,7 +331,7 @@ export function InterviewResultsPage() {
                         {skillsArr.slice(0, 5).map((s, idx) => (
                           <span
                             key={idx}
-                            className="rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px]"
+                            className="rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-xs"
                           >
                             {s.skill || 'Skill'}: {s.score ?? 0}/{s.max_score ?? 5}
                           </span>
@@ -342,7 +348,7 @@ export function InterviewResultsPage() {
                     )}
 
                     {showFields.proctor && (
-                      <div className="mt-2 flex flex-wrap gap-3 font-mono text-[11px] text-[var(--muted)]">
+                      <div className="mt-2 flex flex-wrap gap-3 font-mono text-xs text-[var(--muted)]">
                         <span>Flags: {row.proctor_warnings || 0}</span>
                         {row.duration_seconds && (
                           <span>Duration: {(row.duration_seconds / 60).toFixed(1)}m</span>
@@ -352,20 +358,26 @@ export function InterviewResultsPage() {
                     )}
                   </div>
 
-                  <div className="flex flex-col items-end gap-2">
-                    <div className="text-right">
-                      <span
-                        className="font-display text-[30px] leading-none tabular-nums"
-                        style={{ color: toneColor }}
-                      >
-                        {typeof row.score === 'number'
-                          ? row.score
-                          : row.state === 'disqualified'
-                            ? 0
-                            : '—'}
+                  <div className="flex max-w-full flex-col items-end gap-2">
+                    {row.score == null && row.state !== 'disqualified' ? (
+                      <span className="text-sm text-[var(--muted)]">
+                        {row.state === 'in_progress' ? 'In progress' : 'Awaiting score'}
                       </span>
-                      <span className="font-mono text-[12px] text-[var(--muted)]"> / 100</span>
-                    </div>
+                    ) : (
+                      <div className="text-right">
+                        <span
+                          className="font-display text-[30px] leading-none tabular-nums"
+                          style={{ color: toneColor }}
+                        >
+                          {typeof row.score === 'number'
+                            ? row.score
+                            : row.state === 'disqualified'
+                              ? 0
+                              : '—'}
+                        </span>
+                        <span className="font-mono text-[12px] text-[var(--muted)]"> / 100</span>
+                      </div>
+                    )}
 
                     <div className="flex flex-wrap items-center gap-2">
                       <select
@@ -378,37 +390,28 @@ export function InterviewResultsPage() {
                             e.target.value as 'auto' | 'selected' | 'borderline' | 'rejected',
                           )
                         }
-                        className="h-[32px] rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[11px]"
+                        className="h-[32px] rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-xs"
                       >
-                        <option value="auto">AI suggestion</option>
+                        <option value="auto">
+                          {row.score == null ? 'No decision yet' : 'AI suggestion'}
+                        </option>
                         <option value="selected">Selected</option>
                         <option value="borderline">Borderline</option>
                         <option value="rejected">Rejected</option>
                       </select>
 
-                      {row.category === 'pending' && (
+                      {!row.report_id &&
+                      !['completed', 'report_ready', 'disqualified'].includes(row.state) ? (
+                        <InvitationOptions jobId={row.job_id || id} />
+                      ) : (
                         <button
                           type="button"
-                          onClick={() => {
-                            navigator.clipboard?.writeText(
-                              `${window.location.origin}/interview/${encodeURIComponent(row.interview_id)}`,
-                            );
-                            setToast(`Copied portal link for ${row.candidate_name}.`);
-                            setTimeout(() => setToast(''), 2500);
-                          }}
-                          className="r1-btn-secondary h-[32px] px-2.5 text-[11px]"
+                          onClick={() => openReport(row.interview_id)}
+                          className="r1-btn-primary h-[32px] px-3 text-xs"
                         >
-                          <Copy className="h-3 w-3" /> Link
+                          <Eye className="h-3.5 w-3.5" /> View report
                         </button>
                       )}
-
-                      <button
-                        type="button"
-                        onClick={() => openReport(row.interview_id)}
-                        className="r1-btn-primary h-[32px] px-3 text-[11px]"
-                      >
-                        <Eye className="h-3.5 w-3.5" /> Inspect
-                      </button>
                     </div>
                   </div>
                 </div>
@@ -422,7 +425,8 @@ export function InterviewResultsPage() {
 
   return (
     <RecruiterShell
-      title={reportTitle || (job ? `${job.title} — Interview results` : 'Interview results')}
+      title={reportTitle || 'Interview results'}
+      subtitle={job?.title}
       actions={
         <div className="flex flex-wrap gap-2">
           <Link
@@ -430,7 +434,7 @@ export function InterviewResultsPage() {
             className="r1-btn-secondary h-[38px] text-[12px] no-underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Configure
+            Edit interview
           </Link>
           <button
             type="button"
@@ -438,37 +442,41 @@ export function InterviewResultsPage() {
             className="r1-btn-secondary h-[38px] px-3 text-[12px]"
           >
             <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--accent)]" />
-            Customize
+            Report settings
           </button>
-          <button
-            type="button"
-            onClick={() => exportAuthorized('csv')}
-            className="r1-btn-secondary h-[38px] px-3 text-[12px]"
-          >
-            <Download className="h-3.5 w-3.5" /> CSV
-          </button>
-          <button
-            type="button"
-            onClick={() => exportAuthorized('json')}
-            className="r1-btn-secondary h-[38px] px-3 text-[12px]"
-          >
-            JSON
-          </button>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="r1-btn-secondary h-[38px] px-3 text-[12px]"
-          >
-            <Printer className="h-3.5 w-3.5" /> PDF
-          </button>
-          <button
-            type="button"
-            disabled={compareIds.length < 2}
-            onClick={() => setCompareOpen(true)}
-            className="r1-btn-primary h-[38px] px-3.5 text-[12px] disabled:opacity-50"
-          >
-            Compare ({compareIds.length})
-          </button>
+          {!!rows.length && (
+            <>
+              <button
+                type="button"
+                onClick={() => exportAuthorized('csv')}
+                className="r1-btn-secondary h-[38px] px-3 text-[12px]"
+              >
+                <Download className="h-3.5 w-3.5" /> CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => exportAuthorized('json')}
+                className="r1-btn-secondary h-[38px] px-3 text-[12px]"
+              >
+                JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="r1-btn-secondary h-[38px] px-3 text-[12px]"
+              >
+                <Printer className="h-3.5 w-3.5" /> PDF
+              </button>
+              <button
+                type="button"
+                disabled={compareIds.length < 2}
+                onClick={() => setCompareOpen(true)}
+                className="r1-btn-primary h-[38px] px-3.5 text-[12px] disabled:opacity-50"
+              >
+                Compare ({compareIds.length})
+              </button>
+            </>
+          )}
         </div>
       }
     >
@@ -496,7 +504,6 @@ export function InterviewResultsPage() {
         rowHeight={96}
         autoHeight
         interactive
-        enableTilt
         intro={false}
         textAutoHide={false}
         gap={12}
@@ -507,9 +514,7 @@ export function InterviewResultsPage() {
             title: 'Candidates assessed',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
-                  Candidates assessed
-                </span>
+                <span className="font-mono text-xs text-[var(--muted)]">Candidates assessed</span>
                 <p className="mt-1 font-display text-[30px] leading-none tabular-nums">
                   {buckets.tested}
                 </p>
@@ -521,9 +526,7 @@ export function InterviewResultsPage() {
             title: 'Selected',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
-                  Selected
-                </span>
+                <span className="font-mono text-xs text-[var(--muted)]">Selected</span>
                 <p
                   className="mt-1 font-display text-[30px] leading-none tabular-nums"
                   style={{ color: 'var(--status-green-text)' }}
@@ -538,9 +541,7 @@ export function InterviewResultsPage() {
             title: 'Borderline',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
-                  Borderline
-                </span>
+                <span className="font-mono text-xs text-[var(--muted)]">Borderline</span>
                 <p
                   className="mt-1 font-display text-[30px] leading-none tabular-nums"
                   style={{ color: 'var(--status-amber-text)' }}
@@ -555,9 +556,7 @@ export function InterviewResultsPage() {
             title: 'Rejected',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
-                  Rejected
-                </span>
+                <span className="font-mono text-xs text-[var(--muted)]">Rejected</span>
                 <p
                   className="mt-1 font-display text-[30px] leading-none tabular-nums"
                   style={{ color: 'var(--status-red-text)' }}
@@ -572,9 +571,7 @@ export function InterviewResultsPage() {
             title: 'Avg Score',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
-                  Avg Score
-                </span>
+                <span className="font-mono text-xs text-[var(--muted)]">Avg Score</span>
                 <p className="mt-1 font-display text-[30px] leading-none tabular-nums">
                   {buckets.avg !== null ? `${buckets.avg}%` : '—'}
                 </p>
@@ -602,13 +599,13 @@ export function InterviewResultsPage() {
               onClick={handleSaveSettings}
               className="r1-btn-primary h-[34px] px-4 text-[12px]"
             >
-              {savingConfig ? 'Saving...' : 'Save customization'}
+              {savingConfig ? 'Saving...' : 'Save settings'}
             </button>
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4">
             <div>
-              <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
+              <label className="block font-mono text-xs text-[var(--muted)]">
                 Selected Cutoff (pts)
               </label>
               <input
@@ -621,7 +618,7 @@ export function InterviewResultsPage() {
               />
             </div>
             <div>
-              <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
+              <label className="block font-mono text-xs text-[var(--muted)]">
                 Borderline Cutoff (pts)
               </label>
               <input
@@ -634,9 +631,7 @@ export function InterviewResultsPage() {
               />
             </div>
             <div>
-              <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
-                Sort Order
-              </label>
+              <label className="block font-mono text-xs text-[var(--muted)]">Sort Order</label>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortMode)}
@@ -649,20 +644,18 @@ export function InterviewResultsPage() {
               </select>
             </div>
             <div>
-              <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
-                Custom Heading
-              </label>
+              <label className="block font-mono text-xs text-[var(--muted)]">Custom Heading</label>
               <input
                 type="text"
                 value={reportTitle}
                 onChange={(e) => setReportTitle(e.target.value)}
-                placeholder="Official Merit Report"
+                placeholder="Interview results"
                 className="mt-1 h-[36px] w-full rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[12px]"
               />
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-5 font-mono text-[11px]">
+          <div className="mt-4 flex flex-wrap gap-5 font-mono text-xs">
             <label className="inline-flex items-center gap-1.5">
               <input
                 type="checkbox"
@@ -729,12 +722,12 @@ export function InterviewResultsPage() {
             accent
             intro={false}
             collapse="auto"
-            ariaLabel="Filter results by merit bucket"
+            ariaLabel="Filter results by status"
             activeValue={categoryFilter}
             items={(['all', 'selected', 'borderline', 'rejected', 'pending'] as const).map(
               (cat) => ({
                 value: cat,
-                label: `${cat.toUpperCase()} (${
+                label: `${cat.charAt(0).toUpperCase() + cat.slice(1)} (${
                   cat === 'all' ? rows.length : rows.filter((r) => classifyLive(r) === cat).length
                 })`,
               }),
@@ -750,7 +743,8 @@ export function InterviewResultsPage() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search candidate or note..."
+              aria-label="Search results"
+              placeholder="Candidate name or note"
               className="h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] pr-3 pl-9 text-[13px]"
             />
           </div>
@@ -766,43 +760,59 @@ export function InterviewResultsPage() {
       </div>
 
       {loading ? (
-        <p className="mt-6 font-mono text-[13px] text-[var(--muted)]">
-          Loading candidate ranking...
-        </p>
+        <p className="mt-6 font-mono text-[13px] text-[var(--muted)]">Loading interview results…</p>
       ) : processed.length === 0 ? (
         <MagicBentoPanel
           className="mt-6"
           bodyClassName="p-8 text-center text-[14px] text-[var(--muted)]"
           radius={12}
         >
-          No candidates match this result filter.
+          {search || categoryFilter !== 'all' ? (
+            <>
+              <p>No candidates match these filters.</p>
+              <button
+                className="r1-btn-secondary mt-4"
+                type="button"
+                onClick={() => {
+                  setCategoryFilter('all');
+                  setSearch('');
+                }}
+              >
+                Clear filters
+              </button>
+            </>
+          ) : loadError ? (
+            'Results are unavailable.'
+          ) : (
+            'Results will appear here as candidates complete the interview.'
+          )}
         </MagicBentoPanel>
       ) : (
         <div className="mt-6 space-y-8">
           {showSections.selected &&
             renderSection(
-              '1. Selected Candidates',
+              'Selected candidates',
               buckets.sel,
               'var(--status-green-text)',
               'var(--status-green-bg)',
             )}
           {showSections.borderline &&
             renderSection(
-              '2. Borderline / Panel Review',
+              'Needs review',
               buckets.brd,
               'var(--status-amber-text)',
               'var(--status-amber-bg)',
             )}
           {showSections.rejected &&
             renderSection(
-              '3. Rejected & Disqualified',
+              'Rejected or disqualified',
               buckets.rej,
               'var(--status-red-text)',
               'var(--status-red-bg)',
             )}
           {showSections.pending &&
             renderSection(
-              '4. Pending Invitations',
+              'Pending interviews',
               buckets.pen,
               'var(--muted)',
               'var(--surface-subtle)',

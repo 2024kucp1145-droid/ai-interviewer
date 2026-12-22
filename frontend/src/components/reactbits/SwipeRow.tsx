@@ -94,7 +94,7 @@ const onColor = (value: string, explicit?: string): string => {
       trimmed.includes('--bg') ||
       trimmed.includes('--accent-tint')
     ) {
-      return 'var(--text, #14181f)';
+      return 'var(--text, #192f29)';
     }
     return '#ffffff';
   }

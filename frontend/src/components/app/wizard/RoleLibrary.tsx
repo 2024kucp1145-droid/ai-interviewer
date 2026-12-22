@@ -108,7 +108,7 @@ export function RoleLibrary({
               <div key={query} className="min-h-0 overflow-y-auto overscroll-contain p-1.5">
                 {groups.map((group) => (
                   <div key={group.category} role="group" aria-label={group.category}>
-                    <p className="sticky top-0 bg-[var(--surface)] px-2.5 py-2 font-mono text-[11px] uppercase text-[var(--muted)]">
+                    <p className="sticky top-0 bg-[var(--surface)] px-2.5 py-2 font-mono text-xs text-[var(--muted)]">
                       {group.category}
                     </p>
                     {group.roles.map((role) => (
@@ -129,9 +129,7 @@ export function RoleLibrary({
                   </div>
                 ))}
                 {presets.length > 0 && (
-                  <p className="px-2.5 py-2 font-mono text-[11px] uppercase text-[var(--muted)]">
-                    Quick presets
-                  </p>
+                  <p className="px-2.5 py-2 font-mono text-xs text-[var(--muted)]">Quick presets</p>
                 )}
                 {presets.map(([key, preset]) => (
                   <Popover.Close key={key} asChild>

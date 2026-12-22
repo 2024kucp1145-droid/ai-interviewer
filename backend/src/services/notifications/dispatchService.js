@@ -1,3 +1,4 @@
+import { unsubscribeLink } from '../../privacy/store.js';
 /**
  * Candidate Notification Dispatcher (Email & WhatsApp)
  * Sends interview invitations with mandatory rules, timing, and security instructions.
@@ -225,6 +226,7 @@ export async function dispatchCandidateNotification({
   if (email && !email.endsWith('@candidate.local')) {
     const emailResult = await sendPlatformEmail({
       to: email,
+      optional: true,
       subject: `Interview Invitation: ${jobTitle} at ${companyName || 'Technical Team'}`,
       html: emailHtml,
     });
@@ -237,7 +239,7 @@ export async function dispatchCandidateNotification({
         results.email.forwardedTo = emailResult.forwardedTo;
       }
     } else if (emailResult.provider === 'none') {
-      const mailtoUrl = `mailto:${email}?subject=${encodeURIComponent(`Interview Invitation: ${jobTitle}`)}&body=${encodeURIComponent(waText)}`;
+      const mailtoUrl = `mailto:${email}?subject=${encodeURIComponent(`Interview Invitation: ${jobTitle}`)}&body=${encodeURIComponent(waText + '\n\nUnsubscribe: ' + unsubscribeLink(email))}`;
       results.email.sent = true;
       results.email.method = 'mailto_link';
       results.email.mailtoUrl = mailtoUrl;

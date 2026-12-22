@@ -92,7 +92,7 @@ export function CandidateDossierModal({ data, onClose, onUpdated }: CandidateDos
 
   const handleDownloadHtml = () => {
     const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${escapeHtml(interview.candidate_name || 'Candidate')} — Evaluation</title>
-<style>body{font-family:system-ui,sans-serif;max-width:860px;margin:28px auto;padding:0 18px;color:#0f172a;line-height:1.55;}h1{margin-bottom:4px;}.box{border:1px solid #cbd5e1;border-radius:8px;padding:14px;margin:12px 0;background:#f8fafc;}.turn{border-bottom:1px dashed #cbd5e1;padding:6px 0;}</style>
+<style>body{font-family:system-ui,sans-serif;max-width:860px;margin:28px auto;padding:0 18px;color:#192f29;line-height:1.55;}h1{margin-bottom:4px;}.box{border:1px solid #abafa1;border-radius:8px;padding:14px;margin:12px 0;background:#eef0e2;}.turn{border-bottom:1px dashed #abafa1;padding:6px 0;}</style>
 </head><body>
 <h1>${escapeHtml(interview.candidate_name || 'Candidate')} — AI Interview Audit</h1>
 <p><strong>Role:</strong> ${escapeHtml(interview.job_title || '')} &middot; <strong>Email:</strong> ${escapeHtml(interview.candidate_email || '')} &middot; <strong>Score:</strong> ${report?.overall_score ?? '--'}/100 &middot; <strong>Verdict:</strong> ${escapeHtml(report?.candidate_verdict || interview.state || '')}</p>
@@ -155,7 +155,7 @@ export function CandidateDossierModal({ data, onClose, onUpdated }: CandidateDos
               <option value={72}>72h expiry</option>
               <option value={168}>7d expiry</option>
             </select>
-            <label className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 font-mono text-[11px]">
+            <label className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 font-mono text-xs">
               <input
                 type="checkbox"
                 checked={hidePii}
@@ -243,9 +243,7 @@ export function CandidateDossierModal({ data, onClose, onUpdated }: CandidateDos
           className="mt-4 flex flex-col gap-3 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:flex-row sm:items-end"
         >
           <div className="sm:w-44">
-            <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-              Manual Decision
-            </label>
+            <label className="block font-mono text-xs text-[var(--muted)]">Manual Decision</label>
             <select
               value={decision}
               onChange={(e) =>
@@ -260,7 +258,7 @@ export function CandidateDossierModal({ data, onClose, onUpdated }: CandidateDos
             </select>
           </div>
           <div className="flex-1">
-            <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+            <label className="block font-mono text-xs text-[var(--muted)]">
               Recruiter / Reviewer Note
             </label>
             <input

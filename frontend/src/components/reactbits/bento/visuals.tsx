@@ -168,7 +168,7 @@ export const parseRgb = (value?: string): [number, number, number] | null => {
 
 export const inkFor = (rgb: [number, number, number]): string => {
   const [r, g, b] = rgb.map((channel) => channel / 255);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55 ? '#121016' : '#ffffff';
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55 ? '#10231c' : '#ffffff';
 };
 
 const DEFAULT_CHART = [3.1, 3.8, 3.5, 4.9, 4.4, 5.8, 5.3, 6.9, 6.5, 8.2, 9.4, 12.4];

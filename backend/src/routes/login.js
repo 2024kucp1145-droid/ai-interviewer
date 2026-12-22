@@ -1,5 +1,7 @@
-import crypto from 'crypto';
-import { db } from '../db/database.js';
+import { adminStore } from '../db/adminStore.js';
+import { rememberChallenge } from '../auth/recruiterOtp.js';
+
+import { db, isPostgresConfigured } from '../db/database.js';
 import { comparePassword, signToken, createStatelessOtpChallenge } from '../auth/auth.js';
 import { logActivity } from '../services/platform/activityService.js';
 import { getEffectiveAuthConfig } from '../services/platform/platformConfigService.js';
@@ -8,12 +10,7 @@ import { hydrateUserFromPostgres } from '../services/supabaseLiveSync.js';
 
 export function registerLoginRoutes(
   app,
-  {
-    generate6DigitOtp,
-    markRecruiterOtpUsed,
-    verifyRecruiterOtpCode,
-    verifyAuthCaptchaIfApplicable,
-  },
+  { generate6DigitOtp, verifyRecruiterOtpCode, verifyAuthCaptchaIfApplicable },
 ) {
   // Email + Password Login Step 1 -> Send 6-digit Email OTP
   app.post('/auth/login', async (req, res) => {
@@ -29,10 +26,9 @@ export function registerLoginRoutes(
       }
 
       const cleanEmail = email.toLowerCase().trim();
-      let user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
-      if (!user) {
-        user = await hydrateUserFromPostgres({ email: cleanEmail });
-      }
+      let user = isPostgresConfigured()
+        ? await hydrateUserFromPostgres({ email: cleanEmail })
+        : db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
 
       if (!user) {
         return res.status(401).json({
@@ -74,6 +70,11 @@ export function registerLoginRoutes(
         db.prepare(
           'UPDATE users SET is_verified = 1, last_login_at = CURRENT_TIMESTAMP WHERE id = ?',
         ).run(user.id);
+        if (isPostgresConfigured())
+          await adminStore.run(
+            "UPDATE users SET is_verified=1 WHERE id=? AND approval_status='approved'",
+            user.id,
+          );
         const token = signToken({
           id: user.id,
           org_id: user.org_id,
@@ -98,9 +99,6 @@ export function registerLoginRoutes(
       }
 
       const otpCode = generate6DigitOtp();
-      db.prepare(
-        'UPDATE users SET verification_code = ?, last_login_at = CURRENT_TIMESTAMP WHERE id = ?',
-      ).run(otpCode, user.id);
 
       const otpToken = createStatelessOtpChallenge(cleanEmail, otpCode, 'recruiter_login', {
         userId: user.id,
@@ -111,6 +109,10 @@ export function registerLoginRoutes(
         orgName: org?.name || 'My Organization',
       });
 
+      if (!(await rememberChallenge(cleanEmail, otpToken)))
+        return res
+          .status(400)
+          .json({ error: 'Unable to send a verification code. Check the account address.' });
       const mailRes = await sendRecruiterVerificationEmail(
         cleanEmail,
         otpCode,
@@ -135,7 +137,7 @@ export function registerLoginRoutes(
   });
 
   // Email + Password Login Step 2 -> Verify 6-digit Email OTP and issue JWT
-  app.post('/auth/login-otp-verify', (req, res) => {
+  app.post('/auth/login-otp-verify', async (req, res) => {
     try {
       const { email, code, otp, otpToken } = req.body || {};
       if (!email || !(code || otp)) {
@@ -143,10 +145,11 @@ export function registerLoginRoutes(
       }
 
       const cleanEmail = email.toLowerCase().trim();
-      let user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
+      let user = isPostgresConfigured()
+        ? await hydrateUserFromPostgres({ email: cleanEmail })
+        : db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
 
-      const check = verifyRecruiterOtpCode({
-        dbUser: user,
+      const check = await verifyRecruiterOtpCode({
         cleanEmail,
         code: code || otp,
         purposes: ['recruiter_login', 'recruiter_signup'],
@@ -156,51 +159,21 @@ export function registerLoginRoutes(
         return res.status(400).json({ error: check.error });
       }
 
-      if (!user) {
-        const dec = check.decoded || {};
-        const resolvedOrgId = dec.orgId || 'org_' + crypto.randomUUID();
-        const resolvedUserId = dec.userId || 'usr_' + crypto.randomUUID();
-        db.transaction(() => {
-          db.prepare(
-            `
-          INSERT OR IGNORE INTO organizations (id, name, plan, included_interviews)
-          VALUES (?, ?, 'free_trial', 10)
-        `,
-          ).run(resolvedOrgId, dec.orgName || 'My Organization');
-          db.prepare(
-            `
-          INSERT OR IGNORE INTO users (id, org_id, full_name, phone, job_title, email, password_hash, role, is_verified, verification_code, approval_status, last_login_at)
-          VALUES (?, ?, ?, '', ?, ?, '', ?, 1, NULL, 'approved', CURRENT_TIMESTAMP)
-        `,
-          ).run(
-            resolvedUserId,
-            resolvedOrgId,
-            dec.fullName || 'Hiring Manager',
-            dec.jobTitle || 'Recruiter',
-            cleanEmail,
-            dec.role || 'owner',
-          );
-        })();
-        user = db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail);
-      } else {
-        if (user.approval_status === 'suspended' || user.approval_status === 'rejected') {
-          return res
-            .status(403)
-            .json({ error: 'Your account has been suspended or rejected by the administrator.' });
-        }
-        if (user.approval_status === 'pending_approval') {
-          db.prepare('UPDATE users SET is_verified = 1, verification_code = NULL WHERE id = ?').run(
-            user.id,
-          );
-          return res.status(403).json({
-            error: 'Your email is verified, and your account is awaiting administrator approval.',
-          });
-        }
-        db.prepare(
-          'UPDATE users SET is_verified = 1, verification_code = NULL, last_login_at = CURRENT_TIMESTAMP WHERE id = ?',
-        ).run(user.id);
+      if (!user) return res.status(403).json({ error: 'Account unavailable.' });
+      if (user.approval_status === 'suspended' || user.approval_status === 'rejected') {
+        return res
+          .status(403)
+          .json({ error: 'Your account has been suspended or rejected by the administrator.' });
       }
-
+      if (user.approval_status === 'pending_approval') {
+        await adminStore.run('UPDATE users SET is_verified=1 WHERE id=?', user.id);
+        return res.status(403).json({
+          error: 'Your email is verified, and your account is awaiting administrator approval.',
+        });
+      }
+      db.prepare(
+        'UPDATE users SET is_verified = 1, last_login_at = CURRENT_TIMESTAMP WHERE id = ?',
+      ).run(user.id);
       let org = db.prepare('SELECT * FROM organizations WHERE id = ?').get(user.org_id);
       if (!org) {
         db.prepare(
@@ -212,7 +185,11 @@ export function registerLoginRoutes(
         org = db.prepare('SELECT * FROM organizations WHERE id = ?').get(user.org_id);
       }
 
-      markRecruiterOtpUsed(otpToken);
+      if (isPostgresConfigured())
+        await adminStore.run(
+          "UPDATE users SET is_verified=1 WHERE id=? AND approval_status='approved'",
+          user.id,
+        );
       const token = signToken({
         id: user.id,
         org_id: user.org_id,

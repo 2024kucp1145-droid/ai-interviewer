@@ -71,7 +71,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
   return (
     <>
       {editorView !== 'preview' && (
-        <div className="space-y-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-2.5">
+        <div className="@container space-y-2 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-2.5">
           {/* Toolbar Row 1: Headings, Font Size, Font Family, Line Height, Inline Formats, Undo/Redo */}
           <div className="flex flex-wrap items-center gap-1.5">
             <div className="flex items-center gap-1 border-r border-[var(--border)] pr-2">
@@ -96,7 +96,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
             </div>
 
             {/* Headings */}
-            <div className="flex items-center gap-1 border-r border-[var(--border)] pr-2">
+            <div className="flex flex-wrap items-center gap-1 border-[var(--border)] @min-[17rem]:border-r @min-[17rem]:pr-2 @max-[17rem]:[&>button]:px-1">
               <button
                 type="button"
                 onClick={() => applyHeadingOrBlock('h1')}
@@ -143,12 +143,12 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
             </div>
 
             {/* Font Size Presets + Custom px Stepper */}
-            <div className="flex items-center gap-1 border-r border-[var(--border)] pr-2">
+            <div className="grid w-full grid-cols-4 items-center gap-1 border-[var(--border)] @min-[22rem]:flex @min-[22rem]:w-auto @min-[22rem]:border-r @min-[22rem]:pr-2 [&>button]:justify-center">
               <select
                 aria-label="Font size preset"
                 value={`${selectedFontSize}px`}
                 onChange={(e) => applyFontSizePx(e.target.value)}
-                className="h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-[12px]"
+                className="col-span-full h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-[12px]"
               >
                 {FONT_SIZE_PRESETS.map((fs) => (
                   <option key={fs.value} value={fs.value}>
@@ -162,7 +162,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 onClick={() =>
                   applyFontSizePx(String(Math.max(10, getNumericFontSize(selectedFontSize) - 2)))
                 }
-                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-[11px] hover:border-[var(--accent)]"
+                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-xs hover:border-[var(--accent)]"
               >
                 A-
               </button>
@@ -173,13 +173,13 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 max={120}
                 value={selectedFontSize}
                 onChange={(e) => setSelectedFontSize(e.target.value)}
-                className="h-8 w-14 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-1.5 text-center font-mono text-[12px]"
+                className="h-8 w-full min-w-0 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-1.5 text-center font-mono text-[12px] @min-[22rem]:w-14"
               />
               <button
                 type="button"
                 title="Apply exact px font size"
                 onClick={() => applyFontSizePx(selectedFontSize)}
-                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-[11px] text-[var(--accent)] hover:border-[var(--accent)]"
+                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-xs text-[var(--accent)] hover:border-[var(--accent)]"
               >
                 px
               </button>
@@ -189,14 +189,14 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 onClick={() =>
                   applyFontSizePx(String(Math.min(120, getNumericFontSize(selectedFontSize) + 2)))
                 }
-                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-[11px] hover:border-[var(--accent)]"
+                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-xs hover:border-[var(--accent)]"
               >
                 A+
               </button>
             </div>
 
             {/* Font Family & Line Height */}
-            <div className="flex items-center gap-1 border-r border-[var(--border)] pr-2">
+            <div className="grid w-full items-center gap-1 border-[var(--border)] @min-[22rem]:flex @min-[22rem]:w-auto @min-[22rem]:border-r @min-[22rem]:pr-2">
               <select
                 aria-label="Font family"
                 defaultValue=""
@@ -298,7 +298,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
               <button
                 type="button"
                 onClick={() => applyInlineStyleSpan('color', 'color', textColor, 'Colored text')}
-                className="h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-[11px] font-medium hover:border-[var(--accent)]"
+                className="h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-medium hover:border-[var(--accent)]"
               >
                 Text Color
               </button>
@@ -330,7 +330,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                     'Highlighted text',
                   )
                 }
-                className="h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-[11px] font-medium hover:border-[var(--accent)]"
+                className="h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-medium hover:border-[var(--accent)]"
               >
                 Highlight
               </button>
@@ -464,7 +464,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 type="button"
                 onClick={() =>
                   insertHtmlSnippet(
-                    '<div style="padding: 16px 20px; border-left: 4px solid #818cf8; background-color: rgba(129, 140, 248, 0.12); border-radius: 8px; margin: 16px 0;"><strong>Highlight Callout:</strong> Write important guidance or summary here.</div>\n',
+                    '<div style="padding: 16px 20px; border-left: 4px solid var(--accent); background-color: rgba(31, 135, 95, 0.12); border-radius: 8px; margin: 16px 0;"><strong>Highlight Callout:</strong> Write important guidance or summary here.</div>\n',
                   )
                 }
                 className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-[12px] hover:border-[var(--accent)]"
@@ -475,7 +475,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 type="button"
                 onClick={() =>
                   insertHtmlSnippet(
-                    '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 16px 0;">\n  <div style="padding: 16px; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 12px;"><h3 style="margin-top: 0;">Card One</h3><p style="margin-bottom: 0;">Customize content and style.</p></div>\n  <div style="padding: 16px; border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 12px;"><h3 style="margin-top: 0;">Card Two</h3><p style="margin-bottom: 0;">Customize content and style.</p></div>\n</div>\n',
+                    '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 16px 0;">\n  <div style="padding: 16px; border: 1px solid rgba(86, 116, 102, 0.35); border-radius: 12px;"><h3 style="margin-top: 0;">Card One</h3><p style="margin-bottom: 0;">Customize content and style.</p></div>\n  <div style="padding: 16px; border: 1px solid rgba(86, 116, 102, 0.35); border-radius: 12px;"><h3 style="margin-top: 0;">Card Two</h3><p style="margin-bottom: 0;">Customize content and style.</p></div>\n</div>\n',
                   )
                 }
                 className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-[12px] hover:border-[var(--accent)]"
@@ -500,7 +500,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
           {activePopover === 'link' && (
             <div className="flex flex-wrap items-end gap-2 border-t border-[var(--border)] pt-2.5">
               <div className="min-w-[160px] flex-1">
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">Link Label</label>
+                <label className="mb-1 block text-xs text-[var(--muted)]">Link Label</label>
                 <input
                   type="text"
                   value={linkBuilder.text}
@@ -509,7 +509,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 />
               </div>
               <div className="min-w-[200px] flex-1">
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">
+                <label className="mb-1 block text-xs text-[var(--muted)]">
                   URL (https://, /path, or #section)
                 </label>
                 <input
@@ -555,7 +555,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
           {activePopover === 'image' && (
             <div className="flex flex-wrap items-end gap-2 border-t border-[var(--border)] pt-2.5">
               <div className="min-w-[220px] flex-1">
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">
+                <label className="mb-1 block text-xs text-[var(--muted)]">
                   Image URL (https:// or /assets/...)
                 </label>
                 <input
@@ -567,7 +567,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 />
               </div>
               <div className="min-w-[140px]">
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">Alt Text</label>
+                <label className="mb-1 block text-xs text-[var(--muted)]">Alt Text</label>
                 <input
                   type="text"
                   value={imgBuilder.alt}
@@ -577,9 +577,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 />
               </div>
               <div className="min-w-[140px]">
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">
-                  Caption (optional)
-                </label>
+                <label className="mb-1 block text-xs text-[var(--muted)]">Caption (optional)</label>
                 <input
                   type="text"
                   value={imgBuilder.caption}
@@ -589,7 +587,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">Width</label>
+                <label className="mb-1 block text-xs text-[var(--muted)]">Width</label>
                 <select
                   value={imgBuilder.width}
                   onChange={(e) => setImgBuilder((p) => ({ ...p, width: e.target.value }))}
@@ -620,7 +618,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
           {activePopover === 'table' && (
             <div className="flex flex-wrap items-end gap-3 border-t border-[var(--border)] pt-2.5">
               <div>
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">Columns (1–6)</label>
+                <label className="mb-1 block text-xs text-[var(--muted)]">Columns (1–6)</label>
                 <input
                   type="number"
                   min={1}
@@ -633,9 +631,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">
-                  Body Rows (1–8)
-                </label>
+                <label className="mb-1 block text-xs text-[var(--muted)]">Body Rows (1–8)</label>
                 <input
                   type="number"
                   min={1}

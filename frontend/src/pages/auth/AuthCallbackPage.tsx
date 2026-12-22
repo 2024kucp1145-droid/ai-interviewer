@@ -9,6 +9,95 @@ import { workspaceDestination } from '@/lib/recruiterSetup';
 import { useDocumentHead } from '@/lib/seo';
 
 export function AuthCallbackPage() {
+  const [emailLink] = useState(() => {
+    const fragment = new URLSearchParams(window.location.hash.slice(1));
+    const token = fragment.get('sign_in');
+    return token ? { token, admin: fragment.get('destination') === 'admin' } : null;
+  });
+  if (emailLink) return <ConfirmEmailLink {...emailLink} />;
+  return <ProviderCallback />;
+}
+
+// A mail scanner opening the URL must not consume the one-time link.
+function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const { syncSupabaseAccessToken } = useAuth();
+  useDocumentHead({
+    title: 'Confirm sign-in — FlexHire',
+    description: 'Confirm your one-time email link.',
+  });
+  useEffect(() => {
+    window.history.replaceState(window.history.state, '', window.location.pathname);
+  }, []);
+
+  async function confirm() {
+    if (pending) return;
+    setPending(true);
+    try {
+      const { client } = await getSupabaseBrowserClient(false, admin);
+      if (!client) throw new Error();
+      const { data, error } = await client.auth.verifyOtp({ token_hash: token, type: 'email' });
+      if (error || !data.session) {
+        setError('This link is invalid or has expired. Request a new link to continue.');
+        return;
+      }
+      if (admin) {
+        // AdminPage still exchanges the provider session and enforces access code and MFA.
+        window.location.replace('/admin');
+      } else {
+        await syncSupabaseAccessToken(data.session.access_token);
+        window.location.replace('/app');
+      }
+    } catch {
+      setError('We couldn’t finish signing you in. Return to sign in and try again.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <main
+      className={`${admin ? 'fh-admin-login' : 'fh-confirm r1-public fh-access'} grid min-h-screen place-items-center px-5 py-16`}
+    >
+      <MagicBentoPanel className="r1-entry-sheet w-full max-w-lg" bodyClassName="p-6 sm:p-8">
+        <span className="text-sm font-semibold text-[var(--accent)]">FlexHire</span>
+        <h1 className="mt-2 font-display text-3xl">
+          {admin ? 'Confirm admin sign-in' : 'Confirm workspace sign-in'}
+        </h1>
+        {error ? (
+          <p className="my-5" role="alert">
+            {error}
+          </p>
+        ) : (
+          <>
+            <p className="my-5 text-[var(--muted)]">
+              Only continue if you requested this link.
+              {admin && ' Next, verify your access code and authenticator.'}
+            </p>
+            <button
+              type="button"
+              className="r1-btn-primary w-full"
+              disabled={pending}
+              onClick={confirm}
+            >
+              {pending
+                ? 'Verifying…'
+                : admin
+                  ? 'Continue to admin verification'
+                  : 'Continue to workspace'}
+            </button>
+          </>
+        )}
+        <Link to={admin ? '/admin' : '/signin'} className="r1-btn-secondary mt-3 w-full">
+          Return to sign in
+        </Link>
+      </MagicBentoPanel>
+    </main>
+  );
+}
+
+function ProviderCallback() {
   useDocumentHead({
     title: 'Completing Sign-In — FlexHire',
     description: 'Verifying Supabase authentication session and syncing organization workspace.',

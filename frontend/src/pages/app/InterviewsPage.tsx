@@ -1,3 +1,5 @@
+import { questionCount } from '@/components/shared/QuestionCount';
+import { RoleTemplates, templates } from '@/components/shared/RoleTemplates';
 import { ModalDialog } from '@/components/shared/ModalDialog';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -15,7 +17,6 @@ import {
   RefreshCw,
   Search,
   Share2,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { QuestionPreviewModal } from '@/components/app/interviews/QuestionPreviewModal';
@@ -150,19 +151,15 @@ export function InterviewsPage() {
     return list;
   }, [jobs, categoryFilter, search, stage, sortBy]);
 
-  const catalogMatches = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const out: Array<{ title: string; category: string }> = [];
-    for (const grp of ROLE_CATEGORIES) {
-      if (categoryFilter && grp.category !== categoryFilter) continue;
-      for (const role of grp.roles) {
-        if (!q || role.toLowerCase().includes(q) || grp.category.toLowerCase().includes(q)) {
-          out.push({ title: role, category: grp.category });
-        }
-      }
-    }
-    return out;
-  }, [categoryFilter, search]);
+  const catalogMatches = useMemo(
+    () =>
+      templates.filter(
+        ({ category, title }) =>
+          (!categoryFilter || category === categoryFilter) &&
+          (title + ' ' + category).toLowerCase().includes(search.trim().toLowerCase()),
+      ),
+    [categoryFilter, search],
+  );
 
   const handleDelete = async (jobId: string, jobTitle: string) => {
     if (!window.confirm(`Delete "${jobTitle}" and all its candidate sessions and reports?`)) return;
@@ -211,7 +208,7 @@ export function InterviewsPage() {
 
   return (
     <RecruiterShell
-      title="Interview roles"
+      title="Interviews"
       actions={
         <div className="flex flex-wrap gap-2">
           <button
@@ -222,15 +219,16 @@ export function InterviewsPage() {
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
-          <button
-            type="button"
-            disabled={sampleBusy}
-            onClick={handleQuickSample}
-            className="r1-btn-secondary h-[38px] px-3 text-[13px]"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-            {sampleBusy ? 'Adding...' : 'Add sample role'}
-          </button>
+          {!jobs.length && !loading && !loadError && (
+            <button
+              type="button"
+              disabled={sampleBusy}
+              onClick={handleQuickSample}
+              className="r1-btn-secondary h-[38px] px-3 text-[13px]"
+            >
+              {sampleBusy ? 'Adding…' : 'Add sample role'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -241,7 +239,7 @@ export function InterviewsPage() {
             className="r1-btn-primary h-[38px] px-4 text-[13px]"
           >
             <Plus className="h-4 w-4" />
-            Create interview role
+            Create interview
           </button>
         </div>
       }
@@ -255,7 +253,7 @@ export function InterviewsPage() {
         </div>
       )}
       {/* Filters & Controls */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div className="fh-role-filters">
         <div className="flex flex-wrap gap-2">
           {(
             [
@@ -277,6 +275,7 @@ export function InterviewsPage() {
             <button
               key={tab.id}
               type="button"
+              aria-pressed={stage === tab.id}
               onClick={() => setStage(tab.id)}
               className="rounded-[8px] border px-3 py-1.5 font-sans text-[12px]"
               style={{
@@ -297,7 +296,7 @@ export function InterviewsPage() {
             aria-label="Filter by category"
             className="h-[38px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[12px]"
           >
-            <option value="">All Categories (11)</option>
+            <option value="">All industries</option>
             {ROLE_CATEGORIES.map((grp) => (
               <option key={grp.category} value={grp.category}>
                 {grp.category}
@@ -311,19 +310,20 @@ export function InterviewsPage() {
             aria-label="Sort roles"
             className="h-[38px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[12px]"
           >
-            <option value="newest">Newest First</option>
-            <option value="oldest">Oldest First</option>
-            <option value="title">Title A-Z</option>
-            <option value="duration">Duration Desc</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="title">Title A–Z</option>
+            <option value="duration">Longest first</option>
           </select>
 
-          <div className="relative w-full sm:w-56">
+          <div className="relative w-full sm:w-60">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search role or 100+ catalog..."
+              aria-label="Search roles"
+              placeholder="Search roles"
               className="h-[38px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] pr-3 pl-9 text-[13px]"
             />
           </div>
@@ -333,12 +333,12 @@ export function InterviewsPage() {
       {/* Configured Jobs Grid */}
       {loading ? (
         <p className="mt-8 font-sans text-[13px] text-[var(--muted)]">Loading interview roles…</p>
-      ) : filteredJobs.length === 0 ? (
+      ) : loadError && !jobs.length ? null : filteredJobs.length === 0 ? (
         <MagicBentoPanel className="mt-6" bodyClassName="p-8 text-center" radius={12}>
           <p className="text-[15px] text-[var(--muted)]">
             {jobs.length === 0
-              ? 'No configured interviews yet. Pick any role from the 100+ Role Library below or launch the wizard.'
-              : 'No configured interviews match your current filter.'}
+              ? 'Choose a template below or create your first interview from scratch.'
+              : 'No interviews match these filters.'}
           </p>
           <button
             type="button"
@@ -353,8 +353,21 @@ export function InterviewsPage() {
             }}
             className="mt-4 r1-btn-primary text-[14px]"
           >
-            {search.trim() ? `Create "${search.trim()}" Screen` : 'Launch 7-Step Wizard'}
+            {search.trim() ? `Create "${search.trim()}"` : 'Start from scratch'}
           </button>
+          {jobs.length > 0 && (
+            <button
+              className="r1-btn-secondary mt-4 mx-2"
+              type="button"
+              onClick={() => {
+                setStage('all');
+                setCategoryFilter('');
+                setSearch('');
+              }}
+            >
+              Clear filters
+            </button>
+          )}
         </MagicBentoPanel>
       ) : (
         <MagicBento
@@ -364,10 +377,9 @@ export function InterviewsPage() {
           rowHeight={280}
           autoHeight
           interactive
-          enableTilt
           intro={false}
           textAutoHide={false}
-          gap={14}
+          gap={16}
           radius={14}
           items={filteredJobs.map((job) => {
             const skillList = (job.skills || '')
@@ -382,12 +394,12 @@ export function InterviewsPage() {
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="mt-0.5 truncate font-sans text-[12px] uppercase text-[var(--muted)]">
+                        <p className="mt-0.5 truncate font-sans text-[12px] text-[var(--muted)]">
                           <span className="text-[var(--accent)]">
                             {job.category || 'Software & Tech'}
                           </span>{' '}
                           · {job.purpose || 'job'} · {job.max_minutes ?? 15}m ·{' '}
-                          {job.max_questions || 6}Q
+                          {questionCount(job.max_questions)}Q
                         </p>
                         <h2 className="mt-1 truncate font-sans text-[18px] font-semibold text-[var(--text)]">
                           {job.title}
@@ -458,7 +470,7 @@ export function InterviewsPage() {
                         </span>
                       </div>
                       <div>
-                        <span className="block text-[var(--muted)]">Avg</span>
+                        <span className="block text-[var(--muted)]">Avg. score</span>
                         <span className="font-semibold text-[var(--text)]">
                           {job.avg_score !== null && job.avg_score !== undefined
                             ? `${job.avg_score}%`
@@ -468,20 +480,20 @@ export function InterviewsPage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3.5">
+                  <div className="fh-interview-actions mt-4 border-t border-[var(--border)] pt-3">
                     <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
                         disabled={!!job.hiring_closed}
                         onClick={() => setShareJob(job)}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-sans text-[13px] hover:border-[var(--border-strong)]"
+                        className="fh-role-tool"
                       >
-                        <Share2 className="h-3 w-3 text-[var(--accent)]" /> Share Link
+                        <Share2 className="h-3 w-3 text-[var(--accent)]" /> Share link
                       </button>
                       <button
                         type="button"
                         onClick={() => setPreviewJob(job)}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-sans text-[13px] hover:border-[var(--border-strong)]"
+                        className="fh-role-tool"
                       >
                         <Eye className="h-3 w-3" /> Questions
                       </button>
@@ -492,16 +504,16 @@ export function InterviewsPage() {
                           setPresetRole(null);
                           setWizardOpen(true);
                         }}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-sans text-[13px] hover:border-[var(--border-strong)]"
+                        className="fh-role-tool"
                       >
                         <Edit3 className="h-3 w-3" /> Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDownloadCsv(job)}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-sans text-[13px] hover:border-[var(--border-strong)]"
+                        className="fh-role-tool"
                       >
-                        <Download className="h-3 w-3" /> CSV
+                        <Download className="h-3 w-3" /> Export CSV
                       </button>
                     </div>
 
@@ -510,7 +522,7 @@ export function InterviewsPage() {
                         to={`/app/interviews/${job.id}`}
                         className="r1-btn-secondary h-[36px] flex-1 px-3 text-[12px] no-underline"
                       >
-                        Edit and invite
+                        Open interview
                       </Link>
                       <Link
                         to={`/app/interviews/${job.id}/results`}
@@ -521,7 +533,7 @@ export function InterviewsPage() {
                       <button
                         type="button"
                         disabled={!!savingId}
-                        className="r1-btn-secondary h-[36px] shrink-0 gap-1 whitespace-nowrap px-2 text-[12px]"
+                        className="fh-hiring-toggle"
                         onClick={() => {
                           if (job.hiring_closed) void changeHiring(job, false);
                           else {
@@ -552,7 +564,7 @@ export function InterviewsPage() {
           <div>
             <h2 className="inline-flex items-center gap-2 font-sans text-[16px] font-semibold text-[var(--text)]">
               <Layers className="h-4 w-4 text-[var(--accent)]" />
-              Role Library — Instant Setup ({catalogMatches.length} Roles)
+              Role templates ({catalogMatches.length})
             </h2>
             <p className="mt-0.5 text-[13px] text-[var(--muted)]">
               Choose a template to customize its skills, job description, and interview tools.
@@ -569,78 +581,19 @@ export function InterviewsPage() {
 
         {catalogExpanded && (
           <div className="mt-4 space-y-4">
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => setCategoryFilter('')}
-                className="rounded-full border px-2.5 py-1 font-sans text-[13px]"
-                style={{
-                  backgroundColor: !categoryFilter ? 'var(--accent)' : 'var(--bg)',
-                  borderColor: !categoryFilter ? 'var(--accent)' : 'var(--border)',
-                  color: !categoryFilter ? 'var(--accent-ink)' : 'var(--text)',
-                }}
-              >
-                All Categories
-              </button>
-              {ROLE_CATEGORIES.map((grp) => {
-                const active = categoryFilter === grp.category;
-                return (
-                  <button
-                    key={grp.category}
-                    type="button"
-                    onClick={() => setCategoryFilter(active ? '' : grp.category)}
-                    className="rounded-full border px-2.5 py-1 font-sans text-[13px]"
-                    style={{
-                      backgroundColor: active ? 'var(--accent)' : 'var(--bg)',
-                      borderColor: active ? 'var(--accent)' : 'var(--border)',
-                      color: active ? 'var(--accent-ink)' : 'var(--text)',
-                    }}
-                  >
-                    {grp.category} ({grp.roles.length})
-                  </button>
-                );
-              })}
-            </div>
-
-            <MagicBento
-              columns={3}
-              minCellWidth={220}
-              rowHeight={72}
-              autoHeight
-              interactive
-              enableTilt
-              intro={false}
-              textAutoHide={false}
-              gap={10}
-              radius={10}
-              items={catalogMatches.slice(0, 24).map((item) => ({
-                id: `${item.category}-${item.title}`,
-                title: item.title,
-                content: (
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-[13px] font-semibold text-[var(--text)]">
-                        {item.title}
-                      </p>
-                      <p className="truncate font-sans text-[12px] text-[var(--muted)]">
-                        {item.category}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingJob(null);
-                        setPresetRole(item);
-                        setWizardOpen(true);
-                      }}
-                      className="r1-btn-secondary h-[30px] shrink-0 px-2.5 text-[13px]"
-                    >
-                      Use template
-                    </button>
-                  </div>
-                ),
-              }))}
+            <RoleTemplates
+              items={catalogMatches.slice(0, 6)}
+              onChoose={(item) => {
+                setEditingJob(null);
+                setPresetRole(item);
+                setWizardOpen(true);
+              }}
             />
+            {catalogMatches.length > 6 && (
+              <Link to="/app/templates" className="r1-btn-secondary">
+                Browse all templates <ArrowRight size={16} />
+              </Link>
+            )}
           </div>
         )}
       </MagicBentoPanel>

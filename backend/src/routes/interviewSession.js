@@ -1,3 +1,4 @@
+import { candidateAllowed } from '../privacy/age.js';
 import { readInterviewSession, savedReport } from '../interview/sessionStore.js';
 import { hiringBlocked } from '../interview/hiring.js';
 import { db } from '../db/database.js';
@@ -45,6 +46,7 @@ export function registerInterviewSessionRoutes(
         (await hiringBlocked(res, interview.job_id))
       )
         return;
+      if (!(await candidateAllowed(interview))) return res.json({ ageRequired: true });
       interview.max_questions = Math.min(interview.max_questions || 6, 6);
       const turns = session.turns.map(({ idx, role, text, skill, level }) => ({
         idx,

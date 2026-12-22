@@ -1,3 +1,6 @@
+import { randomBytes as securityRandom } from 'node:crypto';
+process.env.JWT_SECRET = securityRandom(32).toString('hex');
+process.env.ENCRYPTION_MASTER_KEY = securityRandom(32).toString('hex');
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
@@ -13,6 +16,8 @@ const { db, isPostgresConfigured } = await import('../backend/src/db/database.js
 assert.equal(db.name, ':memory:');
 assert.equal(isPostgresConfigured(), false);
 const { default: app } = await import('../backend/src/server.js');
+// Use the isolated SQLite store for the consent fixture after suppressing auto-listen.
+delete process.env.VERCEL;
 const { signToken } = await import('../backend/src/auth/auth.js');
 const org = 'hiring_test';
 const auth = (org_id) =>
@@ -22,6 +27,10 @@ const auth = (org_id) =>
     email: org_id + '@example.invalid',
     role: 'recruiter',
   });
+for (const id of [org, 'other'])
+  db.prepare(
+    "INSERT INTO users(id,org_id,email,full_name,password_hash,role,is_verified,approval_status) VALUES(?,?,?,'Test','fixture','recruiter',1,'approved')",
+  ).run('user_' + id, id, id + '@example.invalid');
 const owner = auth(org);
 db.prepare(
   "INSERT INTO jobs(id,org_id,title,jd_text,skills) VALUES('role',?,'Developer','Build APIs','SQL')",
@@ -57,6 +66,13 @@ async function request(path, status, body, token) {
   return result;
 }
 try {
+  await request('/api/privacy/candidate', 200, {
+    invitation: 'invite_created',
+    action: 'declare',
+    age: 18,
+  });
+  for (const jwt of [owner, auth('other')])
+    await request('/api/privacy/workspace', 200, { action: 'declare', age: 18 }, jwt);
   const publicLink = '/public/jobs/role';
   const toggle = '/jobs/role/hiring';
   assert.equal((await request(publicLink, 200)).id, 'role');

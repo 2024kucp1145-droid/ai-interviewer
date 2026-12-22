@@ -43,6 +43,7 @@ interface ShareJobModalProps {
 
 export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps) {
   const [tab, setTab] = useState<'direct' | 'dispatch'>('direct');
+  const [manualLink, setManualLink] = useState('');
   const [toast, setToast] = useState('');
   const [error, setError] = useState('');
 
@@ -60,9 +61,17 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
   const baseDirectUrl = candidateLink(job.id);
 
   const copyUrl = async (url: string, label: string) => {
-    await navigator.clipboard?.writeText(url);
-    setToast(`${label} copied to clipboard.`);
-    setTimeout(() => setToast(''), 3500);
+    setManualLink('');
+    setError('');
+    setToast('');
+    try {
+      await navigator.clipboard.writeText(url);
+      setToast(`${label} copied.`);
+      setTimeout(() => setToast(''), 3500);
+    } catch {
+      setError('Clipboard unavailable. Select and copy the link below.');
+      setManualLink(url);
+    }
   };
 
   const addToQueue = () => {
@@ -113,10 +122,10 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
       });
       setResults(res.results || res.candidates || []);
       setQueue([]);
-      setToast('Batch invitations dispatched cleanly.');
+      setToast('Invitations processed. Check the delivery results below.');
       onDispatched?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Batch dispatch failed');
+      setError(err instanceof Error ? err.message : 'Unable to send invitations. Try again.');
     } finally {
       setDispatching(false);
     }
@@ -128,13 +137,11 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
       aria-label="Share interview"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
-      <div className="max-h-[90vh] w-full max-w-[740px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
+      <div className="max-h-[90vh] w-full max-w-[740px] overflow-y-auto rounded-[22px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-7">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="font-mono text-[11px] uppercase text-[var(--accent)]">
-              Candidate Link &amp; Multi-Channel Dispatch
-            </p>
-            <h2 className="mt-1 font-display text-[28px] leading-tight text-[var(--text)]">
+            <p className="text-sm font-semibold text-[var(--accent)]">Invite candidates</p>
+            <h2 className="mt-1 break-words font-display text-[28px] leading-tight text-[var(--text)]">
               {job.title}
             </h2>
           </div>
@@ -160,13 +167,13 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
             accent
             intro={false}
             collapse="auto"
-            ariaLabel="Share and dispatch mode"
+            ariaLabel="Invitation method"
             activeValue={tab}
             items={[
-              { value: 'direct', label: 'Public Apply & Tracking Links' },
+              { value: 'direct', label: 'Share a link' },
               {
                 value: 'dispatch',
-                label: `Email & WhatsApp Dispatch Queue (${queue.length})`,
+                label: `Email or WhatsApp (${queue.length})`,
               },
             ]}
             onValueChange={(nextTab) => setTab(nextTab as typeof tab)}
@@ -178,7 +185,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
             className="mt-3 flex items-center gap-1.5 rounded-[8px] px-3 py-2 font-mono text-[12px]"
             style={{ color: 'var(--status-green-text)', backgroundColor: 'var(--status-green-bg)' }}
           >
-            <Check className="h-3.5 w-3.5" /> {toast}
+            <Check className="h-3.5 w-3.5" /> <span role="status">{toast}</span>
           </div>
         )}
         {error && (
@@ -186,26 +193,40 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
             className="mt-3 rounded-[8px] px-3 py-2 font-mono text-[12px]"
             style={{ color: 'var(--status-red-text)', backgroundColor: 'var(--status-red-bg)' }}
           >
-            {error}
+            <span role="alert">{error}</span>
+            {manualLink && (
+              <input
+                className="mt-2 w-full rounded-md bg-[var(--bg)] p-2 text-[var(--text)]"
+                aria-label="Copy this link manually"
+                readOnly
+                value={manualLink}
+                onFocus={(event) => event.target.select()}
+              />
+            )}
           </div>
         )}
 
         {tab === 'direct' ? (
           <div className="mt-5 space-y-5">
             <div>
-              <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                Direct Candidate Self-Registration URL
+              <label htmlFor="role-invite" className="block text-sm font-semibold">
+                Public interview link
               </label>
+              <p className="mt-1 text-sm text-[var(--muted)]">
+                Anyone with this link can register. To resume an interview, candidates need their
+                original personal link.
+              </p>
               <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
                 <input
                   type="text"
                   readOnly
+                  id="role-invite"
                   value={baseDirectUrl}
-                  className="h-[40px] flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[12px]"
+                  className="min-h-10 min-w-0 flex-1 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 font-mono text-[12px]"
                 />
                 <button
                   type="button"
-                  onClick={() => copyUrl(baseDirectUrl, 'Direct candidate URL')}
+                  onClick={() => copyUrl(baseDirectUrl, 'Interview link')}
                   className="r1-btn-primary h-[40px] px-4 text-[13px]"
                 >
                   <Copy className="h-3.5 w-3.5" /> Copy
@@ -222,8 +243,8 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
             </div>
 
             <div>
-              <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                Source Tracking Links (Attribution automatically saved to Roster)
+              <p className="font-mono text-xs text-[var(--muted)]">
+                Copy a link to track where candidates applied
               </p>
               <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {interviewChannels.map((ch) => (
@@ -243,15 +264,21 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
         ) : (
           <div className="mt-5 space-y-4">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+              <p className="text-sm text-[var(--muted)] sm:col-span-12">
+                Add each candidate with an email or WhatsApp number. Review your list before
+                sending.
+              </p>
               <input
                 type="text"
+                aria-label="Candidate name"
                 value={nameInput}
                 onChange={(e) => setNameInput(e.target.value)}
-                placeholder="Full Name"
+                placeholder="Name (optional)"
                 className="h-[38px] rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px] sm:col-span-3"
               />
               <input
                 type="email"
+                aria-label="Candidate email"
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
                 placeholder="candidate@email.com"
@@ -259,6 +286,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
               />
               <input
                 type="tel"
+                aria-label="WhatsApp number"
                 value={phoneInput}
                 onChange={(e) => setPhoneInput(e.target.value)}
                 placeholder="+919876543210"
@@ -279,7 +307,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                   <div key={c.id} className="flex items-center justify-between gap-2 px-3 py-2">
                     <div className="min-w-0">
                       <strong>{c.name}</strong>{' '}
-                      <span className="font-mono text-[11px] text-[var(--muted)]">
+                      <span className="font-mono text-xs text-[var(--muted)]">
                         {[c.email, c.phone].filter(Boolean).join(' · ')}
                       </span>
                     </div>
@@ -318,7 +346,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                   value={expiryMinutes}
                   onChange={(e) => setExpiryMinutes(Number(e.target.value))}
                   aria-label="Invite expiry window"
-                  className="h-[32px] rounded border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-[11px]"
+                  className="h-[32px] rounded border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-xs"
                 >
                   <option value={60}>Expires in 60 min</option>
                   <option value={1440}>Expires in 24 hrs</option>
@@ -333,15 +361,13 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                 className="r1-btn-primary h-[36px] px-4 text-[13px] disabled:opacity-50"
               >
                 <Send className="h-3.5 w-3.5" />
-                {dispatching ? 'Dispatching...' : `Dispatch (${queue.length})`}
+                {dispatching ? 'Sending…' : `Send invitations (${queue.length})`}
               </button>
             </div>
 
             {results.length > 0 && (
               <div className="space-y-2 border-t border-[var(--border)] pt-3">
-                <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Dispatched Links &amp; Channels
-                </p>
+                <p className="font-mono text-xs text-[var(--muted)]">Invitation results</p>
                 {results.map((r, i) => (
                   <div
                     key={i}
@@ -349,7 +375,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                   >
                     <div>
                       <strong>{r.candidate_name || 'Candidate'}</strong>
-                      <p className="font-mono text-[11px] text-[var(--muted)]">
+                      <p className="font-mono text-xs text-[var(--muted)]">
                         {[r.email, r.phone].filter(Boolean).join(' · ')}
                       </p>
                     </div>
@@ -359,7 +385,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                           href={r.whatsappUrl || r.wa_direct_link}
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded border px-2.5 py-1 font-mono text-[11px] no-underline"
+                          className="rounded border px-2.5 py-1 font-mono text-xs no-underline"
                           style={{
                             color: 'var(--status-green-text)',
                             borderColor: 'var(--status-green-text)',
@@ -373,7 +399,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                           href={r.mailto_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded border border-[var(--border)] px-2.5 py-1 font-mono text-[11px] no-underline"
+                          className="rounded border border-[var(--border)] px-2.5 py-1 font-mono text-xs no-underline"
                         >
                           Open Mail
                         </a>
@@ -387,7 +413,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                               'Invite URL',
                             )
                           }
-                          className="rounded border border-[var(--border)] px-2.5 py-1 font-mono text-[11px]"
+                          className="rounded border border-[var(--border)] px-2.5 py-1 font-mono text-xs"
                         >
                           Copy URL
                         </button>

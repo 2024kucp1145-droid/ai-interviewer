@@ -28,12 +28,12 @@ export function StudioHeader({ model }: { model: ContentStudioModel }) {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--accent)]">
+              <span className="font-mono text-xs text-[var(--accent)]">
                 Content Writing &amp; HTML Studio
               </span>
               {editingId ? (
                 <span
-                  className="rounded-full px-2.5 py-0.5 font-mono text-[11px]"
+                  className="rounded-full px-2.5 py-0.5 font-mono text-xs"
                   style={{
                     backgroundColor: isPublished
                       ? 'var(--status-green-bg)'
@@ -45,7 +45,7 @@ export function StudioHeader({ model }: { model: ContentStudioModel }) {
                   {isPublished ? 'Published' : 'Draft'}
                 </span>
               ) : (
-                <span className="rounded-full border border-[var(--border)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--muted)]">
+                <span className="rounded-full border border-[var(--border)] px-2.5 py-0.5 font-mono text-xs text-[var(--muted)]">
                   New {targetType === 'article' ? 'Blog Article' : 'Custom Site Page'}
                 </span>
               )}
@@ -108,7 +108,7 @@ export function StudioHeader({ model }: { model: ContentStudioModel }) {
                     className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5"
                   >
                     <p className="text-[13px] font-semibold text-[var(--text)]">{item.step}</p>
-                    <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--muted)]">
+                    <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">
                       {item.detail}
                     </p>
                   </div>
@@ -134,7 +134,7 @@ export function StudioHeader({ model }: { model: ContentStudioModel }) {
                       key={cat}
                       type="button"
                       onClick={() => setGuideCategory(cat)}
-                      className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
+                      className="rounded-full border px-2.5 py-1 font-mono text-xs"
                       style={{
                         backgroundColor: guideCategory === cat ? 'var(--accent-tint)' : 'var(--bg)',
                         borderColor: guideCategory === cat ? 'var(--accent)' : 'var(--border)',
@@ -147,7 +147,7 @@ export function StudioHeader({ model }: { model: ContentStudioModel }) {
                 </div>
               </div>
 
-              <div className="mt-3 grid gap-2.5 md:grid-cols-2 xl:grid-cols-3">
+              <div className="mt-3 grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
                 {filteredGuideItems.map((item) => (
                   <div
                     key={item.id}
@@ -158,20 +158,20 @@ export function StudioHeader({ model }: { model: ContentStudioModel }) {
                         <span className="text-[13px] font-semibold text-[var(--text)]">
                           {item.label}
                         </span>
-                        <span className="font-mono text-[10px] text-[var(--accent)]">
+                        <span className="font-mono text-xs text-[var(--accent)]">
                           {item.category}
                         </span>
                       </div>
                       <p className="mt-1 text-[12px] text-[var(--muted)]">{item.description}</p>
-                      <pre className="mt-2 overflow-x-auto rounded-[6px] border border-[var(--border)] bg-[var(--code-surface)] p-2 font-mono text-[11px] text-[var(--code-text)]">
+                      <pre className="mt-2 overflow-x-auto rounded-[6px] border border-[var(--border)] bg-[var(--code-surface)] p-2 font-mono text-xs text-[var(--code-text)]">
                         <code>{item.syntax}</code>
                       </pre>
                     </div>
-                    <div className="mt-2.5 flex items-center gap-2">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => insertHtmlSnippet(item.insertHtml)}
-                        className="r1-btn-secondary h-7 px-2.5 text-[11px]"
+                        className="r1-btn-secondary h-7 px-2.5 text-xs"
                       >
                         <Plus className="h-3 w-3 text-[var(--accent)]" />
                         Insert
@@ -179,7 +179,7 @@ export function StudioHeader({ model }: { model: ContentStudioModel }) {
                       <button
                         type="button"
                         onClick={() => void handleCopyText(`guide_${item.id}`, item.insertHtml)}
-                        className="r1-btn-secondary h-7 px-2.5 text-[11px]"
+                        className="r1-btn-secondary h-7 px-2.5 text-xs"
                       >
                         {copiedId === `guide_${item.id}` ? (
                           <Check className="h-3 w-3 text-[var(--status-green-text)]" />

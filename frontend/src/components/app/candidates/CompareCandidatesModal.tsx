@@ -32,9 +32,7 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
       <div className="max-h-[90vh] w-full max-w-[1040px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <p className="font-mono text-[11px] uppercase text-[var(--accent)]">
-              Side-by-Side Calibration
-            </p>
+            <p className="font-mono text-xs text-[var(--accent)]">Side-by-Side Calibration</p>
             <h2 className="mt-1 font-display text-[28px] leading-none text-[var(--text)]">
               Compare {candidates.length} Candidates
             </h2>
@@ -53,14 +51,14 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
           <table className="w-full border-collapse text-left text-[13px]">
             <thead>
               <tr className="border-b border-[var(--border)] bg-[var(--bg)]">
-                <th className="p-3 font-mono text-[11px] uppercase text-[var(--muted)]">Metric</th>
+                <th className="p-3 font-mono text-xs text-[var(--muted)]">Metric</th>
                 {candidates.map((c) => (
                   <th
                     key={c.interview_id}
                     className="min-w-[180px] p-3 font-semibold text-[var(--text)]"
                   >
                     <div>{c.candidate_name}</div>
-                    <div className="font-mono text-[11px] font-normal text-[var(--muted)]">
+                    <div className="font-mono text-xs font-normal text-[var(--muted)]">
                       {c.job_title || c.candidate_email}
                     </div>
                   </th>
@@ -69,9 +67,7 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
               <tr>
-                <td className="p-3 font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Overall Score
-                </td>
+                <td className="p-3 font-mono text-xs text-[var(--muted)]">Overall Score</td>
                 {candidates.map((c) => (
                   <td key={c.interview_id} className="p-3 font-display text-[26px] tabular-nums">
                     {typeof c.score === 'number' ? `${c.score}/100` : '—'}
@@ -79,9 +75,7 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
                 ))}
               </tr>
               <tr>
-                <td className="p-3 font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Outcome / Verdict
-                </td>
+                <td className="p-3 font-mono text-xs text-[var(--muted)]">Outcome / Verdict</td>
                 {candidates.map((c) => (
                   <td key={c.interview_id} className="p-3 font-mono text-[12px] uppercase">
                     {c.manual_decision || c.verdict || c.category}
@@ -89,9 +83,7 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
                 ))}
               </tr>
               <tr>
-                <td className="p-3 font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Duration
-                </td>
+                <td className="p-3 font-mono text-xs text-[var(--muted)]">Duration</td>
                 {candidates.map((c) => (
                   <td key={c.interview_id} className="p-3 font-mono text-[12px]">
                     {c.duration_seconds ? `${(c.duration_seconds / 60).toFixed(1)} min` : '—'}
@@ -99,9 +91,7 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
                 ))}
               </tr>
               <tr>
-                <td className="p-3 font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Proctor Flags
-                </td>
+                <td className="p-3 font-mono text-xs text-[var(--muted)]">Proctor Flags</td>
                 {candidates.map((c) => (
                   <td key={c.interview_id} className="p-3 font-mono text-[12px]">
                     {c.proctor_warnings || 0} warning(s)
@@ -109,9 +99,7 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
                 ))}
               </tr>
               <tr>
-                <td className="p-3 font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Code Judge
-                </td>
+                <td className="p-3 font-mono text-xs text-[var(--muted)]">Code Judge</td>
                 {candidates.map((c) => (
                   <td key={c.interview_id} className="p-3 font-mono text-[12px]">
                     {c.dsa_result
@@ -122,7 +110,7 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
               </tr>
               {allSkills.map((skillName) => (
                 <tr key={skillName}>
-                  <td className="p-3 font-mono text-[11px] text-[var(--muted)]">{skillName}</td>
+                  <td className="p-3 font-mono text-xs text-[var(--muted)]">{skillName}</td>
                   {candidates.map((c) => {
                     const list = Array.isArray(c.skills)
                       ? c.skills
@@ -143,9 +131,7 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
                 </tr>
               ))}
               <tr>
-                <td className="p-3 font-mono text-[11px] uppercase text-[var(--muted)]">
-                  AI Summary
-                </td>
+                <td className="p-3 font-mono text-xs text-[var(--muted)]">AI Summary</td>
                 {candidates.map((c) => (
                   <td
                     key={c.interview_id}

@@ -1,14 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Delete02Icon } from '@hugeicons/core-free-icons';
-import { HugeiconsIcon } from '@hugeicons/react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { BookmarkPlus, CloudDownload, Code2, Search, Trash2 } from 'lucide-react';
 import { RoleWizardModal } from '@/components/app/interviews/RoleWizardModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import PillNav from '@/components/reactbits/PillNav';
 import SwipeRow from '@/components/reactbits/SwipeRow';
-import { getDefaultsForRole, ROLE_CATEGORIES } from '@/data/roleCatalog';
+import { RoleTemplates, templates } from '@/components/shared/RoleTemplates';
+import { ROLE_CATEGORIES } from '@/data/roleCatalog';
 import { apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 import type { LeetCodeSummary, OrgCustomProblem } from '@/types/app';
@@ -31,8 +30,7 @@ interface CatalogQuestion {
 export function TemplatesPage() {
   useDocumentHead({
     title: 'Templates & Question Bank — FlexHire Workspace',
-    description:
-      'Browse 100+ industry roles, 120+ domain questions, 4,000+ LeetCode exercises, and organization custom banks.',
+    description: 'Customize an interview template, browse questions or create your own exercises.',
   });
 
   const navigate = useNavigate();
@@ -44,7 +42,10 @@ export function TemplatesPage() {
   const [topics, setTopics] = useState<TopicItem[]>([]);
   const [selectedTopic, setSelectedTopic] = useState('');
   const [roleCategoryFilter, setRoleCategoryFilter] = useState('');
-  const [search, setSearch] = useState('');
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(
+    () => templates.find((t) => t.title === params.get('role'))?.title ?? '',
+  );
   const [preset, setPreset] = useState<{ title: string; category: string } | null>(null);
   const [syncingLc, setSyncingLc] = useState(false);
   const [notice, setNotice] = useState('');
@@ -139,7 +140,7 @@ export function TemplatesPage() {
       }),
     });
     loadCustom();
-    setNotice('Saved question to your Organization Custom Bank.');
+    setNotice('Saved to My questions.');
     setTimeout(() => setNotice(''), 3000);
   };
 
@@ -188,25 +189,27 @@ export function TemplatesPage() {
   const qLower = search.trim().toLowerCase();
 
   const [visibleRoles, setVisibleRoles] = useState(8);
-  const matches = ROLE_CATEGORIES.filter(
-    (group) => !roleCategoryFilter || group.category === roleCategoryFilter,
-  )
-    .flatMap((group) => group.roles.map((role) => ({ role, category: group.category })))
-    .filter((item) => (item.role + ' ' + item.category).toLowerCase().includes(qLower));
+  const matches = templates.filter(
+    ({ title, category }) =>
+      (!roleCategoryFilter || category === roleCategoryFilter) &&
+      (title + ' ' + category).toLowerCase().includes(qLower),
+  );
 
   return (
     <RecruiterShell
-      title="Templates and questions"
+      title="Templates"
       actions={
-        <button
-          type="button"
-          disabled={syncingLc}
-          onClick={handleSyncLeetCode}
-          className="r1-btn-secondary h-[38px] px-3 text-[12px]"
-        >
-          <CloudDownload className="h-3.5 w-3.5 text-[var(--accent)]" />
-          {syncingLc ? 'Syncing...' : 'Sync coding exercises'}
-        </button>
+        tab === 'coding' && (
+          <button
+            type="button"
+            disabled={syncingLc}
+            onClick={handleSyncLeetCode}
+            className="r1-btn-secondary h-[38px] px-3 text-[12px]"
+          >
+            <CloudDownload className="h-3.5 w-3.5 text-[var(--accent)]" />
+            {syncingLc ? 'Syncing...' : 'Sync coding exercises'}
+          </button>
+        )
       }
     >
       {notice && (
@@ -235,12 +238,16 @@ export function TemplatesPage() {
             activeValue={tab}
             items={[
               { value: 'roles', label: 'Role templates' },
-              { value: 'bank', label: 'Catalog' },
-              { value: 'coding', label: 'Coding' },
-              { value: 'custom', label: 'Org Questions' },
-              { value: 'org_coding', label: 'Org Coding' },
+              { value: 'bank', label: 'Questions' },
+              { value: 'coding', label: 'Coding exercises' },
+              { value: 'custom', label: 'My questions' },
+              { value: 'org_coding', label: 'My exercises' },
             ]}
-            onValueChange={(nextTab) => setTab(nextTab as typeof tab)}
+            onValueChange={(nextTab) => {
+              setTab(nextTab as typeof tab);
+              setSearch('');
+              setVisibleRoles(8);
+            }}
           />
         </div>
 
@@ -282,25 +289,27 @@ export function TemplatesPage() {
                 </label>
                 <span role="status">{matches.length} matching templates</span>
               </div>
-              <MagicBentoPanel bodyClassName="r1-template-list">
-                {matches.slice(0, visibleRoles).map(({ role, category }) => (
-                  <article key={category + role}>
-                    <div>
-                      <span>{category}</span>
-                      <h2>{role}</h2>
-                      <p>{getDefaultsForRole(role, category).skills}</p>
-                    </div>
-                    <button
-                      type="button"
-                      className="r1-btn-secondary"
-                      onClick={() => setPreset({ title: role, category })}
-                    >
-                      Use template
-                    </button>
-                  </article>
-                ))}
-                {!matches.length && <p>No matching roles. Try another industry or search term.</p>}
-              </MagicBentoPanel>
+              <RoleTemplates items={matches.slice(0, visibleRoles)} onChoose={setPreset} />
+              {!matches.length && (
+                <div className="mt-4 flex flex-wrap justify-center gap-3">
+                  <button
+                    className="r1-btn-primary"
+                    onClick={() => {
+                      setSearch('');
+                      setRoleCategoryFilter('');
+                      setVisibleRoles(8);
+                    }}
+                  >
+                    Show all templates
+                  </button>
+                  <button
+                    className="r1-btn-secondary"
+                    onClick={() => navigate('/app/interviews?create=1')}
+                  >
+                    Create from scratch
+                  </button>
+                </div>
+              )}
               {matches.length > visibleRoles && (
                 <button
                   className="r1-btn-secondary mt-4"
@@ -319,10 +328,9 @@ export function TemplatesPage() {
               rowHeight={156}
               autoHeight
               interactive
-              enableTilt
               intro={false}
               textAutoHide={false}
-              gap={14}
+              gap={16}
               radius={14}
               items={catalog
                 .filter(
@@ -339,7 +347,7 @@ export function TemplatesPage() {
                   content: (
                     <div className="flex h-full flex-col justify-between gap-3">
                       <div>
-                        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase text-[var(--muted)]">
+                        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--muted)]">
                           <span style={{ color: 'var(--accent)' }}>
                             {item.domain || item.category}
                           </span>
@@ -354,7 +362,7 @@ export function TemplatesPage() {
                         <button
                           type="button"
                           onClick={() => handleSaveCatalogToCustom(item)}
-                          className="r1-btn-secondary h-[32px] shrink-0 px-2.5 text-[11px]"
+                          className="r1-btn-secondary h-[32px] shrink-0 px-2.5 text-xs"
                         >
                           <BookmarkPlus className="h-3.5 w-3.5 text-[var(--accent)]" />
                           Save to Bank
@@ -375,7 +383,7 @@ export function TemplatesPage() {
                     onClick={() => {
                       setSelectedTopic('');
                     }}
-                    className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
+                    className="rounded-full border px-2.5 py-1 font-mono text-xs"
                     style={{
                       backgroundColor: !selectedTopic ? 'var(--accent)' : 'var(--surface)',
                       borderColor: !selectedTopic ? 'var(--accent)' : 'var(--border)',
@@ -392,7 +400,7 @@ export function TemplatesPage() {
                         const next = selectedTopic === t.name ? '' : t.name;
                         setSelectedTopic(next);
                       }}
-                      className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
+                      className="rounded-full border px-2.5 py-1 font-mono text-xs"
                       style={{
                         backgroundColor:
                           selectedTopic === t.name ? 'var(--accent)' : 'var(--surface)',
@@ -413,10 +421,9 @@ export function TemplatesPage() {
                 rowHeight={148}
                 autoHeight
                 interactive
-                enableTilt
                 intro={false}
                 textAutoHide={false}
-                gap={14}
+                gap={16}
                 radius={14}
                 items={codingProblems.map((p) => ({
                   id: p.id,
@@ -424,7 +431,7 @@ export function TemplatesPage() {
                   content: (
                     <div className="flex h-full flex-col justify-between">
                       <div>
-                        <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                        <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
                           <span className="inline-flex items-center gap-1 text-[var(--accent)]">
                             <Code2 className="h-3.5 w-3.5" /> #{p.frontend_id || p.id}
                           </span>
@@ -459,9 +466,7 @@ export function TemplatesPage() {
                   Add a question
                 </h2>
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                    Question
-                  </label>
+                  <label className="block font-mono text-xs text-[var(--muted)]">Question</label>
                   <textarea
                     rows={3}
                     required
@@ -473,9 +478,7 @@ export function TemplatesPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                      Skill
-                    </label>
+                    <label className="block font-mono text-xs text-[var(--muted)]">Skill</label>
                     <input
                       type="text"
                       value={newSkill}
@@ -485,7 +488,7 @@ export function TemplatesPage() {
                     />
                   </div>
                   <div>
-                    <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    <label className="block font-mono text-xs text-[var(--muted)]">
                       Difficulty
                     </label>
                     <select
@@ -500,7 +503,7 @@ export function TemplatesPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <label className="block font-mono text-xs text-[var(--muted)]">
                     What should a strong answer include?
                   </label>
                   <textarea
@@ -544,7 +547,7 @@ export function TemplatesPage() {
                         {
                           id: 'delete',
                           label: 'Delete',
-                          icon: <HugeiconsIcon icon={Delete02Icon} size={18} strokeWidth={2} />,
+                          icon: <Trash2 size={16} aria-hidden="true" />,
                         },
                       ]}
                       onCommit={() => handleDeleteCustom(q.id)}
@@ -552,7 +555,7 @@ export function TemplatesPage() {
                     >
                       <div className="flex w-full min-w-0 items-start justify-between gap-4">
                         <div className="min-w-0">
-                          <span className="font-mono text-[11px] uppercase text-[var(--accent)]">
+                          <span className="font-mono text-xs text-[var(--accent)]">
                             {q.skill || 'Custom'} · {q.difficulty}
                           </span>
                           <p className="mt-1 text-[15px] font-semibold text-[var(--text)]">
@@ -611,17 +614,16 @@ export function TemplatesPage() {
                   rowHeight={132}
                   autoHeight
                   interactive
-                  enableTilt
                   intro={false}
                   textAutoHide={false}
-                  gap={14}
+                  gap={16}
                   radius={12}
                   items={orgProblems.map((p) => ({
                     id: p.id,
                     title: p.title,
                     content: (
                       <div>
-                        <div className="flex items-center justify-between font-mono text-[11px] uppercase">
+                        <div className="flex items-center justify-between font-mono text-xs uppercase">
                           <span className="text-[var(--accent)]">{p.id}</span>
                           <span>{p.difficulty}</span>
                         </div>

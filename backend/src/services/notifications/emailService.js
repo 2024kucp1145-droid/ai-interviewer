@@ -1,7 +1,8 @@
+import { optedOut, unsubscribeLink } from '../../privacy/store.js';
 import { getPlatformSettingsMap } from '../platform/platformConfigService.js';
 import nodemailer from 'nodemailer';
 import { db } from '../../db/database.js';
-import { isSupabaseConfigured, sendSupabaseMagicLink } from '../supabaseService.js';
+import { isSupabaseConfigured } from '../supabaseService.js';
 
 /**
  * Unified Platform Email Service
@@ -71,7 +72,7 @@ export function getEmailConfig() {
 // Backward-compatible alias
 export const getSmtpConfig = getEmailConfig;
 
-export function createTransporter() {
+export function createTransporter({ requireTLS = false } = {}) {
   const config = getEmailConfig();
   if (config.provider !== 'smtp') return null;
 
@@ -90,41 +91,59 @@ export function createTransporter() {
       user: config.user.trim(),
       pass: cleanPass,
     },
-    tls: {
-      rejectUnauthorized: false,
-    },
+    requireTLS,
   });
 }
 
 /**
  * Core unified email dispatcher
  */
-export async function sendPlatformEmail({ to, subject, html, recipientOnly = false }) {
+export async function sendPlatformEmail({
+  to,
+  subject,
+  html,
+  recipientOnly = false,
+  optional = false,
+}) {
   const config = getEmailConfig();
   const cleanEmail = (to || '').toLowerCase().trim();
 
-  // 1. Supabase Native Auth Delivery (non-blocking 5s timeout guard)
-  if (config.provider === 'supabase' && !recipientOnly) {
-    try {
-      const sbRes = await Promise.race([
-        sendSupabaseMagicLink(cleanEmail),
-        new Promise((resolve) =>
-          setTimeout(
-            () => resolve({ sent: false, error: 'Supabase email dispatch timeout' }),
-            5000,
-          ),
-        ),
-      ]);
-      if (sbRes.sent) {
-        console.log(`✓ [Supabase Auth] Magic link email dispatched to: ${cleanEmail}`);
-        return { sent: true, provider: 'supabase' };
-      } else {
-        console.warn(`⚠️ [Supabase Auth Notice] ${sbRes.error || 'Failed to dispatch magic link'}`);
-      }
-    } catch (err) {
-      console.warn(`Supabase email dispatch warning:`, err.message);
-    }
+  let link;
+  try {
+    if (optional && (await optedOut(cleanEmail)))
+      return {
+        sent: false,
+        provider: 'suppressed',
+        error: 'Recipient unsubscribed from optional emails.',
+      };
+    link = unsubscribeLink(cleanEmail);
+  } catch {
+    return {
+      sent: false,
+      provider: 'preferences',
+      error: 'Email preferences unavailable. Please retry.',
+    };
   }
+  const footer = `<div style="text-align:center;padding:24px;font:13px/1.6 Arial,sans-serif;color:#455d7c;background:#f3f8ff">
+  <a style="display:inline-block;padding:9px 18px;border-radius:8px;background:#1455c5;color:#ffffff;text-decoration:none" href="${link}">Unsubscribe</a>
+  <p>Stop optional FlexHire invitations and updates. Important sign-in, security and consent messages will still arrive.</p></div>`;
+  html = /<\/body\s*>/i.test(html)
+    ? html.replace(/<\/body\s*>/i, footer + '</body>')
+    : html + footer;
+  const headers = optional
+    ? {
+        'List-Unsubscribe': '<' + link + '>',
+        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      }
+    : undefined;
+
+  // Hosted auth can only send its own templates, never substitute a login link for a notification.
+  if (config.provider === 'supabase')
+    return {
+      sent: false,
+      provider: 'supabase',
+      error: 'Configure SMTP or Resend for custom email.',
+    };
 
   // 2. Resend API Provider
   if (config.provider === 'resend') {
@@ -152,94 +171,27 @@ export async function sendPlatformEmail({ to, subject, html, recipientOnly = fal
         body: JSON.stringify({
           from: sender,
           to: [cleanEmail],
+          headers,
           subject,
           html,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        // If Resend is restricted to sandbox registered owner email
-        const errorMsg = data.message || '';
-        const isSandboxError =
-          errorMsg.includes('own email address') ||
-          errorMsg.includes('testing email address') ||
-          errorMsg.includes('domain is not verified') ||
-          errorMsg.includes('validation_error') ||
-          res.status === 403;
-
-        let ownerEmail = null;
-        const sandboxMatch = errorMsg.match(/own email address \(([^)]+)\)/i);
-        if (sandboxMatch && sandboxMatch[1]) {
-          ownerEmail = sandboxMatch[1].toLowerCase().trim();
-        } else if (process.env.RESEND_OWNER_EMAIL) {
-          ownerEmail = process.env.RESEND_OWNER_EMAIL.toLowerCase().trim();
-        } else if (config.user && config.user.includes('@')) {
-          ownerEmail = config.user.toLowerCase().trim();
-        } else {
-          ownerEmail = 'fealyourfear99@gmail.com';
-        }
-
-        if (!recipientOnly && isSandboxError && ownerEmail && cleanEmail !== ownerEmail) {
-          console.warn(
-            `\n⚠️  [Resend Sandbox Notice] External recipient "${cleanEmail}" requires custom domain verification on resend.com.`,
-          );
-          console.warn(`👉 Auto-forwarding email to your verified inbox: ${ownerEmail}\n`);
-
-          const fallbackHtml = `
-            <div style="background:#fef3c7;border:1px solid #f59e0b;padding:12px 16px;border-radius:6px;margin-bottom:20px;font-family:sans-serif;font-size:13px;color:#92400e;">
-              <strong>⚠️ Sandbox Forwarding Notice:</strong><br>
-              This message was dispatched for: <strong>${cleanEmail}</strong>.<br>
-              Because your Resend account is in free testing mode (no custom domain verified yet), Resend routed it to your registered inbox (<strong>${ownerEmail}</strong>) so you can receive the OTP and continue testing without interruption.
-            </div>
-            ${html}
-          `;
-
-          const fallbackRes = await fetch('https://api.resend.com/emails', {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${config.resendApiKey.trim()}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              from: sender,
-              to: [ownerEmail],
-              subject: `[For: ${cleanEmail}] ${subject}`,
-              html: fallbackHtml,
-            }),
-          });
-
-          const fallbackData = await fallbackRes.json();
-          if (fallbackRes.ok) {
-            console.log(
-              `✓ [Resend Sandbox] Email successfully forwarded to: ${ownerEmail} (intended for: ${cleanEmail})`,
-            );
-            return {
-              sent: true,
-              provider: 'resend',
-              messageId: fallbackData.id,
-              forwardedTo: ownerEmail,
-              intendedFor: cleanEmail,
-              notice: `Resend free sandbox forwarded this email to ${ownerEmail}.`,
-            };
-          }
-        }
-
         throw new Error(
           data.message ||
             (data.name ? `${data.name}: ${data.message}` : 'Resend API delivery error'),
         );
       }
-      console.log(`✓ [Resend API] Email successfully delivered to: ${cleanEmail}`);
       return { sent: true, provider: 'resend', messageId: data.id };
     } catch (err) {
-      console.error(`❌ [Resend API Error] Failed to deliver email to ${cleanEmail}:`, err.message);
       return { sent: false, provider: 'resend', error: err.message };
     }
   }
 
   // 2. SMTP / Gmail Provider
   if (config.provider === 'smtp') {
-    const transporter = createTransporter();
+    const transporter = createTransporter({ requireTLS: recipientOnly });
     if (!transporter) {
       return { sent: false, provider: 'smtp', error: 'SMTP transporter initialization failed' };
     }
@@ -251,10 +203,10 @@ export async function sendPlatformEmail({ to, subject, html, recipientOnly = fal
       const info = await transporter.sendMail({
         from: `"${config.fromName}" <${smtpFrom}>`,
         to: cleanEmail,
+        headers,
         subject,
         html,
       });
-      console.log(`✓ [SMTP] Email successfully delivered to: ${cleanEmail}`);
       return { sent: true, provider: 'smtp', messageId: info.messageId };
     } catch (err) {
       const authHint = (err.message || '').match(
@@ -262,10 +214,7 @@ export async function sendPlatformEmail({ to, subject, html, recipientOnly = fal
       )
         ? ' — Gmail requires 2-Step Verification ON and a 16-character Google App Password (myaccount.google.com/apppasswords), NOT your regular Gmail password.'
         : '';
-      console.error(
-        `❌ [SMTP Error] Failed to send email to ${cleanEmail}:`,
-        err.message + authHint,
-      );
+      console.error('SMTP delivery failed');
       return { sent: false, provider: 'smtp', error: err.message + authHint };
     }
   }
@@ -274,8 +223,6 @@ export async function sendPlatformEmail({ to, subject, html, recipientOnly = fal
   console.warn(`\n======================================================`);
   console.warn(`⚠️  [EMAIL DELIVERY NOTICE]`);
   console.warn(`   No live email credentials (Gmail SMTP or Resend API Key) configured yet.`);
-  console.warn(`   Recipient: ${cleanEmail}`);
-  console.warn(`   Subject:   ${subject}`);
   console.warn(`👉 To send real emails to inboxes, add either:`);
   console.warn(`   Option 1: RESEND_API_KEY in .env or /admin Settings (free at resend.com)`);
   console.warn(
@@ -333,6 +280,22 @@ function buildLightEmailCard({
   </div>
 </body>
 </html>`.trim();
+}
+
+export function sendSignInEmail(email, link, admin) {
+  const area = admin ? 'admin' : 'workspace';
+  return sendPlatformEmail({
+    to: email,
+    recipientOnly: true,
+    subject: `Your FlexHire ${area} sign-in link`,
+    html: buildLightEmailCard({
+      subtitle: admin ? 'Admin verification' : 'Recruiter sign-in',
+      bodyHtml: `<p>Confirm your email to continue signing in to FlexHire.</p>
+        <p><a href="${escapeEmailHtml(link)}">Continue to ${area} sign-in</a></p>
+        ${admin ? '<p>Your access code and authenticator are still required.</p>' : ''}
+        <p>This link is private and works once. If you didn’t request it, ignore this email.</p>`,
+    }),
+  });
 }
 
 /**
@@ -421,6 +384,7 @@ export async function sendFeedbackThankYouEmail({
 
   return await sendPlatformEmail({
     to: cleanEmail,
+    optional: true,
     subject: `Thank You for Your Feedback — FlexHire`,
     html,
   });
@@ -443,6 +407,7 @@ export async function sendInterviewCompletionEmail({
   });
   return sendPlatformEmail({
     to: email,
+    optional: true,
     subject: `Interview submitted — ${jobTitle}`,
     html,
     recipientOnly: true,
@@ -478,6 +443,7 @@ export async function sendWaitlistConfirmationEmail({
 
   return await sendPlatformEmail({
     to: cleanEmail,
+    optional: true,
     subject: `Pilot Access Application Received — FlexHire`,
     html,
   });

@@ -1,20 +1,14 @@
+import { CandidateAccess } from '@/components/candidate/CandidateAccess';
 import { ArrowRight } from 'lucide-react';
-import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { CandidatePortalModel } from './useCandidatePortal';
 export function Entry({ model }: { model: CandidatePortalModel }) {
-  const { stage, handleEntrySubmit, entryInput, setEntryInput } = model;
+  const { stage, errorMsg, clearEntryError, handleEntrySubmit, entryInput, setEntryInput } = model;
   return (
     <>
       {stage === 'entry' && (
-        <MagicBentoPanel className="mx-auto max-w-lg" bodyClassName="p-7 sm:p-9" radius={12}>
-          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-            Your interview
-          </p>
-          <h1 className="mt-2 font-display text-[36px] leading-[1.08] tracking-[-0.02em]">
-            Open your interview invitation
-          </h1>
+        <CandidateAccess page="join">
           <p className="mt-3 text-[15px] leading-[1.6] text-[var(--muted)]">
-            Paste the link or code from your interview invitation.
+            You’ll see the instructions and check your device before the interview starts.
           </p>
           <form onSubmit={handleEntrySubmit} className="mt-6 space-y-4">
             <div>
@@ -29,51 +23,34 @@ export function Entry({ model }: { model: CandidatePortalModel }) {
                 type="text"
                 required
                 value={entryInput}
-                onChange={(e) => setEntryInput(e.target.value)}
-                placeholder="https://…/interview.html?token=… or token ID"
-                className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[13px] text-[var(--text)] outline-none focus:border-[var(--accent)]"
+                autoCapitalize="none"
+                spellCheck={false}
+                autoCorrect="off"
+                aria-invalid={!!errorMsg}
+                aria-describedby={errorMsg ? 'invite-error' : undefined}
+                onChange={(e) => {
+                  setEntryInput(e.target.value);
+                  clearEntryError();
+                }}
+                placeholder="Paste link or code"
+                className="h-11 w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] outline-none focus:border-[var(--accent)]"
               />
             </div>
+            {errorMsg && (
+              <p role="alert" id="invite-error" className="text-sm text-[var(--status-red-text)]">
+                {errorMsg}
+              </p>
+            )}
             <button type="submit" className="r1-btn-primary w-full">
               Open interview
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </form>
 
-          <MagicBento
-            className="mt-6"
-            columns={3}
-            minCellWidth={130}
-            rowHeight={96}
-            autoHeight
-            interactive
-            enableTilt
-            intro={false}
-            textAutoHide={false}
-            gap={10}
-            radius={10}
-            items={[
-              {
-                id: 'room-browser',
-                label: 'Browser Ready',
-                title: 'No Downloads',
-                description: 'Runs directly in your browser tab.',
-              },
-              {
-                id: 'room-voice',
-                label: 'Microphone',
-                title: 'Voice or text',
-                description: 'Speak your answer or type it.',
-              },
-              {
-                id: 'room-rubric',
-                label: 'After the interview',
-                title: 'Hiring team review',
-                description: 'The team reviews your answers.',
-              },
-            ]}
-          />
-        </MagicBentoPanel>
+          <p className="mt-5 text-sm text-[var(--muted)]">
+            No invitation yet? Ask the recruiter to send you a link.
+          </p>
+        </CandidateAccess>
       )}
     </>
   );

@@ -1,0 +1,25 @@
+/* Work surfaces stay neutral. Keep the snow bank on the interview setup sheet. */
+[data-theme='light'] :is(.r1-workspace, .r1-setup-modal, .fh-admin, .fh-admin-login) {
+  --bg: #f6f7f3;
+  --surface: #fff;
+  --surface-subtle: #eff2ed;
+}
+:is(.r1-workspace, .r1-setup-modal, .fh-admin, .fh-admin-login) {
+  --header-bg: var(--surface);
+  --fh-pane: var(--surface);
+  --radius-btn: 8px;
+}
+.r1-workspace .r1-workbench-role {
+  background: var(--paper-green);
+}
+.r1-workspace .r1-workbench-role::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 28px;
+  background:
+    radial-gradient(ellipse 80% 95% at 98% 110%, var(--surface) 99%, transparent 100%),
+    radial-gradient(ellipse 85% 70% at 23% 110%, var(--surface) 99%, transparent 100%);
+}

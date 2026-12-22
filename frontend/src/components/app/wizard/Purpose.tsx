@@ -16,15 +16,14 @@ export function Purpose({ model }: { model: RoleWizardModel }) {
     <>
       <div className="space-y-6">
         <div>
-          <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
-            Hiring / Assessment Purpose
-          </p>
+          <p className="font-mono text-xs text-[var(--muted)]">What are you hiring for?</p>
           <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {PURPOSE_OPTIONS.map((opt) => {
               const selected = purpose === opt.key;
               return (
                 <button
                   key={opt.key}
+                  aria-pressed={selected}
                   type="button"
                   onClick={() => setPurpose(opt.key)}
                   className="rounded-[10px] border p-3.5 text-left transition-colors"
@@ -42,20 +41,21 @@ export function Purpose({ model }: { model: RoleWizardModel }) {
         </div>
 
         <div>
-          <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
-            Target Screening Duration ({maxMinutes} min)
+          <p className="font-mono text-xs text-[var(--muted)]">
+            Interview length ({maxMinutes} min)
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {DURATION_PRESETS.map((mins) => (
               <button
                 key={mins}
+                aria-pressed={maxMinutes === mins}
                 type="button"
                 onClick={() => setMaxMinutes(mins)}
                 className="rounded-[8px] border px-3 py-1.5 font-mono text-[12px]"
                 style={{
                   backgroundColor: maxMinutes === mins ? 'var(--accent)' : 'var(--bg)',
                   borderColor: maxMinutes === mins ? 'var(--accent)' : 'var(--border)',
-                  color: maxMinutes === mins ? '#ffffff' : 'var(--text)',
+                  color: maxMinutes === mins ? 'var(--button-ink)' : 'var(--text)',
                 }}
               >
                 {mins} min

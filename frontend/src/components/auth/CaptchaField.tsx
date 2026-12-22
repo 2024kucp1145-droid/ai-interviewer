@@ -18,7 +18,7 @@ interface CaptchaFieldProps {
 export function CaptchaField({ onPayloadChange, refreshSignal = 0 }: CaptchaFieldProps) {
   const [challenge, setChallenge] = useState<CaptchaChallengeResponse | null>(null);
   const [answer, setAnswer] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const loadChallenge = useCallback(async () => {
     setLoading(true);
@@ -39,6 +39,22 @@ export function CaptchaField({ onPayloadChange, refreshSignal = 0 }: CaptchaFiel
   useEffect(() => {
     loadChallenge();
   }, [loadChallenge, refreshSignal]);
+
+  // Reserve the same space as the check so the actions below it stay under the pointer.
+  if (loading && !challenge) {
+    return (
+      <div
+        role="status"
+        className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3.5"
+      >
+        <span className="flex items-center gap-1.5 font-mono text-[var(--muted)]">
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          Loading verification…
+        </span>
+        <div className="mt-2.5 h-[44px] rounded-lg bg-[var(--surface)]" aria-hidden="true" />
+      </div>
+    );
+  }
 
   if (!challenge || !challenge.enabled || challenge.provider === 'disabled') {
     return null;

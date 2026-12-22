@@ -1,0 +1,118 @@
+.fh-title .fh-invitation {
+  display: inline-flex;
+  gap: 0.36em;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 12px;
+  color: white;
+  font-size: 15px;
+  font-weight: 500;
+  text-shadow: 0 1px 6px #10231c;
+  text-decoration: none;
+}
+.fh-title .fh-invitation span {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.fh-candidate-nav {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 24px;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--fh-edge);
+  background: var(--surface);
+  border-radius: 12px;
+}
+.fh-candidate-nav a,
+.fh-hiring-tabs a {
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--muted);
+  text-align: center;
+}
+.fh-candidate-nav a {
+  padding: 0 clamp(10px, 3vw, 22px);
+  border-radius: 8px;
+}
+:is(.fh-candidate-nav, .fh-hiring-tabs) a:hover {
+  color: var(--accent);
+}
+:is(.fh-candidate-nav, .fh-hiring-tabs) [aria-current='page'] {
+  color: var(--accent);
+  background: var(--accent-tint);
+}
+.fh-hiring-tabs {
+  display: none;
+}
+.fh-candidate main,
+.fh-interview main,
+.fh-access-form,
+.r1-workspace h1 {
+  overflow-wrap: anywhere;
+}
+:is(.r1-workspace, .fh-access, .fh-interview, .fh-candidate, .r1-public, .fh-home)
+  :is(a, button, input, textarea, select, summary):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.fh-home .fh-title :focus-visible {
+  outline-color: white;
+}
+@media (max-width: 1023px) {
+  .fh-hiring-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 4px 8px;
+    gap: 2px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .fh-hiring-tabs a {
+    flex-direction: column;
+    min-height: 48px;
+    gap: 4px;
+    font-size: clamp(12px, 3vw, 14px);
+    border-radius: 12px;
+  }
+}
+@media (max-width: 640px) {
+  :is(.r1-workspace, .fh-access, .fh-interview, .fh-candidate, .r1-public)
+    :is(input:not([type='checkbox'], [type='radio']), textarea, select) {
+    font-size: 16px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .fh-candidate-nav {
+    margin-bottom: 18px;
+  }
+  .fh-candidate-nav a {
+    font-size: 13px;
+  }
+  .fh-title .fh-invitation {
+    margin-top: 6px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .fh-interview[data-stage='entry'] {
+    position: relative;
+  }
+  .fh-interview[data-stage='entry'] main {
+    padding-bottom: 80px;
+  }
+  .fh-interview[data-stage='entry'] .fh-float:has(.fh-launch) {
+    position: absolute;
+  }
+}

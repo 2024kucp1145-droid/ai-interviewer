@@ -1,0 +1,624 @@
+/* One open spread for recruiter access, invitations and private reports. */
+.fh-guest {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+.fh-account {
+  flex: 1;
+}
+.fh-account,
+.fh-guest > main,
+.fh-interview[data-stage='entry'] main {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  padding: clamp(32px, 5vh, 64px) clamp(16px, 4vw, 64px) 80px;
+  margin: auto;
+}
+.fh-spread {
+  width: min(100%, 1110px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(430px, 0.95fr);
+  gap: clamp(44px, 6vw, 96px);
+  align-items: center;
+}
+.fh-opening {
+  text-align: center;
+}
+.fh-opening h2 {
+  font: 400 clamp(44px, 4.8vw, 68px)/1.03 var(--heading-face);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+.fh-opening em,
+.r1-workbench-role em {
+  display: block;
+  color: var(--accent);
+}
+.fh-opening p {
+  max-width: 39ch;
+  margin: 20px auto 0;
+  color: var(--muted);
+  text-wrap: pretty;
+  font-size: 17px;
+}
+.fh-opening :is(img, video) {
+  margin: 32px auto 0;
+  width: 100%;
+  mask-image: radial-gradient(ellipse 70% 70%, black 67%, transparent 100%);
+}
+[data-theme='dark'] .fh-opening :is(img, video) {
+  border-radius: 18px;
+  mask-image: none;
+}
+:where([data-page='join']) .fh-opening img {
+  max-width: 300px;
+  mask-image: linear-gradient(black 85%, transparent 99%);
+}
+.fh-opening .fh-note {
+  width: min(78%, 336px);
+  margin: 24px auto 0;
+}
+.fh-paper-stack,
+.r1-workbench {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+.fh-paper-stack::before,
+.fh-paper-stack::after,
+.r1-workbench::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 4px 5px;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--paper-green);
+  transform: translateY(-8px) rotate(1.6deg);
+  pointer-events: none;
+}
+.fh-paper-stack::after {
+  background: color-mix(in srgb, var(--surface), var(--marker) 22%);
+  transform: translateY(-4px) rotate(-1.3deg);
+}
+.r1-workbench::before {
+  transform: translateY(-4px) rotate(-0.55deg);
+}
+.fh-paper-form {
+  padding: clamp(24px, 3vw, 36px);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 15px;
+  box-shadow: var(--glass-edge);
+  overflow-wrap: anywhere;
+}
+.fh-paper-form .fh-candidate-nav {
+  margin-inline: 0;
+}
+.fh-paper-form .fh-candidate-nav,
+.fh-email-method {
+  background: var(--surface-subtle);
+  border-radius: 12px;
+  border: 0;
+  width: 100%;
+}
+.fh-paper-form .fh-candidate-nav a {
+  flex: 1;
+  padding: 0 5px;
+  border-radius: 9px;
+}
+.fh-paper-form .fh-candidate-nav [aria-current] {
+  background: var(--surface);
+  box-shadow: var(--glass-edge);
+}
+.fh-paper-form [role='status'] {
+  margin-top: 16px;
+}
+.fh-paper-form label {
+  font-weight: 600;
+}
+.fh-paper-form .r1-btn-primary,
+.fh-paper-form .r1-btn-secondary {
+  border-radius: 8px;
+}
+.fh-account .fh-paper-form input {
+  font-size: 16px;
+}
+.r1-public.fh-access .fh-paper-form h1,
+.fh-paper-form h1,
+.fh-candidate .fh-reports h1,
+.fh-interview:not([data-stage='live']) main h1,
+.r1-workspace > div > header h1,
+.r1-setup-modal h1,
+.r1-workspace .r1-workbench h2,
+.r1-workspace .fh-starter h2,
+.fh-reports .font-display {
+  font: 400 clamp(32px, 3vw, 44px)/1.1 var(--heading-face);
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+
+.fh-account .fh-access-title,
+.fh-reports .fh-candidate-title {
+  justify-content: flex-start;
+}
+.fh-guest > main:has(form) .fh-paper-form {
+  margin-top: 0;
+}
+.fh-access-header button {
+  place-items: center;
+  flex-shrink: 0;
+}
+.fh-access-header .fh-switch-access {
+  text-align: right;
+  line-height: 1.25;
+}
+.fh-access-header .r1-brand {
+  white-space: nowrap;
+}
+
+/* Workspace, reports and the interview room use the same inks, even on grouped panels. */
+:is(.r1-workspace, .r1-setup-modal, .fh-interview, .fh-candidate) .magic-bento__card {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--glass-edge);
+  --mb-muted: var(--muted);
+}
+:is(.r1-workspace, .fh-interview, .fh-candidate, .r1-setup-modal) {
+  --fh-shadow: var(--glass-edge);
+  --fh-pane: var(--surface);
+  --radius-btn: 8px;
+}
+.r1-workspace > aside {
+  background: var(--surface) !important;
+  box-shadow: none;
+}
+.r1-workspace > div > header {
+  padding-block: 12px;
+}
+.r1-workspace > div > header h1 {
+  font: 500 clamp(24px, 2.2vw, 32px)/1.15 var(--font-display);
+}
+.r1-workspace .r1-workbench .magic-bento__card {
+  border-color: var(--border-strong);
+}
+.r1-workspace .r1-workbench-role {
+  --text: inherit;
+  --muted: inherit;
+  --accent: inherit;
+  --accent-btn: inherit;
+  --accent-btn-hover: inherit;
+  --button-ink: inherit;
+  background: var(--paper-green);
+  padding: clamp(20px, 2vw, 32px);
+  color: var(--text);
+  gap: 8px;
+}
+.r1-workbench-role::before {
+  content: none;
+}
+.r1-workspace .r1-workbench h2 {
+  font-size: clamp(28px, 2.5vw, 36px);
+  max-width: none;
+}
+.r1-workspace .r1-workbench-tasks h2,
+.fh-reports .font-display {
+  font-size: 34px;
+}
+.r1-workspace .r1-workbench-role select,
+.r1-workbench-role option {
+  background: var(--surface);
+  color: var(--text);
+  color-scheme: inherit;
+  border-radius: 10px;
+}
+.r1-workspace .r1-workbench .r1-btn-primary,
+.r1-workspace .r1-workbench .r1-btn-secondary {
+  border-radius: 8px;
+}
+.fh-workshop-actions a {
+  color: var(--accent);
+}
+.r1-workbench-role .fh-note {
+  width: min(145px, 42%);
+  align-self: flex-end;
+  margin-bottom: -22px;
+}
+.fh-workshop-guide {
+  background: none;
+}
+.fh-workshop-guide .fh-note {
+  width: min(68%, 265px);
+  margin: 4px auto 20px;
+}
+.fh-workshop-guide [role='group'] {
+  background: var(--surface-subtle);
+}
+.fh-metrics .magic-bento__card p.font-display,
+.fh-report-owner dd,
+.fh-report .fh-score-value {
+  font: 500 32px/1.15 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  letter-spacing: -0.015em;
+}
+.fh-report-owner .magic-bento__panel-body {
+  background: var(--paper-green);
+}
+.fh-reports .fh-report-list article {
+  border-radius: 12px;
+}
+.fh-report-list summary {
+  color: var(--accent);
+}
+.fh-report-list summary svg {
+  transition: rotate 0.25s;
+}
+.fh-team-decision[open] > summary > svg {
+  rotate: 180deg;
+}
+.fh-candidate .fh-report-list article {
+  overflow-wrap: anywhere;
+}
+.fh-interview .r1-interview-progress {
+  border: 1px solid var(--border);
+  padding: 4px;
+  gap: 4px;
+}
+.fh-interview .r1-interview-progress li {
+  font: 600 14px/1.3 var(--font-sans);
+  align-content: center;
+}
+.fh-interview .r1-interview-progress [aria-current='step'] {
+  background: var(--accent-tint);
+  color: var(--accent);
+}
+.fh-interview:not([data-stage='live']) .fh-room-pages .font-mono {
+  font: 500 14px/1.4 var(--font-sans);
+  color: var(--accent);
+}
+.fh-interview:not([data-stage='live']) .fh-room-pages .magic-bento__card:has(h1) {
+  border-color: var(--border-strong);
+}
+
+.fh-reports .fh-report-list summary {
+  min-height: 36px;
+  align-content: center;
+}
+.fh-report-list .fh-report summary {
+  color: var(--text);
+}
+.fh-interview[data-stage='live'] .fh-room-pages h1 {
+  font-size: clamp(23px, 2.2vw, 30px);
+  line-height: 1.24;
+  letter-spacing: -0.02em;
+}
+.fh-interview[data-stage='live'] .fh-room-pages button {
+  min-height: 40px;
+}
+.fh-interview[data-stage='live'] .fh-room-pages .magic-bento__card:has(h1) {
+  border-top: 3px solid var(--accent);
+}
+.fh-interview[data-stage='live'] .fh-room-pages h1,
+.fh-interview[data-stage='live'] .fh-room-pages .magic-bento__card {
+  animation: none;
+}
+.fh-account .fh-paper-form :is(input, textarea)::placeholder,
+.fh-spread input::placeholder {
+  color: var(--muted);
+}
+.fh-account .fh-paper-form .fh-email-method button {
+  min-height: 44px;
+}
+
+/* Keep motion local to illustrations, dialogs and controls. */
+@keyframes fh-unfold {
+  from {
+    opacity: 0;
+    transform: perspective(1100px) translateY(12px) rotateX(-5deg) rotateZ(-0.6deg);
+  }
+}
+@keyframes fh-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes fh-write {
+  0% {
+    transform: translate(-36px, -18px) rotate(-12deg);
+  }
+  55% {
+    transform: translate(-18px, 3px) rotate(2deg);
+  }
+}
+@keyframes fh-send {
+  from {
+    opacity: 0;
+    transform: translate(-48px, 25px) rotate(-15deg);
+  }
+}
+@keyframes fh-sound-ink {
+  from {
+    transform: scaleY(0.18);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fh-note-pages {
+    animation: fh-unfold 0.48s cubic-bezier(0.19, 0.8, 0.32, 1) backwards;
+    transform-origin: center 14%;
+  }
+  .fh-note-check {
+    stroke-dasharray: 1;
+    animation: fh-draw 0.27s ease-out backwards;
+  }
+  .fh-note-wave path + path {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: fh-sound-ink 0.4s ease-in-out 3 alternate;
+  }
+  .fh-note-pencil {
+    animation: fh-write 0.8s 0.2s ease-out backwards;
+  }
+  .fh-note-flight {
+    animation: fh-send 0.65s 0.1s ease-out backwards;
+  }
+  .fh-report-list details[open] > div:not(.fh-report) {
+    animation: fh-rise 0.36s ease-out backwards;
+  }
+  .r1-workspace .r1-btn-primary svg,
+  .fh-paper-form .r1-btn-primary svg {
+    transition: transform var(--feedback);
+  }
+  :is(.r1-workspace, .fh-paper-form) .r1-btn-primary:hover svg {
+    transform: translateX(2px);
+  }
+}
+@media (max-width: 1199px) and (min-width: 901px) {
+  .r1-workbench-layout {
+    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+  }
+  .r1-workbench-tasks {
+    padding: 18px;
+  }
+  .r1-workbench-tasks li {
+    gap: 10px;
+  }
+  .r1-workbench-tasks .r1-btn-secondary {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .fh-spread {
+    max-width: 516px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .fh-opening {
+    grid-row: 2;
+  }
+  .fh-opening h2,
+  .fh-opening p {
+    display: none;
+  }
+  .fh-spread .fh-opening :is(img, video, .fh-note) {
+    width: auto;
+    height: clamp(84px, 15vh, 128px);
+    margin: 24px auto 0;
+    max-width: 100%;
+    object-fit: contain;
+  }
+  .r1-workbench-role .fh-note {
+    width: 120px;
+    margin: 0 0 -58px;
+  }
+  .fh-workshop-guide .fh-note {
+    height: 112px;
+  }
+}
+@media (max-width: 640px) {
+  .fh-interview[data-stage='entry'] main,
+  .fh-guest > main,
+  .fh-account {
+    padding-top: 34px;
+  }
+  .fh-account .fh-paper-form,
+  .fh-spread .fh-paper-form {
+    padding: 24px 20px;
+  }
+  .fh-paper-form .fh-candidate-nav a {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .r1-public.fh-access .fh-paper-form h1,
+  .fh-paper-form h1,
+  .fh-candidate .fh-reports h1,
+  .fh-interview:not([data-stage='live']) main h1 {
+    font-size: clamp(31px, 9.2vw, 39px);
+  }
+  .fh-interview:not([data-stage='live']) .magic-bento__panel-body {
+    padding: 20px;
+  }
+  .fh-report-owner dd {
+    font-size: 32px;
+  }
+  .r1-workbench-role .fh-note {
+    width: 90px;
+    margin: 0 0 -45px;
+  }
+  .r1-workbench-role:has(.fh-note) h2 {
+    width: calc(100% - 82px);
+  }
+  .r1-workspace .r1-workbench h2 {
+    font-size: 32px;
+  }
+  .r1-workspace .r1-workbench-role {
+    padding: 20px;
+  }
+  .r1-workbench-role .fh-workshop-actions {
+    gap: 6px 12px;
+  }
+  .r1-workbench-role .fh-workshop-actions .r1-btn-primary {
+    padding-inline: 12px;
+  }
+  .r1-workbench-role .fh-workshop-actions a {
+    font-size: 14px;
+  }
+  .fh-workshop-guide .fh-note {
+    height: 100px;
+  }
+
+  .r1-workbench-tasks li {
+    gap: 8px;
+  }
+}
+@media (max-width: 370px) {
+  .fh-spread .fh-paper-form {
+    padding: 20px 14px;
+  }
+  .fh-paper-form .fh-candidate-nav a {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .fh-paper-form .fh-candidate-nav svg {
+    display: none;
+  }
+  .fh-provider-row button {
+    padding-inline: 6px;
+    gap: 5px;
+  }
+  .r1-workspace .r1-workbench-role h2 {
+    font-size: 29px;
+  }
+  .r1-workbench-role .fh-note {
+    width: 70px;
+    margin-bottom: -38px;
+  }
+  .r1-workbench-role:has(.fh-note) h2 {
+    width: calc(100% - 62px);
+  }
+}
+
+/* Dark and light tabs follow the sheet on which they appear. */
+:is(.fh-account, .r1-workspace) .pill-nav {
+  --pn-surface: var(--surface-subtle) !important;
+  --pn-text: var(--muted) !important;
+  --pn-strong: var(--text) !important;
+  --pn-edge: var(--border) !important;
+  --pn-pill: var(--accent) !important;
+  --pn-pill-ink: var(--button-ink) !important;
+  --pn-shadow: none !important;
+}
+.fh-confirm.fh-access {
+  display: grid;
+}
+.fh-confirm .magic-bento__card {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+.fh-confirm h1,
+.fh-room-pages [aria-label='Interview report'] h2 {
+  font: 400 34px/1.1 var(--heading-face);
+}
+.r1-workspace-body {
+  container-type: inline-size;
+}
+@container (min-width: 320px) and (max-width: 801px) {
+  .fh-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@container (max-width: 419px) {
+  .fh-metrics .magic-bento__content {
+    padding: 12px;
+    overflow-wrap: anywhere;
+  }
+  .fh-metrics .magic-bento__card p.font-display {
+    font-size: 32px;
+  }
+  .fh-metrics .magic-bento__card svg {
+    display: none;
+  }
+}
+/* Leave the entire width of a field and its password toggle usable. */
+#root:has(> :is(.fh-access, .r1-workspace)) {
+  position: relative;
+}
+@media (max-width: 1279px) {
+  .fh-access ~ .fh-float:has(> .fh-launch),
+  .r1-workspace ~ .fh-float:has(> .fh-launch),
+  :is(.fh-candidate, .fh-interview:not([data-stage='live'])) .fh-float:has(> .fh-launch) {
+    position: absolute;
+  }
+  .fh-interview:not([data-stage='live']) main {
+    padding-bottom: 84px;
+  }
+}
+@media (min-width: 1280px) {
+  .r1-workspace ~ .fh-float > .fh-launch {
+    padding: 0;
+  }
+  .r1-workspace ~ .fh-float > .fh-launch span {
+    display: none;
+  }
+  .r1-workspace-body {
+    padding-right: 76px;
+  }
+}
+
+/* Carry the same sheet through the interview editor and invitation preview. */
+.r1-workspace .stepper {
+  --stepper-frame: var(--surface) !important;
+  --stepper-well: var(--surface-subtle) !important;
+  --stepper-track: var(--border) !important;
+  --stepper-tile: var(--surface) !important;
+  --stepper-ink: var(--text) !important;
+  --stepper-muted: var(--muted) !important;
+  --stepper-faint: var(--border-strong) !important;
+}
+.r1-workspace dialog h2.font-display {
+  font: 400 clamp(30px, 3vw, 38px)/1.1 var(--heading-face);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .r1-workspace dialog[open] > div {
+    animation: fh-unfold 0.33s ease-out backwards;
+  }
+}
+
+/* In fullscreen the free end of the toolbar keeps Help clear of the answer box. */
+@media (max-width: 919px) {
+  .fh-interview[data-stage='live'] > header > .r1-container {
+    padding-left: 74px;
+  }
+  .fh-interview[data-stage='live'] .fh-float:has(> .fh-launch) {
+    inset: 9px auto auto 14px;
+  }
+  .fh-interview[data-stage='live'] .fh-launch {
+    padding: 0;
+  }
+}
+.fh-progress progress {
+  appearance: none;
+  border: 0;
+  background: var(--surface-subtle);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.fh-progress progress::-webkit-progress-bar {
+  background: var(--surface-subtle);
+}
+.fh-progress progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 8px;
+}
+.fh-progress progress::-moz-progress-bar {
+  background: var(--accent);
+  border-radius: 8px;
+}

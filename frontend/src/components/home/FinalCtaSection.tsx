@@ -1,52 +1,42 @@
 import { ArrowRight } from 'lucide-react';
-import { RevealBlock } from '@/components/home/RevealBlock';
-import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import { Link } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
 
-interface FinalCtaSectionProps {
-  onStartTrial: () => void;
-}
-
-export function FinalCtaSection({ onStartTrial }: FinalCtaSectionProps) {
+export function FinalCtaSection({ onStartTrial }: { onStartTrial: () => void }) {
+  const { isAuthenticated } = useAuth();
   return (
-    <section className="r1-section bg-[var(--bg)]" aria-labelledby="cta-heading">
+    <section className="fh-finale" aria-labelledby="cta-heading">
       <div className="r1-container">
-        <RevealBlock>
-          <MagicBentoPanel
-            tone="dark"
-            radius={14}
-            bodyClassName="flex flex-col justify-between gap-8 p-8 md:flex-row md:items-center md:p-12"
-            style={{
-              color: 'var(--code-text)',
-            }}
-          >
-            <div className="max-w-[54ch]">
-              <h2
-                id="cta-heading"
-                className="mt-2 font-display text-[36px] leading-[1.06] tracking-[-0.02em] md:text-[46px]"
-                style={{ color: 'var(--code-text)' }}
-              >
-                Run your first interview
-              </h2>
-              <p className="mt-3 text-[16px] leading-[1.6]" style={{ color: 'var(--code-muted)' }}>
-                Choose a role and send your first candidate an interview link.
-              </p>
-            </div>
-
-            <div className="flex shrink-0 flex-wrap items-center gap-3">
-              <button type="button" onClick={onStartTrial} className="r1-btn-primary">
-                Start free trial
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <a
-                href="#sample-scorecard"
-                className="inline-flex h-[44px] items-center justify-center rounded-[8px] border border-white/20 px-4.5 text-[15px] font-medium no-underline transition-colors hover:bg-white/10"
-                style={{ color: 'var(--code-text)' }}
-              >
-                See sample scorecard
-              </a>
-            </div>
-          </MagicBentoPanel>
-        </RevealBlock>
+        <svg
+          className="fh-plane"
+          viewBox="0 0 320 112"
+          fill="none"
+          aria-hidden="true"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 90C95 117 111 25 70 49S133 139 209 54" strokeDasharray="5 7" />
+          <g>
+            <path d="M190 38L296 9L265 84L237 61L219 74L218 52Z" fill="var(--marker)" />
+            <path d="M219 74L218 52L296 9L230 56Z" fill="var(--surface)" />
+            <path d="M230 56L237 61M212 16L239 11M276 91L285 67" />
+          </g>
+        </svg>
+        <h2 id="cta-heading">
+          Ready to <em>try it?</em>
+        </h2>
+        <p>Test your interview before you send the link.</p>
+        <div className="flex flex-wrap justify-center items-center gap-4">
+          <button type="button" onClick={onStartTrial} className="r1-btn-primary">
+            {isAuthenticated ? 'Open workspace' : 'Start for free'}{' '}
+            <ArrowRight size={16} aria-hidden="true" />
+          </button>
+          <Link to="/pricing" className="fh-text-link">
+            View pricing
+          </Link>
+        </div>
       </div>
     </section>
   );

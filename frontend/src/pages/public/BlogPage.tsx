@@ -4,7 +4,6 @@ import { ArrowLeft, ArrowRight, Clock, Search } from 'lucide-react';
 import { RichContent } from '@/components/shared/RichContent';
 import { PageShell } from '@/components/layout/PageShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
-import PillNav from '@/components/reactbits/PillNav';
 import { apiFetch } from '@/lib/api';
 import { isSafeUrl } from '@/lib/sanitizeHtml';
 import { useDocumentHead } from '@/lib/seo';
@@ -114,7 +113,7 @@ export function BlogPage() {
           <div className="r1-container max-w-[820px]">
             <Link
               to="/blog"
-              className="inline-flex items-center gap-2 font-mono text-[12px] uppercase text-[var(--muted)] no-underline hover:text-[var(--text)]"
+              className="inline-flex items-center gap-2 font-mono text-[12px] text-[var(--muted)] no-underline hover:text-[var(--text)]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               All hiring guides
@@ -131,7 +130,7 @@ export function BlogPage() {
               </MagicBentoPanel>
             ) : (
               <article className="r1-reading-column mt-6">
-                <div className="flex flex-wrap items-center gap-3 font-mono text-[12px] uppercase text-[var(--accent)]">
+                <div className="flex flex-wrap items-center gap-3 font-mono text-[12px] text-[var(--accent)]">
                   <span>{articleDetail.category}</span>
                   {articleDetail.read_time && (
                     <span className="inline-flex items-center gap-1 text-[var(--muted)]">
@@ -174,7 +173,7 @@ export function BlogPage() {
                       .map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 font-mono text-[11px] text-[var(--muted)]"
+                          className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 font-mono text-xs text-[var(--muted)]"
                         >
                           {tag}
                         </span>
@@ -194,7 +193,6 @@ export function BlogPage() {
                       rowHeight={128}
                       autoHeight
                       interactive
-                      enableTilt
                       intro={false}
                       textAutoHide={false}
                       gap={14}
@@ -205,7 +203,7 @@ export function BlogPage() {
                         href: `/blog/${encodeURIComponent(item.slug)}`,
                         content: (
                           <div>
-                            <span className="font-mono text-[11px] uppercase text-[var(--accent)]">
+                            <span className="font-mono text-xs text-[var(--accent)]">
                               {item.category}
                             </span>
                             <h3 className="mt-2 text-[17px] font-semibold text-[var(--text)]">
@@ -227,34 +225,41 @@ export function BlogPage() {
 
   return (
     <PageShell>
-      <section className="r1-section">
+      <section className="r1-section fh-guides">
         <div className="r1-container">
           <h1 className="mt-2.5 max-w-[18ch] font-display text-[44px] leading-[1.03] tracking-[-0.02em] text-[var(--text)] md:text-[60px]">
             Hiring guides
           </h1>
+          <p className="mt-3 text-[var(--muted)]">
+            Practical advice for planning interviews and reviewing answers.
+          </p>
 
           {/* Filters */}
           <div className="mt-8 flex flex-col justify-between gap-4 border-y border-[var(--border)] py-4 md:flex-row md:items-center">
-            <div className="min-w-0 flex-1">
-              <PillNav
-                ariaLabel="Filter playbooks by category"
-                tabs
-                layout="joined"
-                size="sm"
-                surface="solid"
-                itemStyle="text"
-                hoverEffect="glide"
-                indicator="pill"
-                accent
-                intro={false}
-                collapse="auto"
-                activeValue={selectedCategory}
-                items={['All', ...categories.map((c) => c.category)].map((cat) => ({
-                  value: cat,
-                  label: cat,
-                }))}
-                onValueChange={(cat) => setSelectedCategory(cat)}
-              />
+            <div
+              role="tablist"
+              aria-label="Filter guides by category"
+              className="flex min-w-0 flex-1 flex-wrap gap-1.5"
+            >
+              {['All', ...categories.map((c) => c.category)].map((cat) => {
+                const active = selectedCategory === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`min-h-[36px] cursor-pointer rounded-[8px] border px-3.5 text-sm font-medium transition-colors duration-150 ${
+                      active
+                        ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--button-ink)]'
+                        : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] hover:border-[var(--border-strong)] hover:text-[var(--text)]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                );
+              })}
             </div>
 
             <div className="relative w-full md:w-72">
@@ -266,14 +271,15 @@ export function BlogPage() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search playbooks..."
+                placeholder="Search hiring guides"
+                aria-label="Search hiring guides"
                 className="h-[40px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--surface)] pr-3 pl-9 text-[14px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
           </div>
 
           {loading ? (
-            <p className="mt-10 font-mono text-[14px] text-[var(--muted)]">Loading articles...</p>
+            <p className="mt-10 font-mono text-[14px] text-[var(--muted)]">Loading articles…</p>
           ) : listError ? (
             <div
               role="alert"
@@ -291,7 +297,22 @@ export function BlogPage() {
             </div>
           ) : articles.length === 0 ? (
             <p className="mt-10 text-[16px] text-[var(--muted)]">
-              No guides match this search. Try another category or search term.
+              {query || selectedCategory !== 'All' ? (
+                <>
+                  No guides match your search.{' '}
+                  <button
+                    className="r1-btn-secondary"
+                    onClick={() => {
+                      setQuery('');
+                      setSelectedCategory('All');
+                    }}
+                  >
+                    Clear filters
+                  </button>
+                </>
+              ) : (
+                'No hiring guides have been published yet.'
+              )}
             </p>
           ) : (
             <MagicBento
@@ -301,7 +322,6 @@ export function BlogPage() {
               rowHeight={230}
               autoHeight
               interactive
-              enableTilt
               intro={false}
               textAutoHide={false}
               gap={18}
@@ -313,7 +333,7 @@ export function BlogPage() {
                 content: (
                   <div className="flex h-full flex-col justify-between">
                     <div>
-                      <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                      <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
                         <span style={{ color: 'var(--accent)' }}>{item.category}</span>
                         <span>{item.read_time || '5 min read'}</span>
                       </div>

@@ -1,3 +1,5 @@
+import { claimRegistration } from '../privacy/age.js';
+import { needsAge } from '../privacy/store.js';
 import crypto from 'crypto';
 import { hiringBlocked } from '../interview/hiring.js';
 import { db } from '../db/database.js';
@@ -116,7 +118,18 @@ export function registerPublicJobsRoutes(app) {
   app.post('/public/jobs/:id/start', async (req, res) => {
     try {
       const jobId = req.params.id;
-      const { name, email, phone, resume_text, source = 'external_link', jobData } = req.body;
+      const { name, email, phone, resume_text, source = 'external_link' } = req.body || {};
+      if (
+        [name, email, phone, source].some(
+          (value) =>
+            value != null &&
+            (typeof value !== 'string' || value.length > 254 || /[<>\x00-\x1f]/.test(value)),
+        ) ||
+        (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) ||
+        (phone && !/^[+()\d .-]{5,32}$/.test(phone.trim())) ||
+        (resume_text != null && (typeof resume_text !== 'string' || resume_text.length > 500000))
+      )
+        return res.status(400).json({ error: 'Check your name, contact details and resume.' });
 
       if (!email && !phone) {
         return res
@@ -128,31 +141,6 @@ export function registerPublicJobsRoutes(app) {
       if (!job) {
         await hydrateJobByIdFromPostgres(jobId);
         job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
-      }
-
-      // Rehydrate if jobData passed from client
-      if (!job && jobData) {
-        try {
-          const orgId = jobData.org_id || 'org_default';
-          db.prepare(
-            `INSERT OR IGNORE INTO organizations (id, name, plan, included_interviews) VALUES (?, ?, 'free_trial', 10)`,
-          ).run(orgId, jobData.company_name || 'Technical Hiring Team');
-          db.prepare(
-            `
-          INSERT OR REPLACE INTO jobs (id, org_id, title, jd_text, skills, category, max_minutes, max_questions, show_timer, auto_submit_timer)
-          VALUES (?, ?, ?, 'Technical Assessment', ?, ?, ?, ?, 1, 1)
-        `,
-          ).run(
-            jobId,
-            orgId,
-            jobData.title || 'Technical Assessment',
-            jobData.skills || 'Core Skills',
-            jobData.category || 'Software & Tech',
-            jobData.max_minutes || 15,
-            jobData.max_questions || 6,
-          );
-          job = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
-        } catch (e) {}
       }
 
       if (!job) return res.status(404).json({ error: 'Interview round not found or has expired.' });
@@ -178,6 +166,8 @@ export function registerPublicJobsRoutes(app) {
       const cleanPhone = (phone || '').trim();
 
       const candidateId = 'cand_' + crypto.randomUUID();
+      if (!(await claimRegistration(job.id, cleanEmail, req.body.ageNonce, candidateId)))
+        return needsAge(res);
       const interviewId = 'int_' + crypto.randomUUID();
 
       // Link expiration: duration + 7 days buffer (10080 minutes)

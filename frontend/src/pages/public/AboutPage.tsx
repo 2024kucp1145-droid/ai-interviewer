@@ -18,8 +18,7 @@ interface HealthStatus {
 export function AboutPage() {
   useDocumentHead({
     title: 'How interview scoring works — FlexHire',
-    description:
-      'Learn how FlexHire enforces quote-verified AI scoring, zero audio storage privacy, AES-256-GCM BYOK encryption, and human-in-the-loop accountability.',
+    description: 'See how interview answers are scored and how recruiters review the results.',
   });
 
   const [health, setHealth] = useState<HealthStatus | null>(null);
@@ -35,7 +34,7 @@ export function AboutPage() {
       <section className="r1-section border-b border-[var(--border)]">
         <div className="r1-container">
           <h1 className="mt-2.5 max-w-[18ch] font-display text-[44px] leading-[1.03] tracking-[-0.02em] text-[var(--text)] md:text-[60px]">
-            How FlexHire scores interviews
+            How scoring works
           </h1>
           <p className="mt-4 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--muted)]">
             FlexHire organizes interview answers by skill and suggests scores. Recruiters review the
@@ -43,21 +42,20 @@ export function AboutPage() {
           </p>
 
           <MagicBento
-            className="mt-12"
+            className="mt-8"
             columns={3}
             minCellWidth={230}
-            rowHeight={200}
+            rowHeight={148}
             autoHeight
             interactive
-            enableTilt
-            enableMagnetism
+            enableMagnetism={false}
             textAutoHide={false}
-            gap={14}
-            radius={14}
+            gap={16}
+            radius={12}
             items={[
               {
                 id: 'zero-audio',
-                label: 'Privacy-First Media',
+                label: 'Voice answers',
                 icon: <MicOff className="h-4 w-4 text-[var(--accent)]" />,
                 title: 'How voice answers are stored',
                 description:
@@ -65,7 +63,7 @@ export function AboutPage() {
               },
               {
                 id: 'byok-vault',
-                label: 'Enterprise Security',
+                label: 'Workspace settings',
                 icon: <KeyRound className="h-4 w-4 text-[var(--accent)]" />,
                 title: 'Your organization’s AI key',
                 description:
@@ -73,9 +71,9 @@ export function AboutPage() {
               },
               {
                 id: 'quote-verified',
-                label: 'Audit Trail',
+                label: 'Answer evidence',
                 icon: <Lock className="h-4 w-4 text-[var(--accent)]" />,
-                title: 'Quote-verified scoring',
+                title: 'Check the score',
                 description:
                   'FlexHire checks quoted passages against the transcript so reviewers can find the answers behind a score.',
               },
@@ -83,7 +81,7 @@ export function AboutPage() {
           />
 
           {/* Live Runtime Status */}
-          <MagicBentoPanel className="mt-12" bodyClassName="p-6" radius={12}>
+          <MagicBentoPanel className="mt-8" bodyClassName="p-6" radius={12}>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="font-sans text-[18px] font-semibold text-[var(--text)]">
@@ -96,17 +94,21 @@ export function AboutPage() {
               <div className="flex flex-wrap items-center gap-3 font-mono text-[12px]">
                 <span
                   className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold"
-                  style={{
-                    color: 'var(--status-green-text)',
-                    backgroundColor: 'var(--status-green-bg)',
-                  }}
+                  style={
+                    health?.status === 'ok'
+                      ? {
+                          color: 'var(--status-green-text)',
+                          backgroundColor: 'var(--status-green-bg)',
+                        }
+                      : undefined
+                  }
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  API {health?.status === 'ok' ? 'OK' : 'CHECKING'}
+                  {health?.status === 'ok' && <CheckCircle2 className="h-3.5 w-3.5" />}
+                  {health?.status === 'ok' ? 'Service online' : 'Status unconfirmed'}
                 </span>
                 {health?.checks?.postgres?.connected && (
                   <span className="rounded-full border border-[var(--border)] px-3 py-1 text-[var(--text)]">
-                    Supabase Postgres Connected
+                    Database connected
                   </span>
                 )}
               </div>

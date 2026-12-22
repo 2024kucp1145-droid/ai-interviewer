@@ -24,7 +24,7 @@ export function LegalPage({ doc }: LegalPageProps) {
         <div className="r1-container r1-reading-column">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 font-mono text-[12px] uppercase text-[var(--muted)] no-underline hover:text-[var(--text)]"
+            className="inline-flex items-center gap-2 font-mono text-[12px] text-[var(--muted)] no-underline hover:text-[var(--text)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to FlexHire
@@ -32,7 +32,7 @@ export function LegalPage({ doc }: LegalPageProps) {
 
           <div className="mt-6">
             <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-semibold uppercase"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-semibold uppercase"
               style={{
                 color: 'var(--status-green-text)',
                 backgroundColor: 'var(--status-green-bg)',
@@ -72,7 +72,6 @@ export function LegalPage({ doc }: LegalPageProps) {
             rowHeight={136}
             autoHeight
             interactive
-            enableTilt
             textAutoHide={false}
             gap={12}
             radius={12}
@@ -152,6 +151,18 @@ export function LegalPage({ doc }: LegalPageProps) {
                     the session.
                   </li>
                   <li>Recruiter decisions and feedback shared with the candidate.</li>
+                  <li>
+                    We record age eligibility for recruiter accounts and candidate records. Under
+                    18, a parent or guardian must confirm their relationship and give permission.
+                    Didit checks the adult’s ID, age, selfie and liveness. FlexHire retains the
+                    consent status, time, a hashed guardian email and a verification reference. We
+                    do not save the ID images or date of birth in these records.
+                  </li>
+                  <li>
+                    Use Unsubscribe in an email to stop optional invitations and updates. We keep a
+                    keyed email identifier to remember this choice. Sign-in, security, support and
+                    consent requests remain available.
+                  </li>
                 </ul>
               </section>
               <section>

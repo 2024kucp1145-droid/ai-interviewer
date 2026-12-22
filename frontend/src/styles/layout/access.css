@@ -1,0 +1,528 @@
+.fh-access {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+.fh-access-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px clamp(16px, 5vw, 84px);
+  border-bottom: 1px solid var(--border);
+}
+.fh-access-header > a {
+  display: inline-flex;
+  align-items: center;
+}
+.fh-access-header button,
+.fh-switch-access {
+  justify-content: center;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 42px;
+}
+.fh-switch-access {
+  margin-left: auto;
+  color: var(--accent);
+}
+.fh-access-header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-btn);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  cursor: pointer;
+}
+.fh-auth {
+  flex: 1;
+  width: min(1100px, 93%);
+  align-self: center;
+  display: grid;
+  grid-template-columns: 1fr 1.06fr;
+  align-items: center;
+  gap: clamp(26px, 4vw, 62px);
+  padding: 44px 0 80px;
+}
+.fh-auth .magic-bento__card {
+  height: auto;
+}
+.fh-access .magic-bento__card,
+.fh-admin-login .magic-bento__card,
+.fh-candidate .magic-bento__card:has(form) {
+  transform: none;
+}
+.fh-auth-art {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: clamp(26px, 3.2vw, 40px);
+  border-radius: var(--radius-card);
+  box-shadow: var(--fh-shadow);
+}
+.fh-auth-art > span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.fh-auth-art h2 {
+  font-size: clamp(32px, 3.6vw, 46px);
+  letter-spacing: -0.035em;
+  line-height: 1.06;
+  color: var(--text);
+  text-wrap: balance;
+}
+.fh-auth-art p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.fh-access-form {
+  padding: clamp(24px, 3vw, 38px);
+}
+.r1-public .fh-access-title h1,
+.fh-admin-login .r1-entry-sheet h1,
+.fh-candidate .fh-candidate-title h1 {
+  font-size: clamp(29px, 3vw, 38px);
+  letter-spacing: -0.043em;
+  line-height: 1.12;
+}
+.fh-access-title,
+.fh-candidate-title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+}
+.fh-access-title .fh-illustration,
+.fh-candidate-title .fh-illustration {
+  flex-shrink: 0;
+  width: 66px;
+  aspect-ratio: 1;
+}
+.fh-access-title .fh-illustration {
+  display: none;
+}
+.fh-provider-row,
+.fh-email-method,
+.fh-workshop-guide [role='group'] {
+  display: flex;
+  gap: 10px;
+}
+.fh-provider-row button,
+.fh-email-method button,
+.fh-workshop-guide button {
+  flex: 1;
+}
+.fh-provider-row button,
+.fh-access-form .r1-btn-primary,
+.fh-admin-login .r1-btn-primary {
+  min-height: 44px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+.fh-provider-row button {
+  gap: 8px;
+}
+.fh-email-method,
+.fh-workshop-guide [role='group'] {
+  gap: 4px;
+  margin: 0 0 14px;
+  background: var(--surface-subtle);
+  border-radius: 10px;
+  padding: 4px;
+}
+.fh-email-method button,
+.fh-workshop-guide button,
+.fh-admin-login .fh-admin-modes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--muted);
+  min-height: 40px;
+  transition:
+    background-color var(--feedback),
+    color var(--feedback);
+}
+.fh-email-method [aria-pressed='true'],
+.fh-workshop-guide [aria-pressed='true'],
+.fh-admin-login .fh-admin-modes [aria-pressed='true'] {
+  box-shadow: var(--glass-edge);
+  background: var(--surface);
+  color: var(--accent) !important;
+}
+.fh-email-method button:hover,
+.fh-workshop-guide button:hover {
+  color: var(--accent);
+}
+.fh-password {
+  position: relative;
+  margin-top: 6px;
+}
+.fh-password #auth-password {
+  margin: 0;
+  padding-right: 48px;
+}
+.fh-password button {
+  position: absolute;
+  right: 0;
+  inset-block: 0;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  color: var(--muted);
+}
+:is(.fh-access-form, .fh-admin-login, .fh-candidate) input {
+  border-radius: 12px;
+  min-height: 44px;
+  font-family: var(--font-sans);
+  font-size: 16px;
+}
+.fh-access-form .font-mono,
+.fh-admin-login label {
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+.fh-access-form .font-mono {
+  letter-spacing: normal;
+}
+.fh-admin-login .fh-admin-modes {
+  border-radius: 10px;
+}
+.fh-candidate main:has(form) {
+  width: 100%;
+}
+.fh-candidate main:has(form) section {
+  margin-top: 20px;
+}
+.fh-workshop-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 12px;
+}
+.fh-workshop-actions a,
+.fh-starter-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.fh-workshop-actions a:hover,
+.fh-switch-access:hover,
+.fh-join-link:hover,
+.fh-starter-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.r1-workbench .fh-workshop-actions .r1-btn-primary {
+  margin: 0;
+  font-size: 15px;
+  padding-inline: 16px;
+}
+.fh-workshop-guide {
+  min-width: 0;
+  text-align: center;
+  padding: 18px clamp(16px, 3vw, 48px);
+  background: var(--surface-subtle);
+}
+.fh-workshop-guide .fh-illustration {
+  max-width: 320px;
+  margin: auto;
+}
+.fh-workshop-guide [role='group'] {
+  background: var(--accent-tint);
+  max-width: 410px;
+  margin: 4px auto 12px;
+}
+.fh-workshop-guide p {
+  min-height: 3em;
+  max-width: 44ch;
+  margin: auto;
+}
+.fh-starter {
+  margin-top: 34px;
+}
+.fh-starter h2 {
+  font-size: clamp(23px, 2.25vw, 30px);
+  line-height: 1.12;
+}
+.fh-starter-link {
+  margin-top: 16px;
+  color: var(--accent);
+}
+@keyframes fh-form-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fh-access-form form,
+  .fh-admin-login form {
+    animation: fh-form-fade 0.2s ease-out;
+  }
+  .fh-workshop-guide p,
+  .fh-candidate [role='status'] {
+    animation: fh-rise 0.36s cubic-bezier(0.18, 0.78, 0.3, 1) backwards;
+  }
+}
+@media (max-width: 960px) {
+  .fh-auth {
+    width: min(530px, 94%);
+    grid-template-columns: 1fr;
+    padding-top: 24px;
+  }
+  .fh-auth-art {
+    display: none;
+  }
+  .fh-access-title .fh-illustration {
+    display: block;
+  }
+}
+@media (max-width: 640px) {
+  .fh-access-header {
+    gap: 8px;
+    padding: 10px 14px;
+  }
+  .fh-access-header .r1-brand {
+    font-size: 19px;
+    gap: 6px;
+  }
+  .fh-switch-access {
+    font-size: 13px;
+  }
+  .fh-access-header button {
+    width: 38px;
+    min-height: 38px;
+  }
+  .fh-access-form,
+  .fh-admin-login .r1-entry-sheet .magic-bento__panel-body {
+    padding: 20px;
+  }
+  .fh-access-title .fh-illustration,
+  .fh-candidate-title .fh-illustration {
+    width: 53px;
+  }
+  .fh-access-title,
+  .fh-candidate-title {
+    gap: 8px;
+  }
+  .fh-auth .r1-btn-secondary {
+    padding-inline: 8px;
+  }
+  .fh-email-method button,
+  .fh-workshop-guide button {
+    font-size: 13px;
+  }
+  .fh-auth .fh-access-form .font-mono {
+    font-size: 12px;
+  }
+  .fh-workshop-guide .fh-illustration {
+    max-width: 220px;
+  }
+  .fh-workshop-guide {
+    padding-inline: 12px;
+  }
+  .fh-workshop-guide p {
+    font-size: 14px;
+  }
+  .fh-workshop-actions {
+    margin-top: 5px;
+  }
+  .fh-admin-login main {
+    padding-block: 26px;
+  }
+}
+@media (max-width: 375px) {
+  .fh-switch-access svg {
+    display: none;
+  }
+  .fh-access-form {
+    padding: 16px;
+  }
+  .fh-access-header .r1-brand {
+    font-size: 17px;
+  }
+  .fh-access-header .r1-brand svg {
+    width: 22px;
+  }
+  .fh-access-header {
+    padding-inline: 10px;
+  }
+  .fh-email-method button svg {
+    display: none;
+  }
+  .fh-workshop-guide button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 960px) {
+  #root:has(> .fh-access) {
+    position: relative;
+  }
+  .fh-access ~ .fh-float:has(> .fh-launch) {
+    position: absolute;
+    bottom: 14px;
+    right: 16px;
+  }
+}
+.fh-admin-modes:has(> :last-child:nth-child(3)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.fh-admin-modes button {
+  line-height: 1.25;
+}
+.fh-access .fh-password button:focus-visible {
+  outline-offset: -4px;
+}
+
+.fh-admin-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 24px;
+}
+.fh-admin-steps li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.fh-admin-steps li:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  right: calc(50% + 20px);
+  width: calc(100% - 40px);
+  border-top: 1px solid var(--border-strong);
+}
+.fh-admin-steps span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+.fh-admin-steps li:is([aria-current], [data-complete]) {
+  color: var(--accent);
+}
+.fh-admin-steps [aria-current] span {
+  color: var(--button-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.fh-admin-link {
+  min-height: 42px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+.fh-admin-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.fh-account-table td {
+  overflow-wrap: anywhere;
+}
+.fh-account-table button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+@media (max-width: 63.999rem) {
+  .fh-account-table,
+  .fh-account-table tbody {
+    display: block;
+  }
+  .fh-account-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .fh-account-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px;
+    gap: 12px;
+    font-size: 15px;
+  }
+  .fh-account-table td {
+    padding: 0;
+  }
+  .fh-account-table :is(button, input) {
+    min-height: 42px;
+    min-width: 42px;
+    font: 500 14px var(--font-sans);
+  }
+  .fh-account-table button {
+    display: inline-grid;
+    place-items: center;
+    padding-inline: 12px;
+  }
+}
+
+/* Keep the account tabs distinct from the email method and provider buttons. */
+.fh-account-tabs {
+  display: flex;
+  gap: 24px;
+  margin-top: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.fh-account-tabs button {
+  flex: none;
+  position: relative;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+  min-height: 44px;
+}
+.fh-account-tabs button:hover,
+.fh-account-tabs [aria-selected='true'] {
+  color: var(--accent);
+}
+.fh-account-tabs [aria-selected='true'] {
+  font-weight: 600;
+}
+.fh-account-tabs [aria-selected='true']::after,
+.fh-interview .r1-interview-progress [aria-current='step']::after,
+.fh-hiring-tabs [aria-current='page']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 2px;
+  width: 32px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.fh-interview .r1-interview-progress li,
+.fh-hiring-tabs a {
+  position: relative;
+}
+.fh-interview .r1-interview-progress li {
+  padding: 12px 4px;
+}

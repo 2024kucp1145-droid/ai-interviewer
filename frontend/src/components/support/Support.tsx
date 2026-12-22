@@ -1,14 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  LifeBuoy,
-  MessagesSquare,
-  RefreshCw,
-  Send,
-  X,
-  Copy,
-  ArrowLeft,
-  Sparkles,
-} from 'lucide-react';
+import { LifeBuoy, MessagesSquare, RefreshCw, Send, X, Copy, ArrowLeft } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 import '../../styles/components/support.css';
 import {
@@ -159,7 +150,7 @@ export function Assistant({ audience }: { audience: Audience }) {
                 <ArrowLeft size={18} />
               </button>
             )}
-            {chat ? <Sparkles size={19} /> : <MessagesSquare size={19} />}
+            {chat ? <LifeBuoy size={19} /> : <MessagesSquare size={19} />}
             <strong className="grow">
               {chat
                 ? 'FlexHire Assistant'

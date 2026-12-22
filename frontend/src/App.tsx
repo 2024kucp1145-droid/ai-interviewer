@@ -1,6 +1,16 @@
-import { Suspense, lazy, useState } from 'react';
+import { WorkspaceAgeGate } from '@/components/auth/AgeGate';
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import {
+  BrowserRouter,
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigationType,
+  useNavigate,
+} from 'react-router-dom';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { shouldSetUpRecruiter, workspaceDestination } from '@/lib/recruiterSetup';
 const CandidateProfilePage = lazy(() =>
@@ -76,9 +86,75 @@ const SettingsPage = lazy(() =>
   import('@/pages/app/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
 
+function PagePosition() {
+  const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
+  // CMS and Markdown can supply plain anchors outside the React link components.
+  useEffect(() => {
+    function followAnchor(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.shiftKey
+      )
+        return;
+      const link =
+        event.target instanceof Element
+          ? event.target.closest<HTMLAnchorElement>('a[href*="#"]')
+          : null;
+      if (
+        !link ||
+        link.hasAttribute('download') ||
+        (link.target && link.target !== '_self') ||
+        link.origin !== window.location.origin
+      )
+        return;
+      if (!/^#[a-z][a-z0-9_-]*$/i.test(link.hash)) return;
+      const id = link.hash.slice(1);
+      if (
+        link.pathname === '/' &&
+        ((document.getElementById(id) && pathname === '/') ||
+          /^(top|how-it-works|inside-interview|workspace-tour|capabilities|get-started|sample-answer|sample-scorecard|pricing|faq)$/.test(
+            id,
+          ))
+      ) {
+        event.preventDefault();
+        navigate(
+          { pathname: '/', search: link.search },
+          { replace: pathname === '/', state: { homeSection: id } },
+        );
+        return;
+      }
+      if (link.pathname !== pathname || link.search !== window.location.search) return;
+      const target = document.getElementById(id);
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+      });
+    }
+    document.addEventListener('click', followAnchor);
+    return () => document.removeEventListener('click', followAnchor);
+  }, [navigate, pathname]);
+  const previous = useRef(pathname);
+  const navigation = useNavigationType();
+  useLayoutEffect(() => {
+    if (previous.current !== pathname && !hash && navigation !== 'POP') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+    previous.current = pathname;
+  }, [pathname, hash, navigation]);
+  return null;
+}
+
 function RouteFallback() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--muted)]">
+    <div className="fh-route-loading flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--muted)]">
       <span className="font-mono text-[12px] uppercase tracking-[0.12em]">Loading view…</span>
     </div>
   );
@@ -111,13 +187,13 @@ function RequireAuth() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--text)]">
+      <div className="fh-route-loading flex min-h-screen items-center justify-center bg-[var(--bg)] text-[var(--text)]">
         <div className="flex items-center gap-3 font-mono text-[13px] text-[var(--muted)]">
           <span
             className="h-2.5 w-2.5 animate-pulse rounded-full"
             style={{ backgroundColor: 'var(--accent)' }}
           />
-          Verifying workspace session...
+          Opening your workspace…
         </div>
       </div>
     );
@@ -138,7 +214,7 @@ function RequireAuth() {
   }
   const key = JSON.stringify([user?.id, org?.id]);
   return (
-    <>
+    <WorkspaceAgeGate key={user?.id}>
       <Outlet />
       {dismissed !== key &&
         shouldSetUpRecruiter(user, org, supabaseSession?.user.app_metadata?.provider) && (
@@ -146,7 +222,7 @@ function RequireAuth() {
             <RecruiterSetupPage key={key} onDismiss={() => setDismissed(key)} />
           </Suspense>
         )}
-    </>
+    </WorkspaceAgeGate>
   );
 }
 
@@ -155,6 +231,7 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <AuthProvider>
         <BrowserRouter>
+          <PagePosition />
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               {/* Public Marketing */}

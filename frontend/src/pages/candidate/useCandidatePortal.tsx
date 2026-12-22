@@ -1,7 +1,7 @@
 import { report as reportIncident } from '@/lib/incidents/recovery';
 import { deviceSpeech, requestVoice } from '@/lib/interviewVoice';
 import { useInterviewRoom } from '@/hooks/useInterviewRoom';
-import { interviewChannels } from '@/lib/interviewLinks';
+import { interviewChannels, interviewDestination } from '@/lib/interviewLinks';
 import { compilerLanguages } from '@/data/roleCatalog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -14,7 +14,6 @@ import {
   type InterviewTurn,
   type CodingProblem,
 } from './types';
-import { extractTokenInput } from './input';
 
 export function useCandidatePortal() {
   const params = useParams<{ token?: string }>();
@@ -35,6 +34,7 @@ export function useCandidatePortal() {
   const [session, setSession] = useState<InterviewSessionPayload | null>(null);
 
   // Job Self-Registration fields
+  const [ageNonce, setAgeNonce] = useState('');
   const [regName, setRegName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('');
@@ -264,11 +264,18 @@ export function useCandidatePortal() {
         const data = await apiFetch<InterviewSessionPayload>(`/i/${encodeURIComponent(tok)}`, {
           skipAuth: true,
         });
+        if (data.ageRequired) {
+          setSession(null);
+          setStage('age_check');
+          return;
+        }
         setSession(data);
         setFinalReport(data.finalReport ?? null);
         if (data.candidate_email) setFbEmail(data.candidate_email);
 
         if (data.isJobLink) {
+          setAgeNonce('');
+          setRegEmail('');
           setStage('job_register');
           return;
         }
@@ -353,6 +360,8 @@ export function useCandidatePortal() {
             jobTitle: job.title,
             companyName: job.company_name,
           });
+          setAgeNonce('');
+          setRegEmail('');
           setStage('job_register');
         })
         .catch((err) => {
@@ -363,6 +372,7 @@ export function useCandidatePortal() {
           setStage('error');
         });
     } else {
+      setErrorMsg('');
       setStage('entry');
     }
     return () => {
@@ -407,9 +417,13 @@ export function useCandidatePortal() {
 
   const handleEntrySubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const extracted = extractTokenInput(entryInput);
-    if (!extracted) return;
-    navigate(`/interview/${encodeURIComponent(extracted)}`);
+    const destination = interviewDestination(entryInput);
+    if (!destination) {
+      setErrorMsg('Paste the full interview link or the code from your invitation.');
+      return;
+    }
+    setErrorMsg('');
+    navigate(destination);
   };
 
   const handleJobRegister = async (e: React.FormEvent) => {
@@ -424,6 +438,7 @@ export function useCandidatePortal() {
           method: 'POST',
           skipAuth: true,
           body: JSON.stringify({
+            ageNonce,
             name: regName.trim(),
             email: regEmail.trim(),
             phone: regPhone.trim(),
@@ -553,6 +568,7 @@ export function useCandidatePortal() {
     if (blocked || room.ending.current) return;
     if (!resolvedToken) return;
     stopAiAudio();
+    setErrorMsg('');
     setFinishing(true);
     try {
       const result = await apiFetch<{ finalReport: FinalReport }>(
@@ -571,7 +587,7 @@ export function useCandidatePortal() {
     } catch (err) {
       if (handleClosed(err)) return;
       if (room.ending.current) return;
-      setErrorMsg('Your report could not be loaded. Select View final report to retry.');
+      setErrorMsg('We couldn’t confirm submission. Check your connection and try again.');
       setStage('completed');
     } finally {
       setFinishing(false);
@@ -829,6 +845,7 @@ export function useCandidatePortal() {
     toggleTheme,
     isDark,
     handleEntrySubmit,
+    clearEntryError: () => setErrorMsg(''),
     entryInput,
     setEntryInput,
     errorMsg,
@@ -836,6 +853,10 @@ export function useCandidatePortal() {
     handleJobRegister,
     regName,
     setRegName,
+    resolvedToken,
+    loadSession,
+    ageNonce,
+    setAgeNonce,
     regEmail,
     setRegEmail,
     regPhone,
