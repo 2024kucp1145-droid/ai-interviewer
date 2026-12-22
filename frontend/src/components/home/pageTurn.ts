@@ -1,3 +1,5 @@
+import { paperFold } from '../shared/paperFold';
+
 // The browser handles scrolling and pinning. Only the seam between two sheets is drawn here.
 export function bindPages(book: HTMLElement) {
   const pages = Array.from(book.querySelectorAll<HTMLElement>('.fh-page'));
@@ -6,10 +8,7 @@ export function bindPages(book: HTMLElement) {
   let pin = 0;
   let read = 0;
   let travel = 0;
-  let rise = 0;
-  let slope = 0;
-  let cosine = 0;
-  let creaseLength = 0;
+  let drawFold: ReturnType<typeof paperFold>;
   let frame = 0;
   let current = 0;
 
@@ -21,7 +20,6 @@ export function bindPages(book: HTMLElement) {
     const next = tops[current + 1];
     const progress = next === undefined ? 0 : Math.max(0, 1 - (next - pin) / travel);
     const turning = progress > 0;
-    const fraction = progress * progress * (3 - 2 * progress);
 
     leaves.forEach((leaf, i) => {
       const front = i === current;
@@ -32,24 +30,7 @@ export function bindPages(book: HTMLElement) {
         leaf.style.setProperty('--reveal', Math.max(0, progress - 0.7) * 300 + 'px');
       }
       if (front && turning) {
-        // Lift the lower-right corner first. The crease crosses the entire sheet,
-        // then rolls off the upper-left edge. Reverse scrolling unwinds the same fold.
-        const swept = (read + rise + pin) * fraction;
-        const left = read + rise - swept;
-        // Project the bottom and right edges onto the rotated crease. The reflected
-        // corner starts as a triangle and unfurls into a roll of bounded thickness.
-        const start = (left - read) / (slope * cosine);
-        const curl = Math.min(
-          swept * cosine,
-          Math.sin(Math.PI * progress) * Math.min(Math.max(54, read * 0.21), rise * 0.6),
-        );
-        leaf.style.setProperty('--crease', left + 'px');
-        leaf.style.setProperty('--curl', curl + 'px');
-        leaf.style.setProperty('--stack-opacity', String(1 - fraction));
-        leaf.style.setProperty(
-          '--flap',
-          `polygon(${start}px 100%, ${start + curl / slope}px 0, ${creaseLength - curl * slope}px 0, ${creaseLength}px 100%)`,
-        );
+        drawFold(leaf, progress);
         leaf.toggleAttribute('data-turning', true);
       } else if (leaf.hasAttribute('data-turning')) {
         leaf.removeAttribute('data-turning');
@@ -65,14 +46,9 @@ export function bindPages(book: HTMLElement) {
     pin = parseFloat(getComputedStyle(book).getPropertyValue('--pin'));
     read = Math.max(200, window.innerHeight - pin - 42);
     travel = Math.min(720, Math.max(290, read * 0.85));
-    rise = Math.min(width * 0.54, read * 0.44);
-    creaseLength = Math.hypot(width, rise);
-    slope = rise / width;
-    cosine = width / creaseLength;
+    drawFold = paperFold(book, width, read, pin);
     book.style.setProperty('--read', read + 'px');
     book.style.setProperty('--travel', travel + 'px');
-    book.style.setProperty('--rise', rise + 'px');
-    book.style.setProperty('--angle', -Math.atan2(rise, width) + 'rad');
     const heights = sheets.map((sheet) => sheet.getBoundingClientRect().height);
     pages.forEach((page, i) => page.style.setProperty('--height', heights[i] + 'px'));
     paint();

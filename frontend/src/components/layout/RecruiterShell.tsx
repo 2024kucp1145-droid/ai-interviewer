@@ -14,6 +14,7 @@ import { ResponsesDrawer } from '@/components/app/candidates/ResponsesDrawer';
 import BranchedMenu, { type BranchedMenuGroup } from '@/components/reactbits/BranchedMenu';
 
 import { MagicBentoGroup, MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import { PaperTurn } from '@/components/shared/PaperTurn';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/hooks/useTheme';
 import { apiFetch } from '@/lib/api';
@@ -343,7 +344,10 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
         )}
 
         <main className="r1-workspace-body flex-1 px-4 py-6 sm:px-6 lg:px-8">
-          <MagicBentoGroup>{children}</MagicBentoGroup>
+          <MagicBentoGroup className="relative">
+            {children}
+            <PaperTurn key={location.pathname} />
+          </MagicBentoGroup>
         </main>
       </div>
 

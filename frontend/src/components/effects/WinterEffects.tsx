@@ -105,6 +105,14 @@ export function WinterEffects() {
     if (!enabled) return;
     let serial = 0;
     const timers = new Set<number>();
+    // Frost is fixed to the old button's screen coordinates. A new sheet
+    // replaces those controls, even when the URL stays the same.
+    function clearFrost() {
+      if (!timers.size) return;
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+      setHits([]);
+    }
     function click(event: MouseEvent) {
       const control = event.target instanceof Element ? event.target.closest(controls) : null;
       if (!control || control.closest(':disabled,[aria-disabled="true"],[inert]')) return;
@@ -137,8 +145,10 @@ export function WinterEffects() {
       timers.add(timer);
     }
     document.addEventListener('click', click, true);
+    window.addEventListener('flexhire:paper-turn', clearFrost);
     return () => {
       document.removeEventListener('click', click, true);
+      window.removeEventListener('flexhire:paper-turn', clearFrost);
       timers.forEach((timer) => clearTimeout(timer));
     };
   }, [enabled]);

@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Eye, Lock } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import { PaperTurn } from '@/components/shared/PaperTurn';
 import {
   CandidateDossierView,
   type DossierInterview,
@@ -81,7 +82,8 @@ export function ShareScorecardPage() {
               </Link>
             </MagicBentoPanel>
           ) : (
-            <div className="space-y-6">
+            <div className="relative space-y-6">
+              <PaperTurn key={shareToken} />
               <h1 className="font-display text-[40px] leading-tight">Candidate scorecard</h1>
               <MagicBentoPanel
                 radius={10}

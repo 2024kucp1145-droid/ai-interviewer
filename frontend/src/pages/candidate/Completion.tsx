@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import { PaperTurn } from '@/components/shared/PaperTurn';
 import { CandidateScorecard } from '@/components/candidate/CandidateScorecard';
 import type { CandidatePortalModel } from './useCandidatePortal';
 export function Completion({ model }: { model: CandidatePortalModel }) {
@@ -62,6 +63,7 @@ export function Completion({ model }: { model: CandidatePortalModel }) {
                 </Link>
               </div>
             </div>
+            {stage === 'completed' && !pending && <PaperTurn />}
           </MagicBentoPanel>
 
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-[var(--muted)]">

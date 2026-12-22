@@ -336,6 +336,49 @@
 .fh-account .fh-paper-form .fh-email-method button {
   min-height: 44px;
 }
+/* Only the top sheet moves. Keep long pages and the actual controls in place. */
+.fh-turn {
+  --pin: 0px;
+  --read: 100%;
+  position: absolute;
+  inset: 0;
+  max-height: 90svh;
+  z-index: 5;
+  contain: strict;
+  overflow: clip;
+  border-radius: 14px;
+  pointer-events: none;
+  user-select: none;
+}
+.fh-turn[hidden] {
+  display: none;
+}
+.fh-turn-face {
+  position: absolute;
+  inset: 0;
+  color: var(--accent);
+  border: 1px solid var(--border-strong);
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, transparent 47px, var(--pencil) 47px 48px, transparent 48px),
+    repeating-linear-gradient(transparent 0 27px, var(--border) 27px 28px), var(--surface);
+}
+.fh-turn-face svg {
+  margin: 17px 10px;
+  rotate: -6deg;
+}
+.fh-reports > .fh-turn {
+  inset: 24px 20px 80px;
+}
+.r1-workspace-body .fh-turn {
+  max-height: calc(100svh - 130px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fh-turn {
+    display: none;
+  }
+}
+
 /* The paper settles once on navigation. Leave live questions and fixed dialogs still. */
 @keyframes fh-unfold {
   from {
@@ -373,12 +416,8 @@
   .fh-opening :is(img, video),
   .fh-report-owner,
   .fh-reports article,
-  .fh-interview:not([data-stage='live']) .fh-room-pages > .magic-bento__card:has(h1),
-  .fh-interview:not([data-stage='live']) .fh-room-pages > div > .magic-bento__card:has(h1),
   .r1-workbench,
-  .r1-setup-modal > section,
-  .fh-starter,
-  .fh-paper-stack {
+  .fh-starter {
     animation: fh-unfold 0.48s cubic-bezier(0.19, 0.8, 0.32, 1) backwards;
     transform-origin: center 14%;
   }
@@ -599,6 +638,7 @@
       from {
         opacity: 0.6;
         translate: 0 14px;
+        transform: perspective(900px) rotateX(6deg);
       }
     }
   }

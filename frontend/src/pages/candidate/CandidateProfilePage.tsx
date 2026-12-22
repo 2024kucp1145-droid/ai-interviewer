@@ -1,6 +1,7 @@
 import { CandidateAccess } from '@/components/candidate/CandidateAccess';
 import { CandidateNav } from '@/components/candidate/CandidateNav';
 import { AccessHeader } from '@/components/auth/AccessHeader';
+import { PaperTurn } from '@/components/shared/PaperTurn';
 import { Assistant } from '@/components/support/Support';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -198,7 +199,7 @@ export function CandidateProfilePage() {
           </button>
         </div>
       </header>
-      <main className="fh-reports mx-auto max-w-4xl px-5 pt-8 pb-24 sm:pt-12">
+      <main className="fh-reports relative mx-auto max-w-4xl px-5 pt-8 pb-24 sm:pt-12">
         <CandidateNav />
         <div className="fh-candidate-title">
           <h1 className="font-display text-4xl tracking-tight">My interview reports</h1>
@@ -219,6 +220,7 @@ export function CandidateProfilePage() {
           )
         ) : (
           <>
+            <PaperTurn />
             <MagicBentoPanel
               as="section"
               className="fh-report-owner mt-6"

@@ -244,12 +244,14 @@
 .fh-leaf[data-turning] .fh-paper-edges {
   opacity: var(--stack-opacity);
 }
-.fh-leaf[data-turning] .fh-sheet {
+.fh-leaf[data-turning] .fh-sheet,
+.fh-turn-face {
   box-shadow: none;
   --cut: calc(100% - var(--read) + var(--crease));
   clip-path: polygon(0 -100%, 100% -100%, 100% calc(var(--cut) - var(--rise)), 0 var(--cut));
 }
-.fh-leaf[data-turning] .fh-fold {
+.fh-leaf[data-turning] .fh-fold,
+.fh-turn .fh-fold {
   display: block;
   pointer-events: none;
   position: absolute;

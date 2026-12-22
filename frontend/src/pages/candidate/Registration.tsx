@@ -1,5 +1,6 @@
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import { PaperTurn } from '@/components/shared/PaperTurn';
 import type { CandidatePortalModel } from './useCandidatePortal';
 export function Registration({ model }: { model: CandidatePortalModel }) {
   const {
@@ -119,6 +120,7 @@ export function Registration({ model }: { model: CandidatePortalModel }) {
               )}
             </button>
           </form>
+          <PaperTurn />
         </MagicBentoPanel>
       )}
     </>

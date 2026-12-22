@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { PageShell } from '@/components/layout/PageShell';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
+import { PaperTurn } from '@/components/shared/PaperTurn';
 import { useAuth } from '@/contexts/AuthContext';
 import { getSupabaseBrowserClient } from '@/lib/supabase';
 import { workspaceDestination } from '@/lib/recruiterSetup';
@@ -92,6 +93,7 @@ function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
         <Link to={admin ? '/admin' : '/signin'} className="r1-btn-secondary mt-3 w-full">
           Return to sign in
         </Link>
+        {!admin && <PaperTurn />}
       </MagicBentoPanel>
     </main>
   );
