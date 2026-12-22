@@ -33,32 +33,48 @@ const Snow = memo(function Snow() {
   );
 });
 
-type Impact = { id: number; x: number; y: number; width: number };
-const showerLifetime = 1650;
+type Impact = {
+  id: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  radius: string;
+  origin: number;
+};
 
-const ButtonSnow = memo(function ButtonSnow({ hit }: { hit: Impact }) {
-  const [flakes] = useState(() => {
-    const count = window.innerWidth <= 700 ? 36 : 52;
+const ButtonFrost = memo(function ButtonFrost({ hit }: { hit: Impact }) {
+  const [crystals] = useState(() => {
+    const count = Math.min(24, Math.max(10, Math.round(hit.width / 8)));
     return Array.from({ length: count }, (_, i) => {
-      // Stagger the fall across the button so the snow doesn't arrive in one line.
-      const offset = (i + Math.random()) / count - 0.5;
-      const delay = i % 4 === 0 ? 0 : between(20, 410);
+      const x = (Math.floor(i / 2) + between(0.2, 0.8)) / Math.ceil(count / 2);
+      const size = between(9, 26);
       return {
-        left: offset * hit.width + 'px',
-        top: -Math.min(hit.y + 8, between(30, 85)) + 'px',
-        width: (i % 6 === 0 ? between(11, 18) : between(3, 7)) + 'px',
-        animationDelay: delay + 'ms',
-        animationDuration: between(840, showerLifetime - 450) + 'ms',
-        '--drift': offset * 60 + between(-18, 18) + 'px',
-        '--drop': between(120, 195) + 'px',
-        '--spin': between(-220, 220) + 'deg',
+        left: x * 100 + '%',
+        top: i % 2 ? '100%' : '0%',
+        width: size * 0.48,
+        height: size,
+        rotate: (i % 2 ? 180 : 0) + between(-36, 36) + 'deg',
+        animationDelay: Math.abs(x - hit.origin) * 230 + between(0, 65) + 'ms',
       } as CSSProperties;
     });
   });
   return (
-    <div className="fh-button-snow" style={{ left: hit.x, top: hit.y }}>
-      {flakes.map((style, i) => (
-        <i key={i} style={style} />
+    <div
+      className="fh-button-frost"
+      style={
+        {
+          left: hit.x,
+          top: hit.y,
+          width: hit.width,
+          height: hit.height,
+          borderRadius: hit.radius,
+          '--origin': hit.origin * 100 + '%',
+        } as CSSProperties
+      }
+    >
+      {crystals.map((style, i) => (
+        <i style={style} key={i} />
       ))}
     </div>
   );
@@ -94,17 +110,30 @@ export function WinterEffects() {
       if (!control || control.closest(':disabled,[aria-disabled="true"],[inert]')) return;
       const rect = control.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
+      const width = Math.min(rect.width, 320);
+      const center = event.detail ? event.clientX : rect.left + rect.width / 2;
+      const x = Math.max(rect.left, Math.min(center - width / 2, rect.right - width));
+      const height = Math.min(rect.height, 80);
       const hit = {
         id: ++serial,
-        x: event.detail ? event.clientX : rect.left + rect.width / 2,
-        y: event.detail ? event.clientY : rect.top + rect.height / 2,
-        width: Math.min(240, Math.max(95, rect.width + 32)),
+        x,
+        width,
+        height,
+        y: Math.max(
+          rect.top,
+          Math.min(
+            (event.detail ? event.clientY : rect.top + rect.height / 2) - height / 2,
+            rect.bottom - height,
+          ),
+        ),
+        radius: getComputedStyle(control).borderRadius,
+        origin: Math.max(0, Math.min(1, (center - x) / width)),
       };
       setHits((prev) => [...prev.slice(-2), hit]);
       const timer = window.setTimeout(() => {
         timers.delete(timer);
         setHits((prev) => prev.filter((item) => item.id !== hit.id));
-      }, showerLifetime);
+      }, 1300);
       timers.add(timer);
     }
     document.addEventListener('click', click, true);
@@ -118,7 +147,7 @@ export function WinterEffects() {
         <div className="fh-winter" aria-hidden="true">
           <Snow />
           {hits.map((hit) => (
-            <ButtonSnow key={hit.id} hit={hit} />
+            <ButtonFrost key={hit.id} hit={hit} />
           ))}
         </div>,
         target,
