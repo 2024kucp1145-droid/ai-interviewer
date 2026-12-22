@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowRight, Pause, Play } from 'lucide-react';
-import { useReducedMotion } from 'motion/react';
+import { useReducedMotion } from './useReducedMotion';
 import { useAuth } from '@/contexts/AuthContext';
 
 const movie = new URL('../../assets/first-interviews.mp4', import.meta.url).href;

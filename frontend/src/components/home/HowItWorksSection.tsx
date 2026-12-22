@@ -1,35 +1,62 @@
-import { ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, ChevronRight, ClipboardList, FileCheck2, AudioLines } from 'lucide-react';
 
 const steps = [
-  ['Pick a role', 'Choose a template and edit the questions for your team.'],
-  ['Send one link', 'Candidates can speak or type when they’re ready. No app to install.'],
-  [
-    'Read their answers',
-    'Review the transcript and suggested scores before you decide who to call.',
-  ],
+  {
+    title: 'Choose a role',
+    hint: 'Edit the questions in a template.',
+    preview: 'Customer support',
+    icon: ClipboardList,
+    action: 'Browse templates',
+    href: '#capabilities',
+  },
+  {
+    title: 'Invite a candidate',
+    hint: 'Send a link by email or WhatsApp.',
+    preview: 'Priya can speak or type',
+    icon: AudioLines,
+    action: 'Hear the interview',
+    href: '#sample-answer',
+  },
+  {
+    title: 'Review the answers',
+    hint: 'Check the AI scores against the transcript.',
+    preview: 'Priya scored 86/100',
+    icon: FileCheck2,
+    action: 'See the scorecard',
+    href: '#sample-scorecard',
+  },
 ];
 
 export function HowItWorksSection() {
+  const [selected, setSelected] = useState(0);
+  const { preview, icon: Icon, action, href } = steps[selected];
   return (
     <section className="fh-process" aria-labelledby="how-it-works-heading">
       <div>
         <h2 id="how-it-works-heading">
-          From a job description <em>to a first conversation.</em>
+          Your first AI interview <em>in three steps.</em>
         </h2>
         <ol>
-          {steps.map(([title, summary], index) => (
+          {steps.map(({ title, hint }, index) => (
             <li key={title}>
-              <span aria-hidden="true">{index + 1}</span>
-              <div>
-                <h3>{title}</h3>
-                <p>{summary}</p>
-              </div>
+              <button
+                type="button"
+                aria-pressed={selected === index}
+                aria-controls="interview-step-preview"
+                onClick={() => setSelected(index)}
+              >
+                <span aria-hidden="true">{index + 1}</span>
+                <span>
+                  <strong>{title}</strong>
+                  <small>{hint}</small>
+                </span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
             </li>
           ))}
         </ol>
-        <a className="fh-text-link" href="#capabilities">
-          Browse roles <ArrowRight size={16} />
-        </a>
       </div>
       <figure className="fh-invite">
         <img
@@ -38,15 +65,14 @@ export function HowItWorksSection() {
           alt="Priya answering the first interview question at home"
           src={new URL('../../assets/priya-interview.webp', import.meta.url).href}
         />
-        <figcaption>
-          <span aria-hidden="true" className="fh-sound">
-            {[6, 14, 24, 12, 18, 8, 22, 16, 6].map((height, i) => (
-              <i key={i} style={{ height, animationDelay: i * -0.13 + 's' }} />
-            ))}
-          </span>
-          <span>
-            <small>Priya’s interview</small>Customer support
-          </span>
+        <figcaption id="interview-step-preview" aria-live="polite" aria-atomic="true">
+          <Link to={href}>
+            <Icon size={26} aria-hidden="true" />
+            <span key={preview}>
+              <small>{preview}</small>
+              {action} <ArrowRight size={16} aria-hidden="true" />
+            </span>
+          </Link>
         </figcaption>
       </figure>
     </section>

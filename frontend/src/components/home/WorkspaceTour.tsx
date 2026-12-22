@@ -24,10 +24,9 @@ export function WorkspaceTour() {
     <section className="fh-tour r1-section" aria-labelledby="workspace-tour-heading">
       <div className="r1-container">
         <div>
-          <h2 id="workspace-tour-heading">Your side of the interview</h2>
-          <p className="fh-subtitle">
-            Compare responses, check the skills you chose and plan your next call.
-          </p>
+          <h2 id="workspace-tour-heading">
+            Review <em>candidates.</em>
+          </h2>
           <div role="group" aria-label="Workspace views" className="fh-tour-actions">
             {views.map(({ id, label, icon: Icon }) => (
               <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
@@ -51,6 +50,9 @@ export function WorkspaceTour() {
                     {name}
                     <span>{score}/100</span>
                   </h3>
+                  <div className="fh-score-track" aria-hidden="true">
+                    <span style={{ width: score + '%' }} />
+                  </div>
                   <p>“{quote}”</p>
                 </li>
               ))}
@@ -64,11 +66,11 @@ export function WorkspaceTour() {
               </li>
               <li>
                 <h3>Problem solving</h3>
-                <p>Could the customer actually use the solution they offered?</p>
+                <p>Did they offer a practical fix?</p>
               </li>
               <li>
                 <h3>Follow-through</h3>
-                <p>How did they check that the problem was resolved?</p>
+                <p>Did they check the outcome?</p>
               </li>
             </ul>
           )}
@@ -80,10 +82,7 @@ export function WorkspaceTour() {
               </li>
               <li>
                 <h3>Recruiter’s note</h3>
-                <p>
-                  Priya found a local solution under pressure. I’d like to hear how she handles a
-                  situation she can’t fix straight away.
-                </p>
+                <p>Priya found a local fix. How does she handle a delay she can’t prevent?</p>
               </li>
               <li>
                 <h3>Ask on the next call</h3>

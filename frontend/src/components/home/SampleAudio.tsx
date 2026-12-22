@@ -19,24 +19,17 @@ export function SampleAudio({ clip }: { clip: Clip }) {
 
   useEffect(() => {
     const audio = player.current!;
-    const sheet = audio.closest('.fh-sheet')!;
-    // A covered sheet can still intersect the viewport. Watch the page turn
-    // as well as ordinary scrolling with reduced motion.
-    const turn = new MutationObserver(() => {
-      if (sheet.matches('[data-covered], [data-turning]')) audio.pause();
-    });
-    turn.observe(sheet, { attributeFilter: ['data-covered', 'data-turning'] });
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) audio.pause();
     });
-    observer.observe(sheet);
+    // Keep playing while the visitor reads the transcript or its scorecard.
+    observer.observe(audio.closest('.fh-conversation')!);
     const hide = () => {
       if (document.hidden) audio.pause();
     };
     document.addEventListener('visibilitychange', hide);
     return () => {
       audio.pause();
-      turn.disconnect();
       observer.disconnect();
       document.removeEventListener('visibilitychange', hide);
     };
