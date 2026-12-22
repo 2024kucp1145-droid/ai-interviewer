@@ -258,11 +258,11 @@ export function mountAccess(router, requireAdmin) {
     '/auth/verify-code',
     pending,
     handle(async (req, res) => {
-      const { challenge, email, id } = req.pending;
+      const { challenge, email, id, org_id, admin_uid, full_name } = req.pending;
       const code = String(req.body?.code || '')
         .trim()
         .toUpperCase();
-      const session = 'mfa:' + crypto.randomUUID();
+      const session = crypto.randomUUID();
       const now = Date.now();
       const hash = digest(challenge, code);
       const [result] = await rows(
@@ -272,14 +272,29 @@ export function mountAccess(router, requireAdmin) {
       code_hash=CASE WHEN code_hash=? THEN NULL ELSE code_hash END
       WHERE id=? AND admin_id=? AND email=? AND session_id IS NULL AND attempts<5 AND expires>? AND code_hash IS NOT NULL
       RETURNING session_id`,
-        [hash, hash, session, hash, now + 300000, hash, challenge, id, email, now],
+        [hash, hash, session, hash, now + 3600000, hash, challenge, id, email, now],
       );
       if (result?.session_id !== session)
         return res.status(400).json({
           error:
             'Code invalid, expired or awaiting owner approval. Five failed attempts require a new sign-in.',
         });
-      res.json(await startMfa(req.pending, session, now + 300000));
+      res.json({
+        token: signToken(
+          {
+            id,
+            email,
+            org_id,
+            admin_uid,
+            full_name,
+            role: 'superadmin',
+            type: 'admin_session',
+            challenge,
+            session,
+          },
+          '1h',
+        ),
+      });
     }),
   );
   router.post(

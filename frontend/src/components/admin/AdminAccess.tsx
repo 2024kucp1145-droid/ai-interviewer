@@ -141,8 +141,8 @@ export function AdminCode({
             </p>
           ) : owner ? (
             <p role="status">
-              Copy the 20-character code from the email titled “FlexHire owner sign-in code”. You’ll
-              use your authenticator next.
+              Copy the 20-character code from the email titled “FlexHire owner sign-in code” to open
+              the admin console.
             </p>
           ) : (
             <div className="min-w-0 rounded-xl bg-[var(--surface-subtle)] p-4">
@@ -175,10 +175,17 @@ export function AdminCode({
                 });
                 onVerified(result.token);
               } else if (reference) {
-                const result = await apiFetch<MfaStep>('/api/admin/auth/verify-code', {
-                  ...options,
-                  body: JSON.stringify({ code }),
-                });
+                const result = await apiFetch<MfaStep & { token?: string }>(
+                  '/api/admin/auth/verify-code',
+                  {
+                    ...options,
+                    body: JSON.stringify({ code }),
+                  },
+                );
+                if (result.token) {
+                  onVerified(result.token);
+                  return;
+                }
                 setCode('');
                 const remaining = Math.max(0, result.expiresAt - result.serverTime);
                 setSeconds(Math.ceil(remaining / 1000));
