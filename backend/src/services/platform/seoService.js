@@ -108,6 +108,7 @@ export function buildSitemapXml({
   }
 
   for (const article of resources) {
+    if (Number(article?.noindex) === 1) continue;
     const slug = String(article?.slug || '')
       .trim()
       .replace(/^\/+/, '');
@@ -121,6 +122,7 @@ export function buildSitemapXml({
   }
 
   for (const page of pages) {
+    if (Number(page?.noindex) === 1) continue;
     const slug = String(page?.slug || '')
       .trim()
       .replace(/^\/+/, '');

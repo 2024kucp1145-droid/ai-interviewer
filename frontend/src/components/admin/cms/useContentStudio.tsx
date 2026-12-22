@@ -81,6 +81,11 @@ export function useContentStudio({
   const [placement, setPlacement] = useState<'header' | 'footer' | 'both' | 'hidden'>('header');
   const [linkUrl, setLinkUrl] = useState('');
 
+  // On-Page SEO fields
+  const [seoTitle, setSeoTitle] = useState('');
+  const [seoDescription, setSeoDescription] = useState('');
+  const [noindex, setNoindex] = useState(false);
+
   // Studio UI controls
   const [editorView, setEditorView] = useState<CmsEditorView>('visual');
   const [showInstructions, setShowInstructions] = useState(true);
@@ -500,6 +505,9 @@ export function useContentStudio({
     setTags('');
     setPlacement('header');
     setLinkUrl('');
+    setSeoTitle('');
+    setSeoDescription('');
+    setNoindex(false);
     setUndoStack([]);
     setRedoStack([]);
     lastSyncedVisualHtmlRef.current = '';
@@ -522,6 +530,9 @@ export function useContentStudio({
     setTags(row.tags || '');
     setSortOrder(String(row.sort_order ?? 0));
     setIsPublished(Number(row.is_published) !== 0);
+    setSeoTitle(row.seo_title || '');
+    setSeoDescription(row.seo_description || '');
+    setNoindex(Number(row.noindex) === 1);
     setUndoStack([]);
     setRedoStack([]);
     lastSyncedVisualHtmlRef.current = '';
@@ -541,6 +552,9 @@ export function useContentStudio({
     setPlacement(p === 'header' || p === 'footer' || p === 'both' || p === 'hidden' ? p : 'header');
     setSortOrder(String(row.sort_order ?? 0));
     setIsPublished(Number(row.is_published) !== 0);
+    setSeoTitle(row.seo_title || '');
+    setSeoDescription(row.seo_description || '');
+    setNoindex(Number(row.noindex) === 1);
     setUndoStack([]);
     setRedoStack([]);
     lastSyncedVisualHtmlRef.current = '';
@@ -594,6 +608,9 @@ export function useContentStudio({
           tags: tags.trim(),
           sortOrder: parseInt(sortOrder, 10) || 0,
           isPublished: effectivePublish,
+          seoTitle: seoTitle.trim(),
+          seoDescription: seoDescription.trim(),
+          noindex: noindex ? 1 : 0,
         };
         const res = editingId
           ? await apiFetch<{ resource?: CmsResourceRow }>(
@@ -630,6 +647,9 @@ export function useContentStudio({
           placement,
           sortOrder: parseInt(sortOrder, 10) || 0,
           isPublished: effectivePublish,
+          seoTitle: seoTitle.trim(),
+          seoDescription: seoDescription.trim(),
+          noindex: noindex ? 1 : 0,
         };
         const res = editingId
           ? await apiFetch<{ page?: CmsPageRow }>(
@@ -867,6 +887,12 @@ export function useContentStudio({
     setPlacement,
     linkUrl,
     setLinkUrl,
+    seoTitle,
+    setSeoTitle,
+    seoDescription,
+    setSeoDescription,
+    noindex,
+    setNoindex,
     lastSyncedVisualHtmlRef,
     updateContentWithHistory,
     setSyncNonce,

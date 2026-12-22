@@ -6,6 +6,25 @@ import { recordServerEvent } from '../../services/platform/serverMonitorService.
 import { isSafeHttpOrRelativeUrl } from '../../services/security/htmlSanitizer.js';
 
 export function registerContentRoutes(adminRouter, { requireAdmin }) {
+  let seoColumnsReady = false;
+  async function ensureCmsSeoColumns() {
+    if (seoColumnsReady) return;
+    const alters = [
+      "ALTER TABLE site_pages ADD COLUMN seo_title TEXT DEFAULT ''",
+      "ALTER TABLE site_pages ADD COLUMN seo_description TEXT DEFAULT ''",
+      'ALTER TABLE site_pages ADD COLUMN noindex INTEGER DEFAULT 0',
+      "ALTER TABLE resources ADD COLUMN seo_title TEXT DEFAULT ''",
+      "ALTER TABLE resources ADD COLUMN seo_description TEXT DEFAULT ''",
+      'ALTER TABLE resources ADD COLUMN noindex INTEGER DEFAULT 0',
+    ];
+    for (const sql of alters) {
+      try {
+        await adminStore.run(sql);
+      } catch (_) {}
+    }
+    seoColumnsReady = true;
+  }
+
   // ─── Custom Website Pages & Navigation Links CRUD ────────────────────────────
   function normalizeSlug(raw) {
     return String(raw || '')
@@ -32,10 +51,14 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
 
   adminRouter.post('/pages', requireAdmin, async (req, res) => {
     try {
+      await ensureCmsSeoColumns();
       const title = String(req.body?.title || '').trim();
       const slug = normalizeSlug(req.body?.slug || title);
       const content = String(req.body?.content || '');
       const linkUrl = String(req.body?.link_url ?? req.body?.linkUrl ?? '').trim();
+      const seoTitle = String(req.body?.seo_title ?? req.body?.seoTitle ?? '').trim().slice(0, 120);
+      const seoDescription = String(req.body?.seo_description ?? req.body?.seoDescription ?? '').trim().slice(0, 320);
+      const noindex = req.body?.noindex === true || req.body?.noindex === 1 ? 1 : 0;
       const placement = ['header', 'footer', 'both', 'hidden'].includes(req.body?.placement)
         ? req.body.placement
         : 'header';
@@ -59,8 +82,8 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
       const id = 'pg_' + crypto.randomUUID().slice(0, 12);
       await adminStore.run(
         `
-      INSERT INTO site_pages (id, slug, title, content, link_url, placement, is_published, sort_order, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      INSERT INTO site_pages (id, slug, title, content, link_url, placement, is_published, sort_order, seo_title, seo_description, noindex, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
       ON CONFLICT(slug) DO UPDATE SET
         title = excluded.title,
         content = excluded.content,
@@ -68,6 +91,9 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
         placement = excluded.placement,
         is_published = excluded.is_published,
         sort_order = excluded.sort_order,
+        seo_title = excluded.seo_title,
+        seo_description = excluded.seo_description,
+        noindex = excluded.noindex,
         updated_at = CURRENT_TIMESTAMP
     `,
         id,
@@ -78,6 +104,9 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
         placement,
         isPublished,
         sortOrder,
+        seoTitle,
+        seoDescription,
+        noindex,
       );
 
       const saved = await adminStore.get('SELECT * FROM site_pages WHERE slug = ?', slug);
@@ -101,6 +130,7 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
 
   adminRouter.put('/pages/:id', requireAdmin, async (req, res) => {
     try {
+      await ensureCmsSeoColumns();
       const existing = await adminStore.get('SELECT * FROM site_pages WHERE id = ?', req.params.id);
       if (!existing) return res.status(404).json({ error: 'Page not found' });
 
@@ -111,6 +141,22 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
         (req.body?.link_url ?? req.body?.linkUrl) !== undefined
           ? String(req.body.link_url ?? req.body.linkUrl).trim()
           : existing.link_url;
+      const seoTitle =
+        (req.body?.seo_title ?? req.body?.seoTitle) !== undefined
+          ? String(req.body.seo_title ?? req.body.seoTitle).trim().slice(0, 120)
+          : existing.seo_title || '';
+      const seoDescription =
+        (req.body?.seo_description ?? req.body?.seoDescription) !== undefined
+          ? String(req.body.seo_description ?? req.body.seoDescription).trim().slice(0, 320)
+          : existing.seo_description || '';
+      const noindex =
+        req.body?.noindex !== undefined
+          ? req.body.noindex === true || req.body.noindex === 1
+            ? 1
+            : 0
+          : Number(existing.noindex) === 1
+            ? 1
+            : 0;
       const placement = ['header', 'footer', 'both', 'hidden'].includes(req.body?.placement)
         ? req.body.placement
         : existing.placement;
@@ -148,7 +194,7 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
       await adminStore.run(
         `
       UPDATE site_pages
-      SET slug = ?, title = ?, content = ?, link_url = ?, placement = ?, is_published = ?, sort_order = ?, updated_at = CURRENT_TIMESTAMP
+      SET slug = ?, title = ?, content = ?, link_url = ?, placement = ?, is_published = ?, sort_order = ?, seo_title = ?, seo_description = ?, noindex = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `,
         slug,
@@ -158,6 +204,9 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
         placement,
         isPublished,
         sortOrder,
+        seoTitle,
+        seoDescription,
+        noindex,
         existing.id,
       );
 
@@ -225,11 +274,15 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
 
   adminRouter.post('/resources', requireAdmin, async (req, res) => {
     try {
+      await ensureCmsSeoColumns();
       const title = String(req.body?.title || '').trim();
       const slug = normalizeSlug(req.body?.slug || title);
       const summary = String(req.body?.summary || '').trim();
       const content = String(req.body?.content || '');
       const category = String(req.body?.category || 'Guides').trim();
+      const seoTitle = String(req.body?.seo_title ?? req.body?.seoTitle ?? '').trim().slice(0, 120);
+      const seoDescription = String(req.body?.seo_description ?? req.body?.seoDescription ?? '').trim().slice(0, 320);
+      const noindex = req.body?.noindex === true || req.body?.noindex === 1 ? 1 : 0;
       const authorName = String(
         req.body?.author_name || req.body?.authorName || 'FlexHire Team',
       ).trim();
@@ -264,8 +317,8 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
         `
       INSERT INTO resources (
         id, slug, title, summary, content, category, author_name, author_role,
-        read_time, cover_image, tags, is_published, views_count, sort_order, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+        read_time, cover_image, tags, is_published, views_count, sort_order, seo_title, seo_description, noindex, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
       ON CONFLICT(slug) DO UPDATE SET
         title = excluded.title,
         summary = excluded.summary,
@@ -278,6 +331,9 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
         tags = excluded.tags,
         is_published = excluded.is_published,
         sort_order = excluded.sort_order,
+        seo_title = excluded.seo_title,
+        seo_description = excluded.seo_description,
+        noindex = excluded.noindex,
         updated_at = CURRENT_TIMESTAMP
     `,
         id,
@@ -293,6 +349,9 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
         tags,
         isPublished,
         sortOrder,
+        seoTitle,
+        seoDescription,
+        noindex,
       );
 
       const saved = await adminStore.get('SELECT * FROM resources WHERE slug = ?', slug);
@@ -328,6 +387,7 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
 
   adminRouter.put('/resources/:id', requireAdmin, async (req, res) => {
     try {
+      await ensureCmsSeoColumns();
       const existing = await adminStore.get('SELECT * FROM resources WHERE id = ?', req.params.id);
       if (!existing) return res.status(404).json({ error: 'Resource not found' });
 
@@ -338,6 +398,22 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
       const content = req.body?.content !== undefined ? String(req.body.content) : existing.content;
       const category =
         req.body?.category !== undefined ? String(req.body.category).trim() : existing.category;
+      const seoTitle =
+        (req.body?.seo_title ?? req.body?.seoTitle) !== undefined
+          ? String(req.body.seo_title ?? req.body.seoTitle).trim().slice(0, 120)
+          : existing.seo_title || '';
+      const seoDescription =
+        (req.body?.seo_description ?? req.body?.seoDescription) !== undefined
+          ? String(req.body.seo_description ?? req.body.seoDescription).trim().slice(0, 320)
+          : existing.seo_description || '';
+      const noindex =
+        req.body?.noindex !== undefined
+          ? req.body.noindex === true || req.body.noindex === 1
+            ? 1
+            : 0
+          : Number(existing.noindex) === 1
+            ? 1
+            : 0;
       const authorName =
         (req.body?.author_name ?? req.body?.authorName) !== undefined
           ? String(req.body.author_name ?? req.body.authorName).trim()
@@ -395,7 +471,7 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
         `
       UPDATE resources
       SET slug = ?, title = ?, summary = ?, content = ?, category = ?, author_name = ?, author_role = ?,
-          read_time = ?, cover_image = ?, tags = ?, is_published = ?, sort_order = ?, updated_at = CURRENT_TIMESTAMP
+          read_time = ?, cover_image = ?, tags = ?, is_published = ?, sort_order = ?, seo_title = ?, seo_description = ?, noindex = ?, updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
     `,
         slug,
@@ -410,6 +486,9 @@ export function registerContentRoutes(adminRouter, { requireAdmin }) {
         tags,
         isPublished,
         sortOrder,
+        seoTitle,
+        seoDescription,
+        noindex,
         existing.id,
       );
 

@@ -13,6 +13,9 @@ export interface CmsResourceRow {
   read_time?: string;
   cover_image?: string;
   tags?: string;
+  seo_title?: string;
+  seo_description?: string;
+  noindex?: number;
   is_published: number;
   views_count?: number;
   sort_order?: number;
@@ -26,6 +29,9 @@ export interface CmsPageRow {
   title: string;
   content?: string;
   placement: string;
+  seo_title?: string;
+  seo_description?: string;
+  noindex?: number;
   is_published: number;
   link_url: string;
   sort_order?: number;
