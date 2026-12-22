@@ -24,7 +24,7 @@ export function LegalPage({ doc }: LegalPageProps) {
         <div className="r1-container r1-reading-column">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 font-mono text-[12px] uppercase text-[var(--muted)] no-underline hover:text-[var(--text)]"
+            className="inline-flex items-center gap-2 font-mono text-[12px] text-[var(--muted)] no-underline hover:text-[var(--text)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to FlexHire
@@ -32,7 +32,7 @@ export function LegalPage({ doc }: LegalPageProps) {
 
           <div className="mt-6">
             <span
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-semibold uppercase"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-xs font-semibold uppercase"
               style={{
                 color: 'var(--status-green-text)',
                 backgroundColor: 'var(--status-green-bg)',
@@ -72,7 +72,6 @@ export function LegalPage({ doc }: LegalPageProps) {
             rowHeight={136}
             autoHeight
             interactive
-            enableTilt
             textAutoHide={false}
             gap={12}
             radius={12}

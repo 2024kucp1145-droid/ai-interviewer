@@ -1,7 +1,7 @@
 import { formatInr } from '@/lib/money';
 import { useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { Activity, CreditCard, Download, ExternalLink, Receipt, Sparkles } from 'lucide-react';
+import { Download, ExternalLink, Receipt } from 'lucide-react';
 import { CheckoutModal } from '@/components/app/billing/CheckoutModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
@@ -236,30 +236,29 @@ export function BillingPage() {
 
       {/* Wallet & Usage Strip */}
       <MagicBento
+        className="fh-metrics"
         columns={4}
         minCellWidth={190}
-        rowHeight={152}
+        rowHeight={136}
         autoHeight
         interactive
-        enableTilt
         intro={false}
         textAutoHide={false}
-        gap={14}
+        gap={16}
         radius={14}
         items={[
           {
             id: 'bill-credits',
-            title: 'Remaining Credits',
+            title: 'Credits left',
             content: (
               <div className="flex h-full flex-col justify-between">
-                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>Remaining Credits</span>
-                  <CreditCard className="h-4 w-4 text-[var(--accent)]" />
+                <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
+                  <span>Credits left</span>
                 </div>
                 <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
                   {loading ? '—' : credits.toLocaleString()}
                 </p>
-                <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
+                <p className="mt-2 font-mono text-xs text-[var(--muted)]">
                   Credits never expire on pay-as-you-go
                 </p>
               </div>
@@ -267,17 +266,16 @@ export function BillingPage() {
           },
           {
             id: 'bill-plan',
-            title: 'Active Plan',
+            title: 'Current plan',
             content: (
               <div className="flex h-full flex-col justify-between">
-                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                  <span>Active Plan</span>
-                  <Sparkles className="h-4 w-4 text-[var(--accent)]" />
+                <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
+                  <span>Current plan</span>
                 </div>
                 <p className="mt-2 font-display text-[28px] leading-tight text-[var(--text)] capitalize">
                   {plan.replace(/_/g, ' ')}
                 </p>
-                <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
+                <p className="mt-2 font-mono text-xs text-[var(--muted)]">
                   {expiryAt
                     ? `Renews / Expires ${new Date(expiryAt).toLocaleDateString()}`
                     : 'Pay-per-interview enabled'}
@@ -290,14 +288,13 @@ export function BillingPage() {
             title: 'Completed interviews',
             content: (
               <div className="flex h-full flex-col justify-between">
-                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
                   <span>Completed interviews</span>
-                  <Activity className="h-4 w-4 text-[var(--accent)]" />
                 </div>
                 <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
                   {usage?.stats?.total_interviews ?? usage?.completedInterviews ?? 0}
                 </p>
-                <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
+                <p className="mt-2 font-mono text-xs text-[var(--muted)]">
                   Across {usage?.totalJobs ?? 0} configured role(s)
                 </p>
               </div>
@@ -308,14 +305,13 @@ export function BillingPage() {
             title: 'Estimated AI usage',
             content: (
               <div className="flex h-full flex-col justify-between">
-                <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
                   <span>Estimated AI usage</span>
-                  <Receipt className="h-4 w-4 text-[var(--accent)]" />
                 </div>
                 <p className="mt-2 font-display text-[40px] leading-none text-[var(--text)] tabular-nums">
                   ₹{(usage?.stats?.total_est_cost_inr || 0).toFixed(2)}
                 </p>
-                <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
+                <p className="mt-2 font-mono text-xs text-[var(--muted)]">
                   {totalTokens.toLocaleString()} tokens processed
                 </p>
               </div>
@@ -402,7 +398,7 @@ export function BillingPage() {
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-[13px]">
                   <thead>
-                    <tr className="border-b border-[var(--border)] bg-[var(--bg)] font-mono text-[11px] uppercase text-[var(--muted)]">
+                    <tr className="border-b border-[var(--border)] bg-[var(--bg)] font-mono text-xs text-[var(--muted)]">
                       <th className="px-4 py-3">Order</th>
                       <th className="px-4 py-3">Package</th>
                       <th className="px-4 py-3">Amount</th>
@@ -416,9 +412,7 @@ export function BillingPage() {
                         <td className="px-4 py-3 font-mono text-[12px]">
                           <div>{ord.id.slice(0, 16)}</div>
                           {ord.payment_method && (
-                            <div className="text-[10px] uppercase text-[var(--muted)]">
-                              {ord.payment_method}
-                            </div>
+                            <div className="text-xs text-[var(--muted)]">{ord.payment_method}</div>
                           )}
                         </td>
                         <td className="px-4 py-3">
@@ -426,7 +420,7 @@ export function BillingPage() {
                             ? `${ord.quantity || 1} interviews ${ord.duration_minutes ? '(' + ord.duration_minutes + 'm)' : ''}`
                             : (ord.plan_id || 'Subscription').replace(/_/g, ' ')}
                           {ord.coupon_code && (
-                            <span className="ml-2 rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-[10px]">
+                            <span className="ml-2 rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-xs">
                               {ord.coupon_code}
                             </span>
                           )}
@@ -436,12 +430,10 @@ export function BillingPage() {
                             ? formatInr(ord.amount_inr)
                             : `$${Number(ord.amount_usd || 0).toFixed(2)} USD`}
                         </td>
-                        <td className="px-4 py-3 font-mono text-[11px] uppercase">
+                        <td className="px-4 py-3 font-mono text-xs uppercase">
                           <div>{ord.status}</div>
                           {ord.utr_number && (
-                            <div className="text-[10px] text-[var(--muted)]">
-                              UTR: {ord.utr_number}
-                            </div>
+                            <div className="text-xs text-[var(--muted)]">UTR: {ord.utr_number}</div>
                           )}
                         </td>
                         <td className="px-4 py-3 text-right">
@@ -450,7 +442,7 @@ export function BillingPage() {
                               href={ord.invoice_pdf_url || ord.hosted_invoice_url || '#'}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] no-underline"
+                              className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-xs no-underline"
                             >
                               <Download className="h-3 w-3" /> PDF
                             </a>
@@ -458,12 +450,12 @@ export function BillingPage() {
                             <button
                               type="button"
                               onClick={() => handleFetchInvoice(ord.id)}
-                              className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px]"
+                              className="inline-flex items-center gap-1 rounded border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-xs"
                             >
                               <Download className="h-3 w-3" /> Fetch
                             </button>
                           ) : (
-                            <span className="font-mono text-[11px] text-[var(--muted)]">—</span>
+                            <span className="font-mono text-xs text-[var(--muted)]">—</span>
                           )}
                         </td>
                       </tr>
@@ -476,9 +468,7 @@ export function BillingPage() {
 
           {events.length > 0 && (
             <MagicBentoPanel bodyClassName="p-5" radius={12}>
-              <h3 className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                Recent payments
-              </h3>
+              <h3 className="font-mono text-xs text-[var(--muted)]">Recent payments</h3>
               <div className="mt-2.5 divide-y divide-[var(--border)] font-mono text-[12px]">
                 {events.slice(0, 12).map((ev) => (
                   <div key={ev.id} className="flex justify-between py-2">

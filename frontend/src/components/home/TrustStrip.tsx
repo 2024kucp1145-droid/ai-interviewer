@@ -114,7 +114,6 @@ export function TrustStrip() {
           rowHeight={142}
           autoHeight
           interactive
-          enableTilt
           intro={false}
           textAutoHide={false}
           gap={14}

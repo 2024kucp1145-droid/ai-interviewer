@@ -6,7 +6,6 @@ import { AccessHeader } from '@/components/auth/AccessHeader';
 import { GoogleMark, GitHubMark } from '@/components/auth/ProviderMarks';
 import { CaptchaField } from '@/components/auth/CaptchaField';
 import { InterviewSpread } from '@/components/shared/InterviewSpread';
-import PillNav from '@/components/reactbits/PillNav';
 import { workspaceDestination } from '@/lib/recruiterSetup';
 import { ApiError, apiFetch } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
@@ -379,34 +378,32 @@ export function AuthPage() {
             </h1>
           </div>
           {mode === 'signup' && !otpStep && (
-            <p className="mt-2 text-[var(--muted)]">Your first ten interviews are free.</p>
+            <p className="mt-2 text-[var(--muted)]">Your first 10 interviews are free</p>
           )}
           {!otpStep && method !== 'reset' && (
-            <div className="mt-5">
-              {/* Mode Tabs */}
-              <PillNav
-                tabs
-                fullWidth
-                layout="joined"
-                size="sm"
-                surface="solid"
-                itemStyle="text"
-                hoverEffect="glide"
-                indicator="pill"
-                highlightColor="var(--accent)"
-                highlightTextColor="var(--button-ink)"
-                intro={false}
-                collapse="never"
-                ariaLabel="Authentication mode"
-                activeValue={mode}
-                items={[
-                  { value: 'signin', label: 'Sign in' },
-                  { value: 'signup', label: 'Create account' },
-                ]}
-                onValueChange={(nextMode) => {
-                  if (!busy && nextMode !== mode) navigate('/' + nextMode + location.search);
-                }}
-              />
+            <div role="tablist" aria-label="Authentication mode" className="fh-account-tabs">
+              {[
+                { value: 'signin', label: 'Sign in' },
+                { value: 'signup', label: 'Create account' },
+              ].map((item) => {
+                const selected = mode === item.value;
+                return (
+                  <button
+                    key={item.value}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    disabled={busy}
+                    onClick={() => {
+                      if (!busy && item.value !== mode) {
+                        navigate('/' + item.value + location.search);
+                      }
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
             </div>
           )}
           {/* OAuth Providers via Supabase */}

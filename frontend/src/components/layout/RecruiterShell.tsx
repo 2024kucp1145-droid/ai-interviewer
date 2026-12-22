@@ -1,15 +1,21 @@
-import { HugeiconsIcon } from '@hugeicons/react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Briefcase01Icon,
-  CreditCardIcon,
-  DashboardSquare01Icon,
-  Layers01Icon,
-  Settings02Icon,
-  UserGroupIcon,
-} from '@hugeicons/core-free-icons';
-import { Inbox, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from 'lucide-react';
+  Briefcase,
+  CreditCard,
+  LayoutDashboard,
+  Layers,
+  Settings,
+  Users,
+  Inbox,
+  LogOut,
+  Menu,
+  Moon,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Sun,
+  X,
+} from 'lucide-react';
 import { ResponsesDrawer } from '@/components/app/candidates/ResponsesDrawer';
 import BranchedMenu, { type BranchedMenuGroup } from '@/components/reactbits/BranchedMenu';
 
@@ -30,17 +36,37 @@ const WORKSPACE_NAV_GROUPS = [
   {
     label: 'Hiring',
     children: [
-      { value: '/app', label: 'Overview', icon: DashboardSquare01Icon },
-      { value: '/app/interviews', label: 'Interviews', icon: Briefcase01Icon },
-      { value: '/app/candidates', label: 'Candidates', icon: UserGroupIcon },
-      { value: '/app/templates', label: 'Templates', icon: Layers01Icon },
+      { value: '/app', label: 'Overview', icon: <LayoutDashboard size={16} aria-hidden="true" /> },
+      {
+        value: '/app/interviews',
+        label: 'Interviews',
+        icon: <Briefcase size={16} aria-hidden="true" />,
+      },
+      {
+        value: '/app/candidates',
+        label: 'Candidates',
+        icon: <Users size={16} aria-hidden="true" />,
+      },
+      {
+        value: '/app/templates',
+        label: 'Templates',
+        icon: <Layers size={16} aria-hidden="true" />,
+      },
     ],
   },
   {
     label: 'Workspace',
     children: [
-      { value: '/app/billing', label: 'Billing & credits', icon: CreditCardIcon },
-      { value: '/app/settings', label: 'Settings', icon: Settings02Icon },
+      {
+        value: '/app/billing',
+        label: 'Billing & credits',
+        icon: <CreditCard size={16} aria-hidden="true" />,
+      },
+      {
+        value: '/app/settings',
+        label: 'Settings',
+        icon: <Settings size={16} aria-hidden="true" />,
+      },
     ],
   },
 ] satisfies BranchedMenuGroup[];
@@ -150,7 +176,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
         <div className="flex items-center justify-between gap-2">
           <Link
             to="/"
-            className="flex min-w-0 items-center gap-2.5 px-2 py-1.5 no-underline"
+            className="flex min-w-0 items-center gap-2 px-2 py-2 no-underline"
             style={{ color: 'var(--text)' }}
           >
             <Brand />
@@ -168,11 +194,11 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
         </div>
 
         {/* Organization Pill */}
-        <MagicBentoPanel tone="subtle" className="mt-4" bodyClassName="px-3 py-2.5" radius={10}>
-          <p className="truncate py-0.5 text-[13px] font-semibold text-[var(--text)]">
+        <MagicBentoPanel tone="subtle" className="mt-4" bodyClassName="px-3 py-3" radius={10}>
+          <p className="truncate text-sm font-semibold text-[var(--text)]">
             {org?.name || 'Hiring Workspace'}
           </p>
-          <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-[var(--muted)]">
+          <div className="mt-1 flex items-center justify-between font-mono text-xs text-[var(--muted)]">
             <span className="uppercase">{(org?.plan || 'free_trial').replace(/_/g, ' ')}</span>
             <span>{credits !== null ? `${credits} credits` : '—'}</span>
           </div>
@@ -194,10 +220,10 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
           activeBg="var(--accent-tint)"
           lineColor="var(--border-strong)"
           width="100%"
-          rowHeight={42}
+          rowHeight={36}
           indent={32}
           trunk={14}
-          radius={10}
+          radius={8}
           lineWidth={1.5}
           fontSize={14}
           drawDuration={400}
@@ -208,7 +234,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
       <div className="space-y-2 border-t border-[var(--border)] pt-4">
         <div className="px-2">
           <p className="truncate text-[13px] font-semibold text-[var(--text)]">{displayUserName}</p>
-          <p className="truncate font-mono text-[11px] text-[var(--muted)]">{user?.email}</p>
+          <p className="truncate font-mono text-xs text-[var(--muted)]">{user?.email}</p>
         </div>
 
         <div className="flex items-center gap-2">
@@ -216,7 +242,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
             type="button"
             onClick={toggleTheme}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] hover:border-[var(--border-strong)]"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] hover:border-[var(--border-strong)]"
           >
             {isDark ? <Sun size={16} /> : <Moon size={16} />}
           </button>
@@ -224,7 +250,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
           <button
             type="button"
             onClick={handleSignOut}
-            className="inline-flex h-[38px] flex-1 items-center justify-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px] font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
+            className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px] font-medium text-[var(--text)] hover:border-[var(--border-strong)]"
           >
             <LogOut size={14} />
             Sign out
@@ -238,7 +264,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
     <div className="r1-workspace flex min-h-screen bg-[var(--bg)] text-[var(--text)]">
       {/* Desktop Sidebar */}
       {sidebarOpen && (
-        <aside className="hidden w-[252px] shrink-0 border-r border-[var(--border)] bg-[var(--surface)] lg:block">
+        <aside className="hidden w-64 shrink-0 border-r border-[var(--border)] bg-[var(--surface)] lg:block">
           <div className="sticky top-0 h-screen overflow-y-auto">{navContent}</div>
         </aside>
       )}
@@ -246,9 +272,9 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top bar (Mobile nav toggle + Desktop sidebar toggle + Header) */}
-        <header className="lg:sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3.5 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 2xl:flex-nowrap">
-            <div className="flex w-full sm:w-auto min-w-0 items-center gap-3 xl:flex-1">
+        <header className="lg:sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-6">
+          <div className="fh-workspace-bar">
+            <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileOpen((p) => !p)}
@@ -267,7 +293,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
                   aria-label="Open workspace sidebar"
                   aria-expanded={false}
                   title="Open workspace"
-                  className="hidden h-[38px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[12px] font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] lg:inline-flex"
+                  className="hidden h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-2.5 text-[12px] font-medium text-[var(--text)] transition-colors hover:border-[var(--border-strong)] lg:inline-flex"
                 >
                   <PanelLeftOpen size={16} />
                   <span>Workspace</span>
@@ -281,37 +307,36 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
               </div>
             </div>
 
-            <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 2xl:shrink-0 2xl:flex-nowrap">
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(true)}
-                className="r1-btn-secondary h-[38px] px-3 text-[13px]"
-              >
-                <Inbox className="h-3.5 w-3.5 text-[var(--accent)]" />
-                <span>Responses</span>
-                {responsesCount !== null && (
-                  <span
-                    className="rounded-full px-1.5 py-0.5 font-mono text-[10px] font-semibold"
-                    style={{
-                      backgroundColor: 'var(--accent-tint)',
-                      color: 'var(--accent)',
-                    }}
-                  >
-                    {responsesCount}
-                  </span>
-                )}
-              </button>
-              {actions}
-              <Link
-                to="/app/profile"
-                aria-label="My profile"
-                title={user?.email || 'My profile'}
-                className="inline-flex h-[42px] max-w-[180px] items-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 text-[13px] font-medium text-[var(--text)] no-underline transition-colors hover:border-[var(--border-strong)]"
-              >
-                <span className="fh-avatar">{displayUserName.slice(0, 1).toUpperCase()}</span>
-                <span className="hidden sm:block min-w-0 truncate">{displayUserName}</span>
-              </Link>
-            </div>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              title="Responses"
+              className="r1-btn-secondary fh-inbox"
+            >
+              <Inbox aria-hidden="true" size={16} />
+              <span className="sr-only sm:not-sr-only">Responses</span>
+              {responsesCount !== null && responsesCount > 0 && (
+                <span
+                  className="rounded-full px-1.5 py-0.5 font-mono text-xs font-semibold"
+                  style={{
+                    backgroundColor: 'var(--accent-tint)',
+                    color: 'var(--accent)',
+                  }}
+                >
+                  {responsesCount}
+                </span>
+              )}
+            </button>
+            {actions && <div className="fh-page-actions">{actions}</div>}
+            <Link
+              to="/app/profile"
+              aria-label="My profile"
+              title={user?.email || 'My profile'}
+              className="inline-flex h-10 max-w-[160px] items-center justify-center gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-1 sm:px-3 text-[13px] font-medium text-[var(--text)] no-underline transition-colors hover:border-[var(--border-strong)]"
+            >
+              <span className="fh-avatar">{displayUserName.slice(0, 1).toUpperCase()}</span>
+              <span className="hidden sm:block min-w-0 truncate">{displayUserName}</span>
+            </Link>
           </div>
         </header>
 
@@ -335,7 +360,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
                   resolveActiveWorkspaceRoute(location.pathname) === value ? 'page' : undefined
                 }
               >
-                <HugeiconsIcon icon={icon} size={18} strokeWidth={1.8} aria-hidden="true" />
+                {icon}
                 {label}
               </Link>
             ))}

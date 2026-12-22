@@ -31,7 +31,7 @@ export function Rules({ model }: { model: RoleWizardModel }) {
           })}
         </div>
         <div>
-          <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+          <label className="block font-mono text-xs text-[var(--muted)]">
             Additional Custom Instructions / Rules
           </label>
           <textarea

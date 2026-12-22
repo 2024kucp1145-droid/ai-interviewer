@@ -16,9 +16,7 @@ export function Purpose({ model }: { model: RoleWizardModel }) {
     <>
       <div className="space-y-6">
         <div>
-          <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
-            What are you hiring for?
-          </p>
+          <p className="font-mono text-xs text-[var(--muted)]">What are you hiring for?</p>
           <div className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {PURPOSE_OPTIONS.map((opt) => {
               const selected = purpose === opt.key;
@@ -43,7 +41,7 @@ export function Purpose({ model }: { model: RoleWizardModel }) {
         </div>
 
         <div>
-          <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
+          <p className="font-mono text-xs text-[var(--muted)]">
             Interview length ({maxMinutes} min)
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">

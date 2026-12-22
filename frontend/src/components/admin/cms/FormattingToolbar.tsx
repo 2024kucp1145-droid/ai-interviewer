@@ -162,7 +162,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 onClick={() =>
                   applyFontSizePx(String(Math.max(10, getNumericFontSize(selectedFontSize) - 2)))
                 }
-                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-[11px] hover:border-[var(--accent)]"
+                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-xs hover:border-[var(--accent)]"
               >
                 A-
               </button>
@@ -179,7 +179,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 type="button"
                 title="Apply exact px font size"
                 onClick={() => applyFontSizePx(selectedFontSize)}
-                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-[11px] text-[var(--accent)] hover:border-[var(--accent)]"
+                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-xs text-[var(--accent)] hover:border-[var(--accent)]"
               >
                 px
               </button>
@@ -189,7 +189,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 onClick={() =>
                   applyFontSizePx(String(Math.min(120, getNumericFontSize(selectedFontSize) + 2)))
                 }
-                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-[11px] hover:border-[var(--accent)]"
+                className="inline-flex h-8 items-center rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-xs hover:border-[var(--accent)]"
               >
                 A+
               </button>
@@ -298,7 +298,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
               <button
                 type="button"
                 onClick={() => applyInlineStyleSpan('color', 'color', textColor, 'Colored text')}
-                className="h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-[11px] font-medium hover:border-[var(--accent)]"
+                className="h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-medium hover:border-[var(--accent)]"
               >
                 Text Color
               </button>
@@ -330,7 +330,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                     'Highlighted text',
                   )
                 }
-                className="h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-[11px] font-medium hover:border-[var(--accent)]"
+                className="h-8 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2 text-xs font-medium hover:border-[var(--accent)]"
               >
                 Highlight
               </button>
@@ -500,7 +500,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
           {activePopover === 'link' && (
             <div className="flex flex-wrap items-end gap-2 border-t border-[var(--border)] pt-2.5">
               <div className="min-w-[160px] flex-1">
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">Link Label</label>
+                <label className="mb-1 block text-xs text-[var(--muted)]">Link Label</label>
                 <input
                   type="text"
                   value={linkBuilder.text}
@@ -509,7 +509,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 />
               </div>
               <div className="min-w-[200px] flex-1">
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">
+                <label className="mb-1 block text-xs text-[var(--muted)]">
                   URL (https://, /path, or #section)
                 </label>
                 <input
@@ -555,7 +555,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
           {activePopover === 'image' && (
             <div className="flex flex-wrap items-end gap-2 border-t border-[var(--border)] pt-2.5">
               <div className="min-w-[220px] flex-1">
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">
+                <label className="mb-1 block text-xs text-[var(--muted)]">
                   Image URL (https:// or /assets/...)
                 </label>
                 <input
@@ -567,7 +567,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 />
               </div>
               <div className="min-w-[140px]">
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">Alt Text</label>
+                <label className="mb-1 block text-xs text-[var(--muted)]">Alt Text</label>
                 <input
                   type="text"
                   value={imgBuilder.alt}
@@ -577,9 +577,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 />
               </div>
               <div className="min-w-[140px]">
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">
-                  Caption (optional)
-                </label>
+                <label className="mb-1 block text-xs text-[var(--muted)]">Caption (optional)</label>
                 <input
                   type="text"
                   value={imgBuilder.caption}
@@ -589,7 +587,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">Width</label>
+                <label className="mb-1 block text-xs text-[var(--muted)]">Width</label>
                 <select
                   value={imgBuilder.width}
                   onChange={(e) => setImgBuilder((p) => ({ ...p, width: e.target.value }))}
@@ -620,7 +618,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
           {activePopover === 'table' && (
             <div className="flex flex-wrap items-end gap-3 border-t border-[var(--border)] pt-2.5">
               <div>
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">Columns (1–6)</label>
+                <label className="mb-1 block text-xs text-[var(--muted)]">Columns (1–6)</label>
                 <input
                   type="number"
                   min={1}
@@ -633,9 +631,7 @@ export function FormattingToolbar({ model }: { model: ContentStudioModel }) {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] text-[var(--muted)]">
-                  Body Rows (1–8)
-                </label>
+                <label className="mb-1 block text-xs text-[var(--muted)]">Body Rows (1–8)</label>
                 <input
                   type="number"
                   min={1}

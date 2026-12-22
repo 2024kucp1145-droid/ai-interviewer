@@ -1,17 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChartBarLineIcon, Share08Icon, ViewIcon } from '@hugeicons/core-free-icons';
-import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  Activity,
+  ChartNoAxesColumn,
   ArrowRight,
-  Briefcase,
-  CheckCircle2,
   CreditCard,
   Download,
   Eye,
   Share2,
-  Sparkles,
   Users,
 } from 'lucide-react';
 import {
@@ -255,8 +250,7 @@ export function OverviewPage() {
               onClick={handleQuickSampleRole}
               className="r1-btn-secondary h-[38px] px-3 text-[13px]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-              {sampleBusy ? 'Adding...' : 'Add sample role'}
+              {sampleBusy ? 'Adding…' : 'Add sample role'}
             </button>
           </div>
         )
@@ -308,13 +302,12 @@ export function OverviewPage() {
             className="fh-metrics"
             columns={4}
             minCellWidth={190}
-            rowHeight={152}
+            rowHeight={136}
             autoHeight
             interactive
-            enableTilt
-            intro
+            intro={false}
             textAutoHide={false}
-            gap={14}
+            gap={16}
             radius={14}
             items={[
               {
@@ -322,11 +315,10 @@ export function OverviewPage() {
                 title: 'Credits left',
                 content: (
                   <div className="flex h-full flex-col justify-between">
-                    <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                    <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
                       <span>Credits left</span>
-                      <CreditCard className="h-4 w-4 text-[var(--accent)]" />
                     </div>
-                    <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
+                    <p className="mt-2 font-display text-[32px] leading-none text-[var(--text)] tabular-nums">
                       {typeof balance?.creditsRemaining === 'number'
                         ? balance.creditsRemaining
                         : '—'}
@@ -345,11 +337,10 @@ export function OverviewPage() {
                 title: 'Interview roles',
                 content: (
                   <div className="flex h-full flex-col justify-between">
-                    <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                    <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
                       <span>Interview roles</span>
-                      <Briefcase className="h-4 w-4 text-[var(--accent)]" />
                     </div>
-                    <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
+                    <p className="mt-2 font-display text-[32px] leading-none text-[var(--text)] tabular-nums">
                       {jobs.length || usage?.totalJobs || 0}
                     </p>
                     <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
@@ -363,11 +354,10 @@ export function OverviewPage() {
                 title: 'Completed interviews',
                 content: (
                   <div className="flex h-full flex-col justify-between">
-                    <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                    <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
                       <span>Completed interviews</span>
-                      <CheckCircle2 className="h-4 w-4 text-[var(--accent)]" />
                     </div>
-                    <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
+                    <p className="mt-2 font-display text-[32px] leading-none text-[var(--text)] tabular-nums">
                       {completedCount}
                     </p>
                     <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
@@ -382,15 +372,14 @@ export function OverviewPage() {
                 title: 'AI usage',
                 content: (
                   <div className="flex h-full flex-col justify-between">
-                    <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
-                      <span>AI usage and spend</span>
-                      <Activity className="h-4 w-4 text-[var(--accent)]" />
+                    <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
+                      <span>AI usage cost</span>
                     </div>
-                    <p className="mt-2 font-display text-[38px] leading-none text-[var(--text)] tabular-nums">
+                    <p className="mt-2 font-display text-[32px] leading-none text-[var(--text)] tabular-nums">
                       ₹{(usage?.stats?.total_est_cost_inr || 0).toFixed(2)}
                     </p>
                     <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                      {totalTokens.toLocaleString()} tokens metered
+                      {totalTokens.toLocaleString()} tokens used
                     </p>
                   </div>
                 ),
@@ -501,9 +490,7 @@ export function OverviewPage() {
                             id: 'results',
                             label: 'Results',
                             dismiss: false,
-                            icon: (
-                              <HugeiconsIcon icon={ChartBarLineIcon} size={18} strokeWidth={2} />
-                            ),
+                            icon: <ChartNoAxesColumn size={16} aria-hidden="true" />,
                             onSelect: () => navigate(`/app/interviews/${job.id}/results`),
                           },
                           ...(job.hiring_closed
@@ -513,9 +500,7 @@ export function OverviewPage() {
                                   id: 'share',
                                   label: 'Share',
                                   color: 'var(--code-surface)',
-                                  icon: (
-                                    <HugeiconsIcon icon={Share08Icon} size={18} strokeWidth={2} />
-                                  ),
+                                  icon: <Share2 size={16} aria-hidden="true" />,
                                   onSelect: () => setShareJob(job),
                                 },
                               ]),
@@ -530,7 +515,7 @@ export function OverviewPage() {
                             >
                               {job.title}
                             </Link>
-                            <p className="mt-0.5 truncate font-mono text-[11px] text-[var(--muted)]">
+                            <p className="mt-0.5 truncate font-mono text-xs text-[var(--muted)]">
                               {job.category || 'Tech'} · {job.max_minutes ?? 15}m ·{' '}
                               {job.total_candidates ?? 0} candidates
                             </p>
@@ -551,7 +536,7 @@ export function OverviewPage() {
                             )}
                             <Link
                               to={`/app/interviews/${job.id}/results`}
-                              className="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
+                              className="rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-xs text-[var(--text)] no-underline hover:border-[var(--border-strong)]"
                             >
                               Results ({job.completed_candidates ?? 0})
                             </Link>
@@ -597,7 +582,7 @@ export function OverviewPage() {
                             id: 'inspect',
                             label: 'Dossier',
                             dismiss: false,
-                            icon: <HugeiconsIcon icon={ViewIcon} size={18} strokeWidth={2} />,
+                            icon: <Eye size={16} aria-hidden="true" />,
                             onSelect: () => openDossier(row.interview_id),
                           },
                           {
@@ -614,7 +599,7 @@ export function OverviewPage() {
                             <p className="truncate text-[14px] font-semibold text-[var(--text)]">
                               {row.candidate_name}
                             </p>
-                            <p className="truncate font-mono text-[11px] text-[var(--muted)]">
+                            <p className="truncate font-mono text-xs text-[var(--muted)]">
                               {row.job_title || 'Screen'} · {row.state}
                             </p>
                           </div>
@@ -625,7 +610,7 @@ export function OverviewPage() {
                               </span>
                             )}
                             <span
-                              className="rounded-full px-2.5 py-0.5 font-mono text-[11px] uppercase"
+                              className="rounded-full px-2.5 py-0.5 font-mono text-xs uppercase"
                               style={{
                                 color:
                                   row.category === 'selected'

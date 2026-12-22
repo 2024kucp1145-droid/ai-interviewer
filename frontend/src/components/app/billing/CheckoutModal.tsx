@@ -360,9 +360,7 @@ export function CheckoutModal({
       <div className="max-h-[90vh] w-full max-w-[600px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="font-mono text-[11px] uppercase text-[var(--accent)]">
-              Workspace Checkout
-            </p>
+            <p className="font-mono text-xs text-[var(--accent)]">Workspace Checkout</p>
             <h2 className="mt-1 font-display text-[28px] leading-none text-[var(--text)]">
               {plan
                 ? plan.label + ' plan'
@@ -440,7 +438,7 @@ export function CheckoutModal({
           </button>
         </div>
         {couponMsg && (
-          <p className="mt-1.5 font-mono text-[11px]" style={{ color: 'var(--status-green-text)' }}>
+          <p className="mt-1.5 font-mono text-xs" style={{ color: 'var(--status-green-text)' }}>
             {couponMsg}
           </p>
         )}

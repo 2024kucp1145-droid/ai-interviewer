@@ -63,3 +63,44 @@
 .fh-site-header button {
   flex-shrink: 0;
 }
+
+/* Give Help its own slot next to the menu, clear of the price and checkout controls. */
+@media (max-width: 1023px) {
+  .fh-site-header > .r1-container:first-child {
+    padding-right: 64px;
+    padding-left: 16px;
+    gap: 8px;
+  }
+  .fh-site-header .r1-brand {
+    font-size: 20px;
+    gap: 6px;
+  }
+  .fh-site-header .r1-container > div > .r1-btn-primary {
+    min-height: 40px;
+    font-size: 14px;
+    padding-inline: 12px;
+  }
+  :is(.r1-public, .fh-home):has(> .fh-site-header) ~ .fh-float:has(> .fh-launch) {
+    top: 14px;
+    right: 16px;
+    bottom: auto;
+  }
+  :is(.r1-public, .fh-home):has(> .fh-site-header) ~ .fh-float > .fh-launch {
+    padding: 0;
+    width: 40px;
+    min-height: 40px;
+  }
+  :is(.r1-public, .fh-home):has(> .fh-site-header) ~ .fh-float > .fh-launch span {
+    display: none;
+  }
+}
+@media (max-width: 383px) {
+  .fh-site-header > .r1-container:first-child > div > .r1-header-account-link {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .fh-site-header > .r1-container:first-child > div > .r1-btn-primary {
+    display: none;
+  }
+}

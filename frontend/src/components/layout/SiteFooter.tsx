@@ -22,10 +22,8 @@ export function SiteFooter() {
 
           {/* Column 2: Product */}
           <div>
-            <h3 className="font-mono text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--text)]">
-              Product
-            </h3>
-            <ul className="mt-4 flex list-none flex-col gap-2.5 p-0 text-[14px]">
+            <h3 className="text-sm font-semibold text-[var(--text)]">Product</h3>
+            <ul className="mt-4 flex list-none flex-col gap-3 p-0 text-[14px]">
               <li>
                 <Link
                   to="/#how-it-works"
@@ -63,10 +61,8 @@ export function SiteFooter() {
 
           {/* Column 3: Resources */}
           <div>
-            <h3 className="font-mono text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--text)]">
-              Resources
-            </h3>
-            <ul className="mt-4 flex list-none flex-col gap-2.5 p-0 text-[14px]">
+            <h3 className="text-sm font-semibold text-[var(--text)]">Resources</h3>
+            <ul className="mt-4 flex list-none flex-col gap-3 p-0 text-[14px]">
               <li>
                 <Link
                   to="/blog"
@@ -84,12 +80,18 @@ export function SiteFooter() {
                 </Link>
               </li>
               <li>
-                <Link className="text-[var(--muted)] hover:underline" to="/interview">
+                <Link
+                  className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
+                  to="/interview"
+                >
                   Join an interview
                 </Link>
               </li>
               <li>
-                <Link className="text-[var(--muted)] hover:underline" to="/portal/profile">
+                <Link
+                  className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
+                  to="/portal/profile"
+                >
                   My interview reports
                 </Link>
               </li>
@@ -114,10 +116,8 @@ export function SiteFooter() {
 
           {/* Column 4: Company & Legal */}
           <div>
-            <h3 className="font-mono text-[12px] font-semibold uppercase tracking-[0.08em] text-[var(--text)]">
-              Company &amp; Legal
-            </h3>
-            <ul className="mt-4 flex list-none flex-col gap-2.5 p-0 text-[14px]">
+            <h3 className="text-sm font-semibold text-[var(--text)]">Company &amp; Legal</h3>
+            <ul className="mt-4 flex list-none flex-col gap-3 p-0 text-[14px]">
               <li>
                 <Link
                   to="/privacy"
@@ -183,10 +183,15 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-[var(--border)] pt-6 text-[13px] text-[var(--muted)] sm:flex-row sm:items-center">
+        <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-[var(--border)] pt-6 pb-12 text-[13px] text-[var(--muted)] sm:flex-row sm:items-center md:pb-0">
           <span>&copy; 2026 FlexHire. All rights reserved.</span>
-          <span className="font-mono text-[12px]">
-            <Link to="/portal/profile">Candidate sign in</Link>
+          <span>
+            <Link
+              to="/portal/profile"
+              className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
+            >
+              Candidate sign in
+            </Link>
           </span>
         </div>
       </div>

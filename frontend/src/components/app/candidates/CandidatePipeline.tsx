@@ -367,7 +367,7 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
                 </p>
               ) : (
                 <div className="border-t border-[var(--border)]">
-                  <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] border-b border-[var(--border)] bg-[var(--bg)] font-mono text-[10px] uppercase text-[var(--muted)]">
+                  <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] border-b border-[var(--border)] bg-[var(--bg)] font-mono text-xs text-[var(--muted)]">
                     <div className="px-4 py-2">Candidate · Round 1</div>
                     <div className="border-l border-[var(--border)] px-3 py-2">Round 2 result</div>
                   </div>
@@ -395,10 +395,10 @@ export function CandidatePipeline({ jobs, onAssessmentSaved, onInspect }: Pipeli
                               <p className="break-words text-[13px] font-semibold">
                                 {row.candidate_name}
                               </p>
-                              <p className="break-all text-[11px] text-[var(--muted)]">
+                              <p className="break-all text-xs text-[var(--muted)]">
                                 {row.candidate_email}
                               </p>
-                              <p className="mt-1.5 font-mono text-[11px] text-[var(--muted)]">
+                              <p className="mt-1.5 font-mono text-xs text-[var(--muted)]">
                                 {scoreText(row)}
                               </p>
                             </div>

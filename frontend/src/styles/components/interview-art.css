@@ -1,155 +1,24 @@
+/* Architectural SVG schematics inside FlexHire surfaces */
+
 .fh-illustration {
+  width: 100%;
+  max-width: 440px;
+  margin: 1rem auto 0;
+  user-select: none;
+}
+
+.fh-art-busy {
+  margin: 0 auto 1.25rem;
+  max-width: 260px;
+}
+
+.fh-art-ai {
+  margin: 0 auto 0.75rem;
+  max-width: 240px;
+}
+
+.fh-illustration svg {
   display: block;
   width: 100%;
   height: auto;
-  pointer-events: none;
-}
-.fh-art-busy {
-  background: linear-gradient(140deg, #ffcb9d, #c87c99);
-  border-radius: 18px;
-}
-.fh-art-ai {
-  background: radial-gradient(ellipse at center, #288861, #0b4834);
-  border-radius: 16px;
-}
-.fh-envelope,
-.fh-done {
-  opacity: 0;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .fh-illustration
-    :is(.fh-nod, .fh-blink, .fh-wave, .fh-talk, .fh-alert-rays, .fh-done, .fh-speech rect) {
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-  .fh-nod {
-    transform-origin: 50% 96% !important;
-    animation: fh-listen 4s ease-in-out infinite;
-  }
-  .fh-blink {
-    animation: fh-blink 4.6s infinite;
-  }
-  .fh-bot {
-    animation: fh-bob 3.3s ease-in-out infinite;
-  }
-  .fh-bot .fh-blink {
-    animation-delay: -1.4s;
-  }
-  .fh-wave {
-    transform-origin: 50% 85% !important;
-    animation: fh-greet 5s ease-in-out infinite;
-  }
-  .fh-talk,
-  .fh-speech rect {
-    animation: fh-speak 0.57s ease-in-out infinite alternate;
-  }
-  .fh-beacon,
-  .fh-alert-rays {
-    animation: fh-pulse 1.8s ease-in-out infinite;
-  }
-  .fh-envelope {
-    animation: fh-pass 7s infinite;
-  }
-  .fh-speech {
-    animation: fh-ask 7s infinite;
-  }
-  .fh-done {
-    animation: fh-review 7s infinite;
-  }
-  .fh-chapter[data-active='false'] .fh-illustration *,
-  .fh-track[data-intro='false'] .fh-hero .fh-illustration * {
-    animation-play-state: paused;
-  }
-}
-@keyframes fh-listen {
-  0%,
-  48%,
-  78%,
-  100% {
-    transform: rotate(0);
-  }
-  57%,
-  69% {
-    transform: rotate(5deg);
-  }
-  63% {
-    transform: rotate(-1deg);
-  }
-}
-@keyframes fh-blink {
-  0%,
-  41%,
-  46%,
-  100% {
-    transform: scaleY(1);
-  }
-  44% {
-    transform: scaleY(0.08);
-  }
-}
-@keyframes fh-bob {
-  50% {
-    transform: translateY(-9px);
-  }
-}
-@keyframes fh-greet {
-  0%,
-  48%,
-  100% {
-    transform: rotate(16deg);
-  }
-  10%,
-  28% {
-    transform: rotate(-42deg);
-  }
-  20%,
-  38% {
-    transform: rotate(-9deg);
-  }
-}
-@keyframes fh-pulse {
-  50% {
-    opacity: 0.4;
-  }
-}
-@keyframes fh-pass {
-  0% {
-    opacity: 0;
-    transform: translate(-54px, 22px) rotate(-4deg);
-  }
-  8%,
-  21% {
-    opacity: 1;
-    transform: translate(0);
-  }
-  30%,
-  100% {
-    opacity: 0;
-    transform: translate(57px, 20px);
-  }
-}
-@keyframes fh-ask {
-  0%,
-  27%,
-  69%,
-  100% {
-    opacity: 0;
-  }
-  34%,
-  62% {
-    opacity: 1;
-  }
-}
-@keyframes fh-review {
-  0%,
-  66%,
-  100% {
-    opacity: 0;
-    transform: scale(0.7);
-  }
-  72%,
-  91% {
-    opacity: 1;
-    transform: scale(1);
-  }
 }

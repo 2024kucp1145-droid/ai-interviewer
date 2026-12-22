@@ -15,7 +15,7 @@ export function Review({ model }: { model: RoleWizardModel }) {
               question before launch.
             </span>
           </div>
-          <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
+          <div className="flex flex-wrap gap-1.5 font-mono text-xs">
             <span className="rounded bg-[var(--accent-tint)] px-2 py-0.5 text-[var(--accent)]">
               AI Dynamic: {selectedQuestions.filter((q) => q.source === 'ai_dynamic').length}
             </span>
@@ -60,18 +60,16 @@ export function Review({ model }: { model: RoleWizardModel }) {
                 >
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[11px] font-bold text-[var(--muted)]">
+                      <span className="font-mono text-xs font-semibold text-[var(--muted)]">
                         Q{idx + 1}
                       </span>
                       <span
-                        className={`rounded px-2 py-0.5 font-mono text-[10px] font-semibold ${badgeClass}`}
+                        className={`rounded px-2 py-0.5 font-mono text-xs font-semibold ${badgeClass}`}
                       >
                         {item.sourceLabel}
                       </span>
                       {item.meta && (
-                        <span className="font-mono text-[10px] text-[var(--muted)]">
-                          · {item.meta}
-                        </span>
+                        <span className="font-mono text-xs text-[var(--muted)]">· {item.meta}</span>
                       )}
                     </div>
                     {item.source === 'leetcode' ? (
@@ -91,7 +89,7 @@ export function Review({ model }: { model: RoleWizardModel }) {
                     onClick={() => removeFinalQuestion(item.uid)}
                     title="Delete this question"
                     aria-label={`Delete question ${idx + 1}`}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-[7px] border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 font-mono text-[11px] font-medium text-red-400 transition hover:bg-red-500/20"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-[7px] border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 font-mono text-xs font-medium text-red-400 transition hover:bg-red-500/20"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Delete

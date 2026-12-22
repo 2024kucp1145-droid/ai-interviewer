@@ -13,12 +13,20 @@ const displayScore = (value: number | null) => (value == null ? 'Pending review'
 export function CandidateScorecard({ report }: { report: FinalReport }) {
   return (
     <div className="fh-report">
-      <p>
-        AI assessment score <strong>{displayScore(report.score)}</strong>
-      </p>
+      <div className="fh-score-summary">
+        <span>AI assessment</span>
+        {report.score == null ? (
+          <span>Pending review</span>
+        ) : (
+          <>
+            <strong className="fh-score-value">{displayScore(report.score)}</strong>
+            <meter aria-label="AI assessment score" min={0} max={100} value={report.score} />
+          </>
+        )}
+      </div>
       {report.questions.length > 0 && (
         <p className="text-sm text-[var(--muted)]">
-          Open a question to review your answer and see what you could improve.
+          Choose a question to see your answer and what you could improve
         </p>
       )}
       {report.questions.map((q, i) => (
@@ -31,7 +39,7 @@ export function CandidateScorecard({ report }: { report: FinalReport }) {
           <div>
             <h4>Your answer</h4>
             <p className="whitespace-pre-wrap">{q.answer || 'No answer recorded.'}</p>
-            <h4>Coverage score · {displayScore(q.score)}</h4>
+            <h4>Question score · {displayScore(q.score)}</h4>
             {q.covered.length > 0 && (
               <>
                 <h4>

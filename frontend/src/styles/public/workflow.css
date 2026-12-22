@@ -139,7 +139,7 @@
   color: var(--accent);
 }
 .r1-workbench h2 {
-  font: 650 clamp(1.4rem, 2.6vw, 2rem)/1.15 var(--font-display);
+  font: 600 clamp(1.4rem, 2.6vw, 2rem)/1.15 var(--font-display);
   color: var(--text);
 }
 .r1-workbench-role label {
@@ -200,7 +200,7 @@
 }
 .r1-workbench h3 {
   font-size: 1.06rem;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--text);
 }
 .r1-workbench .r1-btn-secondary,

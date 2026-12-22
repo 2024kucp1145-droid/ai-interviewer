@@ -17,7 +17,6 @@ import {
   RefreshCw,
   Search,
   Share2,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { QuestionPreviewModal } from '@/components/app/interviews/QuestionPreviewModal';
@@ -227,8 +226,7 @@ export function InterviewsPage() {
               onClick={handleQuickSample}
               className="r1-btn-secondary h-[38px] px-3 text-[13px]"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
-              {sampleBusy ? 'Adding...' : 'Add sample role'}
+              {sampleBusy ? 'Adding…' : 'Add sample role'}
             </button>
           )}
           <button
@@ -255,7 +253,7 @@ export function InterviewsPage() {
         </div>
       )}
       {/* Filters & Controls */}
-      <div className="flex flex-wrap gap-3 items-center justify-between">
+      <div className="fh-role-filters">
         <div className="flex flex-wrap gap-2">
           {(
             [
@@ -277,6 +275,7 @@ export function InterviewsPage() {
             <button
               key={tab.id}
               type="button"
+              aria-pressed={stage === tab.id}
               onClick={() => setStage(tab.id)}
               className="rounded-[8px] border px-3 py-1.5 font-sans text-[12px]"
               style={{
@@ -311,10 +310,10 @@ export function InterviewsPage() {
             aria-label="Sort roles"
             className="h-[38px] rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 text-[12px]"
           >
-            <option value="newest">Newest First</option>
-            <option value="oldest">Oldest First</option>
-            <option value="title">Title A-Z</option>
-            <option value="duration">Duration Desc</option>
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="title">Title A–Z</option>
+            <option value="duration">Longest first</option>
           </select>
 
           <div className="relative w-full sm:w-60">
@@ -378,10 +377,9 @@ export function InterviewsPage() {
           rowHeight={280}
           autoHeight
           interactive
-          enableTilt
           intro={false}
           textAutoHide={false}
-          gap={14}
+          gap={16}
           radius={14}
           items={filteredJobs.map((job) => {
             const skillList = (job.skills || '')
@@ -396,7 +394,7 @@ export function InterviewsPage() {
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="mt-0.5 truncate font-sans text-[12px] uppercase text-[var(--muted)]">
+                        <p className="mt-0.5 truncate font-sans text-[12px] text-[var(--muted)]">
                           <span className="text-[var(--accent)]">
                             {job.category || 'Software & Tech'}
                           </span>{' '}
@@ -472,7 +470,7 @@ export function InterviewsPage() {
                         </span>
                       </div>
                       <div>
-                        <span className="block text-[var(--muted)]">Avg</span>
+                        <span className="block text-[var(--muted)]">Avg. score</span>
                         <span className="font-semibold text-[var(--text)]">
                           {job.avg_score !== null && job.avg_score !== undefined
                             ? `${job.avg_score}%`
@@ -482,20 +480,20 @@ export function InterviewsPage() {
                     </div>
                   </div>
 
-                  <div className="mt-4 space-y-2 border-t border-[var(--border)] pt-3.5">
+                  <div className="fh-interview-actions mt-4 border-t border-[var(--border)] pt-3">
                     <div className="flex flex-wrap gap-1.5">
                       <button
                         type="button"
                         disabled={!!job.hiring_closed}
                         onClick={() => setShareJob(job)}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-sans text-[13px] hover:border-[var(--border-strong)]"
+                        className="fh-role-tool"
                       >
-                        <Share2 className="h-3 w-3 text-[var(--accent)]" /> Share Link
+                        <Share2 className="h-3 w-3 text-[var(--accent)]" /> Share link
                       </button>
                       <button
                         type="button"
                         onClick={() => setPreviewJob(job)}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-sans text-[13px] hover:border-[var(--border-strong)]"
+                        className="fh-role-tool"
                       >
                         <Eye className="h-3 w-3" /> Questions
                       </button>
@@ -506,16 +504,16 @@ export function InterviewsPage() {
                           setPresetRole(null);
                           setWizardOpen(true);
                         }}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-sans text-[13px] hover:border-[var(--border-strong)]"
+                        className="fh-role-tool"
                       >
                         <Edit3 className="h-3 w-3" /> Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDownloadCsv(job)}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-sans text-[13px] hover:border-[var(--border-strong)]"
+                        className="fh-role-tool"
                       >
-                        <Download className="h-3 w-3" /> CSV
+                        <Download className="h-3 w-3" /> Export CSV
                       </button>
                     </div>
 
@@ -524,7 +522,7 @@ export function InterviewsPage() {
                         to={`/app/interviews/${job.id}`}
                         className="r1-btn-secondary h-[36px] flex-1 px-3 text-[12px] no-underline"
                       >
-                        Edit and invite
+                        Open interview
                       </Link>
                       <Link
                         to={`/app/interviews/${job.id}/results`}
@@ -535,7 +533,7 @@ export function InterviewsPage() {
                       <button
                         type="button"
                         disabled={!!savingId}
-                        className="r1-btn-secondary h-[36px] shrink-0 gap-1 whitespace-nowrap px-2 text-[12px]"
+                        className="fh-hiring-toggle"
                         onClick={() => {
                           if (job.hiring_closed) void changeHiring(job, false);
                           else {

@@ -17,8 +17,7 @@ export function PricingTeaserSection({ standalone = false }: { standalone?: bool
           Interview pricing
         </Heading>
         <p className="mt-3 text-[var(--muted)]">
-          Choose how many interviews you need. We’ll apply the pack discount for you. Prices are in
-          USD.
+          Enter a quantity or compare packs. All prices are in USD.
         </p>
         <InterviewOffers
           onChoose={(offer) => {

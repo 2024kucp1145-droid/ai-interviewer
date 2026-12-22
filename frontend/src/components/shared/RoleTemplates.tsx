@@ -58,13 +58,11 @@ export function RoleTemplates({
       columns={columns}
       minCellWidth={285}
       autoHeight
-      rowHeight={175}
+      rowHeight={176}
       gap={16}
-      radius={16}
+      radius={12}
       interactive
-      enableTilt
-      enableBorderGlow
-      intro={items.length <= columns}
+      intro={false}
       textAutoHide={false}
       items={items.map((item) => {
         const { category, title } = item;

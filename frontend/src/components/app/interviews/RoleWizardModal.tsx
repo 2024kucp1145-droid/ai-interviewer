@@ -70,7 +70,7 @@ export function RoleWizardModal(props: RoleWizardModalProps) {
         {/* Top Modal Header */}
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--bg)] px-5 py-4">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--accent)]">
+            <p className="font-mono text-xs text-[var(--accent)]">
               {editingJob ? `Editing Role · ${editingJob.title}` : title || 'New interview'}
             </p>
             <h2 className="mt-1 font-display text-[26px] leading-none text-[var(--text)]">

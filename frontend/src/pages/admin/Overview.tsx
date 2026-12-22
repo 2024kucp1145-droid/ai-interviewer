@@ -12,10 +12,9 @@ export function Overview({ model }: { model: AdminConsoleModel }) {
             rowHeight={132}
             autoHeight
             interactive
-            enableTilt
             intro={false}
             textAutoHide={false}
-            gap={14}
+            gap={16}
             radius={14}
             items={[
               {
@@ -23,10 +22,10 @@ export function Overview({ model }: { model: AdminConsoleModel }) {
                 title: 'Recruiter accounts',
                 content: (
                   <div>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                    <span className="font-mono text-xs text-[var(--muted)]">
                       Recruiter accounts
                     </span>
-                    <p className="mt-2 font-display text-[38px] leading-none">
+                    <p className="mt-2 font-display text-[32px] tabular-nums leading-none">
                       {statsData.users.total}
                     </p>
                     <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
@@ -42,10 +41,8 @@ export function Overview({ model }: { model: AdminConsoleModel }) {
                 title: 'Interviews',
                 content: (
                   <div>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                      Interviews
-                    </span>
-                    <p className="mt-2 font-display text-[38px] leading-none">
+                    <span className="font-mono text-xs text-[var(--muted)]">Interviews</span>
+                    <p className="mt-2 font-display text-[32px] tabular-nums leading-none">
                       {statsData.interviews.total}
                     </p>
                     <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
@@ -61,10 +58,8 @@ export function Overview({ model }: { model: AdminConsoleModel }) {
                 title: 'Average score',
                 content: (
                   <div>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                      Average score
-                    </span>
-                    <p className="mt-2 font-display text-[38px] leading-none">
+                    <span className="font-mono text-xs text-[var(--muted)]">Average score</span>
+                    <p className="mt-2 font-display text-[32px] tabular-nums leading-none">
                       {statsData.avgScore ?? '—'}
                     </p>
                     <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
@@ -78,10 +73,8 @@ export function Overview({ model }: { model: AdminConsoleModel }) {
                 title: 'Estimated AI cost',
                 content: (
                   <div>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                      Estimated AI cost
-                    </span>
-                    <p className="mt-2 font-display text-[38px] leading-none">
+                    <span className="font-mono text-xs text-[var(--muted)]">Estimated AI cost</span>
+                    <p className="mt-2 font-display text-[32px] tabular-nums leading-none">
                       {Number(statsData.tokens.estCostInr).toLocaleString('en-IN', {
                         style: 'currency',
                         currency: 'INR',
@@ -150,7 +143,7 @@ export function Overview({ model }: { model: AdminConsoleModel }) {
                         {a.actor_email || a.actor_name || 'System'}
                       </p>
                     </div>
-                    <span className="shrink-0 font-mono text-[11px] text-[var(--muted)]">
+                    <span className="shrink-0 font-mono text-xs text-[var(--muted)]">
                       {String(a.created_at || '').slice(0, 16)}
                     </span>
                   </div>

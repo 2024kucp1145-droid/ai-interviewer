@@ -66,7 +66,7 @@ export function CustomSitePage() {
         <div className="r1-container max-w-[860px]">
           <Link
             to="/"
-            className="inline-flex items-center gap-2 font-mono text-[12px] uppercase text-[var(--muted)] no-underline hover:text-[var(--text)]"
+            className="inline-flex items-center gap-2 font-mono text-[12px] text-[var(--muted)] no-underline hover:text-[var(--text)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to FlexHire

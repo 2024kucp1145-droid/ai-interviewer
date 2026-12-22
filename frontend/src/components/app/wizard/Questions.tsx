@@ -6,7 +6,6 @@ import {
   CloudDownload,
   Code2,
   Plus,
-  Sparkles,
   Wand2,
 } from 'lucide-react';
 import type { RoleWizardModel } from './useRoleWizard';
@@ -67,7 +66,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
               <button
                 type="button"
                 onClick={() => setOpenQSection(null)}
-                className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--text)] transition hover:border-[var(--accent)]"
+                className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--text)] transition hover:border-[var(--accent)]"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> All 4 Categories
               </button>
@@ -77,7 +76,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
               <span className="text-[var(--accent)]">{selectedQuestions.length}</span>
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+          <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs">
             <span className="rounded bg-[var(--accent-tint)] px-2 py-0.5 text-[var(--accent)]">
               AI: {selectedQuestions.filter((q) => q.source === 'ai_dynamic').length}
             </span>
@@ -109,7 +108,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                 <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-tint)] text-[var(--accent)]">
                   <Wand2 className="h-5 w-5" />
                 </div>
-                <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--muted)]">
+                <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--muted)]">
                   {selectedQuestions.filter((q) => q.source === 'ai_dynamic').length} selected
                 </span>
               </div>
@@ -122,7 +121,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                   questions.
                 </p>
               </div>
-              <div className="mt-4 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--accent)]">
+              <div className="mt-4 inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--accent)]">
                 Open AI Questions{' '}
                 <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </div>
@@ -138,7 +137,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                 <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-emerald-500/15 text-emerald-500">
                   <BookOpen className="h-5 w-5" />
                 </div>
-                <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--muted)]">
+                <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--muted)]">
                   {selectedQuestions.filter((q) => q.source === 'custom_bank').length} selected
                 </span>
               </div>
@@ -150,7 +149,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                   Write your own questions or tick from your saved organization question bank.
                 </p>
               </div>
-              <div className="mt-4 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-emerald-500">
+              <div className="mt-4 inline-flex items-center gap-1 font-mono text-xs font-semibold text-emerald-500">
                 Open Custom Bank{' '}
                 <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </div>
@@ -166,7 +165,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                 <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-amber-500/15 text-amber-500">
                   <Building2 className="h-5 w-5" />
                 </div>
-                <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--muted)]">
+                <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--muted)]">
                   {selectedQuestions.filter((q) => q.source === 'top_companies').length} selected
                 </span>
               </div>
@@ -178,7 +177,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                   Curated real prompts from Google, Amazon, Microsoft, Meta, Netflix &amp; more.
                 </p>
               </div>
-              <div className="mt-4 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-amber-500">
+              <div className="mt-4 inline-flex items-center gap-1 font-mono text-xs font-semibold text-amber-500">
                 Open Top Companies{' '}
                 <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </div>
@@ -194,7 +193,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                 <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-tint)] text-[var(--accent)]">
                   <Code2 className="h-5 w-5" />
                 </div>
-                <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--muted)]">
+                <span className="rounded-full bg-[var(--surface)] px-2.5 py-0.5 font-mono text-xs font-semibold text-[var(--muted)]">
                   {selectedProblemIds.length} selected
                 </span>
               </div>
@@ -206,7 +205,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                   Pick live coding challenges &amp; bug-fix tasks with hidden test cases.
                 </p>
               </div>
-              <div className="mt-4 inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-[var(--accent)]">
+              <div className="mt-4 inline-flex items-center gap-1 font-mono text-xs font-semibold text-[var(--accent)]">
                 Open LeetCode DSA{' '}
                 <ChevronRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </div>
@@ -226,9 +225,8 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                 type="button"
                 onClick={runPreview}
                 disabled={loadingPreview}
-                className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono text-[11px] font-medium"
+                className="inline-flex items-center gap-1.5 rounded-[7px] border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs font-medium"
               >
-                <Sparkles className="h-3.5 w-3.5 text-[var(--accent)]" />
                 {loadingPreview ? 'Generating AI Questions...' : 'Regenerate AI Questions'}
               </button>
             </div>
@@ -274,7 +272,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                       }
                     />
                     <div className="min-w-0 flex-1">
-                      <span className="mr-1.5 rounded bg-[var(--accent-tint)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--accent)]">
+                      <span className="mr-1.5 rounded bg-[var(--accent-tint)] px-1.5 py-0.5 font-mono text-xs text-[var(--accent)]">
                         {q.skill || q.type || 'AI Dynamic'}
                       </span>
                       <span>{qText}</span>
@@ -310,7 +308,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
               <button
                 type="button"
                 onClick={addManualCustomQuestion}
-                className="inline-flex h-[34px] items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3 font-mono text-[11px] font-semibold"
+                className="inline-flex h-[34px] items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-3 font-mono text-xs font-semibold"
               >
                 <Plus className="h-3.5 w-3.5" /> Add Question
               </button>
@@ -355,7 +353,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                         }}
                       />
                       <div className="min-w-0 flex-1">
-                        <strong className="mr-1.5 font-mono text-[10px] text-emerald-500">
+                        <strong className="mr-1.5 font-mono text-xs text-emerald-500">
                           {q.skill || q.domain || 'Bank'}
                         </strong>
                         <span>{q.question}</span>
@@ -380,7 +378,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                   key={comp}
                   type="button"
                   onClick={() => setSelectedCompanyFilter(comp)}
-                  className="rounded-full border px-2.5 py-0.5 font-mono text-[11px]"
+                  className="rounded-full border px-2.5 py-0.5 font-mono text-xs"
                   style={{
                     backgroundColor:
                       selectedCompanyFilter === comp ? 'var(--accent)' : 'var(--surface)',
@@ -438,7 +436,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                         }}
                       />
                       <div className="min-w-0 flex-1">
-                        <strong className="mr-1.5 font-mono text-[10px] text-amber-500">
+                        <strong className="mr-1.5 font-mono text-xs text-amber-500">
                           {q.company || q.domain || 'Top Co.'}
                         </strong>
                         <span>{q.question}</span>
@@ -462,7 +460,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                 type="button"
                 onClick={handleSyncLeetCode}
                 disabled={syncingLc}
-                className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px]"
+                className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-xs"
               >
                 <CloudDownload className="h-3.5 w-3.5" />
                 {syncingLc ? 'Syncing...' : 'Sync 4,000+ Problems'}
@@ -479,9 +477,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
 
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               <div>
-                <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
-                  Task Mode
-                </label>
+                <label className="block font-mono text-xs text-[var(--muted)]">Task Mode</label>
                 <select
                   value={dsaMode}
                   onChange={(e) => setDsaMode(e.target.value as 'solve' | 'fix_bug')}
@@ -492,7 +488,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                 </select>
               </div>
               <div>
-                <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
+                <label className="block font-mono text-xs text-[var(--muted)]">
                   Time Limit (ms)
                 </label>
                 <input
@@ -506,9 +502,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                 />
               </div>
               <div>
-                <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
-                  Memory (MB)
-                </label>
+                <label className="block font-mono text-xs text-[var(--muted)]">Memory (MB)</label>
                 <input
                   type="number"
                   min={16}
@@ -579,11 +573,9 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                         }
                       />
                       <strong>{cp.title}</strong>
-                      <span className="font-mono text-[10px] text-[var(--accent)]">Org Custom</span>
+                      <span className="font-mono text-xs text-[var(--accent)]">Org Custom</span>
                     </span>
-                    <span className="font-mono text-[11px] text-[var(--muted)]">
-                      {cp.difficulty}
-                    </span>
+                    <span className="font-mono text-xs text-[var(--muted)]">{cp.difficulty}</span>
                   </label>
                 );
               })}
@@ -613,9 +605,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                       />
                       <span>{labelText}</span>
                     </span>
-                    <span className="font-mono text-[11px] text-[var(--muted)]">
-                      {p.difficulty}
-                    </span>
+                    <span className="font-mono text-xs text-[var(--muted)]">{p.difficulty}</span>
                   </label>
                 );
               })}

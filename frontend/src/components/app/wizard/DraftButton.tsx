@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { PenLine } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 
 export function DraftButton({
@@ -65,7 +65,7 @@ export function DraftButton({
         }
         className="inline-flex items-center gap-1.5 py-1 font-medium text-[var(--accent)] hover:underline disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <Sparkles size={14} /> {busy ? 'Writing…' : 'Write with AI'}
+        <PenLine size={16} aria-hidden="true" /> {busy ? 'Writing…' : 'Write with AI'}
       </button>
       {undo && undo.after === value && !busy && (
         <button

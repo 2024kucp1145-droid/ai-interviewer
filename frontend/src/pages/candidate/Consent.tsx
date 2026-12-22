@@ -22,19 +22,15 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
       {stage === 'consent' && (
         <div className="mx-auto max-w-2xl space-y-6">
           <MagicBentoPanel bodyClassName="p-7 sm:p-9" radius={12}>
-            <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-              Instructions and consent
-            </p>
+            <p className="font-mono text-xs text-[var(--muted)]">Instructions and consent</p>
             <h1 className="mt-2 font-display text-[38px] leading-[1.06] tracking-[-0.02em]">
-              {session?.candidate_name
-                ? `Welcome, ${session.candidate_name}`
-                : 'Prepare for your screening'}
+              Before your interview
             </h1>
             <p className="mt-3 text-[15px] leading-[1.6] text-[var(--muted)]">
-              {session?.job_title || 'Technical Screening'} ·{' '}
-              {questionCount(session?.max_questions)} questions · Up to {session?.max_minutes || 15}{' '}
-              minutes. We transcribe spoken answers and show the hiring team how each score relates
-              to your responses.
+              {session?.candidate_name && <>{session.candidate_name} · </>}
+              {session?.job_title || 'Interview'} · {questionCount(session?.max_questions)}{' '}
+              questions · Up to {session?.max_minutes || 15} minutes. We transcribe spoken answers
+              and show the hiring team how each score relates to your responses.
             </p>
 
             {/* Resume upload */}

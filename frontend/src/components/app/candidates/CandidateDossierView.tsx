@@ -112,7 +112,7 @@ export function CandidateDossierView({
     <MagicBentoPanel radius={12}>
       {/* Docket Header */}
       <div
-        className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-2.5 font-mono text-[11px] uppercase tracking-[0.08em]"
+        className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-2.5 font-mono text-xs tracking-[0.08em]"
         style={{ backgroundColor: 'var(--code-surface)', color: 'var(--code-muted)' }}
       >
         <span>Evaluation Dossier · {(interview.id || '').slice(0, 14)}</span>
@@ -154,9 +154,7 @@ export function CandidateDossierView({
         <div className="flex items-center gap-4">
           {overallScore !== null && (
             <div className="text-left sm:text-right">
-              <span className="block font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--muted)]">
-                Score
-              </span>
+              <span className="block font-mono text-xs text-[var(--muted)]">Score</span>
               <span className="font-display text-[36px] leading-none text-[var(--text)] tabular-nums">
                 {overallScore}
                 <span className="font-mono text-[14px] text-[var(--muted)]"> / 100</span>
@@ -164,7 +162,7 @@ export function CandidateDossierView({
             </div>
           )}
           <span
-            className="inline-flex items-center rounded-full px-3.5 py-1.5 font-mono text-[12px] font-semibold uppercase tracking-[0.05em]"
+            className="inline-flex items-center rounded-full px-3.5 py-1.5 font-mono text-[12px] font-semibold tracking-[0.05em]"
             style={{ color: badgeStyle.color, backgroundColor: badgeStyle.bg }}
           >
             {verdictLabel}
@@ -209,7 +207,7 @@ export function CandidateDossierView({
             color: 'var(--status-red-text)',
           }}
         >
-          <p className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase">
+          <p className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase">
             <AlertTriangle className="h-3.5 w-3.5" /> Critical Red Flags ({redFlags.length})
           </p>
           <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-[13px]">
@@ -226,7 +224,7 @@ export function CandidateDossierView({
         <div className="space-y-6 border-b border-[var(--border)] p-6 lg:col-span-6 lg:border-r lg:border-b-0">
           {report?.hiring_clarification && (
             <div className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
-              <p className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--accent)]">
+              <p className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--accent)]">
                 <Lightbulb className="h-3.5 w-3.5" />
                 AI Hiring Clarification
               </p>
@@ -237,9 +235,7 @@ export function CandidateDossierView({
           )}
 
           <div>
-            <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-              Evaluation Summary
-            </h3>
+            <h3 className="font-mono text-xs text-[var(--muted)]">Evaluation Summary</h3>
             <p className="mt-2.5 text-[15px] leading-[1.65] text-[var(--text)]">
               {report?.overall_summary ||
                 report?.summary ||
@@ -250,7 +246,7 @@ export function CandidateDossierView({
 
           {skillEntries.length > 0 && (
             <div className="space-y-3">
-              <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+              <h3 className="font-mono text-xs text-[var(--muted)]">
                 Rubric Dimensions &amp; Verified Quotes
               </h3>
               <MagicBento
@@ -259,7 +255,6 @@ export function CandidateDossierView({
                 rowHeight={112}
                 autoHeight
                 interactive
-                enableTilt
                 intro={false}
                 textAutoHide={false}
                 gap={12}
@@ -304,7 +299,7 @@ export function CandidateDossierView({
                           </p>
                         ))}
                         {Array.isArray(item.gaps) && item.gaps.length > 0 && (
-                          <p className="mt-1.5 font-mono text-[11px] text-[var(--status-amber-text)]">
+                          <p className="mt-1.5 font-mono text-xs text-[var(--status-amber-text)]">
                             Gaps: {item.gaps.join('; ')}
                           </p>
                         )}
@@ -319,7 +314,7 @@ export function CandidateDossierView({
           {/* Server Code Judge Evaluation */}
           {(dsaEval || interview.dsa_result) && (
             <div className="space-y-3 border-t border-[var(--border)] pt-5">
-              <h3 className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+              <h3 className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--muted)]">
                 <Cpu className="h-3.5 w-3.5 text-[var(--accent)]" />
                 Server Code Judge Evaluation
               </h3>
@@ -332,7 +327,7 @@ export function CandidateDossierView({
                     ({(dsaEval?.language || interview.dsa_result?.lang || 'code').toUpperCase()})
                   </strong>
                   <span
-                    className="rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold"
+                    className="rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold"
                     style={{
                       color:
                         (dsaEval?.verdict || interview.dsa_result?.verdict) === 'ACCEPTED'
@@ -351,7 +346,7 @@ export function CandidateDossierView({
                 </div>
                 {(dsaEval?.runtime_ms !== undefined ||
                   interview.dsa_result?.runtimeMs !== undefined) && (
-                  <p className="mt-1.5 font-mono text-[11px] text-[var(--muted)]">
+                  <p className="mt-1.5 font-mono text-xs text-[var(--muted)]">
                     Runtime: {dsaEval?.runtime_ms ?? interview.dsa_result?.runtimeMs ?? 0} ms /{' '}
                     {dsaEval?.time_limit_ms ?? interview.dsa_result?.timeLimitMs ?? 2000} ms ·
                     Memory: {dsaEval?.memory_mb ?? interview.dsa_result?.memoryMb ?? 0} MB /{' '}
@@ -363,7 +358,7 @@ export function CandidateDossierView({
                     {dsaSubmissions.map((sub, i) => (
                       <div
                         key={i}
-                        className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-[var(--muted)]"
+                        className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-[var(--muted)]"
                       >
                         <span className="text-[var(--text)]">
                           {sub.problemTitle || `Problem #${sub.problemId}`} ({sub.lang})
@@ -383,11 +378,9 @@ export function CandidateDossierView({
           {/* Integrity & Proctoring Telemetry Summary */}
           <div className="space-y-3 border-t border-[var(--border)] pt-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
-                Proctoring Integrity Audit
-              </h3>
+              <h3 className="font-mono text-xs text-[var(--muted)]">Proctoring Integrity Audit</h3>
               <span
-                className="rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold"
+                className="rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold"
                 style={{
                   color:
                     integrityScore >= 75
@@ -445,7 +438,7 @@ export function CandidateDossierView({
           {/* Resume Claim Verification */}
           {resumeClaims.length > 0 && (
             <div className="space-y-2.5 border-t border-[var(--border)] pt-5">
-              <h3 className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+              <h3 className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--muted)]">
                 <FileCheck2 className="h-3.5 w-3.5 text-[var(--accent)]" />
                 Resume Claim Verification
               </h3>
@@ -453,7 +446,7 @@ export function CandidateDossierView({
                 {resumeClaims.map((c, idx) => (
                   <div key={idx} className="flex items-center justify-between gap-3 px-3.5 py-2">
                     <span className="text-[var(--text)]">{c.claim}</span>
-                    <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] uppercase">
+                    <span className="shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-xs uppercase">
                       {c.status || 'checked'}
                     </span>
                   </div>
@@ -465,7 +458,7 @@ export function CandidateDossierView({
           {/* Question-by-Question Correctness & Coverage */}
           {questionEvals.length > 0 && (
             <div className="space-y-3 border-t border-[var(--border)] pt-5">
-              <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+              <h3 className="font-mono text-xs text-[var(--muted)]">
                 Question-by-Question Audit ({questionEvals.length})
               </h3>
               <div className="space-y-3">
@@ -479,11 +472,11 @@ export function CandidateDossierView({
                       className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3.5 text-[13px]"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-mono text-[11px] font-semibold uppercase text-[var(--accent)]">
+                        <span className="font-mono text-xs font-semibold text-[var(--accent)]">
                           Q{q.question_turn ?? idx + 1} · {q.skill || 'Core'}
                         </span>
                         <span
-                          className="rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold uppercase"
+                          className="rounded-full px-2 py-0.5 font-mono text-xs font-semibold uppercase"
                           style={{
                             color: good
                               ? 'var(--status-green-text)'
@@ -512,7 +505,7 @@ export function CandidateDossierView({
                       {((q.covered_points && q.covered_points.length > 0) ||
                         (q.missing_points && q.missing_points.length > 0)) && (
                         <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          <div className="rounded border border-[var(--border)] bg-[var(--surface)] p-2 text-[11px]">
+                          <div className="rounded border border-[var(--border)] bg-[var(--surface)] p-2 text-xs">
                             <span className="font-mono font-semibold text-[var(--status-green-text)]">
                               Covered ({q.covered_points?.length || 0})
                             </span>
@@ -522,7 +515,7 @@ export function CandidateDossierView({
                               ))}
                             </ul>
                           </div>
-                          <div className="rounded border border-[var(--border)] bg-[var(--surface)] p-2 text-[11px]">
+                          <div className="rounded border border-[var(--border)] bg-[var(--surface)] p-2 text-xs">
                             <span className="font-mono font-semibold text-[var(--status-red-text)]">
                               Missing ({q.missing_points?.length || 0})
                             </span>
@@ -539,7 +532,7 @@ export function CandidateDossierView({
                         </div>
                       )}
                       {q.technical_notes && (
-                        <p className="mt-2 font-mono text-[11px] text-[var(--muted)]">
+                        <p className="mt-2 font-mono text-xs text-[var(--muted)]">
                           Audit notes: {q.technical_notes}
                         </p>
                       )}
@@ -557,11 +550,11 @@ export function CandidateDossierView({
           {classifiedSnaps.length > 0 && (
             <div className="space-y-3 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text)]">
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text)]">
                   <Camera className="h-3.5 w-3.5 text-[var(--accent)]" />
                   Webcam Evidence Timeline ({classifiedSnaps.length})
                 </span>
-                <div className="flex flex-wrap gap-1.5 font-mono text-[11px]">
+                <div className="flex flex-wrap gap-1.5 font-mono text-xs">
                   <button
                     type="button"
                     onClick={() => setSnapFilter('all')}
@@ -622,7 +615,7 @@ export function CandidateDossierView({
                         className="h-full w-full object-cover"
                       />
                     </div>
-                    <div className="px-2 py-1.5 font-mono text-[10px]">
+                    <div className="px-2 py-1.5 font-mono text-xs">
                       <span
                         className="block truncate font-semibold"
                         style={{
@@ -648,11 +641,11 @@ export function CandidateDossierView({
           {codeHistory.length > 0 && activeFrame && (
             <div className="space-y-2.5 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--text)]">
+                <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--text)]">
                   <Code2 className="h-3.5 w-3.5 text-[var(--accent)]" />
                   Code Playback ({codeHistory.length} frames)
                 </span>
-                <span className="font-mono text-[11px] text-[var(--muted)]">
+                <span className="font-mono text-xs text-[var(--muted)]">
                   Frame {Math.min(replayIdx, codeHistory.length - 1) + 1}/{codeHistory.length}
                   {(activeFrame.pasteDelta || 0) >= 120
                     ? ` · Paste +${activeFrame.pasteDelta} chars`
@@ -684,7 +677,7 @@ export function CandidateDossierView({
 
           {/* Verbatim Transcript */}
           <div>
-            <h3 className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)]">
+            <h3 className="font-mono text-xs text-[var(--muted)]">
               Interview Transcript ({turns.length} turns)
             </h3>
 
@@ -704,7 +697,7 @@ export function CandidateDossierView({
                         backgroundColor: isCandidate ? 'var(--bg)' : 'var(--surface-subtle)',
                       }}
                     >
-                      <div className="mb-1 flex items-center justify-between font-mono text-[11px] text-[var(--muted)]">
+                      <div className="mb-1 flex items-center justify-between font-mono text-xs text-[var(--muted)]">
                         <span className="font-semibold text-[var(--text)]">
                           {isCandidate ? interview.candidate_name || 'Candidate' : 'FlexHire'}
                         </span>

@@ -1,94 +1,92 @@
+/* Solid, grounded editorial cardstock and slate surfaces without decorative scenery or frosted blur. */
 :root {
-  --fh-pane: color-mix(in srgb, var(--surface) 86%, transparent);
-  --fh-edge: color-mix(in srgb, var(--surface) 45%, var(--border));
-  --fh-shadow: 0 12px 40px -18px #10231c33, inset 0 1px 0 #ffffff15;
+  --fh-pane: var(--surface);
+  --fh-edge: var(--border);
+  --fh-shadow: var(--glass-edge);
 }
 :is(.r1-public, .r1-workspace, .fh-interview, .fh-candidate, .fh-admin, .fh-admin-login) {
   position: relative;
   isolation: isolate;
-  --header-bg: color-mix(in srgb, var(--surface) 78%, transparent);
-  --radius-btn: 16px;
+  --radius-btn: 10px;
+  --fh-shadow: var(--glass-edge);
 }
 :is(.fh-admin-login, .fh-interview, .fh-candidate, .fh-admin, .r1-public) > header,
 .r1-workspace > aside,
 .r1-workspace > div > header {
   background: var(--header-bg) !important;
-  backdrop-filter: blur(28px) saturate(140%);
-  border-color: var(--fh-edge);
+  border-color: var(--border);
 }
 :is(.r1-workspace, .fh-admin, .fh-admin-login, .fh-candidate, .fh-interview, .r1-public, .fh-home)
   .magic-bento__card {
-  background:
-    linear-gradient(145deg, #ffffff09, transparent),
-    color-mix(in srgb, var(--mb-surface) 92%, transparent);
+  background: var(--surface);
   box-shadow: var(--fh-shadow);
-  border: 1px solid color-mix(in srgb, var(--mb-edge) 64%, transparent);
+  border: 1px solid var(--border);
 }
 .r1-public .r1-reading-column {
   line-height: 1.75;
 }
 .r1-workspace > aside {
-  box-shadow: 4px 0 40px -10px #10231c0c;
+  border-right: 1px solid var(--border);
 }
 .r1-workspace > aside .magic-bento__card,
 .fh-metrics .magic-bento__card {
-  background: linear-gradient(
-    125deg,
-    var(--fh-pane),
-    color-mix(in srgb, var(--surface) 74%, transparent)
-  );
+  background: var(--surface);
 }
 .r1-workspace > div > header {
-  padding-block: 20px;
+  padding-block: 12px;
 }
 .r1-workspace h1,
 .fh-admin h1,
 .fh-candidate h1 {
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
 }
 .r1-workspace .r1-workbench {
   margin-bottom: 24px;
 }
 .r1-workbench .magic-bento__card {
-  border-radius: 25px;
+  border-radius: var(--radius-card);
 }
 .r1-workbench-role {
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  background: var(--surface-subtle);
+  border-right: 1px solid var(--border);
   color: var(--text);
   justify-content: center;
-  padding: clamp(24px, 3vw, 44px);
+  padding: clamp(24px, 3vw, 40px);
 }
 .fh-workshop-label {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
-  color: var(--muted);
-  font-weight: 550;
-  font-size: 14px;
+  gap: 8px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .r1-workspace .r1-workbench-role h2 {
-  font-size: clamp(30px, 3.05vw, 45px);
-  letter-spacing: -0.052em;
-  line-height: 1.05;
-  max-width: 15ch;
+  font-size: clamp(28px, 2.8vw, 40px);
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  max-width: 16ch;
 }
 .r1-workbench-role p {
-  font-size: 16px;
-  max-width: 31ch;
+  font-size: 15px;
+  color: var(--muted);
+  max-width: 34ch;
 }
 .r1-workbench-role .r1-btn-primary {
   margin-top: 10px;
-  border-radius: 99px;
 }
 .r1-workbench-role select {
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: 13px;
-  font-size: 16px;
+  border-radius: var(--radius-btn);
+  font-size: 15px;
   color: var(--text);
-  backdrop-filter: blur(12px);
 }
 .r1-workbench-role option {
   background: var(--surface);
@@ -111,14 +109,10 @@
   box-shadow: inset 0 0 0 3px var(--surface);
 }
 .r1-workbench-tasks li:not(:last-child)::after {
-  border-color: var(--accent);
-  opacity: 0.45;
-}
-.r1-workbench-tasks .r1-btn-secondary {
-  border-radius: 99px;
+  border-color: var(--border-strong);
 }
 .fh-metrics .magic-bento__card {
-  border-radius: 19px;
+  border-radius: var(--radius-card);
 }
 .fh-metrics .magic-bento__card span {
   font-size: 14px;
@@ -130,8 +124,8 @@
   height: 20px;
 }
 .fh-metrics p.font-display {
-  font-weight: 650;
-  letter-spacing: -0.045em;
+  font-weight: 600;
+  letter-spacing: -0.035em;
 }
 .fh-outcomes {
   display: flex;
@@ -173,47 +167,30 @@
 .fh-template span svg {
   box-sizing: content-box;
   flex-shrink: 0;
-  border-radius: 13px;
-  padding: 10px;
-  background: var(--accent-tint);
+  border-radius: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
 }
 .fh-template h3 {
-  font-size: 1.38rem;
-  line-height: 1.18;
-  letter-spacing: -0.032em;
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
 }
 .fh-template button {
-  border-radius: 24px;
-}
-.fh-template button svg {
-  transition: translate 0.24s;
-}
-.fh-template button:hover svg {
-  translate: 4px;
-}
-.fh-prices .r1-pricing-offers .magic-bento__card {
-  border-radius: 22px;
-}
-.fh-prices .r1-pricing-offers .magic-bento__cell:first-child .magic-bento__card {
-  background: linear-gradient(140deg, var(--surface), var(--accent-tint)), var(--surface);
-}
-.fh-prices .r1-btn-secondary {
-  border-radius: 99px;
-}
-.fh-prices strong {
-  letter-spacing: -0.046em;
+  border-radius: var(--radius-btn);
 }
 .fh-auth .magic-bento__card,
 .fh-join .magic-bento__card,
 .fh-candidate .magic-bento__card,
 .fh-admin-login .magic-bento__card {
-  border-radius: 24px;
+  border-radius: var(--radius-card);
 }
 .fh-admin-login .r1-entry-sheet {
   border-top: none;
 }
 .fh-candidate > main > h1 {
-  font-size: clamp(2.4rem, 4vw, 3.4rem);
+  font-size: clamp(2.1rem, 3.6vw, 3rem);
 }
 .fh-interview[data-stage='entry'] main,
 .fh-candidate > main:has(form) {
@@ -224,13 +201,13 @@
 }
 .fh-interview .r1-interview-progress {
   padding: 12px 16px;
-  border-radius: 18px;
-  background: var(--fh-pane);
-  box-shadow: var(--fh-shadow);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 .fh-interview .r1-interview-progress li {
   border: 0;
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 0.6rem 0.2rem;
   text-align: center;
 }
@@ -239,76 +216,30 @@
   color: var(--accent);
 }
 .fh-admin .r1-operations-title {
-  font-size: clamp(2rem, 4.3vw, 3.4rem);
+  font: 500 clamp(24px, 2.2vw, 32px)/1.15 var(--font-display);
   border: 0;
   padding-bottom: 0;
 }
 .fh-admin .r1-operations-title::after {
   content: '';
   display: block;
-  height: 4px;
-  border-radius: 4px;
-  width: 60px;
+  height: 2px;
+  width: 32px;
   background: var(--accent);
-  margin-top: 16px;
+  margin-top: 12px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .r1-workspace h1,
-  .r1-public main h1,
-  .fh-candidate main h1,
-  .fh-admin h1,
-  .fh-interview:not([data-stage='live']) main h1,
-  .fh-auth-art {
-    animation: fh-rise 0.52s cubic-bezier(0.2, 0.8, 0.3, 1) both;
-  }
-  .r1-workbench-tasks li {
-    animation: fh-task 0.58s cubic-bezier(0.15, 0.8, 0.25, 1) backwards;
-  }
-  .r1-workbench-tasks li:nth-child(2) {
-    animation-delay: 0.12s;
-  }
-  .r1-workbench-tasks li:nth-child(3) {
-    animation-delay: 0.24s;
-  }
-  .r1-workbench-tasks li > svg {
-    transition:
-      scale 0.25s,
-      rotate 0.25s;
-  }
-  .r1-workbench-tasks li:hover > svg {
-    scale: 1.1;
-    rotate: -7deg;
-  }
-  .fh-outcome-track,
-  .fh-admin .r1-operations-title::after {
-    animation: fh-fill 0.94s ease-out both;
-    transform-origin: left;
-  }
-  .r1-workspace-body .r1-card,
-  .fh-report details[open] > div,
-  .fh-interview .r1-interview-progress [aria-current='step'] {
-    animation: fh-task 0.32s both;
-  }
-  .fh-admin-login .r1-entry-sheet,
-  .fh-join {
-    animation: fh-rise 0.55s ease-out both;
-  }
-}
-@keyframes fh-task {
-  from {
-    opacity: 0;
-    translate: 16px 0;
+@media (max-width: 900px) {
+  .r1-workbench-role {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
   }
 }
 @media (max-width: 640px) {
   .r1-workspace > div > header {
-    padding-block: 14px;
-  }
-  .fh-auth .r1-container > div {
-    gap: 22px;
+    padding-block: 12px;
   }
   .fh-auth h1 {
-    font-size: 2.45rem;
+    font-size: 2rem;
   }
   .r1-workbench-tasks li > svg {
     padding: 9px;
@@ -317,7 +248,7 @@
     inset-inline-start: 20px;
   }
   .fh-template {
-    padding: 6px;
+    padding: 8px;
   }
   .fh-template button {
     width: 100%;

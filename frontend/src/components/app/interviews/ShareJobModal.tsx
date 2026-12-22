@@ -243,7 +243,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
             </div>
 
             <div>
-              <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
+              <p className="font-mono text-xs text-[var(--muted)]">
                 Copy a link to track where candidates applied
               </p>
               <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -307,7 +307,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                   <div key={c.id} className="flex items-center justify-between gap-2 px-3 py-2">
                     <div className="min-w-0">
                       <strong>{c.name}</strong>{' '}
-                      <span className="font-mono text-[11px] text-[var(--muted)]">
+                      <span className="font-mono text-xs text-[var(--muted)]">
                         {[c.email, c.phone].filter(Boolean).join(' · ')}
                       </span>
                     </div>
@@ -346,7 +346,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                   value={expiryMinutes}
                   onChange={(e) => setExpiryMinutes(Number(e.target.value))}
                   aria-label="Invite expiry window"
-                  className="h-[32px] rounded border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-[11px]"
+                  className="h-[32px] rounded border border-[var(--border)] bg-[var(--surface)] px-2 font-mono text-xs"
                 >
                   <option value={60}>Expires in 60 min</option>
                   <option value={1440}>Expires in 24 hrs</option>
@@ -367,9 +367,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
 
             {results.length > 0 && (
               <div className="space-y-2 border-t border-[var(--border)] pt-3">
-                <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Invitation results
-                </p>
+                <p className="font-mono text-xs text-[var(--muted)]">Invitation results</p>
                 {results.map((r, i) => (
                   <div
                     key={i}
@@ -377,7 +375,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                   >
                     <div>
                       <strong>{r.candidate_name || 'Candidate'}</strong>
-                      <p className="font-mono text-[11px] text-[var(--muted)]">
+                      <p className="font-mono text-xs text-[var(--muted)]">
                         {[r.email, r.phone].filter(Boolean).join(' · ')}
                       </p>
                     </div>
@@ -387,7 +385,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                           href={r.whatsappUrl || r.wa_direct_link}
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded border px-2.5 py-1 font-mono text-[11px] no-underline"
+                          className="rounded border px-2.5 py-1 font-mono text-xs no-underline"
                           style={{
                             color: 'var(--status-green-text)',
                             borderColor: 'var(--status-green-text)',
@@ -401,7 +399,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                           href={r.mailto_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="rounded border border-[var(--border)] px-2.5 py-1 font-mono text-[11px] no-underline"
+                          className="rounded border border-[var(--border)] px-2.5 py-1 font-mono text-xs no-underline"
                         >
                           Open Mail
                         </a>
@@ -415,7 +413,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
                               'Invite URL',
                             )
                           }
-                          className="rounded border border-[var(--border)] px-2.5 py-1 font-mono text-[11px]"
+                          className="rounded border border-[var(--border)] px-2.5 py-1 font-mono text-xs"
                         >
                           Copy URL
                         </button>

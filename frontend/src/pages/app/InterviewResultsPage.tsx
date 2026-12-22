@@ -270,7 +270,7 @@ export function InterviewResultsPage() {
           <h2 className="font-sans text-[16px] font-semibold text-[var(--text)]">
             {title}{' '}
             <span
-              className="ml-1.5 rounded-full px-2 py-0.5 font-mono text-[11px]"
+              className="ml-1.5 rounded-full px-2 py-0.5 font-mono text-xs"
               style={{ color: toneColor, backgroundColor: toneBg }}
             >
               {list.length}
@@ -312,7 +312,7 @@ export function InterviewResultsPage() {
                         {row.candidate_name}
                       </strong>
                       <span
-                        className="rounded-full px-2 py-0.5 font-mono text-[10px] uppercase"
+                        className="rounded-full px-2 py-0.5 font-mono text-xs uppercase"
                         style={{ color: toneColor, backgroundColor: toneBg }}
                       >
                         {row.state}
@@ -331,7 +331,7 @@ export function InterviewResultsPage() {
                         {skillsArr.slice(0, 5).map((s, idx) => (
                           <span
                             key={idx}
-                            className="rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px]"
+                            className="rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-xs"
                           >
                             {s.skill || 'Skill'}: {s.score ?? 0}/{s.max_score ?? 5}
                           </span>
@@ -348,7 +348,7 @@ export function InterviewResultsPage() {
                     )}
 
                     {showFields.proctor && (
-                      <div className="mt-2 flex flex-wrap gap-3 font-mono text-[11px] text-[var(--muted)]">
+                      <div className="mt-2 flex flex-wrap gap-3 font-mono text-xs text-[var(--muted)]">
                         <span>Flags: {row.proctor_warnings || 0}</span>
                         {row.duration_seconds && (
                           <span>Duration: {(row.duration_seconds / 60).toFixed(1)}m</span>
@@ -390,7 +390,7 @@ export function InterviewResultsPage() {
                             e.target.value as 'auto' | 'selected' | 'borderline' | 'rejected',
                           )
                         }
-                        className="h-[32px] rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[11px]"
+                        className="h-[32px] rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-xs"
                       >
                         <option value="auto">
                           {row.score == null ? 'No decision yet' : 'AI suggestion'}
@@ -407,7 +407,7 @@ export function InterviewResultsPage() {
                         <button
                           type="button"
                           onClick={() => openReport(row.interview_id)}
-                          className="r1-btn-primary h-[32px] px-3 text-[11px]"
+                          className="r1-btn-primary h-[32px] px-3 text-xs"
                         >
                           <Eye className="h-3.5 w-3.5" /> View report
                         </button>
@@ -504,7 +504,6 @@ export function InterviewResultsPage() {
         rowHeight={96}
         autoHeight
         interactive
-        enableTilt
         intro={false}
         textAutoHide={false}
         gap={12}
@@ -515,9 +514,7 @@ export function InterviewResultsPage() {
             title: 'Candidates assessed',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
-                  Candidates assessed
-                </span>
+                <span className="font-mono text-xs text-[var(--muted)]">Candidates assessed</span>
                 <p className="mt-1 font-display text-[30px] leading-none tabular-nums">
                   {buckets.tested}
                 </p>
@@ -529,9 +526,7 @@ export function InterviewResultsPage() {
             title: 'Selected',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
-                  Selected
-                </span>
+                <span className="font-mono text-xs text-[var(--muted)]">Selected</span>
                 <p
                   className="mt-1 font-display text-[30px] leading-none tabular-nums"
                   style={{ color: 'var(--status-green-text)' }}
@@ -546,9 +541,7 @@ export function InterviewResultsPage() {
             title: 'Borderline',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
-                  Borderline
-                </span>
+                <span className="font-mono text-xs text-[var(--muted)]">Borderline</span>
                 <p
                   className="mt-1 font-display text-[30px] leading-none tabular-nums"
                   style={{ color: 'var(--status-amber-text)' }}
@@ -563,9 +556,7 @@ export function InterviewResultsPage() {
             title: 'Rejected',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
-                  Rejected
-                </span>
+                <span className="font-mono text-xs text-[var(--muted)]">Rejected</span>
                 <p
                   className="mt-1 font-display text-[30px] leading-none tabular-nums"
                   style={{ color: 'var(--status-red-text)' }}
@@ -580,9 +571,7 @@ export function InterviewResultsPage() {
             title: 'Avg Score',
             content: (
               <div>
-                <span className="font-mono text-[10px] uppercase text-[var(--muted)]">
-                  Avg Score
-                </span>
+                <span className="font-mono text-xs text-[var(--muted)]">Avg Score</span>
                 <p className="mt-1 font-display text-[30px] leading-none tabular-nums">
                   {buckets.avg !== null ? `${buckets.avg}%` : '—'}
                 </p>
@@ -616,7 +605,7 @@ export function InterviewResultsPage() {
 
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4">
             <div>
-              <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
+              <label className="block font-mono text-xs text-[var(--muted)]">
                 Selected Cutoff (pts)
               </label>
               <input
@@ -629,7 +618,7 @@ export function InterviewResultsPage() {
               />
             </div>
             <div>
-              <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
+              <label className="block font-mono text-xs text-[var(--muted)]">
                 Borderline Cutoff (pts)
               </label>
               <input
@@ -642,9 +631,7 @@ export function InterviewResultsPage() {
               />
             </div>
             <div>
-              <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
-                Sort Order
-              </label>
+              <label className="block font-mono text-xs text-[var(--muted)]">Sort Order</label>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortMode)}
@@ -657,9 +644,7 @@ export function InterviewResultsPage() {
               </select>
             </div>
             <div>
-              <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
-                Custom Heading
-              </label>
+              <label className="block font-mono text-xs text-[var(--muted)]">Custom Heading</label>
               <input
                 type="text"
                 value={reportTitle}
@@ -670,7 +655,7 @@ export function InterviewResultsPage() {
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-5 font-mono text-[11px]">
+          <div className="mt-4 flex flex-wrap gap-5 font-mono text-xs">
             <label className="inline-flex items-center gap-1.5">
               <input
                 type="checkbox"

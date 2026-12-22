@@ -155,7 +155,7 @@ export function CandidateDossierModal({ data, onClose, onUpdated }: CandidateDos
               <option value={72}>72h expiry</option>
               <option value={168}>7d expiry</option>
             </select>
-            <label className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 font-mono text-[11px]">
+            <label className="inline-flex h-[36px] items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-2.5 font-mono text-xs">
               <input
                 type="checkbox"
                 checked={hidePii}
@@ -243,9 +243,7 @@ export function CandidateDossierModal({ data, onClose, onUpdated }: CandidateDos
           className="mt-4 flex flex-col gap-3 rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-4 sm:flex-row sm:items-end"
         >
           <div className="sm:w-44">
-            <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-              Manual Decision
-            </label>
+            <label className="block font-mono text-xs text-[var(--muted)]">Manual Decision</label>
             <select
               value={decision}
               onChange={(e) =>
@@ -260,7 +258,7 @@ export function CandidateDossierModal({ data, onClose, onUpdated }: CandidateDos
             </select>
           </div>
           <div className="flex-1">
-            <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+            <label className="block font-mono text-xs text-[var(--muted)]">
               Recruiter / Reviewer Note
             </label>
             <input

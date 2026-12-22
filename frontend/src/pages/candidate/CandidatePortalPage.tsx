@@ -131,7 +131,7 @@ export function CandidatePortalPage() {
                   )}
                 </div>
               ) : (
-                <span className="hidden font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--muted)] sm:inline">
+                <span className="hidden font-mono text-xs text-[var(--muted)] sm:inline">
                   Your interview
                 </span>
               )}

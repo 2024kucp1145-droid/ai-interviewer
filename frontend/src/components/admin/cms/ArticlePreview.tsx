@@ -29,7 +29,7 @@ export function ArticlePreview({ model }: { model: ContentStudioModel }) {
                 className="mb-6 max-h-[340px] w-full rounded-[12px] border border-[var(--border)] object-cover"
               />
             )}
-          <div className="flex flex-wrap items-center gap-3 font-mono text-[12px] uppercase text-[var(--accent)]">
+          <div className="flex flex-wrap items-center gap-3 font-mono text-[12px] text-[var(--accent)]">
             <span>
               {targetType === 'article'
                 ? category || 'Guides'

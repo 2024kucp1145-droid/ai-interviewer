@@ -84,7 +84,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
               <button
                 type="button"
                 onClick={() => setProctorBanner(null)}
-                className="font-sans text-[13px] uppercase underline"
+                className="font-sans text-[13px] underline"
               >
                 Dismiss
               </button>
@@ -117,7 +117,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                         backgroundColor: speakingAi ? 'var(--accent)' : 'var(--status-green-text)',
                       }}
                     />
-                    <span className="font-sans text-[13px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                    <span className="font-sans text-[13px] text-[var(--muted)]">
                       {lastAiTurn?.skill || 'Technical Screening'}
                       {lastAiTurn?.isFollowUp ? ' · Follow-up' : ''}
                     </span>
@@ -165,7 +165,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
               {/* Answer Input */}
               <MagicBentoPanel bodyClassName="p-5" radius={12}>
                 <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-sans text-[13px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                  <span className="font-sans text-[13px] text-[var(--muted)]">
                     {session?.word_editor_required
                       ? 'Written docs · ' +
                         (answerText.trim() ? answerText.trim().split(/\s+/).length : 0) +
@@ -300,7 +300,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                   bodyClassName="max-h-60 space-y-2.5 overflow-y-auto p-4"
                   radius={12}
                 >
-                  <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-[var(--muted)]">
+                  <p className="font-mono text-xs text-[var(--muted)]">
                     Session transcript ({turns.length - 1} previous turns)
                   </p>
                   {turns.slice(0, -1).map((t, idx) => (
@@ -308,7 +308,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                       key={idx}
                       className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-[13px]"
                     >
-                      <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                      <span className="font-mono text-xs text-[var(--muted)]">
                         {t.role === 'ai' ? 'Interviewer' : t.role === 'system' ? 'System' : 'You'}
                       </span>
                       <p className="mt-1 leading-[1.5] text-[var(--text)]">{t.text}</p>
@@ -324,7 +324,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                 {problems.length > 0 && (
                   <div className="border-b border-[var(--border)] p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-sans text-[13px] uppercase tracking-[0.08em] text-[var(--muted)]">
+                      <span className="font-sans text-[13px] text-[var(--muted)]">
                         Coding Challenge
                       </span>
                       {problems.length > 1 && (

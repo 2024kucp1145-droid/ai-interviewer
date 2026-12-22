@@ -307,10 +307,9 @@ export function CandidatesPage() {
           rowHeight={224}
           autoHeight
           interactive
-          enableTilt
           intro={false}
           textAutoHide={false}
-          gap={14}
+          gap={16}
           radius={14}
           items={jobs.map((job) => {
             const total = job.total_candidates ?? 0;
@@ -324,43 +323,43 @@ export function CandidatesPage() {
               content: (
                 <div className="flex h-full flex-col justify-between">
                   <div>
-                    <p className="font-mono text-[11px] uppercase text-[var(--accent)]">
+                    <p className="font-mono text-xs text-[var(--accent)]">
                       {job.level} · {job.max_minutes}m · Pass ≥ {job.selected_threshold ?? 70}%
                     </p>
                     <h3 className="mt-1 font-sans text-[17px] font-semibold text-[var(--text)]">
                       {job.title}
                     </h3>
-                    <div className="mt-4 grid grid-cols-4 gap-1.5 text-center font-mono text-[11px]">
+                    <div className="mt-4 grid grid-cols-4 gap-1.5 text-center font-mono text-xs">
                       <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
-                        <div className="text-[15px] font-bold">{total}</div>
-                        <div className="text-[10px] text-[var(--muted)]">Total</div>
+                        <div className="text-[15px] font-semibold">{total}</div>
+                        <div className="text-xs text-[var(--muted)]">Total</div>
                       </div>
                       <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
                         <div
-                          className="text-[15px] font-bold"
+                          className="text-[15px] font-semibold"
                           style={{ color: 'var(--status-green-text)' }}
                         >
                           {sel}
                         </div>
-                        <div className="text-[10px] text-[var(--muted)]">Sel</div>
+                        <div className="text-xs text-[var(--muted)]">Sel</div>
                       </div>
                       <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
                         <div
-                          className="text-[15px] font-bold"
+                          className="text-[15px] font-semibold"
                           style={{ color: 'var(--status-amber-text)' }}
                         >
                           {bord}
                         </div>
-                        <div className="text-[10px] text-[var(--muted)]">Rev</div>
+                        <div className="text-xs text-[var(--muted)]">Rev</div>
                       </div>
                       <div className="rounded-[6px] border border-[var(--border)] bg-[var(--bg)] p-2">
                         <div
-                          className="text-[15px] font-bold"
+                          className="text-[15px] font-semibold"
                           style={{ color: 'var(--status-red-text)' }}
                         >
                           {rej}
                         </div>
-                        <div className="text-[10px] text-[var(--muted)]">Rej</div>
+                        <div className="text-xs text-[var(--muted)]">Rej</div>
                       </div>
                     </div>
                   </div>
@@ -369,7 +368,7 @@ export function CandidatesPage() {
                     <button
                       type="button"
                       onClick={() => downloadRoundCsv(job.id, job.title)}
-                      className="r1-btn-secondary h-[34px] px-2.5 text-[11px]"
+                      className="r1-btn-secondary h-[34px] px-2.5 text-xs"
                     >
                       <Download className="h-3.5 w-3.5" /> CSV
                     </button>
@@ -382,7 +381,7 @@ export function CandidatesPage() {
                     </button>
                     <Link
                       to={`/app/interviews/${job.id}/results`}
-                      className="r1-btn-secondary h-[34px] px-2.5 text-[11px] no-underline"
+                      className="r1-btn-secondary h-[34px] px-2.5 text-xs no-underline"
                     >
                       <SlidersHorizontal className="h-3.5 w-3.5" /> Results
                     </Link>
@@ -549,7 +548,7 @@ export function CandidatesPage() {
                       <div className="min-w-0 w-full sm:flex-1 [overflow-wrap:anywhere]">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className="rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold"
+                            className="rounded-full px-2 py-0.5 font-mono text-xs font-semibold"
                             style={{ color: toneColor, backgroundColor: toneBg }}
                           >
                             #{idx + 1} · {row.category.toUpperCase()}
@@ -558,7 +557,7 @@ export function CandidatesPage() {
                             {row.candidate_name}
                           </h3>
                           {(row.interview_source || row.candidate_source) && (
-                            <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--muted)]">
+                            <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-xs text-[var(--muted)]">
                               {row.interview_source || row.candidate_source}
                             </span>
                           )}
@@ -606,7 +605,7 @@ export function CandidatesPage() {
                         {skillList.slice(0, 5).map((s, sIdx) => (
                           <span
                             key={sIdx}
-                            className="rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[11px]"
+                            className="rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-xs"
                           >
                             {s.skill || 'Skill'}: {s.score ?? 0}/{s.max_score ?? 5}
                           </span>
@@ -668,7 +667,7 @@ export function CandidatesPage() {
             <MagicBentoPanel className="mt-6" bodyClassName="overflow-x-auto" radius={12}>
               <table className="w-full border-collapse text-left text-[14px]">
                 <thead>
-                  <tr className="border-b border-[var(--border)] bg-[var(--bg)] font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <tr className="border-b border-[var(--border)] bg-[var(--bg)] font-mono text-xs text-[var(--muted)]">
                     <th className="px-4 py-3">Rank / Candidate</th>
                     <th className="px-4 py-3">Role</th>
                     <th className="px-4 py-3">Score</th>
@@ -681,12 +680,10 @@ export function CandidatesPage() {
                     <tr key={row.interview_id}>
                       <td className="px-4 py-3.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] text-[var(--muted)]">
-                            #{idx + 1}
-                          </span>
+                          <span className="font-mono text-xs text-[var(--muted)]">#{idx + 1}</span>
                           <div>
                             <p className="font-semibold text-[var(--text)]">{row.candidate_name}</p>
-                            <p className="font-mono text-[11px] text-[var(--muted)]">
+                            <p className="font-mono text-xs text-[var(--muted)]">
                               {row.candidate_email}
                             </p>
                           </div>
@@ -698,7 +695,7 @@ export function CandidatesPage() {
                       <td className="px-4 py-3.5 font-mono font-semibold tabular-nums">
                         {typeof row.score === 'number' ? `${row.score}/100` : '—'}
                       </td>
-                      <td className="px-4 py-3.5 font-mono text-[11px] uppercase">
+                      <td className="px-4 py-3.5 font-mono text-xs uppercase">
                         <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-0.5">
                           {row.category} · {row.state}
                         </span>

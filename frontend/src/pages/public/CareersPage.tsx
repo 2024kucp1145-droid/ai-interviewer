@@ -118,9 +118,7 @@ export function CareersPage() {
           {!resolvedOrgId ? (
             <div className="mx-auto max-w-[820px]">
               <div className="mx-auto max-w-[540px] rounded-[12px] border border-[var(--border)] bg-[var(--surface)] p-8">
-                <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-                  Company careers
-                </p>
+                <p className="font-mono text-[12px] text-[var(--accent)]">Company careers</p>
                 <h1 className="mt-2 font-display text-[38px] leading-tight text-[var(--text)]">
                   Find open roles
                 </h1>
@@ -189,7 +187,6 @@ export function CareersPage() {
                 rowHeight={138}
                 autoHeight
                 interactive
-                enableTilt
                 textAutoHide={false}
                 gap={14}
                 radius={14}
@@ -235,9 +232,7 @@ export function CareersPage() {
           ) : (
             <div>
               <div className="border-b border-[var(--border)] pb-8">
-                <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-[var(--accent)]">
-                  Careers Portal
-                </p>
+                <p className="font-mono text-[12px] text-[var(--accent)]">Careers Portal</p>
                 <h1 className="mt-2 font-display text-[44px] leading-tight text-[var(--text)] md:text-[56px]">
                   {org?.name}
                 </h1>
@@ -269,7 +264,6 @@ export function CareersPage() {
                   rowHeight={240}
                   autoHeight
                   interactive
-                  enableTilt
                   intro={false}
                   textAutoHide={false}
                   gap={18}
@@ -280,7 +274,7 @@ export function CareersPage() {
                     content: (
                       <div className="flex h-full flex-col justify-between">
                         <div>
-                          <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                          <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
                             <span>{job.category || 'Engineering'}</span>
                             <span className="inline-flex items-center gap-1">
                               <Clock className="h-3.5 w-3.5" />
@@ -301,7 +295,7 @@ export function CareersPage() {
                                 .map((s) => (
                                   <span
                                     key={s.trim()}
-                                    className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-0.5 font-mono text-[11px] text-[var(--muted)]"
+                                    className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-0.5 font-mono text-xs text-[var(--muted)]"
                                   >
                                     {s.trim()}
                                   </span>
@@ -344,7 +338,7 @@ export function CareersPage() {
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <p className="font-mono text-[11px] uppercase text-[var(--accent)]">
+                        <p className="font-mono text-xs text-[var(--accent)]">
                           Start your application
                         </p>
                         <h3 className="mt-1 text-[20px] font-semibold text-[var(--text)]">
@@ -385,7 +379,7 @@ export function CareersPage() {
                       <div>
                         <label
                           htmlFor="apply-name"
-                          className="block font-mono text-[12px] uppercase text-[var(--muted)]"
+                          className="block font-mono text-[12px] text-[var(--muted)]"
                         >
                           Full Name
                         </label>
@@ -403,7 +397,7 @@ export function CareersPage() {
                         <div>
                           <label
                             htmlFor="apply-email"
-                            className="block font-mono text-[12px] uppercase text-[var(--muted)]"
+                            className="block font-mono text-[12px] text-[var(--muted)]"
                           >
                             Email
                           </label>
@@ -427,7 +421,7 @@ export function CareersPage() {
                         <div>
                           <label
                             htmlFor="apply-tel"
-                            className="block font-mono text-[12px] uppercase text-[var(--muted)]"
+                            className="block font-mono text-[12px] text-[var(--muted)]"
                           >
                             Phone (optional)
                           </label>
@@ -444,7 +438,7 @@ export function CareersPage() {
                       <div>
                         <label
                           htmlFor="apply-resume"
-                          className="block font-mono text-[12px] uppercase text-[var(--muted)]"
+                          className="block font-mono text-[12px] text-[var(--muted)]"
                         >
                           Experience summary (optional)
                         </label>

@@ -21,9 +21,7 @@ export function Preflight({ model }: { model: CandidatePortalModel }) {
     <>
       {stage === 'preflight' && (
         <MagicBentoPanel className="mx-auto max-w-xl" bodyClassName="p-7 sm:p-9" radius={12}>
-          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
-            Before you start
-          </p>
+          <p className="font-mono text-xs text-[var(--muted)]">Before you start</p>
           <h1 className="mt-2 font-display text-[36px] leading-[1.06] tracking-[-0.02em]">
             Check your audio
           </h1>
@@ -71,9 +69,10 @@ export function Preflight({ model }: { model: CandidatePortalModel }) {
             </div>
             <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)]">
               <div
-                className="h-full rounded-full transition-all duration-75"
+                className="h-full origin-left rounded-full transition-transform duration-75"
                 style={{
-                  width: `${micState === 'active' ? Math.max(8, micLevel) : 0}%`,
+                  transform:
+                    'scaleX(' + (micState === 'active' ? Math.max(8, micLevel) / 100 : 0) + ')',
                   backgroundColor: 'var(--accent)',
                 }}
               />

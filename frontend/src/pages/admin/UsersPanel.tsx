@@ -73,7 +73,7 @@ export function UsersPanel({ model }: { model: AdminConsoleModel }) {
                 className="fh-account-table w-full border-collapse text-left text-[13px]"
               >
                 <thead>
-                  <tr className="border-b border-[var(--border)] font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <tr className="border-b border-[var(--border)] font-mono text-xs text-[var(--muted)]">
                     <th className="p-3.5">Recruiter</th>
                     <th className="p-3.5">Organization</th>
                     <th className="p-3.5">Status</th>
@@ -90,7 +90,7 @@ export function UsersPanel({ model }: { model: AdminConsoleModel }) {
                       </td>
                       <td className="p-3.5">
                         <p>{u.org_name || 'No organization'}</p>
-                        <p className="font-mono text-[11px] text-[var(--muted)]">
+                        <p className="font-mono text-xs text-[var(--muted)]">
                           {u.total_jobs} jobs · {u.total_interviews} interviews
                         </p>
                       </td>
@@ -143,7 +143,7 @@ export function UsersPanel({ model }: { model: AdminConsoleModel }) {
                                   !Number(creditAdjustMap[u.id])
                                 }
                                 onClick={() => void handleAdjustCredits(u.id)}
-                                className="rounded-[6px] border border-[var(--border)] px-2 py-1 font-mono text-[11px]"
+                                className="rounded-[6px] border border-[var(--border)] px-2 py-1 font-mono text-xs"
                               >
                                 {Number(creditAdjustMap[u.id]) < 0 ? 'Remove' : 'Add'}
                               </button>
@@ -159,7 +159,7 @@ export function UsersPanel({ model }: { model: AdminConsoleModel }) {
                                 type="button"
                                 onClick={() => void handleVerifyUserEmail(u.id)}
                                 title="Verify email"
-                                className="rounded-[6px] border border-[var(--border)] px-2 py-1 font-mono text-[11px]"
+                                className="rounded-[6px] border border-[var(--border)] px-2 py-1 font-mono text-xs"
                               >
                                 Verify
                               </button>
@@ -184,7 +184,7 @@ export function UsersPanel({ model }: { model: AdminConsoleModel }) {
                                   u.approval_status === 'suspended' ? 'approved' : 'suspended',
                                 )
                               }
-                              className="rounded-[6px] border border-[var(--border)] px-2 py-1 font-mono text-[11px]"
+                              className="rounded-[6px] border border-[var(--border)] px-2 py-1 font-mono text-xs"
                             >
                               {u.approval_status === 'suspended' ? 'Restore' : 'Suspend'}
                             </button>

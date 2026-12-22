@@ -35,7 +35,7 @@ export function Completion({ model }: { model: CandidatePortalModel }) {
                 <CheckCircle2 className="mt-1 h-6 w-6 shrink-0 text-[var(--status-green-text)]" />
               )}
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+                <p className="font-mono text-xs text-[var(--muted)]">
                   {stage === 'disqualified'
                     ? 'Interview ended'
                     : pending

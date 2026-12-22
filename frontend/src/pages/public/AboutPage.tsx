@@ -42,17 +42,16 @@ export function AboutPage() {
           </p>
 
           <MagicBento
-            className="mt-12"
+            className="mt-8"
             columns={3}
             minCellWidth={230}
-            rowHeight={200}
+            rowHeight={148}
             autoHeight
             interactive
-            enableTilt
             enableMagnetism={false}
             textAutoHide={false}
-            gap={14}
-            radius={14}
+            gap={16}
+            radius={12}
             items={[
               {
                 id: 'zero-audio',
@@ -82,7 +81,7 @@ export function AboutPage() {
           />
 
           {/* Live Runtime Status */}
-          <MagicBentoPanel className="mt-12" bodyClassName="p-6" radius={12}>
+          <MagicBentoPanel className="mt-8" bodyClassName="p-6" radius={12}>
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="font-sans text-[18px] font-semibold text-[var(--text)]">

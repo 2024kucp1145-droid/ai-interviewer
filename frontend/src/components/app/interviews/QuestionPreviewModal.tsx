@@ -58,9 +58,7 @@ export function QuestionPreviewModal({ job, onClose }: QuestionPreviewModalProps
       <div className="max-h-[88vh] w-full max-w-[680px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--surface)] p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[var(--accent)]">
-              Planned Interview Outline
-            </p>
+            <p className="font-mono text-xs text-[var(--accent)]">Planned Interview Outline</p>
             <h2 className="mt-1 font-display text-[28px] leading-tight text-[var(--text)]">
               {job.title}
             </h2>
@@ -105,9 +103,9 @@ export function QuestionPreviewModal({ job, onClose }: QuestionPreviewModalProps
                 key={idx}
                 className="rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4"
               >
-                <div className="flex items-center justify-between gap-2 font-mono text-[11px] uppercase text-[var(--muted)]">
+                <div className="flex items-center justify-between gap-2 font-mono text-xs text-[var(--muted)]">
                   <span>Question {idx + 1}</span>
-                  <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-[10px]">
+                  <span className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 text-xs">
                     {q.type === 'dsa' ? 'Coding / DSA' : q.skill || q.type || 'Core'}
                   </span>
                 </div>

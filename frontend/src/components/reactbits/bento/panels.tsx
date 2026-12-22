@@ -239,7 +239,7 @@ function useBentoPanelTracker(
       root.removeEventListener('click', onClick);
       window.removeEventListener('scroll', onScroll, { capture: true });
     };
-  }, []);
+  }, [enabled]);
 }
 
 export interface MagicBentoGroupProps {
@@ -259,9 +259,9 @@ export function MagicBentoGroup({
   theme = 'auto',
   glowColor,
   spotlightRadius = 340,
-  clickEffect = true,
-  enableSpotlight = true,
-  enableBorderGlow = true,
+  clickEffect = false,
+  enableSpotlight = false,
+  enableBorderGlow = false,
 }: MagicBentoGroupProps) {
   const { theme: appTheme } = useTheme();
   const palette: 'dark' | 'light' =
@@ -281,7 +281,7 @@ export function MagicBentoGroup({
   useBentoPanelTracker(
     rootRef,
     () => Array.from(panelsRef.current),
-    true,
+    clickEffect || enableSpotlight || enableBorderGlow,
     spotlightRadius,
     clickEffect,
     enableSpotlight,
@@ -340,8 +340,8 @@ export function MagicBentoPanel({
   tone = 'auto',
   glowColor,
   radius,
-  enableSpotlight = true,
-  enableBorderGlow = true,
+  enableSpotlight = false,
+  enableBorderGlow = false,
   accentLeftColor,
   onSubmit,
   onClick,
@@ -361,9 +361,9 @@ export function MagicBentoPanel({
   useBentoPanelTracker(
     panelRef,
     () => (panelRef.current ? [panelRef.current] : []),
-    !group,
+    !group && (enableSpotlight || enableBorderGlow),
     340,
-    true,
+    false,
     enableSpotlight,
     enableBorderGlow,
   );

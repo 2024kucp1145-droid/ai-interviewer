@@ -12,7 +12,7 @@ export function Qualifications({ model }: { model: RoleWizardModel }) {
     <>
       <div className="space-y-6">
         <div>
-          <p className="font-mono text-[11px] uppercase text-[var(--muted)]">Experience Tier</p>
+          <p className="font-mono text-xs text-[var(--muted)]">Experience Tier</p>
           <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {EXPERIENCE_OPTIONS.map((exp) => (
               <button
@@ -32,7 +32,7 @@ export function Qualifications({ model }: { model: RoleWizardModel }) {
         </div>
 
         <div>
-          <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
+          <p className="font-mono text-xs text-[var(--muted)]">
             Preferred Qualifications (Click to toggle)
           </p>
           <div className="mt-2 flex flex-wrap gap-2">

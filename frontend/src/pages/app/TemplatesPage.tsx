@@ -1,7 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { Delete02Icon } from '@hugeicons/core-free-icons';
-import { HugeiconsIcon } from '@hugeicons/react';
 import { BookmarkPlus, CloudDownload, Code2, Search, Trash2 } from 'lucide-react';
 import { RoleWizardModal } from '@/components/app/interviews/RoleWizardModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
@@ -330,10 +328,9 @@ export function TemplatesPage() {
               rowHeight={156}
               autoHeight
               interactive
-              enableTilt
               intro={false}
               textAutoHide={false}
-              gap={14}
+              gap={16}
               radius={14}
               items={catalog
                 .filter(
@@ -350,7 +347,7 @@ export function TemplatesPage() {
                   content: (
                     <div className="flex h-full flex-col justify-between gap-3">
                       <div>
-                        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase text-[var(--muted)]">
+                        <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-[var(--muted)]">
                           <span style={{ color: 'var(--accent)' }}>
                             {item.domain || item.category}
                           </span>
@@ -365,7 +362,7 @@ export function TemplatesPage() {
                         <button
                           type="button"
                           onClick={() => handleSaveCatalogToCustom(item)}
-                          className="r1-btn-secondary h-[32px] shrink-0 px-2.5 text-[11px]"
+                          className="r1-btn-secondary h-[32px] shrink-0 px-2.5 text-xs"
                         >
                           <BookmarkPlus className="h-3.5 w-3.5 text-[var(--accent)]" />
                           Save to Bank
@@ -386,7 +383,7 @@ export function TemplatesPage() {
                     onClick={() => {
                       setSelectedTopic('');
                     }}
-                    className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
+                    className="rounded-full border px-2.5 py-1 font-mono text-xs"
                     style={{
                       backgroundColor: !selectedTopic ? 'var(--accent)' : 'var(--surface)',
                       borderColor: !selectedTopic ? 'var(--accent)' : 'var(--border)',
@@ -403,7 +400,7 @@ export function TemplatesPage() {
                         const next = selectedTopic === t.name ? '' : t.name;
                         setSelectedTopic(next);
                       }}
-                      className="rounded-full border px-2.5 py-1 font-mono text-[11px]"
+                      className="rounded-full border px-2.5 py-1 font-mono text-xs"
                       style={{
                         backgroundColor:
                           selectedTopic === t.name ? 'var(--accent)' : 'var(--surface)',
@@ -424,10 +421,9 @@ export function TemplatesPage() {
                 rowHeight={148}
                 autoHeight
                 interactive
-                enableTilt
                 intro={false}
                 textAutoHide={false}
-                gap={14}
+                gap={16}
                 radius={14}
                 items={codingProblems.map((p) => ({
                   id: p.id,
@@ -435,7 +431,7 @@ export function TemplatesPage() {
                   content: (
                     <div className="flex h-full flex-col justify-between">
                       <div>
-                        <div className="flex items-center justify-between font-mono text-[11px] uppercase text-[var(--muted)]">
+                        <div className="flex items-center justify-between font-mono text-xs text-[var(--muted)]">
                           <span className="inline-flex items-center gap-1 text-[var(--accent)]">
                             <Code2 className="h-3.5 w-3.5" /> #{p.frontend_id || p.id}
                           </span>
@@ -470,9 +466,7 @@ export function TemplatesPage() {
                   Add a question
                 </h2>
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                    Question
-                  </label>
+                  <label className="block font-mono text-xs text-[var(--muted)]">Question</label>
                   <textarea
                     rows={3}
                     required
@@ -484,9 +478,7 @@ export function TemplatesPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                      Skill
-                    </label>
+                    <label className="block font-mono text-xs text-[var(--muted)]">Skill</label>
                     <input
                       type="text"
                       value={newSkill}
@@ -496,7 +488,7 @@ export function TemplatesPage() {
                     />
                   </div>
                   <div>
-                    <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                    <label className="block font-mono text-xs text-[var(--muted)]">
                       Difficulty
                     </label>
                     <select
@@ -511,7 +503,7 @@ export function TemplatesPage() {
                   </div>
                 </div>
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <label className="block font-mono text-xs text-[var(--muted)]">
                     What should a strong answer include?
                   </label>
                   <textarea
@@ -555,7 +547,7 @@ export function TemplatesPage() {
                         {
                           id: 'delete',
                           label: 'Delete',
-                          icon: <HugeiconsIcon icon={Delete02Icon} size={18} strokeWidth={2} />,
+                          icon: <Trash2 size={16} aria-hidden="true" />,
                         },
                       ]}
                       onCommit={() => handleDeleteCustom(q.id)}
@@ -563,7 +555,7 @@ export function TemplatesPage() {
                     >
                       <div className="flex w-full min-w-0 items-start justify-between gap-4">
                         <div className="min-w-0">
-                          <span className="font-mono text-[11px] uppercase text-[var(--accent)]">
+                          <span className="font-mono text-xs text-[var(--accent)]">
                             {q.skill || 'Custom'} · {q.difficulty}
                           </span>
                           <p className="mt-1 text-[15px] font-semibold text-[var(--text)]">
@@ -622,17 +614,16 @@ export function TemplatesPage() {
                   rowHeight={132}
                   autoHeight
                   interactive
-                  enableTilt
                   intro={false}
                   textAutoHide={false}
-                  gap={14}
+                  gap={16}
                   radius={12}
                   items={orgProblems.map((p) => ({
                     id: p.id,
                     title: p.title,
                     content: (
                       <div>
-                        <div className="flex items-center justify-between font-mono text-[11px] uppercase">
+                        <div className="flex items-center justify-between font-mono text-xs uppercase">
                           <span className="text-[var(--accent)]">{p.id}</span>
                           <span>{p.difficulty}</span>
                         </div>

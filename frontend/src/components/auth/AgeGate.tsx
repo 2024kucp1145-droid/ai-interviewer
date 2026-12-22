@@ -22,16 +22,15 @@ type Props = {
   onExit?: () => void;
 };
 const field =
-  'mt-2 w-full rounded-xl border border-[#8ab8ee] bg-white px-4 py-3 text-base text-[#132f57] focus:outline-2 focus:outline-blue-600';
-const button =
-  'w-full rounded-xl bg-[#1455c5] px-5 py-3 text-sm font-semibold text-white hover:bg-[#1042a0] disabled:opacity-60';
+  'mt-2 w-full rounded-[8px] border border-[var(--border-strong)] bg-[var(--bg)] px-4 py-3 text-base text-[var(--text)]';
+const button = 'r1-btn-primary w-full disabled:opacity-60';
 
 export function WorkspaceAgeGate({ children }: { children: ReactNode }) {
   const [ok, setOk] = useState(false);
   const { signOut } = useAuth();
   if (ok) return children;
   return (
-    <div className="flex min-h-screen items-center bg-[#f2f8ff] p-4">
+    <div className="flex min-h-screen items-center bg-[var(--bg)] p-4">
       <AgeGate kind="workspace" onAllowed={() => setOk(true)} onExit={() => void signOut()} />
     </div>
   );
@@ -127,11 +126,11 @@ export function AgeGate({ kind, jobId, invitation, onAllowed, onExit }: Props) {
   }
   return (
     <section
-      className="mx-auto w-full max-w-md rounded-3xl border border-[#b4d3fa] bg-white p-6 text-[#132f57] shadow-sm sm:p-8"
+      className="mx-auto w-full max-w-md rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 text-[var(--text)] sm:p-8"
       aria-labelledby="age-title"
       aria-busy={busy}
     >
-      <div className="mb-5 flex items-center gap-2 text-sm font-semibold text-[#1455c5]">
+      <div className="mb-5 flex items-center gap-2 text-sm font-semibold text-[var(--accent)]">
         <ShieldCheck size={21} aria-hidden />
         FlexHire · {kind === 'workspace' ? 'Recruiter workspace' : 'Candidate interview'}
       </div>
@@ -144,7 +143,7 @@ export function AgeGate({ kind, jobId, invitation, onAllowed, onExit }: Props) {
               ? 'Waiting for approval'
               : 'Parent or guardian consent'}
       </h1>
-      <div className="space-y-4 text-sm leading-6 text-[#455d7c]">
+      <div className="space-y-4 text-sm leading-6 text-[var(--muted)]">
         {state === 'required' && (
           <form
             className="space-y-4"
@@ -262,7 +261,7 @@ export function AgeGate({ kind, jobId, invitation, onAllowed, onExit }: Props) {
           </p>
         )}
         {error && (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="text-[var(--status-red-text)]">
             {error}
           </p>
         )}
@@ -277,7 +276,7 @@ export function AgeGate({ kind, jobId, invitation, onAllowed, onExit }: Props) {
             Try again
           </button>
         )}
-        <div className="flex justify-between text-xs text-[#1455c5]">
+        <div className="flex justify-between text-xs text-[var(--accent)]">
           <a href="/privacy" target="_blank" rel="noreferrer" className="underline">
             Privacy policy
           </a>

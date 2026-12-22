@@ -27,11 +27,16 @@
   color: var(--accent);
 }
 .fh-access-header button {
-  display: grid;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 42px;
-  border-radius: 50%;
+  height: 42px;
+  border-radius: var(--radius-btn);
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  cursor: pointer;
 }
 .fh-auth {
   flex: 1;
@@ -54,28 +59,33 @@
 .fh-auth-art {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
   color: var(--text);
-  background: var(--paper-green);
-  padding: clamp(28px, 3.5vw, 52px);
-  border-radius: 30px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: clamp(26px, 3.2vw, 40px);
+  border-radius: var(--radius-card);
   box-shadow: var(--fh-shadow);
 }
 .fh-auth-art > span {
-  font-size: 15px;
-  font-weight: 550;
-  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
 }
 .fh-auth-art h2 {
-  font-size: clamp(43px, 4.5vw, 63px);
-  letter-spacing: -0.055em;
-  line-height: 1.02;
-  color: white;
+  font-size: clamp(32px, 3.6vw, 46px);
+  letter-spacing: -0.035em;
+  line-height: 1.06;
+  color: var(--text);
   text-wrap: balance;
 }
 .fh-auth-art p {
-  font-size: 16px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted);
 }
 .fh-access-form {
   padding: clamp(24px, 3vw, 38px);
@@ -117,19 +127,19 @@
 .fh-provider-row button,
 .fh-access-form .r1-btn-primary,
 .fh-admin-login .r1-btn-primary {
-  min-height: 46px;
-  border-radius: 14px;
-  font-weight: 620;
+  min-height: 44px;
+  border-radius: 10px;
+  font-weight: 600;
 }
 .fh-provider-row button {
-  gap: 9px;
+  gap: 8px;
 }
 .fh-email-method,
 .fh-workshop-guide [role='group'] {
   gap: 4px;
   margin: 0 0 14px;
   background: var(--surface-subtle);
-  border-radius: 14px;
+  border-radius: 10px;
   padding: 4px;
 }
 .fh-email-method button,
@@ -138,20 +148,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  border-radius: 11px;
-  font-weight: 550;
+  gap: 8px;
+  border-radius: 6px;
+  font-weight: 500;
   font-size: 14px;
   color: var(--muted);
   min-height: 40px;
   transition:
-    background 0.24s,
-    color 0.24s;
+    background-color var(--feedback),
+    color var(--feedback);
 }
 .fh-email-method [aria-pressed='true'],
 .fh-workshop-guide [aria-pressed='true'],
 .fh-admin-login .fh-admin-modes [aria-pressed='true'] {
-  box-shadow: 0 2px 8px #10231c15;
+  box-shadow: var(--glass-edge);
   background: var(--surface);
   color: var(--accent) !important;
 }
@@ -191,7 +201,7 @@
   letter-spacing: normal;
 }
 .fh-admin-login .fh-admin-modes {
-  border-radius: 14px;
+  border-radius: 10px;
 }
 .fh-candidate main:has(form) {
   width: 100%;
@@ -231,7 +241,7 @@
   min-width: 0;
   text-align: center;
   padding: 18px clamp(16px, 3vw, 48px);
-  background: linear-gradient(155deg, var(--accent-tint), transparent);
+  background: var(--surface-subtle);
 }
 .fh-workshop-guide .fh-illustration {
   max-width: 320px;
@@ -288,7 +298,7 @@
 }
 @media (max-width: 640px) {
   .fh-access-header {
-    gap: 9px;
+    gap: 8px;
     padding: 10px 14px;
   }
   .fh-access-header .r1-brand {
@@ -394,7 +404,7 @@
   justify-items: center;
   gap: 6px;
   font-size: 12px;
-  font-weight: 550;
+  font-weight: 500;
   color: var(--muted);
 }
 .fh-admin-steps li:not(:first-child)::before {
@@ -472,4 +482,47 @@
     place-items: center;
     padding-inline: 12px;
   }
+}
+
+/* Keep the account tabs distinct from the email method and provider buttons. */
+.fh-account-tabs {
+  display: flex;
+  gap: 24px;
+  margin-top: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.fh-account-tabs button {
+  flex: none;
+  position: relative;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+  min-height: 44px;
+}
+.fh-account-tabs button:hover,
+.fh-account-tabs [aria-selected='true'] {
+  color: var(--accent);
+}
+.fh-account-tabs [aria-selected='true'] {
+  font-weight: 600;
+}
+.fh-account-tabs [aria-selected='true']::after,
+.fh-interview .r1-interview-progress [aria-current='step']::after,
+.fh-hiring-tabs [aria-current='page']::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  height: 2px;
+  width: 32px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.fh-interview .r1-interview-progress li,
+.fh-hiring-tabs a {
+  position: relative;
+}
+.fh-interview .r1-interview-progress li {
+  padding: 12px 4px;
 }

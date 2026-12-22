@@ -125,22 +125,24 @@ export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
       <div className="fh-film-stage">
         <div className="fh-intro r1-container">
           <h1 id="hero-heading">
-            {second ? 'AI takes ' : 'One recruiter. '}
-            <em>{second ? 'the first call.' : 'A hundred interviews.'}</em>
+            {second ? 'Their answers, ' : 'Your first round, '}
+            <em>{second ? 'your decision' : 'by voice or text'}</em>
           </h1>
-          <p className="fh-hero-copy">
-            {second
-              ? 'Priya interviews from home. Her recruiter gets her answers and a scorecard.'
-              : 'FlexHire’s AI interviews candidates by voice or text. You decide who to meet next.'}
-          </p>
-          <div className="fh-hero-actions">
-            <button type="button" onClick={onStartTrial} className="r1-btn-primary">
-              {isAuthenticated ? 'Open workspace' : 'Start free trial'}
-              <ArrowRight size={17} aria-hidden="true" />
-            </button>
-            <a href="#inside-interview" className="fh-text-link">
-              See an example
-            </a>
+          <div className="fh-intro-actions">
+            <p className="fh-hero-copy">
+              {second
+                ? 'Priya interviews from home. Her recruiter reviews each answer alongside its score.'
+                : 'Share one link. FlexHire’s AI interviews each candidate and gives you their answers and a scorecard.'}
+            </p>
+            <div className="fh-hero-actions">
+              <button type="button" onClick={onStartTrial} className="r1-btn-primary">
+                {isAuthenticated ? 'Open workspace' : 'Start free trial'}
+                <ArrowRight size={17} aria-hidden="true" />
+              </button>
+              <a href="#inside-interview" className="fh-text-link">
+                See an example
+              </a>
+            </div>
           </div>
         </div>
         <div className="fh-film-frame">

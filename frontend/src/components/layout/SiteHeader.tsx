@@ -69,7 +69,7 @@ export function SiteHeader() {
         <Link
           to={location.pathname === '/' ? '/#top' : '/'}
           onClick={() => handleLinkClick('/#top')}
-          className="flex shrink-0 items-center gap-2.5 no-underline"
+          className="flex shrink-0 items-center gap-2 no-underline"
           style={{ color: 'var(--text)' }}
         >
           <Brand />
@@ -125,13 +125,13 @@ export function SiteHeader() {
         </nav>
 
         {/* Right Controls */}
-        <div className="flex shrink-0 items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            className="inline-flex h-[42px] w-[42px] cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] transition-colors duration-150 hover:border-[var(--accent)]"
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] transition-colors duration-150 hover:border-[var(--accent)]"
           >
             {isDark ? <Sun size={17} strokeWidth={1.75} /> : <Moon size={17} strokeWidth={1.75} />}
           </button>
@@ -141,7 +141,8 @@ export function SiteHeader() {
               to="/app"
               className="r1-btn-primary r1-header-account-link text-[14px] no-underline"
             >
-              Open workspace
+              <span className="hidden sm:inline">Open workspace</span>
+              <span className="sm:hidden">Workspace</span>
             </Link>
           ) : (
             <Link to="/signin" className="r1-btn-primary text-[14px] no-underline">
@@ -156,7 +157,7 @@ export function SiteHeader() {
             aria-expanded={mobileOpen}
             aria-controls="mobile-nav-panel"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className={`inline-flex h-[42px] w-[42px] cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] ${menuOnly ? '2xl:hidden' : 'lg:hidden'}`}
+            className={`inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[10px] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text)] ${menuOnly ? '2xl:hidden' : 'lg:hidden'}`}
           >
             {mobileOpen ? (
               <X size={18} strokeWidth={1.75} />

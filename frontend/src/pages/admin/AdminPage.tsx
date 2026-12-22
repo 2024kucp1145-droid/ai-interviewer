@@ -119,7 +119,7 @@ export function AdminPage() {
               </span>
             </Link>
             {adminUser?.admin_uid && (
-              <span className="hidden rounded-[6px] border border-[var(--border)] px-2 py-0.5 font-mono text-[11px] text-[var(--muted)] sm:inline">
+              <span className="hidden rounded-[6px] border border-[var(--border)] px-2 py-1 font-mono text-xs text-[var(--muted)] sm:inline">
                 {adminUser.permission} · {adminUser.admin_uid}
               </span>
             )}
@@ -134,7 +134,7 @@ export function AdminPage() {
                   : void loadConsoleTab(tab, adminToken)
               }
               aria-label="Refresh admin view"
-              className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
+              className="flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
             >
               <RefreshCw className={`h-4 w-4 ${loadingData ? 'animate-spin' : ''}`} />
             </button>
@@ -142,7 +142,7 @@ export function AdminPage() {
               type="button"
               onClick={toggleTheme}
               aria-label="Toggle color theme"
-              className="flex h-9 w-9 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
+              className="flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]"
             >
               {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -160,7 +160,7 @@ export function AdminPage() {
                 }
               }}
               aria-label="Sign out"
-              className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium"
+              className="inline-flex h-10 items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--surface)] px-3 text-[13px] font-medium"
             >
               <LogOut className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Sign out</span>
@@ -212,11 +212,7 @@ export function AdminPage() {
               }}
             >
               <span>{notice.text}</span>
-              <button
-                type="button"
-                onClick={() => setNotice(null)}
-                className="font-mono text-[11px]"
-              >
+              <button type="button" onClick={() => setNotice(null)} className="font-mono text-xs">
                 Close
               </button>
             </div>

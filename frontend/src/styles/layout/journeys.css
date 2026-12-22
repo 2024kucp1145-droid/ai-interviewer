@@ -11,7 +11,7 @@
   text-decoration: none;
 }
 .fh-title .fh-invitation span {
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -22,10 +22,10 @@
   max-width: 100%;
   margin: 0 auto 24px;
   padding: 4px;
-  gap: 3px;
+  gap: 4px;
   border: 1px solid var(--fh-edge);
   background: var(--surface);
-  border-radius: 99px;
+  border-radius: 12px;
 }
 .fh-candidate-nav a,
 .fh-hiring-tabs a {
@@ -34,7 +34,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 8px;
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
@@ -43,7 +43,7 @@
 }
 .fh-candidate-nav a {
   padding: 0 clamp(10px, 3vw, 22px);
-  border-radius: inherit;
+  border-radius: 8px;
 }
 :is(.fh-candidate-nav, .fh-hiring-tabs) a:hover {
   color: var(--accent);
@@ -73,15 +73,15 @@
   .fh-hiring-tabs {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    padding: 6px 8px;
+    padding: 4px 8px;
     gap: 2px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
   }
   .fh-hiring-tabs a {
     flex-direction: column;
-    min-height: 52px;
-    gap: 3px;
+    min-height: 48px;
+    gap: 4px;
     font-size: clamp(12px, 3vw, 14px);
     border-radius: 12px;
   }

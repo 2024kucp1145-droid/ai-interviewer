@@ -7,22 +7,22 @@ const moments = {
   signin: {
     title: 'Who would you',
     emphasis: 'invite back?',
-    detail: 'Read each answer alongside its score, then choose who moves on.',
+    detail: 'Review answers and scores, then choose who to invite back',
   },
   signup: {
     title: 'Your first round',
-    emphasis: 'starts here.',
-    detail: 'Choose a role, try the questions and share one interview link.',
+    emphasis: 'starts here',
+    detail: 'Choose a role, check the questions and share one interview link',
   },
   join: {
     title: 'Answer in',
-    emphasis: 'your own words.',
-    detail: 'Check your audio first. You can speak or type your answers.',
+    emphasis: 'your own words',
+    detail: 'Check your audio first. You can speak or type your answers',
   },
   reports: {
     title: 'Look back at',
-    emphasis: 'your answers.',
-    detail: 'See what you covered and what you could work on next time.',
+    emphasis: 'your answers',
+    detail: 'See what you covered and what to practise next',
   },
 };
 

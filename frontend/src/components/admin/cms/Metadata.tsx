@@ -74,7 +74,7 @@ export function Metadata({ model }: { model: ContentStudioModel }) {
                   setSlugLocked(true);
                 }
               }}
-              className="font-mono text-[10px] text-[var(--accent)] hover:underline"
+              className="font-mono text-xs text-[var(--accent)] hover:underline"
             >
               {slugLocked ? 'Auto-sync from title' : 'Customize slug'}
             </button>

@@ -21,7 +21,7 @@ export function Registration({ model }: { model: CandidatePortalModel }) {
     <>
       {stage === 'job_register' && (
         <MagicBentoPanel className="mx-auto max-w-xl" bodyClassName="p-7 sm:p-9" radius={12}>
-          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--muted)]">
+          <p className="font-mono text-xs text-[var(--muted)]">
             Interview · {session?.companyName || session?.company_name || 'Hiring Team'}
           </p>
           <h1 className="mt-2 font-display text-[38px] leading-[1.05] tracking-[-0.02em]">

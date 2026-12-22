@@ -337,7 +337,7 @@ export function SettingsPage() {
                 Choose how FlexHire looks across your workspace.
               </p>
             </div>
-            <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono text-[11px] uppercase text-[var(--muted)]">
+            <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono text-xs text-[var(--muted)]">
               Active: {theme}
             </span>
           </div>
@@ -398,7 +398,7 @@ export function SettingsPage() {
                 </p>
               </div>
             </div>
-            <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono text-[11px] uppercase text-[var(--accent)]">
+            <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 font-mono text-xs text-[var(--accent)]">
               {LANGUAGE_OPTIONS.find((l) => l.code === language)?.label || 'English'}
             </span>
           </div>
@@ -422,7 +422,7 @@ export function SettingsPage() {
                       {lang.label}{' '}
                       <span className="font-normal text-[var(--muted)]">({lang.native})</span>
                     </strong>
-                    <span className="text-[11px] text-[var(--muted)]">{lang.desc}</span>
+                    <span className="text-xs text-[var(--muted)]">{lang.desc}</span>
                   </div>
                   {active && <Check className="h-4 w-4 shrink-0 text-[var(--accent)]" />}
                 </button>
@@ -444,7 +444,7 @@ export function SettingsPage() {
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
               <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1 text-[var(--text)]">
                 Seats Used: {usedHrSeats} / {seatPolicy.totalAllowedHrSeats}
               </span>
@@ -457,20 +457,21 @@ export function SettingsPage() {
           {limitReached && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-amber-500/40 bg-amber-500/10 px-4 py-3">
               <div className="text-[13px]">
-                <strong className="text-amber-400">Free 1-HR member limit reached.</strong>{' '}
+                <strong className="text-[var(--status-amber-text)]">
+                  Your free seat is in use.
+                </strong>{' '}
                 <span className="text-[var(--muted)]">
-                  Unlock an additional HR member seat for <strong>$5</strong> to invite more
-                  teammates.
+                  Add a seat for <strong>$5</strong> to invite another teammate.
                 </span>
               </div>
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => void handlePurchaseExtraSeat()}
-                className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--accent)] px-3.5 py-2 font-mono text-[12px] font-semibold text-white transition hover:opacity-90"
+                className="inline-flex items-center gap-1.5 rounded-[8px] bg-[var(--accent)] px-3.5 py-2 font-mono text-[12px] font-semibold text-[var(--button-ink)] transition-colors hover:bg-[var(--accent-hover)]"
               >
                 <CreditCard className="h-3.5 w-3.5" />
-                Add 1 HR Seat ($5)
+                Add seat ($5)
               </button>
             </div>
           )}
@@ -507,7 +508,7 @@ export function SettingsPage() {
           </form>
 
           {lastInviteUrl && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-[11px]">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs">
               <span className="truncate text-[var(--muted)]">Invite link: {lastInviteUrl}</span>
               <button
                 type="button"
@@ -515,7 +516,7 @@ export function SettingsPage() {
                   void navigator.clipboard.writeText(lastInviteUrl);
                   setNotice('HR invite link copied to clipboard.');
                 }}
-                className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-[11px]"
+                className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 text-xs"
               >
                 <Copy className="h-3 w-3" /> Copy
               </button>
@@ -524,7 +525,7 @@ export function SettingsPage() {
 
           {/* Active HR Members & Pending Invites */}
           <div className="mt-5 space-y-2">
-            <p className="flex items-center gap-1.5 font-mono text-[11px] uppercase text-[var(--muted)]">
+            <p className="flex items-center gap-1.5 font-mono text-xs text-[var(--muted)]">
               <Users className="h-3.5 w-3.5" /> Workspace Members ({members.length}) &amp; Pending
               Invites ({invites.length})
             </p>
@@ -539,14 +540,14 @@ export function SettingsPage() {
                     <span className="ml-2 text-[12px] text-[var(--muted)]">{m.email}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--accent)]">
+                    <span className="rounded bg-[var(--surface)] px-2 py-0.5 font-mono text-xs text-[var(--accent)]">
                       {m.org_role}
                     </span>
                     {m.id !== user?.id && m.org_role !== 'owner' && (
                       <button
                         type="button"
                         onClick={() => void handleRemoveMemberOrInvite(m.id)}
-                        className="inline-flex items-center gap-1 rounded border border-red-500/30 px-2 py-1 font-mono text-[10px] text-red-400 hover:bg-red-500/10"
+                        className="inline-flex items-center gap-1 rounded border border-red-500/30 px-2 py-1 font-mono text-xs text-[var(--status-red-text)] hover:bg-red-500/10"
                       >
                         <Trash2 className="h-3 w-3" /> Remove
                       </button>
@@ -561,18 +562,18 @@ export function SettingsPage() {
                 >
                   <div>
                     <strong className="text-[var(--text)]">{inv.email}</strong>
-                    <span className="ml-2 font-mono text-[11px] text-amber-400">
+                    <span className="ml-2 font-mono text-xs text-[var(--status-amber-text)]">
                       Pending Invite
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px] uppercase text-[var(--muted)]">
+                    <span className="rounded bg-[var(--surface)] px-2 py-0.5 font-mono text-xs text-[var(--muted)]">
                       {inv.org_role}
                     </span>
                     <button
                       type="button"
                       onClick={() => void handleRemoveMemberOrInvite(inv.id)}
-                      className="inline-flex items-center gap-1 rounded border border-red-500/30 px-2 py-1 font-mono text-[10px] text-red-400 hover:bg-red-500/10"
+                      className="inline-flex items-center gap-1 rounded border border-red-500/30 px-2 py-1 font-mono text-xs text-[var(--status-red-text)] hover:bg-red-500/10"
                     >
                       <Trash2 className="h-3 w-3" /> Cancel
                     </button>
@@ -600,7 +601,7 @@ export function SettingsPage() {
               type="button"
               onClick={() => void loadTeamAndHistory()}
               disabled={loadingHistory}
-              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-mono text-[11px]"
+              className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 font-mono text-xs"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loadingHistory ? 'animate-spin' : ''}`} />
               Refresh
@@ -620,19 +621,19 @@ export function SettingsPage() {
                     className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-[12px]"
                   >
                     <div className="min-w-0 flex-1">
-                      <span className="mr-2 rounded bg-[var(--accent-tint)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--accent)]">
+                      <span className="mr-2 rounded bg-[var(--accent-tint)] px-2 py-0.5 font-mono text-xs font-semibold text-[var(--accent)]">
                         {formatActionLabel(h.action)}
                       </span>
                       <span className="text-[var(--text)]">
                         {h.actor_email || h.actor_name || 'Workspace User'}
                       </span>
                       {h.entity_type && (
-                        <span className="ml-2 font-mono text-[10px] text-[var(--muted)]">
+                        <span className="ml-2 font-mono text-xs text-[var(--muted)]">
                           ({h.entity_type})
                         </span>
                       )}
                     </div>
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--muted)]">
+                    <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--muted)]">
                       <Clock className="h-3 w-3" />
                       {formatDateTime(h.created_at)}
                     </span>
@@ -658,7 +659,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              className="inline-flex items-center gap-2 rounded-[10px] border border-red-500/40 bg-red-500/10 px-5 py-2.5 font-mono text-[13px] font-semibold text-red-400 transition hover:bg-red-500/20"
+              className="inline-flex items-center gap-2 rounded-[10px] border border-red-500/40 bg-red-500/10 px-5 py-2.5 font-mono text-[13px] font-semibold text-[var(--status-red-text)] transition hover:bg-red-500/20"
             >
               <LogOut className="h-4 w-4" />
               Sign Out

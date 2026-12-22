@@ -441,7 +441,6 @@ export function InterviewDetailPage() {
             rowHeight={106}
             autoHeight
             interactive
-            enableTilt
             intro={false}
             textAutoHide={false}
             gap={12}
@@ -501,9 +500,7 @@ export function InterviewDetailPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                    Role title
-                  </label>
+                  <label className="block font-mono text-xs text-[var(--muted)]">Role title</label>
                   <input
                     type="text"
                     required
@@ -513,9 +510,7 @@ export function InterviewDetailPage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                    Category
-                  </label>
+                  <label className="block font-mono text-xs text-[var(--muted)]">Category</label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
@@ -532,9 +527,7 @@ export function InterviewDetailPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                    Purpose
-                  </label>
+                  <label className="block font-mono text-xs text-[var(--muted)]">Purpose</label>
                   <select
                     value={purpose}
                     onChange={(e) => setPurpose(e.target.value)}
@@ -548,7 +541,7 @@ export function InterviewDetailPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <label className="block font-mono text-xs text-[var(--muted)]">
                     Experience Tier
                   </label>
                   <select
@@ -566,7 +559,7 @@ export function InterviewDetailPage() {
               </div>
 
               <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                <label className="block font-mono text-xs text-[var(--muted)]">
                   Qualifications
                 </label>
                 <input
@@ -578,9 +571,7 @@ export function InterviewDetailPage() {
               </div>
 
               <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                  Target Skills
-                </label>
+                <label className="block font-mono text-xs text-[var(--muted)]">Target Skills</label>
                 <input
                   type="text"
                   value={skills}
@@ -590,7 +581,7 @@ export function InterviewDetailPage() {
               </div>
 
               <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                <label className="block font-mono text-xs text-[var(--muted)]">
                   Job Description
                 </label>
                 <textarea
@@ -603,7 +594,7 @@ export function InterviewDetailPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <label className="block font-mono text-xs text-[var(--muted)]">
                     Question Mode
                   </label>
                   <select
@@ -617,9 +608,7 @@ export function InterviewDetailPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
-                      Minutes
-                    </label>
+                    <label className="block font-mono text-xs text-[var(--muted)]">Minutes</label>
                     <input
                       type="number"
                       min={3}
@@ -636,7 +625,7 @@ export function InterviewDetailPage() {
               </div>
 
               <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                <label className="block font-mono text-xs text-[var(--muted)]">
                   Custom Rubric Questions (one per line)
                 </label>
                 <textarea
@@ -649,7 +638,7 @@ export function InterviewDetailPage() {
               </div>
 
               <div>
-                <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                <label className="block font-mono text-xs text-[var(--muted)]">
                   Assessment &amp; Proctoring Rules
                 </label>
                 <textarea
@@ -703,7 +692,7 @@ export function InterviewDetailPage() {
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <label className="block font-mono text-xs text-[var(--muted)]">
                     Primary Coding Problem / Custom ID
                   </label>
                   <select
@@ -732,9 +721,7 @@ export function InterviewDetailPage() {
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
-                      Mode
-                    </label>
+                    <label className="block font-mono text-xs text-[var(--muted)]">Mode</label>
                     <select
                       value={dsaQuestionMode}
                       onChange={(e) => setDsaQuestionMode(e.target.value as 'solve' | 'fix_bug')}
@@ -745,9 +732,7 @@ export function InterviewDetailPage() {
                     </select>
                   </div>
                   <div>
-                    <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
-                      Time ms
-                    </label>
+                    <label className="block font-mono text-xs text-[var(--muted)]">Time ms</label>
                     <input
                       type="number"
                       min={200}
@@ -758,9 +743,7 @@ export function InterviewDetailPage() {
                     />
                   </div>
                   <div>
-                    <label className="block font-mono text-[10px] uppercase text-[var(--muted)]">
-                      Mem MB
-                    </label>
+                    <label className="block font-mono text-xs text-[var(--muted)]">Mem MB</label>
                     <input
                       type="number"
                       min={16}
@@ -775,7 +758,7 @@ export function InterviewDetailPage() {
 
               <div className="grid grid-cols-2 gap-3 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5">
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <label className="block font-mono text-xs text-[var(--muted)]">
                     Selected Cutoff (%)
                   </label>
                   <input
@@ -788,7 +771,7 @@ export function InterviewDetailPage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-mono text-[11px] uppercase text-[var(--muted)]">
+                  <label className="block font-mono text-xs text-[var(--muted)]">
                     Borderline Cutoff (%)
                   </label>
                   <input
@@ -824,7 +807,7 @@ export function InterviewDetailPage() {
                         setParsedExp('');
                         setCandResumeText('');
                       }}
-                      className="font-mono text-[11px] text-[var(--muted)]"
+                      className="font-mono text-xs text-[var(--muted)]"
                     >
                       <X className="inline h-3 w-3" /> Clear
                     </button>
@@ -843,21 +826,21 @@ export function InterviewDetailPage() {
                       ? 'Extracting skills & contact info...'
                       : 'Click to upload resume to auto-fill invite'}
                   </span>
-                  <span className="mt-0.5 font-mono text-[11px] text-[var(--muted)]">
+                  <span className="mt-0.5 font-mono text-xs text-[var(--muted)]">
                     Auto-detects Name, Email, Experience &amp; Key Skills
                   </span>
                 </label>
 
                 {parsedSkills.length > 0 && (
                   <div className="mt-3 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3">
-                    <p className="font-mono text-[11px] text-[var(--accent)]">
+                    <p className="font-mono text-xs text-[var(--accent)]">
                       {parsedExp} · {parsedSkills.length} skills extracted
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {parsedSkills.slice(0, 10).map((sk) => (
                         <span
                           key={sk}
-                          className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[10px]"
+                          className="rounded-full border border-[var(--border)] bg-[var(--surface)] px-2 py-0.5 font-mono text-xs"
                         >
                           {sk}
                         </span>
@@ -897,7 +880,7 @@ export function InterviewDetailPage() {
                   <div>
                     <label
                       htmlFor="invite-name"
-                      className="block font-mono text-[11px] uppercase text-[var(--muted)]"
+                      className="block font-mono text-xs text-[var(--muted)]"
                     >
                       Candidate name
                     </label>
@@ -915,7 +898,7 @@ export function InterviewDetailPage() {
                     <div>
                       <label
                         htmlFor="invite-email"
-                        className="block font-mono text-[11px] uppercase text-[var(--muted)]"
+                        className="block font-mono text-xs text-[var(--muted)]"
                       >
                         Email
                       </label>
@@ -931,7 +914,7 @@ export function InterviewDetailPage() {
                     <div>
                       <label
                         htmlFor="invite-phone"
-                        className="block font-mono text-[11px] uppercase text-[var(--muted)]"
+                        className="block font-mono text-xs text-[var(--muted)]"
                       >
                         WhatsApp / Phone
                       </label>
@@ -949,7 +932,7 @@ export function InterviewDetailPage() {
                   <div>
                     <label
                       htmlFor="invite-expiry"
-                      className="block font-mono text-[11px] uppercase text-[var(--muted)]"
+                      className="block font-mono text-xs text-[var(--muted)]"
                     >
                       Link expires after
                     </label>
@@ -992,9 +975,7 @@ export function InterviewDetailPage() {
 
                 {generatedLink && (
                   <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3">
-                    <p className="font-mono text-[11px] uppercase text-[var(--muted)]">
-                      Interview link
-                    </p>
+                    <p className="font-mono text-xs text-[var(--muted)]">Interview link</p>
                     <p className="mt-1 overflow-x-auto whitespace-nowrap select-all font-mono text-[12px] text-[var(--text)]">
                       {generatedLink}
                     </p>
@@ -1010,7 +991,7 @@ export function InterviewDetailPage() {
                             setError('Select the invitation link and copy it manually.');
                           }
                         }}
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px]"
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-xs"
                       >
                         {copiedLink ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
                         {copiedLink ? 'Copied' : 'Copy link'}
@@ -1019,7 +1000,7 @@ export function InterviewDetailPage() {
                         href={generatedLink}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text)] no-underline"
+                        className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1 font-mono text-xs text-[var(--text)] no-underline"
                       >
                         Open portal
                       </a>
@@ -1028,7 +1009,7 @@ export function InterviewDetailPage() {
                           href={generatedWaUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-[6px] border px-2.5 py-1 font-mono text-[11px] no-underline"
+                          className="inline-flex items-center gap-1 rounded-[6px] border px-2.5 py-1 font-mono text-xs no-underline"
                           style={{
                             color: 'var(--status-green-text)',
                             borderColor: 'var(--status-green-text)',
@@ -1062,7 +1043,7 @@ export function InterviewDetailPage() {
                     onChange={(e) =>
                       setBatchChannel(e.target.value as 'both' | 'email' | 'whatsapp')
                     }
-                    className="h-[30px] rounded border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-[11px]"
+                    className="h-[30px] rounded border border-[var(--border)] bg-[var(--bg)] px-2 font-mono text-xs"
                   >
                     <option value="both">Email + WhatsApp</option>
                     <option value="email">Email only</option>
@@ -1090,7 +1071,7 @@ export function InterviewDetailPage() {
                 </button>
 
                 {batchResults.length > 0 && (
-                  <div className="space-y-1.5 border-t border-[var(--border)] pt-2 font-mono text-[11px]">
+                  <div className="space-y-1.5 border-t border-[var(--border)] pt-2 font-mono text-xs">
                     {batchResults.map((r, idx) => (
                       <div key={idx} className="flex items-center justify-between gap-2">
                         <span className="truncate">{r.candidate_name || r.email || r.phone}</span>

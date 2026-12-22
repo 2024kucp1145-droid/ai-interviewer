@@ -39,7 +39,7 @@
 
 .r1-workspace-body {
   width: 100%;
-  max-width: var(--container-max);
+  max-width: 1440px;
   margin-inline: auto;
 }
 
@@ -52,4 +52,139 @@
   border-bottom: 1px solid var(--border-strong);
   font-size: clamp(2rem, 4vw, 3rem);
   line-height: 1.1;
+}
+
+.fh-workspace-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 1440px;
+  margin-inline: auto;
+}
+.fh-workspace-bar > :first-child {
+  flex: 1 1 220px;
+}
+.fh-page-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.fh-page-actions:empty {
+  display: none;
+}
+@media (max-width: 895px), (min-width: 1024px) and (max-width: 1200px) {
+  .fh-page-actions {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  .fh-page-actions > div {
+    max-width: 100%;
+  }
+}
+@media (max-width: 639px) {
+  .fh-workspace-bar > :first-child {
+    flex-basis: 0;
+    gap: 8px;
+  }
+  .r1-workspace .fh-workspace-bar h1 {
+    font-size: clamp(20px, 5.5vw, 24px);
+    text-wrap: pretty;
+  }
+  .fh-workspace-bar > :first-child button {
+    flex: 0 0 40px;
+  }
+  .fh-workspace-bar > :first-child p {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .r1-workspace header .fh-inbox {
+    min-width: 40px;
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .fh-page-actions > div {
+    width: 100%;
+  }
+  .r1-workspace header .fh-page-actions :is(.r1-btn-primary, .r1-btn-secondary) {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+  .fh-page-actions .r1-btn-primary {
+    flex: auto;
+  }
+}
+.fh-interview-actions {
+  display: grid;
+  gap: 12px;
+}
+.fh-interview-actions > div:first-child {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.fh-role-tool,
+.fh-hiring-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  min-height: 36px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: 8px;
+  text-align: left;
+}
+.fh-role-tool:not(:disabled):hover,
+.fh-hiring-toggle:not(:disabled):hover {
+  background: var(--surface-subtle);
+  color: var(--text);
+}
+.fh-interview-actions .r1-btn-secondary,
+.fh-interview-actions .r1-btn-primary {
+  min-width: 100px;
+  padding-inline: 8px;
+  font-size: 14px;
+}
+.fh-hiring-toggle {
+  flex: 1 0 100%;
+  justify-content: center;
+  font-size: 13px;
+}
+
+.fh-role-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.fh-role-filters :is(button, input, select) {
+  font-size: 14px;
+  min-height: 40px;
+}
+@container (max-width: 660px) {
+  .fh-role-filters > div {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+  .fh-role-filters > div:last-child > div {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .fh-role-filters :is(input, select) {
+    min-width: 0;
+    width: 100%;
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .fh-role-filters button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
 }

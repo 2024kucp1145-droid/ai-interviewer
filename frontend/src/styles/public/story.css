@@ -54,7 +54,7 @@
   align-items: center;
   gap: 8px;
   color: var(--accent);
-  font-weight: 650;
+  font-weight: 600;
   min-height: 44px;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -86,13 +86,42 @@
   padding: 2.5svh 0 1.5svh;
 }
 .fh-film h1 {
-  font-size: clamp(54px, min(6.6vw, 10svh), 112px);
+  font-size: clamp(48px, min(5.2vw, 8svh), 76px);
   line-height: 1.04;
   letter-spacing: -0.035em;
 }
-@media (min-width: 880px) {
-  .fh-film h1 em {
-    margin-left: 0.09em;
+.fh-film h1 em {
+  display: block;
+}
+.fh-film h1 em,
+.fh-sheet em,
+.fh-opening em,
+.r1-workbench-role em {
+  font-style: normal;
+}
+@media (min-width: 880px) and (min-height: 606px) {
+  .fh-film .fh-intro {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    gap: 48px;
+    text-align: left;
+  }
+  .fh-intro-actions {
+    max-width: 480px;
+  }
+  .fh-film .fh-hero-copy {
+    margin: 0;
+    text-wrap: pretty;
+    line-height: 1.5;
+  }
+  .fh-film .fh-hero-actions {
+    justify-content: start;
+    gap: 24px;
+    margin-top: 20px;
+  }
+  .fh-film .fh-film-frame {
+    width: min(calc(100% - 48px), 150svh, 1440px);
   }
 }
 .fh-film h1 em,
@@ -110,12 +139,12 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 12px 30px;
+  gap: 12px 24px;
   margin-top: clamp(16px, 2.5svh, 30px);
 }
 .fh-home :is(.fh-hero-actions, .fh-finale) .r1-btn-primary {
-  min-height: 50px;
-  padding-inline: 22px;
+  min-height: 48px;
+  padding-inline: 20px;
   font-size: 16px;
   gap: 16px;
 }
@@ -139,7 +168,7 @@
 }
 [data-theme='dark'] .fh-film-frame :is(video, img) {
   mask-image: none;
-  border-radius: 49% 51% 50% 50% / 8% 7% 9% 8%;
+  border-radius: 16px;
 }
 .fh-film-controls {
   display: grid;
@@ -452,7 +481,7 @@
   display: flex;
   align-items: center;
   gap: 16px;
-  font-weight: 650;
+  font-weight: 600;
   font-size: 16px;
   line-height: 1.35;
 }
@@ -660,7 +689,7 @@
     top: 7.5%;
   }
   .fh-film h1 {
-    font-size: clamp(38px, 10.9vw, 62px);
+    font-size: clamp(36px, 11vw, 52px);
   }
   .fh-hero-actions {
     gap: 17px;
@@ -784,7 +813,7 @@
     max-height: calc(100svh - 404px);
   }
   .fh-film h1 {
-    font-size: clamp(46px, min(8.6vw, 7.5svh), 69px);
+    font-size: clamp(40px, min(6.4vw, 7svh), 56px);
   }
 }
 @media (min-width: 530px) and (max-height: 605px) {
@@ -926,7 +955,7 @@
   grid-template-columns: 32px 6.6em minmax(0, 1fr) 3em;
   gap: 8px;
   width: 100%;
-  min-height: 50px;
+  min-height: 48px;
   margin-top: 12px;
   padding: 6px 12px 6px 8px;
   border-radius: 12px;
@@ -988,11 +1017,11 @@
 }
 .fh-review-title h3 {
   font-size: 20px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .fh-review-title span {
   font-size: 26px;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
   color: var(--accent);
 }
