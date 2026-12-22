@@ -1,3 +1,4 @@
+import { recordLogin } from '../services/security/loginHistory.js';
 import { startMfa, finishMfa } from './adminMfa.js';
 import {
   audit,
@@ -61,7 +62,7 @@ export async function issueDirectAdminSession(user) {
   }
   await rows(
     `INSERT INTO admin_access(id,email,admin_id,permission,code_hash,attempts,expires,session_id)
-     VALUES(?,?,?,?,NULL,0,?,?)`,
+     VALUES(?,?,?,?,NULL,0,?,?) RETURNING id`,
     [challenge, user.email, user.id, permission, expires, session],
   );
   return signToken(
@@ -313,6 +314,7 @@ export function mountAccess(router, requireAdmin) {
           error:
             'Code invalid, expired or awaiting owner approval. Five failed attempts require a new sign-in.',
         });
+      await recordLogin(req, { email, full_name }, 'Admin', session);
       res.json({
         token: signToken(
           {

@@ -1,3 +1,4 @@
+import { recordLogin } from '../services/security/loginHistory.js';
 import { Router } from 'express';
 import { requireAuth } from '../auth/auth.js';
 import { issueCandidateSession, readCandidateSession } from './candidateSession.js';
@@ -67,7 +68,9 @@ candidateRouter.get('/profile', async (req, res) => {
       return res
         .status(401)
         .json({ error: 'Request a fresh sign-in link to view your interviews.' });
-    res.json(await candidateHistory(email));
+    const result = await candidateHistory(email);
+    await recordLogin(req, result.profile, 'Candidate', bearer);
+    res.json(result);
   } catch (error) {
     recordServerEvent({ level: 'error', source: 'candidate.profile', message: error.message });
     res

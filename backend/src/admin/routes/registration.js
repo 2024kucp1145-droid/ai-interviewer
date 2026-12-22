@@ -1,3 +1,4 @@
+import { recordLogin } from '../../services/security/loginHistory.js';
 import { adminSeatCondition, ownerAddress } from '../adminTeam.js';
 import { pendingAdmin, issueDirectAdminSession } from '../adminAccess.js';
 import { validInvitation, registerInvitedAdmin } from '../adminInvitations.js';
@@ -78,7 +79,8 @@ export function registerRegistrationRoutes(
 
       if (!(await validInvitation(inviteToken, cleanEmail))) {
         return res.status(403).json({
-          error: 'A valid admin invitation for this exact email is required. Check your invitation code and email address.',
+          error:
+            'A valid admin invitation for this exact email is required. Check your invitation code and email address.',
         });
       }
 
@@ -133,6 +135,7 @@ export function registerRegistrationRoutes(
         role: 'superadmin',
       };
       const token = await issueDirectAdminSession(adminProfilePayload);
+      await recordLogin(req, adminProfilePayload, 'Admin', token);
       const profileToken = createSignedAdminProfileReceipt(adminProfilePayload);
 
       res.json({

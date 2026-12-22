@@ -1,3 +1,4 @@
+import { loginHistory } from '../services/security/loginHistory.js';
 import { registerIncidents } from '../incidents/routes.js';
 import { teamWrite } from './adminTeam.js';
 import { allowed, permissionFor } from './adminAccess.js';
@@ -180,6 +181,7 @@ export async function requireAdmin(req, res, next) {
   }
 }
 
+adminRouter.get('/login-history', requireAdmin, loginHistory);
 registerIncidents(adminRouter, requireAdmin);
 registerRegistrationRoutes(adminRouter, {
   generateReadableAdminId,

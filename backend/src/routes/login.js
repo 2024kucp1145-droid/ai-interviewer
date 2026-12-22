@@ -1,3 +1,4 @@
+import { recordLogin } from '../services/security/loginHistory.js';
 import { adminStore } from '../db/adminStore.js';
 import { rememberChallenge } from '../auth/recruiterOtp.js';
 
@@ -81,6 +82,7 @@ export function registerLoginRoutes(
           email: user.email,
           role: user.role,
         });
+        await recordLogin(req, user, 'Recruiter');
         return res.json({
           success: true,
           requiresOtp: false,
@@ -196,6 +198,7 @@ export function registerLoginRoutes(
         email: user.email,
         role: user.role,
       });
+      await recordLogin(req, user, 'Recruiter');
 
       logActivity({
         action: 'USER_LOGIN',

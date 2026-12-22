@@ -121,6 +121,14 @@ export interface AdminSettingsPayload {
 }
 
 export type AdminTab =
-  'incidents' | 'support' | 'team' | 'overview' | 'users' | 'billing' | 'cms' | 'system';
+  | 'history'
+  | 'incidents'
+  | 'support'
+  | 'team'
+  | 'overview'
+  | 'users'
+  | 'billing'
+  | 'cms'
+  | 'system';
 
 export type AuthMode = 'provider' | 'login' | 'register' | 'reset';

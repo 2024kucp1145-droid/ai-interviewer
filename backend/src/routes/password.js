@@ -1,3 +1,4 @@
+import { recordLogin } from '../services/security/loginHistory.js';
 import { hydrateUserFromPostgres } from '../services/sync/accounts.js';
 import { adminStore } from '../db/adminStore.js';
 import { rememberChallenge } from '../auth/recruiterOtp.js';
@@ -118,6 +119,7 @@ export function registerPasswordRoutes(
         email: user.email,
         role: user.role,
       });
+      await recordLogin(req, user, 'Recruiter');
 
       logActivity({
         action: 'USER_PASSWORD_RESET',

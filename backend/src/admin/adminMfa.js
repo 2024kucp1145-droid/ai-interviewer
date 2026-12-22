@@ -1,3 +1,4 @@
+import { recordLogin } from '../services/security/loginHistory.js';
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 import { encryptApiKey, decryptApiKey } from '../keys/vault.js';
@@ -119,6 +120,7 @@ export async function finishMfa(req, res) {
     if (err.message === 'WRITE_CONFLICT') return restart();
     throw err;
   }
+  await recordLogin(req, { email, full_name }, 'Admin', grant);
   res.json({
     token: signToken(
       {
