@@ -47,7 +47,7 @@ export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
             </p>
             <div className="fh-hero-actions">
               <button type="button" onClick={onStartTrial} className="r1-btn-primary">
-                {isAuthenticated ? 'Open workspace' : 'Start free trial'}
+                {isAuthenticated ? 'Sign in' : 'Start free trial'}
                 <ArrowRight size={17} aria-hidden="true" />
               </button>
               <SectionLink section="inside-interview" className="fh-text-link">

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Eye, EyeOff, KeyRound, Mail } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BriefcaseBusiness, Eye, EyeOff, KeyRound, Mail, UserRound } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { AccessHeader } from '@/components/auth/AccessHeader';
 import { GoogleMark, GitHubMark } from '@/components/auth/ProviderMarks';
@@ -91,6 +91,14 @@ export function AuthPage() {
 
   const nextPath = workspaceDestination(searchParams.get('next'));
   const inviteToken = searchParams.get('inviteToken') || '';
+  const skipRoleChooser =
+    mode === 'signup' ||
+    searchParams.get('role') === 'recruiter' ||
+    Boolean(inviteToken) ||
+    searchParams.has('next');
+  const [roleStep, setRoleStep] = useState<'choose' | 'recruiter'>(
+    skipRoleChooser ? 'recruiter' : 'choose',
+  );
 
   useEffect(() => {
     setMethod(defaultMethod);
@@ -99,14 +107,20 @@ export function AuthPage() {
     setOtpStep(null);
     setErrorMsg('');
     setStatusMsg('');
-  }, [location.pathname, defaultMethod]);
+    setRoleStep(skipRoleChooser ? 'recruiter' : 'choose');
+  }, [location.pathname, defaultMethod, skipRoleChooser]);
 
   useDocumentHead({
-    title: mode === 'signup' ? 'Create Workspace | FlexHire' : 'Sign In | FlexHire',
-    description: 'Sign in or create a hiring workspace with Google, GitHub or your work email.',
+    title:
+      roleStep === 'choose' && mode === 'signin'
+        ? 'Sign In | Choose Role | FlexHire'
+        : mode === 'signup'
+          ? 'Create Workspace | FlexHire'
+          : 'Sign In | FlexHire',
+    description: 'Sign in as a candidate or recruiter, or create a hiring workspace with Google, GitHub or your work email.',
   });
 
-  if (!loading && isAuthenticated) {
+  if (!loading && isAuthenticated && roleStep === 'recruiter') {
     return <Navigate to={nextPath} replace />;
   }
 
@@ -363,20 +377,97 @@ export function AuthPage() {
       <AccessHeader />
       <main className="fh-account">
         <InterviewSpread page={mode}>
-          <div
-            className="fh-access-title"
-            key={otpStep ? 'verify' : method === 'reset' ? 'reset' : mode}
-          >
-            <h1>
-              {otpStep
-                ? 'Verify your email'
-                : mode === 'signup'
-                  ? 'Create your workspace'
-                  : method === 'reset'
-                    ? 'Reset your password'
-                    : 'Recruiter sign in'}
-            </h1>
-          </div>
+          {roleStep === 'choose' && mode === 'signin' && !otpStep ? (
+            <div className="space-y-5">
+              <div className="fh-access-title">
+                <h1>Are you a Candidate or Recruiter?</h1>
+              </div>
+              <p className="text-[14px] text-[var(--muted)]">
+                Choose how you want to continue on FlexHire.
+              </p>
+
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/portal/profile')}
+                  className="group flex flex-col justify-between rounded-[12px] border border-[var(--border-strong)] bg-[var(--bg)] p-5 text-left transition hover:border-[var(--accent)] hover:bg-[var(--surface-subtle)]"
+                >
+                  <div>
+                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-tint)] text-[var(--accent)]">
+                      <UserRound className="h-5 w-5" />
+                    </div>
+                    <strong className="mt-3.5 block text-[16px] text-[var(--text)]">
+                      I&apos;m a Candidate
+                    </strong>
+                    <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">
+                      Join your interview, complete audio/device checks, or view your profile &amp; scorecards.
+                    </p>
+                  </div>
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--accent)]">
+                    Continue to Candidate Sign in
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isAuthenticated) {
+                      navigate(nextPath, { replace: true });
+                    } else {
+                      setRoleStep('recruiter');
+                    }
+                  }}
+                  className="group flex flex-col justify-between rounded-[12px] border border-[var(--border-strong)] bg-[var(--bg)] p-5 text-left transition hover:border-[var(--accent)] hover:bg-[var(--surface-subtle)]"
+                >
+                  <div>
+                    <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-[var(--accent-tint)] text-[var(--accent)]">
+                      <BriefcaseBusiness className="h-5 w-5" />
+                    </div>
+                    <strong className="mt-3.5 block text-[16px] text-[var(--text)]">
+                      I&apos;m a Recruiter
+                    </strong>
+                    <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">
+                      Sign in to your hiring workspace, create interview rounds, and review candidate scorecards.
+                    </p>
+                  </div>
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--accent)]">
+                    {isAuthenticated ? 'Continue to Recruiter Workspace' : 'Continue to Recruiter Sign in'}
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              {mode === 'signin' && !otpStep && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setErrorMsg('');
+                    setStatusMsg('');
+                    setRoleStep('choose');
+                  }}
+                  className="mb-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--muted)] transition hover:text-[var(--text)]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Change role (Candidate / Recruiter)
+                </button>
+              )}
+              <div
+                className="fh-access-title"
+                key={otpStep ? 'verify' : method === 'reset' ? 'reset' : mode}
+              >
+                <h1>
+                  {otpStep
+                    ? 'Verify your email'
+                    : mode === 'signup'
+                      ? 'Create your workspace'
+                      : method === 'reset'
+                        ? 'Reset your password'
+                        : 'Recruiter sign in'}
+                </h1>
+              </div>
           {mode === 'signup' && !otpStep && (
             <p className="mt-2 text-[var(--muted)]">Your first 10 interviews are free</p>
           )}
@@ -794,6 +885,8 @@ export function AuthPage() {
                   </button>
                 </form>
               )}
+            </>
+          )}
             </>
           )}
 

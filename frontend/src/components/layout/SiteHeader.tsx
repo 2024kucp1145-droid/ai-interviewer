@@ -131,20 +131,9 @@ export function SiteHeader() {
             {isDark ? <Sun size={17} strokeWidth={1.75} /> : <Moon size={17} strokeWidth={1.75} />}
           </button>
 
-          {isAuthenticated ? (
-            <Link
-              to="/app"
-              className="r1-btn-primary r1-header-account-link text-[14px] no-underline"
-            >
-              <span className="hidden sm:inline">Open workspace</span>
-              <span className="sm:hidden">Workspace</span>
-            </Link>
-          ) : (
-            <Link to="/signin" className="r1-btn-primary text-[14px] no-underline">
-              <span className="hidden xl:inline">Recruiter sign in</span>
-              <span className="xl:hidden">Sign in</span>
-            </Link>
-          )}
+          <Link to="/signin" className="r1-btn-primary text-[14px] no-underline">
+            <span>Sign in</span>
+          </Link>
 
           <button
             type="button"
@@ -195,31 +184,21 @@ export function SiteHeader() {
               ),
             )}
             <div className="mt-2 flex flex-col gap-2 border-t border-[var(--border)] pt-3">
-              {isAuthenticated ? (
+              <Link
+                to="/signin"
+                onClick={() => setMobileOpen(false)}
+                className="r1-btn-secondary w-full no-underline"
+              >
+                Sign in
+              </Link>
+              {!isAuthenticated && (
                 <Link
-                  to="/app"
+                  to="/signup"
                   onClick={() => setMobileOpen(false)}
                   className="r1-btn-primary w-full no-underline"
                 >
-                  Open workspace
+                  Start free trial
                 </Link>
-              ) : (
-                <>
-                  <Link
-                    to="/signin"
-                    onClick={() => setMobileOpen(false)}
-                    className="r1-btn-secondary w-full no-underline"
-                  >
-                    Recruiter sign in
-                  </Link>
-                  <Link
-                    to="/signup"
-                    onClick={() => setMobileOpen(false)}
-                    className="r1-btn-primary w-full no-underline"
-                  >
-                    Start free trial
-                  </Link>
-                </>
               )}
             </div>
           </div>

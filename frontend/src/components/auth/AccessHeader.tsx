@@ -10,7 +10,7 @@ export function AccessHeader({ candidate = false }: { candidate?: boolean }) {
       <Link to="/" aria-label="FlexHire home">
         <Brand />
       </Link>
-      <Link className="fh-switch-access" to={candidate ? '/signin' : '/portal/profile'}>
+      <Link className="fh-switch-access" to={candidate ? '/signin?role=recruiter' : '/portal/profile'}>
         {candidate ? 'Recruiter sign in' : 'I’m a candidate'}
         <ArrowUpRight size={16} />
       </Link>
