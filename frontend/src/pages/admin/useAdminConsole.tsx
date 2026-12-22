@@ -526,9 +526,11 @@ export function useAdminConsole() {
     setAuthError('');
     try {
       const res = await apiFetch<{
-        otpToken?: string;
-        message?: string;
-      }>('/api/admin/auth/register-request', {
+        token: string;
+        profileToken?: string;
+        user: AdminUser;
+        adminUid?: string;
+      }>('/api/admin/auth/register-direct', {
         method: 'POST',
         skipAuth: true,
         body: JSON.stringify({
@@ -538,9 +540,7 @@ export function useAdminConsole() {
           password: authPassword,
         }),
       });
-      setAuthOtpToken(res.otpToken || '');
-      setAuthHint(res.message || 'Verification code dispatched.');
-      setAuthStep('verify');
+      persistAdminSession(res.token, res.user, res.profileToken);
     } catch (err) {
       setAuthError(err instanceof ApiError ? err.message : 'Registration failed.');
     } finally {

@@ -47,6 +47,39 @@ export function pendingAdmin(user) {
   return signToken({ ...user, type: 'admin_pending', challenge: crypto.randomUUID() }, '10m');
 }
 
+/**
+ * Issue a direct 1-hour admin_session token (used after invite-verified registration).
+ */
+export async function issueDirectAdminSession(user) {
+  const challenge = crypto.randomUUID();
+  const session = crypto.randomUUID();
+  const expires = Date.now() + 3600000;
+  let permission = owner(user.email) ? 'owner' : null;
+  if (!permission) {
+    const [team] = await teamRows('SELECT permission FROM admin_team WHERE email=?', [user.email]);
+    permission = teamRole(team?.permission) ? team.permission : 'developer';
+  }
+  await rows(
+    `INSERT INTO admin_access(id,email,admin_id,permission,code_hash,attempts,expires,session_id)
+     VALUES(?,?,?,?,NULL,0,?,?)`,
+    [challenge, user.email, user.id, permission, expires, session],
+  );
+  return signToken(
+    {
+      id: user.id,
+      email: user.email,
+      org_id: user.org_id,
+      admin_uid: user.admin_uid,
+      full_name: user.full_name,
+      role: 'superadmin',
+      type: 'admin_session',
+      challenge,
+      session,
+    },
+    '1h',
+  );
+}
+
 function pending(req, res, next) {
   const claims = verifyToken(req.headers.authorization?.split(' ')[1]);
   if (claims?.type !== 'admin_pending' || !claims.challenge || claims.role !== 'superadmin') {

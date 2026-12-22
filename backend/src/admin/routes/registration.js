@@ -1,5 +1,5 @@
 import { adminSeatCondition, ownerAddress } from '../adminTeam.js';
-import { pendingAdmin } from '../adminAccess.js';
+import { pendingAdmin, issueDirectAdminSession } from '../adminAccess.js';
 import { validInvitation, registerInvitedAdmin } from '../adminInvitations.js';
 import crypto from 'crypto';
 import { adminStore } from '../../db/adminStore.js';
@@ -39,6 +39,115 @@ export function registerRegistrationRoutes(
         registeredAdmins: adminCount,
         canRegister: false,
         invitationRequired: true,
+      });
+    } catch (err) {
+      recordServerEvent({ level: 'error', source: 'admin', message: err.message });
+      res.status(500).json({
+        error: process.env.NODE_ENV === 'production' ? 'Admin operation failed.' : err.message,
+      });
+    }
+  });
+
+  /**
+   * Direct Invited Admin Join: Validate invite code + email + name + password,
+   * create the admin account, and return a live admin_session token immediately (no extra OTP/admin code).
+   */
+  adminRouter.post('/auth/register-direct', async (req, res) => {
+    const ipKey = `reg_${req.ip}`;
+    const rateCheck = checkRateLimit(ipKey, 15, 15 * 60 * 1000);
+    if (!rateCheck.allowed) {
+      return res.status(429).json({
+        error: `Security Lockout: Too many registration attempts. Please wait ${rateCheck.remainingSec}s.`,
+      });
+    }
+
+    try {
+      const { email, fullName, password, phone, inviteToken } = req.body || {};
+      const cleanName = (fullName || '').trim();
+      const cleanEmail = (email || '').toLowerCase().trim();
+
+      if (!cleanName || cleanName.length < 2) {
+        return res.status(400).json({ error: 'Full Name (at least 2 characters) is required.' });
+      }
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        return res.status(400).json({ error: 'A valid admin email address is required.' });
+      }
+      if (!password || password.length < 8) {
+        return res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+      }
+
+      if (!(await validInvitation(inviteToken, cleanEmail))) {
+        return res.status(403).json({
+          error: 'A valid admin invitation for this exact email is required. Check your invitation code and email address.',
+        });
+      }
+
+      const existing = await adminStore.get(
+        'SELECT id, role, full_name, admin_uid FROM users WHERE email = ?',
+        cleanEmail,
+      );
+      if (existing) {
+        return res.status(400).json({
+          error:
+            existing.role === 'superadmin'
+              ? `This email (${cleanEmail}) is already registered as an Admin (ID: ${existing.admin_uid || 'Assigned'}). Use Sign in instead.`
+              : 'An account with this email already exists on the platform.',
+        });
+      }
+
+      resetRateLimit(ipKey);
+
+      const adminUserId = 'usr_adm_' + crypto.randomUUID();
+      const adminOrgId = 'org_platform_admins';
+      const adminUid = await generateReadableAdminId(cleanName);
+      const passHash = hashPassword(password);
+
+      await registerInvitedAdmin(inviteToken, [
+        adminUserId,
+        adminOrgId,
+        cleanName,
+        (phone || '').trim(),
+        cleanEmail,
+        passHash,
+        adminUid,
+      ]);
+
+      await logActivity({
+        action: 'ADMIN_REGISTERED_DIRECT',
+        actorType: 'admin',
+        actorId: adminUserId,
+        actorEmail: cleanEmail,
+        actorName: cleanName,
+        orgId: adminOrgId,
+        entityType: 'user',
+        entityId: adminUserId,
+        details: { adminUid },
+      });
+
+      const adminProfilePayload = {
+        id: adminUserId,
+        org_id: adminOrgId,
+        email: cleanEmail,
+        full_name: cleanName,
+        admin_uid: adminUid,
+        role: 'superadmin',
+      };
+      const token = await issueDirectAdminSession(adminProfilePayload);
+      const profileToken = createSignedAdminProfileReceipt(adminProfilePayload);
+
+      res.json({
+        success: true,
+        message: 'Joined the admin team successfully!',
+        token,
+        profileToken,
+        adminUid,
+        user: {
+          id: adminUserId,
+          fullName: cleanName,
+          email: cleanEmail,
+          admin_uid: adminUid,
+          role: 'superadmin',
+        },
       });
     } catch (err) {
       recordServerEvent({ level: 'error', source: 'admin', message: err.message });

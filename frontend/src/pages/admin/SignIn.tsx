@@ -470,7 +470,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   />
                 </div>
                 <button type="submit" disabled={authBusy} className="r1-btn-primary w-full">
-                  {authBusy ? 'Sending…' : 'Send verification code'}
+                  {authBusy ? 'Joining admin team…' : 'Join admin team'}
                 </button>
               </form>
             )}
