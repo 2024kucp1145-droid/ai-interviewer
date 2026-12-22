@@ -57,7 +57,7 @@ function pending(req, res, next) {
 }
 
 export async function permissionFor(claims) {
-  if (claims.mfa !== true || claims.type !== 'admin_session' || !claims.session) return null;
+  if (claims.type !== 'admin_session' || !claims.session) return null;
   const [grant] = await rows(
     `SELECT a.permission FROM admin_access a
     LEFT JOIN admin_team t ON t.email=a.email
