@@ -25,9 +25,14 @@
     line-height: 1.6;
     font-weight: 400;
     accent-color: var(--accent);
-    scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html:has(.fh-home) {
+      scroll-behavior: smooth;
+    }
   }
 
   ::selection {

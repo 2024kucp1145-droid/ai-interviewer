@@ -1,6 +1,5 @@
 import { useEffect, useState, useRef, type ReactNode } from 'react';
 import { ShieldCheck, Loader2 } from 'lucide-react';
-import { PaperTurn } from '@/components/shared/PaperTurn';
 import { apiFetch, ApiError } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -128,7 +127,7 @@ export function AgeGate({ kind, jobId, invitation, onAllowed, onExit }: Props) {
   }
   return (
     <section
-      className="relative mx-auto w-full max-w-md rounded-3xl border border-[#b4d3fa] bg-white p-6 text-[#132f57] shadow-sm sm:p-8"
+      className="mx-auto w-full max-w-md rounded-3xl border border-[#b4d3fa] bg-white p-6 text-[#132f57] shadow-sm sm:p-8"
       aria-labelledby="age-title"
       aria-busy={busy}
     >
@@ -285,7 +284,6 @@ export function AgeGate({ kind, jobId, invitation, onAllowed, onExit }: Props) {
           {onExit && <button onClick={onExit}>Sign out</button>}
         </div>
       </div>
-      {state === 'required' && <PaperTurn />}
     </section>
   );
 }

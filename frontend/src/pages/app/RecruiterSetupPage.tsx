@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Building2, Check, Wallet } from 'lucide-react';
 import { ModalDialog } from '@/components/shared/ModalDialog';
-import { PaperTurn } from '@/components/shared/PaperTurn';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useAuth } from '@/contexts/AuthContext';
 import { apiFetch } from '@/lib/api';
@@ -130,7 +129,7 @@ export function RecruiterSetupPage({
       className="r1-setup-modal"
       onCloseRequest={onDismiss}
     >
-      <section className="relative p-5 sm:p-8">
+      <section className="p-5 sm:p-8">
         <div className="mb-4 flex items-center gap-3 text-sm text-[var(--muted)]">
           {step === 1 ? <Building2 aria-hidden size={18} /> : <Wallet aria-hidden size={18} />}
           <span>{editCompany ? 'Workspace profile' : `Workspace setup · ${step} of 2`}</span>
@@ -304,7 +303,6 @@ export function RecruiterSetupPage({
             </form>
           )}
         </MagicBentoPanel>
-        <PaperTurn key={step} />
       </section>
     </ModalDialog>
   );

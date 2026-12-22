@@ -1,7 +1,6 @@
 import { questionCount } from '@/components/shared/QuestionCount';
 import { ArrowRight, FileUp, Loader2 } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
-import { PaperTurn } from '@/components/shared/PaperTurn';
 import type { CandidatePortalModel } from './useCandidatePortal';
 export function Consent({ model }: { model: CandidatePortalModel }) {
   const {
@@ -122,7 +121,6 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <PaperTurn />
           </MagicBentoPanel>
         </div>
       )}

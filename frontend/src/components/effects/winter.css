@@ -44,7 +44,7 @@
 }
 .fh-button-frost {
   position: absolute;
-  animation: fh-thaw 1250ms ease-out both;
+  animation: fh-thaw 320ms ease-out both;
 }
 .fh-button-frost::before {
   content: '';
@@ -58,13 +58,13 @@
     0 0 4px #137dff,
     0 0 17px #37caffad;
   transform-origin: var(--origin) center;
-  animation: fh-freeze 280ms cubic-bezier(0.18, 0.72, 0.32, 1) both;
+  animation: fh-freeze 70ms cubic-bezier(0.18, 0.72, 0.32, 1) both;
 }
 .fh-button-frost > i {
   position: absolute;
   translate: -50% -86%;
   transform-origin: 50% 86%;
-  animation: fh-crystallize 360ms cubic-bezier(0.2, 0.75, 0.23, 1) both;
+  animation: fh-crystallize 95ms cubic-bezier(0.2, 0.75, 0.23, 1) both;
   clip-path: polygon(50% 0, 100% 46%, 79% 98%, 24% 100%, 0 43%);
   background: conic-gradient(
     from 0deg at 48% 46%,
@@ -94,7 +94,7 @@
 }
 @keyframes fh-thaw {
   0%,
-  50% {
+  40% {
     opacity: 1;
   }
   100% {

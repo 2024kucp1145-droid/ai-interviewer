@@ -1,4 +1,4 @@
-import { memo, useEffect, useState, type CSSProperties } from 'react';
+import { memo, useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import './winter.css';
 
@@ -35,6 +35,7 @@ const Snow = memo(function Snow() {
 
 type Impact = {
   id: number;
+  control: Element;
   x: number;
   y: number;
   width: number;
@@ -55,13 +56,14 @@ const ButtonFrost = memo(function ButtonFrost({ hit }: { hit: Impact }) {
         width: size * 0.48,
         height: size,
         rotate: (i % 2 ? 180 : 0) + between(-36, 36) + 'deg',
-        animationDelay: Math.abs(x - hit.origin) * 230 + between(0, 65) + 'ms',
+        animationDelay: Math.abs(x - hit.origin) * 55 + between(0, 15) + 'ms',
       } as CSSProperties;
     });
   });
   return (
     <div
       className="fh-button-frost"
+      data-hit={hit.id}
       style={
         {
           left: hit.x,
@@ -84,6 +86,27 @@ export function WinterEffects() {
   const [target, setTarget] = useState<Element>(document.body);
   const [enabled, setEnabled] = useState(false);
   const [hits, setHits] = useState<Impact[]>([]);
+
+  // The glow is fixed to screen coordinates. Drop it if the button moves
+  // off screen or disappears during navigation.
+  useLayoutEffect(() => {
+    if (!hits.length) return;
+    const clear = () => setHits([]);
+    const checkControls = () => {
+      if (hits.some(({ control }) => !control.isConnected)) clear();
+    };
+    checkControls();
+    const observer = new ResizeObserver(checkControls);
+    hits.forEach(({ control }) => observer.observe(control));
+    window.addEventListener('scroll', clear, { capture: true, passive: true });
+    window.addEventListener('resize', clear);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', clear, true);
+      window.removeEventListener('resize', clear);
+    };
+  }, [hits]);
+
   useEffect(() => {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => {
@@ -104,15 +127,6 @@ export function WinterEffects() {
   useEffect(() => {
     if (!enabled) return;
     let serial = 0;
-    const timers = new Set<number>();
-    // Frost is fixed to the old button's screen coordinates. A new sheet
-    // replaces those controls, even when the URL stays the same.
-    function clearFrost() {
-      if (!timers.size) return;
-      timers.forEach((timer) => clearTimeout(timer));
-      timers.clear();
-      setHits([]);
-    }
     function click(event: MouseEvent) {
       const control = event.target instanceof Element ? event.target.closest(controls) : null;
       if (!control || control.closest(':disabled,[aria-disabled="true"],[inert]')) return;
@@ -124,6 +138,7 @@ export function WinterEffects() {
       const height = Math.min(rect.height, 80);
       const hit = {
         id: ++serial,
+        control,
         x,
         width,
         height,
@@ -138,23 +153,23 @@ export function WinterEffects() {
         origin: Math.max(0, Math.min(1, (center - x) / width)),
       };
       setHits((prev) => [...prev.slice(-2), hit]);
-      const timer = window.setTimeout(() => {
-        timers.delete(timer);
-        setHits((prev) => prev.filter((item) => item.id !== hit.id));
-      }, 1300);
-      timers.add(timer);
     }
     document.addEventListener('click', click, true);
-    window.addEventListener('flexhire:paper-turn', clearFrost);
     return () => {
       document.removeEventListener('click', click, true);
-      window.removeEventListener('flexhire:paper-turn', clearFrost);
-      timers.forEach((timer) => clearTimeout(timer));
     };
   }, [enabled]);
   return enabled
     ? createPortal(
-        <div className="fh-winter" aria-hidden="true">
+        <div
+          className="fh-winter"
+          aria-hidden="true"
+          onAnimationEnd={(event) => {
+            if (event.animationName !== 'fh-thaw') return;
+            const id = Number((event.target as HTMLElement).dataset.hit);
+            setHits((prev) => prev.filter((hit) => hit.id !== id));
+          }}
+        >
           <Snow />
           {hits.map((hit) => (
             <ButtonFrost key={hit.id} hit={hit} />

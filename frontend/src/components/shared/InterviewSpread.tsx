@@ -2,7 +2,6 @@ import { useRef, type ReactNode } from 'react';
 import { useInView } from 'motion/react';
 import { useReducedMotion } from '../home/useReducedMotion';
 import { InterviewNote } from './InterviewNote';
-import { PaperTurn } from './PaperTurn';
 
 const moments = {
   signin: {
@@ -90,7 +89,6 @@ export function InterviewSpread({
         >
           {children}
         </section>
-        <PaperTurn key={page} />
       </div>
     </div>
   );

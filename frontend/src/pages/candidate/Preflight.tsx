@@ -1,6 +1,5 @@
 import { ArrowRight, Headphones, Loader2, Mic } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
-import { PaperTurn } from '@/components/shared/PaperTurn';
 import type { CandidatePortalModel } from './useCandidatePortal';
 export function Preflight({ model }: { model: CandidatePortalModel }) {
   const {
@@ -122,7 +121,6 @@ export function Preflight({ model }: { model: CandidatePortalModel }) {
               )}
             </button>
           </div>
-          <PaperTurn />
         </MagicBentoPanel>
       )}
     </>
