@@ -1,15 +1,16 @@
+import 'dotenv/config';
 import { monitor } from './incidents/monitor.js';
 import { registerBrowserReports } from './incidents/routes.js';
 import { support } from './support/routes.js';
 import { adminStore } from './db/adminStore.js';
 import { refreshSettings } from './services/platform/platformConfigService.js';
 import express from 'express';
-import cors from 'cors';
+import { installSecurity, validateAuthBody, production } from './middleware/security.js';
 import { candidateRouter } from './candidate/candidateRoutes.js';
 import crypto from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import dotenv from 'dotenv';
+
 import { db, initDatabase, isPostgresConfigured, checkPostgresConnection } from './db/database.js';
 import { validateJwtSecret } from './auth/auth.js';
 import { validateVaultSecret } from './keys/vault.js';
@@ -57,7 +58,6 @@ import { registerCustomProblemsRoutes } from './routes/customProblems.js';
 import { registerCareersRoutes } from './routes/careers.js';
 import {
   generate6DigitOtp,
-  markRecruiterOtpUsed,
   verifyRecruiterOtpCode,
   verifyAuthCaptchaIfApplicable,
 } from './auth/recruiterOtp.js';
@@ -73,21 +73,8 @@ import { loadCustomProblemMeta, permitsCompiler } from './interview/problemAcces
 import { resumeOnFile } from './interview/resume.js';
 import { getUserOrgRole } from './auth/orgRole.js';
 
-dotenv.config();
-
-if (process.env.VERCEL) {
-  try {
-    validateJwtSecret();
-    validateVaultSecret();
-  } catch (err) {
-    console.warn(
-      `⚠️ [Vercel Notice] ${err.message} Add JWT_SECRET & ENCRYPTION_MASTER_KEY in Vercel Environment Variables.`,
-    );
-  }
-} else {
-  validateJwtSecret();
-  validateVaultSecret();
-}
+validateJwtSecret();
+validateVaultSecret();
 
 const __filename = fileURLToPath(import.meta.url);
 
@@ -110,13 +97,13 @@ const upload = multer({
 });
 
 app.use((req, res, next) => {
-  const reqId = req.headers['x-request-id'] || crypto.randomUUID();
+  const reqId = crypto.randomUUID();
   req.requestId = String(reqId);
   res.setHeader('X-Request-Id', req.requestId);
   next();
 });
 
-app.use(cors({ exposedHeaders: ['X-Incident-ID', 'X-Voice-Recovered'] }));
+installSecurity(app);
 
 app.use(
   express.json({
@@ -171,12 +158,22 @@ const ttsLimiter = createRateLimiter({
 });
 
 [
+  '/api/admin/auth/request-code',
+  '/api/admin/auth/verify-code',
+  '/api/admin/auth/mfa',
+  '/api/admin/auth/register-request',
+  '/api/admin/auth/register-verify',
+  '/api/admin/auth/login-request',
+  '/api/admin/auth/login-verify',
+  '/api/auth/supabase/magic-link',
+  '/auth/resend-code',
+  '/auth/verify',
   '/auth/signup',
   '/auth/login',
   '/auth/login-otp-verify',
   '/auth/reset-password',
   '/auth/reset-password-verify',
-].forEach((p) => app.use(p, authLimiter));
+].forEach((p) => app.use(p, authLimiter, validateAuthBody));
 
 app.use('/public/jobs/:id/start', publicStartLimiter);
 
@@ -281,6 +278,7 @@ app.get('/sitemap.xml', async (req, res) => {
 
 app.use(
   express.static(frontendPath, {
+    dotfiles: 'deny',
     setHeaders: (res, filePath) => {
       if (filePath.endsWith('.html')) {
         applyNoStoreHeaders(res);
@@ -313,9 +311,11 @@ app.get('/health', async (req, res) => {
     };
   }
 
-  const emailCfg = getEmailConfig();
   const degraded = !sqliteOk || (postgresStatus.configured && !postgresStatus.connected);
 
+  if (production())
+    return res.status(degraded ? 503 : 200).json({ status: degraded ? 'degraded' : 'ok' });
+  const emailCfg = getEmailConfig();
   res.status(degraded ? 503 : 200).json({
     status: degraded ? 'degraded' : 'ok',
     timestamp: new Date().toISOString(),
@@ -332,21 +332,18 @@ app.get('/health', async (req, res) => {
 
 registerSignupRoutes(app, {
   generate6DigitOtp,
-  markRecruiterOtpUsed,
   verifyRecruiterOtpCode,
   verifyAuthCaptchaIfApplicable,
 });
 
 registerLoginRoutes(app, {
   generate6DigitOtp,
-  markRecruiterOtpUsed,
   verifyRecruiterOtpCode,
   verifyAuthCaptchaIfApplicable,
 });
 
 registerPasswordRoutes(app, {
   generate6DigitOtp,
-  markRecruiterOtpUsed,
   verifyRecruiterOtpCode,
   verifyAuthCaptchaIfApplicable,
 });
@@ -428,7 +425,13 @@ app.use((err, req, res, next) => {
     message: err?.message || 'Unhandled Express error',
   });
   if (res.headersSent) return next(err);
-  res.status(err?.status || 500).json({ error: err?.message || 'Internal Server Error' });
+  res
+    .status(err?.status || 500)
+    .json({
+      error: production()
+        ? 'Unable to process this request.'
+        : err?.message || 'Internal Server Error',
+    });
 });
 
 if (!process.env.VERCEL) {

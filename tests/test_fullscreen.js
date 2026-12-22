@@ -1,3 +1,6 @@
+import { randomBytes as securityRandom } from 'node:crypto';
+process.env.JWT_SECRET = securityRandom(32).toString('hex');
+process.env.ENCRYPTION_MASTER_KEY = securityRandom(32).toString('hex');
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 

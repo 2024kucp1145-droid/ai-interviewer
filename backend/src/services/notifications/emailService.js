@@ -183,10 +183,8 @@ export async function sendPlatformEmail({
             (data.name ? `${data.name}: ${data.message}` : 'Resend API delivery error'),
         );
       }
-      console.log(`✓ [Resend API] Email successfully delivered to: ${cleanEmail}`);
       return { sent: true, provider: 'resend', messageId: data.id };
     } catch (err) {
-      console.error(`❌ [Resend API Error] Failed to deliver email to ${cleanEmail}:`, err.message);
       return { sent: false, provider: 'resend', error: err.message };
     }
   }
@@ -209,7 +207,6 @@ export async function sendPlatformEmail({
         subject,
         html,
       });
-      console.log(`✓ [SMTP] Email successfully delivered to: ${cleanEmail}`);
       return { sent: true, provider: 'smtp', messageId: info.messageId };
     } catch (err) {
       const authHint = (err.message || '').match(
@@ -217,10 +214,7 @@ export async function sendPlatformEmail({
       )
         ? ' — Gmail requires 2-Step Verification ON and a 16-character Google App Password (myaccount.google.com/apppasswords), NOT your regular Gmail password.'
         : '';
-      console.error(
-        `❌ [SMTP Error] Failed to send email to ${cleanEmail}:`,
-        err.message + authHint,
-      );
+      console.error('SMTP delivery failed');
       return { sent: false, provider: 'smtp', error: err.message + authHint };
     }
   }
@@ -229,8 +223,6 @@ export async function sendPlatformEmail({
   console.warn(`\n======================================================`);
   console.warn(`⚠️  [EMAIL DELIVERY NOTICE]`);
   console.warn(`   No live email credentials (Gmail SMTP or Resend API Key) configured yet.`);
-  console.warn(`   Recipient: ${cleanEmail}`);
-  console.warn(`   Subject:   ${subject}`);
   console.warn(`👉 To send real emails to inboxes, add either:`);
   console.warn(`   Option 1: RESEND_API_KEY in .env or /admin Settings (free at resend.com)`);
   console.warn(

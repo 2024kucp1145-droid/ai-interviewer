@@ -3,31 +3,16 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { getPlatformSettingsMap } from '../services/platform/platformConfigService.js';
 import bcrypt from 'bcryptjs';
-import { db } from '../db/database.js';
+import { hydrateUserFromPostgres } from '../services/sync/accounts.js';
+import { db, isPostgresConfigured } from '../db/database.js';
 import {
   isSupabaseConfigured,
   verifySupabaseToken,
   syncSupabaseUser,
 } from '../services/supabaseService.js';
 
-const DEV_JWT_FALLBACK = 'dev_jwt_secret_key_849204910284019284019';
-const JWT_SECRET = process.env.JWT_SECRET || DEV_JWT_FALLBACK;
-
-/**
- * Verify JWT_SECRET is explicitly configured in production (fail-closed).
- */
-export function validateJwtSecret() {
-  if (
-    process.env.NODE_ENV === 'production' &&
-    (!process.env.JWT_SECRET ||
-      process.env.JWT_SECRET === DEV_JWT_FALLBACK ||
-      process.env.JWT_SECRET.length < 32)
-  ) {
-    throw new Error(
-      'SECURITY: JWT_SECRET must be set to a strong >=32 character secret in production.',
-    );
-  }
-}
+import { signingSecret as JWT_SECRET } from '../keys/secrets.js';
+export { validateJwtSecret } from '../keys/secrets.js';
 
 export function hashPassword(password) {
   return bcrypt.hashSync(password, 10);
@@ -64,7 +49,7 @@ export function issuedAfterReset(claims) {
 }
 export function verifyToken(token) {
   try {
-    const claims = jwt.verify(token, JWT_SECRET);
+    const claims = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });
     return issuedAfterReset(claims) ? claims : null;
   } catch (err) {
     return null;
@@ -165,8 +150,7 @@ export async function authenticateWorkspace(req, res, next) {
 
   // Workspace JWTs are issued by this application, including after OAuth sign-in.
   const decoded = verifyToken(token);
-  if (decoded?.type?.startsWith?.('admin_'))
-    return res.status(403).json({ error: 'Workspace sign-in required.' });
+  if (decoded?.type) return res.status(403).json({ error: 'Workspace sign-in required.' });
   const isWorkspaceToken = decoded?.id && decoded?.org_id && !decoded.iss && !decoded.type;
   if (!isWorkspaceToken && isSupabaseConfigured()) {
     try {
@@ -181,7 +165,7 @@ export async function authenticateWorkspace(req, res, next) {
           fullName: synced.user.fullName,
           isSupabase: true,
         };
-        return next();
+        return checkMembership(req, res, next);
       }
     } catch (sbErr) {
       // Non-fatal, fall back to native JWT token verification
@@ -195,39 +179,31 @@ export async function authenticateWorkspace(req, res, next) {
   if (!isWorkspaceToken) return res.status(403).json({ error: 'Workspace sign-in required.' });
   req.user = decoded; // { id, org_id, email, role }
 
-  // Safeguard: Ensure user's organization & user row exist across container restarts/serverless lambdas
-  if (req.user && req.user.org_id) {
-    try {
-      const orgCheck = db.prepare('SELECT id FROM organizations WHERE id = ?').get(req.user.org_id);
-      if (!orgCheck) {
-        db.prepare(
-          `
-          INSERT OR IGNORE INTO organizations (id, name, plan, included_interviews)
-          VALUES (?, 'My Organization', 'free_trial', 10)
-        `,
-        ).run(req.user.org_id);
-      }
-      if (req.user.id && req.user.email) {
-        const userCheck = db.prepare('SELECT id FROM users WHERE id = ?').get(req.user.id);
-        if (!userCheck) {
-          db.prepare(
-            `
-            INSERT OR IGNORE INTO users (id, org_id, full_name, email, password_hash, role, is_verified, approval_status)
-            VALUES (?, ?, ?, ?, 'jwt_rehydrated', ?, 1, 'approved')
-          `,
-          ).run(
-            req.user.id,
-            req.user.org_id,
-            req.user.full_name || 'User',
-            req.user.email,
-            req.user.role || 'owner',
-          );
-        }
-      }
-    } catch (e) {
-      // Non-fatal fallback
-    }
-  }
+  return checkMembership(req, res, next);
+}
 
+async function checkMembership(req, res, next) {
+  const { id, org_id, email } = req.user;
+  const member = isPostgresConfigured()
+    ? await hydrateUserFromPostgres({ id })
+    : db.prepare('SELECT * FROM users WHERE id=?').get(id);
+  if (
+    !member ||
+    member.id !== id ||
+    member.org_id !== org_id ||
+    member.email.toLowerCase() !== email?.toLowerCase() ||
+    !member.is_verified ||
+    member.approval_status !== 'approved'
+  )
+    return res.status(403).json({ error: 'Active verified workspace membership required.' });
+  req.user.role = member.org_role || member.role || 'recruiter';
+  return next();
+}
+
+export function requirePendingVerification(req, res, next) {
+  const claims = verifyToken(req.headers.authorization?.match(/^Bearer (.+)$/)?.[1]);
+  if (claims?.type !== 'pending_verification' || !claims.id || !claims.email || !claims.org_id)
+    return res.status(401).json({ error: 'Please request a new verification code.' });
+  req.user = claims;
   return next();
 }

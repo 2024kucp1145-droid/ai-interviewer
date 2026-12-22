@@ -1,3 +1,6 @@
+import { randomBytes as securityRandom } from 'node:crypto';
+process.env.JWT_SECRET = securityRandom(32).toString('hex');
+process.env.ENCRYPTION_MASTER_KEY = securityRandom(32).toString('hex');
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
@@ -43,6 +46,9 @@ global.fetch = async (url, opts) => {
 const server = app.listen(0, '127.0.0.1');
 await new Promise((resolve) => server.once('listening', resolve));
 const base = 'http://127.0.0.1:' + server.address().port;
+db.prepare(
+  "INSERT INTO users(id,org_id,email,full_name,password_hash,role,is_verified,approval_status) VALUES('user-example','org_default','recruiter@example.test','Test','fixture','owner',1,'approved')",
+).run();
 const token = signToken({
   id: 'user-example',
   org_id: 'org_default',

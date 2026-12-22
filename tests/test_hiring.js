@@ -1,3 +1,6 @@
+import { randomBytes as securityRandom } from 'node:crypto';
+process.env.JWT_SECRET = securityRandom(32).toString('hex');
+process.env.ENCRYPTION_MASTER_KEY = securityRandom(32).toString('hex');
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
@@ -24,6 +27,10 @@ const auth = (org_id) =>
     email: org_id + '@example.invalid',
     role: 'recruiter',
   });
+for (const id of [org, 'other'])
+  db.prepare(
+    "INSERT INTO users(id,org_id,email,full_name,password_hash,role,is_verified,approval_status) VALUES(?,?,?,'Test','fixture','recruiter',1,'approved')",
+  ).run('user_' + id, id, id + '@example.invalid');
 const owner = auth(org);
 db.prepare(
   "INSERT INTO jobs(id,org_id,title,jd_text,skills) VALUES('role',?,'Developer','Build APIs','SQL')",

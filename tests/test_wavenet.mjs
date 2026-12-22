@@ -1,3 +1,6 @@
+import { randomBytes as securityRandom } from 'node:crypto';
+process.env.JWT_SECRET = securityRandom(32).toString('hex');
+process.env.ENCRYPTION_MASTER_KEY = securityRandom(32).toString('hex');
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -26,6 +29,7 @@ test('WaveNet and Aura-2 are scoped to the fixed preview and active AI turns, wi
   assert.equal(db.name, ':memory:');
   assert.equal(isPostgresConfigured(), false);
   const { default: app } = await import('../backend/src/server.js');
+  delete process.env.VERCEL;
   db.exec(`
     INSERT INTO jobs(id,org_id,title,jd_text,skills) VALUES('role','org','Developer','Build APIs','SQL');
     INSERT INTO candidates(id,org_id,name,email) VALUES('person','org','Sample','person@example.invalid');
@@ -33,11 +37,21 @@ test('WaveNet and Aura-2 are scoped to the fixed preview and active AI turns, wi
   db.prepare(
     "INSERT INTO interviews(id,job_id,candidate_id,state,token_hash) VALUES('i','role','person','in_progress',?)",
   ).run(createHash('sha256').update('invite').digest('hex'));
+  delete process.env.VERCEL;
   db.exec(
     "INSERT INTO turns(id,interview_id,idx,role,text,skill,level) VALUES ('a','i',1,'ai','Hello','Design',1), ('b','i',2,'ai','नमस्ते','Design',1)",
   );
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
+  const consent = await fetch(
+    'http://127.0.0.1:' + server.address().port + '/api/privacy/candidate',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ invitation: 'invite', action: 'declare', age: 18 }),
+    },
+  );
+  assert.equal(consent.status, 200);
   t.after(async () => {
     await new Promise((resolve) => server.close(resolve));
     db.close();
@@ -133,6 +147,7 @@ test('WaveNet and Aura-2 are scoped to the fixed preview and active AI turns, wi
   auraStatus = 503;
   await check('Hello', 'invite', 200, 'microsoft');
   assert.equal(aura.length, 10);
+  delete process.env.VERCEL;
   db.exec("UPDATE interviews SET state='completed'");
   await check('Hello', 'invite', 403, null);
   assert.equal(aura.length, 10);

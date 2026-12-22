@@ -3,6 +3,7 @@
  * Sets standard RateLimit headers and supports custom key generation.
  */
 
+import { isIP } from 'node:net';
 const stores = new Map();
 
 /**
@@ -12,7 +13,7 @@ const stores = new Map();
  */
 export function getClientIp(req) {
   const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
+  if (process.env.VERCEL === '1' && typeof forwarded === 'string' && isIP(forwarded.trim())) {
     return forwarded.split(',')[0].trim();
   }
   return req.ip || req.socket?.remoteAddress || 'unknown';
@@ -52,7 +53,12 @@ export function createRateLimiter({
   if (typeof sweepInterval.unref === 'function') sweepInterval.unref();
 
   return function rateLimitMiddleware(req, res, next) {
-    if (process.env.DISABLE_RATE_LIMIT === '1') return next();
+    if (
+      process.env.NODE_ENV === 'test' &&
+      !process.env.VERCEL &&
+      process.env.DISABLE_RATE_LIMIT === '1'
+    )
+      return next();
 
     const now = Date.now();
     const cutoff = now - windowMs;

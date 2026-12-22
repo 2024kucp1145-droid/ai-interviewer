@@ -1,3 +1,4 @@
+import { adminStore } from '../db/adminStore.js';
 import crypto from 'crypto';
 import { verifyStatelessOtpChallenge } from './auth.js';
 import {
@@ -7,58 +8,41 @@ import {
 
 // --- Auth Endpoints ---
 // --- Recruiter Email + Password + Email OTP Auth Endpoints ---
-const usedRecruiterOtpTokens = new Set();
+// Only the newest signed challenge is valid across all instances.
+const fingerprint = (token) => crypto.createHash('sha256').update(token).digest('hex').slice(0, 32);
+export async function rememberChallenge(email, token) {
+  const result = await adminStore.run(
+    'UPDATE users SET verification_code=? WHERE LOWER(email)=?',
+    fingerprint(token),
+    email,
+  );
+  return result.changes === 1;
+}
 
 export function generate6DigitOtp() {
   return String(crypto.randomInt(100000, 1000000));
 }
 
-export function markRecruiterOtpUsed(otpToken) {
-  if (!otpToken) return;
-  if (usedRecruiterOtpTokens.size > 5000) usedRecruiterOtpTokens.clear();
-  usedRecruiterOtpTokens.add(otpToken);
-}
-
-export function verifyRecruiterOtpCode({
-  dbUser,
-  cleanEmail,
-  code,
-  purposes = ['recruiter_signup', 'recruiter_login'],
-  otpToken,
-}) {
-  const cleanCode = String(code || '').trim();
-  if (!cleanCode) {
-    return { valid: false, error: 'Please enter the 6-digit verification code.' };
-  }
-
-  if (dbUser && dbUser.verification_code && String(dbUser.verification_code).trim() === cleanCode) {
-    return { valid: true, via: 'db', decoded: null };
-  }
-
-  if (otpToken) {
-    if (usedRecruiterOtpTokens.has(otpToken)) {
-      return {
-        valid: false,
-        error: 'This verification code has already been used. Please request a new code.',
-      };
-    }
-    let lastError = null;
+export async function verifyRecruiterOtpCode({ cleanEmail, code, purposes, otpToken }) {
+  if (
+    typeof otpToken === 'string' &&
+    otpToken.length <= 8192 &&
+    /^\d{6}$/.test(String(code).trim())
+  ) {
     for (const purpose of purposes) {
-      const check = verifyStatelessOtpChallenge(otpToken, cleanEmail, cleanCode, purpose);
-      if (check.valid) {
-        return { valid: true, via: 'stateless', decoded: check.decoded };
-      }
-      if (check.error && !check.error.includes('purpose')) {
-        lastError = check.error;
-      }
+      const check = verifyStatelessOtpChallenge(otpToken, cleanEmail, code, purpose);
+      if (!check.valid) continue;
+      const consumed = await adminStore.run(
+        'UPDATE users SET verification_code=NULL WHERE LOWER(email)=? AND id=? AND org_id=? AND verification_code=?',
+        cleanEmail,
+        check.decoded.userId,
+        check.decoded.orgId,
+        fingerprint(otpToken),
+      );
+      if (consumed.changes === 1) return check;
     }
-    return { valid: false, error: lastError || 'Invalid or expired verification code.' };
   }
-
-  return {
-    valid: false,
-    error: 'Invalid verification code. Please check your email and try again.',
-  };
+  return { valid: false, error: 'Invalid or expired code. Request a new one.' };
 }
 
 export async function verifyAuthCaptchaIfApplicable(req) {

@@ -14,3 +14,10 @@ dist/
 .gemini/
 
 /backend/incident-maps/
+
+*.sqlite*
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump

@@ -235,7 +235,7 @@ const staticRobots = fs.readFileSync(
   'utf8',
 );
 assert.strictEqual(
-  staticRobots,
+  staticRobots.replace(/\r\n/g, '\n'),
   expectedRobots,
   'Static frontend/public/robots.txt must stay synced with buildRobotsTxt()',
 );

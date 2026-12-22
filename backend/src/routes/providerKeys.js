@@ -4,12 +4,34 @@ import { requireAuth } from '../auth/auth.js';
 import { encryptApiKey, maskKey } from '../keys/vault.js';
 import { GeminiProvider } from '../ai/gemini.js';
 
+import { adminStore } from '../db/adminStore.js';
+async function manageKeys(req, res, next) {
+  const member = await adminStore.get(
+    'SELECT org_role, role, is_verified, approval_status FROM users WHERE id = ? AND org_id = ?',
+    req.user.id,
+    req.user.org_id,
+  );
+  if (
+    !member ||
+    ![true, 1, '1'].includes(member.is_verified) ||
+    member.approval_status !== 'approved' ||
+    !['owner', 'admin'].includes(member.org_role || member.role)
+  )
+    return res
+      .status(403)
+      .json({ error: 'Only approved organization owners and admins can change provider keys.' });
+  return next();
+}
 export function registerProviderKeysRoutes(app) {
   // --- Provider Key Endpoints (Customer-Owned Key Model, Section 4.3) ---
-  app.post('/org/provider-key', requireAuth, async (req, res) => {
+  app.post('/org/provider-key', requireAuth, manageKeys, async (req, res) => {
     try {
       const { provider = 'gemini', apiKey } = req.body;
-      if (!apiKey || typeof apiKey !== 'string') {
+      if (
+        provider !== 'gemini' ||
+        typeof apiKey !== 'string' ||
+        !/^[a-zA-Z0-9_-]{16,256}$/.test(apiKey.trim())
+      ) {
         return res.status(400).json({ error: 'Valid apiKey string is required' });
       }
 
@@ -66,7 +88,7 @@ export function registerProviderKeysRoutes(app) {
     }
   });
 
-  app.delete('/org/provider-key', requireAuth, (req, res) => {
+  app.delete('/org/provider-key', requireAuth, manageKeys, (req, res) => {
     try {
       db.prepare('DELETE FROM provider_keys WHERE org_id = ?').run(req.user.org_id);
       res.json({ success: true, message: 'Provider key deleted safely.' });

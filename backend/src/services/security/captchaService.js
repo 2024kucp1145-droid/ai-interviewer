@@ -10,8 +10,8 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { getPlatformSettingsMap } from '../platform/platformConfigService.js';
 
-const DEV_JWT_FALLBACK = 'dev_jwt_secret_key_849204910284019284019';
-const getCaptchaSecret = () => process.env.JWT_SECRET || DEV_JWT_FALLBACK;
+import { signingSecret } from '../../keys/secrets.js';
+const getCaptchaSecret = () => signingSecret;
 
 /**
  * Resolve active CAPTCHA configuration from platform_settings and .env.
