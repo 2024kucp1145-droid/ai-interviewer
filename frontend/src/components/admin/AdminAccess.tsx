@@ -53,12 +53,18 @@ export function AdminCode({
   onCancel: () => void;
   onVerified: (token: string) => void;
 }) {
-  const [mfa, setMfa] = useState<MfaStep>();
+  const [mfa, setMfa] = useState<MfaStep & { validFor: number }>();
   const [seconds, setSeconds] = useState(0);
+  const [refreshIn, setRefreshIn] = useState(0);
   const [restart, setRestart] = useState(false);
   useEffect(() => {
     if (!mfa) return;
-    const tick = () => setSeconds(Math.max(0, Math.ceil((mfa.expiresAt - Date.now()) / 1000)));
+    const tick = () => {
+      const remaining = Math.max(0, mfa.expiresAt - Date.now());
+      setSeconds(Math.ceil(remaining / 1000));
+      const serverNow = mfa.serverTime + (mfa.validFor - remaining);
+      setRefreshIn(Math.ceil((30000 - (serverNow % 30000)) / 1000));
+    };
     tick();
     const interval = window.setInterval(tick, 1000);
     return () => window.clearInterval(interval);
@@ -123,12 +129,14 @@ export function AdminCode({
                 </>
               ) : (
                 <p>
-                  Open the FlexHire entry in your authenticator app and enter the six digits. The
-                  code changes every 30 seconds.
+                  Use the six digits from the FlexHire entry for this email in your authenticator
+                  app. If a code fails, check automatic date and time on your phone and wait for the
+                  next code.
                 </p>
               )}
+              <p>Signing in will sign out other devices using this admin account.</p>
               <p className="tabular-nums text-xs">
-                Time left to sign in · {Math.floor(seconds / 60)}:
+                Next code in about {refreshIn}s · Time left to sign in · {Math.floor(seconds / 60)}:
                 {String(seconds % 60).padStart(2, '0')}
               </p>
             </>
@@ -182,7 +190,7 @@ export function AdminCode({
                 setCode('');
                 const remaining = Math.max(0, result.expiresAt - result.serverTime);
                 setSeconds(Math.ceil(remaining / 1000));
-                setMfa({ ...result, expiresAt: Date.now() + remaining });
+                setMfa({ ...result, validFor: remaining, expiresAt: Date.now() + remaining });
               } else {
                 const result = await apiFetch<{ reference: string }>(
                   '/api/admin/auth/request-code',

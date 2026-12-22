@@ -120,6 +120,9 @@ export function useAdminConsole() {
     setVerifiedToken(null);
     setAdminToken(null);
     setAdminUser(null);
+    // A different tab may have completed a newer sign-in during this request.
+    const stored = readAdminToken();
+    if (stored && stored !== adminToken) return;
     try {
       localStorage.removeItem(ADMIN_TOKEN_KEY);
       localStorage.removeItem(ADMIN_USER_KEY);
@@ -132,7 +135,7 @@ export function useAdminConsole() {
     void getSupabaseBrowserClient(false, true)
       .then(({ client }) => client?.auth.signOut({ scope: 'local' }))
       .catch(() => {});
-  }, [supabaseRuntime?.isConfigured]);
+  }, [supabaseRuntime?.isConfigured, adminToken]);
 
   useEffect(() => {
     if (!adminToken) return;
@@ -140,7 +143,9 @@ export function useAdminConsole() {
     const denied = (event: Event) => {
       if ((event as CustomEvent).detail !== adminToken) return;
       clearAdminSession();
-      setAuthError('Admin access was denied. Sign in with an authorized administrator account.');
+      setAuthError(
+        'This admin session ended. It may have expired or been replaced by a newer sign-in.',
+      );
     };
     window.addEventListener('roundone:admin-denied', denied);
     apiFetch<{ user: AdminUser; pending?: boolean; owner?: boolean }>('/api/admin/auth/me', {
@@ -170,6 +175,46 @@ export function useAdminConsole() {
       window.removeEventListener('roundone:admin-denied', denied);
     };
   }, [adminToken, clearAdminSession, openIncidents]);
+
+  useEffect(() => {
+    if (!adminToken || verifiedToken !== adminToken) return;
+    let checking = false;
+    const checkSession = async () => {
+      if (checking || document.hidden) return;
+      checking = true;
+      try {
+        // apiFetch dispatches admin-denied for a revoked or expired token.
+        await apiFetch('/api/admin/auth/me', {
+          tokenOverride: adminToken,
+          cache: 'no-store',
+          signal: AbortSignal.timeout(8000),
+        });
+      } catch {
+        // Retry on the next poll if the network or server is unavailable.
+      } finally {
+        checking = false;
+      }
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (
+        (event.key === ADMIN_TOKEN_KEY || event.key === null) &&
+        readAdminToken() !== adminToken
+      ) {
+        clearAdminSession();
+        setAuthError('Your admin session changed in another tab. Reload to check access.');
+      }
+    };
+    const timer = window.setInterval(checkSession, 20000);
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', checkSession);
+    document.addEventListener('visibilitychange', checkSession);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', checkSession);
+      document.removeEventListener('visibilitychange', checkSession);
+    };
+  }, [adminToken, verifiedToken, clearAdminSession]);
 
   const persistAdminSession = useCallback(
     (token: string, user: AdminUser, profileToken?: string) => {

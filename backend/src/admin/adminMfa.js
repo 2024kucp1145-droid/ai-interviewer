@@ -106,6 +106,13 @@ export async function finishMfa(req, res) {
         [grant, Date.now() + 3600000, challenge, session, Date.now()],
         true,
       ],
+      // The guarded admin_mfa write above serializes sign-ins for this email.
+      // Revoke only issued sessions, never another account or an unfinished challenge.
+      [
+        `UPDATE admin_access SET session_id=NULL, attempts=5, code_hash=NULL
+         WHERE email=? AND id<>? AND session_id IS NOT NULL AND session_id NOT LIKE 'mfa:%'`,
+        [email, challenge],
+      ],
       audit(enrollment ? 'MFA_ENROLLED' : 'MFA_VERIFIED', email, email),
     ]);
   } catch (err) {
