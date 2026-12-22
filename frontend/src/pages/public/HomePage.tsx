@@ -12,7 +12,7 @@ import { FaqSection } from '@/components/home/FaqSection';
 
 export function HomePage() {
   useDocumentHead({
-    title: 'FlexHire — Get to know your candidates',
+    title: 'AI interviews and candidate scorecards | FlexHire',
     description:
       'Invite candidates to a first interview by voice or text. Read their answers and decide who you’d like to meet.',
   });

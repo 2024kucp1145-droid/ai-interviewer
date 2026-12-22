@@ -33,8 +33,8 @@ export function ShareScorecardPage() {
 
   useDocumentHead({
     title: data?.interview?.candidate_name
-      ? `${data.interview.candidate_name} Shared scorecard — FlexHire`
-      : 'Shared Evaluation Dossier — FlexHire',
+      ? `${data.interview.candidate_name} Shared scorecard | FlexHire`
+      : 'Shared Evaluation Dossier | FlexHire',
     description: 'Read the shared interview scorecard and the evidence behind each score.',
   });
 

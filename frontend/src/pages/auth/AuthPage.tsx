@@ -102,7 +102,7 @@ export function AuthPage() {
   }, [location.pathname, defaultMethod]);
 
   useDocumentHead({
-    title: mode === 'signup' ? 'Create Workspace — FlexHire' : 'Sign In — FlexHire',
+    title: mode === 'signup' ? 'Create Workspace | FlexHire' : 'Sign In | FlexHire',
     description: 'Sign in or create a hiring workspace with Google, GitHub or your work email.',
   });
 

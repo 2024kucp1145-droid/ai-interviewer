@@ -41,7 +41,7 @@ export function bindPages(book: HTMLElement) {
         const start = (left - read) / (slope * cosine);
         const curl = Math.min(
           swept * cosine,
-          Math.sin(Math.PI * progress) * Math.min(Math.max(54, read * 0.21), rise * 0.6),
+          Math.sin(Math.PI * progress) * Math.min(Math.max(28, read * 0.11), rise * 0.38),
         );
         leaf.style.setProperty('--crease', left + 'px');
         leaf.style.setProperty('--curl', curl + 'px');
@@ -64,7 +64,7 @@ export function bindPages(book: HTMLElement) {
     if (!width) return;
     pin = parseFloat(getComputedStyle(book).getPropertyValue('--pin'));
     read = Math.max(200, window.innerHeight - pin - 42);
-    travel = Math.min(720, Math.max(290, read * 0.85));
+    travel = Math.min(460, Math.max(210, read * 0.56));
     rise = Math.min(width * 0.54, read * 0.44);
     creaseLength = Math.hypot(width, rise);
     slope = rise / width;

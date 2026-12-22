@@ -12,7 +12,7 @@ export function LegalPage({ doc }: LegalPageProps) {
   const isPrivacy = doc === 'privacy';
 
   useDocumentHead({
-    title: isPrivacy ? 'Privacy Policy (DPDP Act 2023) — FlexHire' : 'Terms of Service — FlexHire',
+    title: isPrivacy ? 'Privacy Policy (DPDP Act 2023) | FlexHire' : 'Terms of Service | FlexHire',
     description: isPrivacy
       ? 'Zero audio storage policy, data minimization, 90-day retention, and candidate rights under the DPDP Act 2023.'
       : 'Terms of Service, human-in-the-loop requirement, fairness constraints, and BYOK security obligations.',
@@ -214,7 +214,7 @@ export function LegalPage({ doc }: LegalPageProps) {
                 </h2>
                 <p className="mt-2 text-[var(--muted)]">
                   Evaluation criteria score strictly on technical architecture reasoning, debugging,
-                  and executed tests—suppressing accent, cadence, or demographic variance.
+                  and executed tests, suppressing accent, cadence, or demographic variance.
                 </p>
               </section>
               <section>

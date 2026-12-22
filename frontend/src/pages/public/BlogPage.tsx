@@ -46,8 +46,8 @@ export function BlogPage() {
 
   useDocumentHead({
     title: articleDetail
-      ? `${articleDetail.title} — FlexHire`
-      : 'Engineering Hiring Playbooks & Guides — FlexHire',
+      ? `${articleDetail.title} | FlexHire`
+      : 'Engineering Hiring Playbooks & Guides | FlexHire',
     description:
       articleDetail?.summary ||
       'Practical engineering hiring rubrics, structured technical screen playbooks, and anti-hallucination scoring research.',

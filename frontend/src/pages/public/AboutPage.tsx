@@ -17,7 +17,7 @@ interface HealthStatus {
 
 export function AboutPage() {
   useDocumentHead({
-    title: 'How interview scoring works — FlexHire',
+    title: 'How interview scoring works | FlexHire',
     description: 'See how interview answers are scored and how recruiters review the results.',
   });
 
