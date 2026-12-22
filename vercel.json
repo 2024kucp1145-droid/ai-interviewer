@@ -64,6 +64,8 @@
     }
   ],
   "redirects": [
+    { "source": "/about-us", "destination": "/about", "permanent": true },
+    { "source": "/about.html", "destination": "/about", "permanent": true },
     {
       "source": "/",
       "has": [{ "type": "host", "value": "app.flexhire.live" }],
