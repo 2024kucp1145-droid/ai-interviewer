@@ -243,6 +243,8 @@ export function App() {
               <Route path="/blog.html" element={<BlogPage />} />
               <Route path="/p/:slug" element={<CustomSitePage />} />
               <Route path="/about" element={<AboutPage />} />
+              <Route path="/about-us" element={<AboutPage />} />
+              <Route path="/about.html" element={<AboutPage />} />
               <Route path="/careers" element={<CareersPage />} />
               <Route path="/careers/:orgId" element={<CareersPage />} />
               <Route path="/careers.html" element={<CareersPage />} />

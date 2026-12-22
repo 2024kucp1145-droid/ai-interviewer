@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { label: 'How it works', to: '/', section: 'how-it-works' },
   { label: 'Sample interview', to: '/', section: 'inside-interview' },
   { label: 'Pricing', to: '/pricing' },
+  { label: 'About Us', to: '/about' },
   { label: 'Join interview', to: '/interview' },
   { label: 'My reports', to: '/portal/profile' },
 ];
