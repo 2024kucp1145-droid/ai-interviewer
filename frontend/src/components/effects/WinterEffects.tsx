@@ -33,32 +33,32 @@ const Snow = memo(function Snow() {
   );
 });
 
-type Impact = { id: number; x: number; y: number; angle: number };
-const IceBreak = memo(function IceBreak({ hit }: { hit: Impact }) {
+type Impact = { id: number; x: number; y: number; width: number };
+const showerLifetime = 1650;
+
+const ButtonSnow = memo(function ButtonSnow({ hit }: { hit: Impact }) {
+  const [flakes] = useState(() => {
+    const count = window.innerWidth <= 700 ? 36 : 52;
+    return Array.from({ length: count }, (_, i) => {
+      // Stagger the fall across the button so the snow doesn't arrive in one line.
+      const offset = (i + Math.random()) / count - 0.5;
+      const delay = i % 4 === 0 ? 0 : between(20, 410);
+      return {
+        left: offset * hit.width + 'px',
+        top: -Math.min(hit.y + 8, between(30, 85)) + 'px',
+        width: (i % 6 === 0 ? between(11, 18) : between(3, 7)) + 'px',
+        animationDelay: delay + 'ms',
+        animationDuration: between(840, showerLifetime - 450) + 'ms',
+        '--drift': offset * 60 + between(-18, 18) + 'px',
+        '--drop': between(120, 195) + 'px',
+        '--spin': between(-220, 220) + 'deg',
+      } as CSSProperties;
+    });
+  });
   return (
-    <div className="fh-ice-hit" style={{ left: hit.x, top: hit.y, rotate: hit.angle + 'deg' }}>
-      <svg viewBox="-80 -80 160 160" fill="none" className="fh-fracture">
-        <g stroke="white" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
-          <path d="M-65 -18L-38 -8 -30 -12 -14 -3 0 0 11 -14 23 -18 29 -32 52 -47 M-30 -12L-39 -25 -48 -28 M23 -18L36 -13 43 -16 M0 0L-7 -16 -6 -23 -21 -41 M-6 -23L2 -35 M0 0L17 5 30 3 44 14 69 17 M30 3L43 -4 53 -3 M0 0L8 19 7 27 20 48 M8 19L20 23 28 35 M0 0L-18 11 -24 25 -46 36 M-18 11L-38 9 -50 16 M-24 25L-22 38" />
-          <path
-            strokeWidth=".85"
-            opacity=".8"
-            d="M-14 -3L-7 -16 11 -14 17 5 8 19 -18 11Z M-38 -8L-38 9 M20 23L30 3"
-          />
-        </g>
-      </svg>
-      {Array.from({ length: 12 }, (_, i) => (
-        <span key={i} style={{ rotate: i * 30 + 'deg' }}>
-          <i
-            style={
-              {
-                '--reach': 46 + ((i * 17) % 45) + 'px',
-                '--spin': (i % 2 ? 1 : -1) * (80 + i * 11) + 'deg',
-                width: 5 + (i % 5) * 1.6 + 'px',
-              } as CSSProperties
-            }
-          />
-        </span>
+    <div className="fh-button-snow" style={{ left: hit.x, top: hit.y }}>
+      {flakes.map((style, i) => (
+        <i key={i} style={style} />
       ))}
     </div>
   );
@@ -98,13 +98,13 @@ export function WinterEffects() {
         id: ++serial,
         x: event.detail ? event.clientX : rect.left + rect.width / 2,
         y: event.detail ? event.clientY : rect.top + rect.height / 2,
-        angle: between(-25, 25),
+        width: Math.min(240, Math.max(95, rect.width + 32)),
       };
-      setHits((prev) => [...prev.slice(-3), hit]);
+      setHits((prev) => [...prev.slice(-2), hit]);
       const timer = window.setTimeout(() => {
         timers.delete(timer);
         setHits((prev) => prev.filter((item) => item.id !== hit.id));
-      }, 680);
+      }, showerLifetime);
       timers.add(timer);
     }
     document.addEventListener('click', click, true);
@@ -118,7 +118,7 @@ export function WinterEffects() {
         <div className="fh-winter" aria-hidden="true">
           <Snow />
           {hits.map((hit) => (
-            <IceBreak key={hit.id} hit={hit} />
+            <ButtonSnow key={hit.id} hit={hit} />
           ))}
         </div>,
         target,
