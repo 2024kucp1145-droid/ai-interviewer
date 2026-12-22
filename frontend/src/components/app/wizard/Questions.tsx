@@ -378,7 +378,7 @@ export function Questions({ model }: { model: RoleWizardModel }) {
                   key={comp}
                   type="button"
                   onClick={() => setSelectedCompanyFilter(comp)}
-                  className="rounded-full border px-2.5 py-0.5 font-mono text-xs"
+                  className="min-h-8 rounded-lg border px-2.5 py-0.5 font-mono text-xs"
                   style={{
                     backgroundColor:
                       selectedCompanyFilter === comp ? 'var(--accent)' : 'var(--surface)',

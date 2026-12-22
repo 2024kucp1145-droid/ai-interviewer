@@ -200,7 +200,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
           </p>
           <div className="mt-1 flex items-center justify-between font-mono text-xs text-[var(--muted)]">
             <span className="uppercase">{(org?.plan || 'free_trial').replace(/_/g, ' ')}</span>
-            <span>{credits !== null ? `${credits} credits` : '—'}</span>
+            <span>{credits !== null ? `${credits} credits` : 'Credits unavailable'}</span>
           </div>
         </MagicBentoPanel>
 

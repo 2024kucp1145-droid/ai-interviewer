@@ -19,7 +19,7 @@ interface OnboardingChecklistProps {
 const DEFAULT_STEPS: ChecklistStep[] = [
   {
     id: 1,
-    title: 'Match JD to 4,111+ DSA & System Rubrics',
+    title: 'Choose questions for the role',
     detail: 'Zero prompt tuning',
     isCompleted: true,
   },
@@ -37,7 +37,7 @@ const DEFAULT_STEPS: ChecklistStep[] = [
   },
   {
     id: 4,
-    title: 'Deliver 30s Quote-Backed Hiring Dossier',
+    title: 'Review answers and scores',
     detail: 'PDF + HMAC Webhook',
     isCompleted: false,
   },

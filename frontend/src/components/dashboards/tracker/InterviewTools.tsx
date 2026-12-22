@@ -36,7 +36,7 @@ export function AiInterviewToolsHub({ responsesCount }: { responsesCount: number
       onClick: () => (window as any).startInterviewCreationWizard?.(),
     },
     {
-      title: '4,111+ LeetCode Question Bank',
+      title: 'Coding question bank',
       desc: 'Attach blind DSA challenges with verified hidden edge-case test suites.',
       icon: BookOpen,
       cta: 'Browse Bank',

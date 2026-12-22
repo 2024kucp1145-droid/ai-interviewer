@@ -143,7 +143,7 @@ export function Billing({ model }: { model: AdminConsoleModel }) {
                     <td className="p-3.5">
                       <p className="font-medium">{o.org_name || o.org_id}</p>
                       <p className="font-mono text-xs text-[var(--muted)]">
-                        {o.recruiter_email || '—'}
+                        {o.recruiter_email || 'N/A'}
                       </p>
                     </td>
                     <td className="p-3.5 font-mono text-[12px]">

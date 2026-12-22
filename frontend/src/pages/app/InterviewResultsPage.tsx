@@ -66,7 +66,7 @@ export function InterviewResultsPage() {
   const [toast, setToast] = useState('');
 
   useDocumentHead({
-    title: job ? `${job.title} Interview results — FlexHire` : 'Interview results — FlexHire',
+    title: job ? `${job.title} Interview results | FlexHire` : 'Interview results | FlexHire',
     description:
       'Compare interview scores, review the supporting evidence, and record your hiring decision.',
   });
@@ -373,7 +373,7 @@ export function InterviewResultsPage() {
                             ? row.score
                             : row.state === 'disqualified'
                               ? 0
-                              : '—'}
+                              : 'N/A'}
                         </span>
                         <span className="font-mono text-[12px] text-[var(--muted)]"> / 100</span>
                       </div>
@@ -573,7 +573,7 @@ export function InterviewResultsPage() {
               <div>
                 <span className="font-mono text-xs text-[var(--muted)]">Avg Score</span>
                 <p className="mt-1 font-display text-[30px] leading-none tabular-nums">
-                  {buckets.avg !== null ? `${buckets.avg}%` : '—'}
+                  {buckets.avg !== null ? `${buckets.avg}%` : 'N/A'}
                 </p>
               </div>
             ),
@@ -717,7 +717,7 @@ export function InterviewResultsPage() {
             size="sm"
             surface="solid"
             itemStyle="text"
-            hoverEffect="glide"
+            hoverEffect="none"
             indicator="pill"
             accent
             intro={false}

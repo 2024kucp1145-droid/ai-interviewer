@@ -99,7 +99,7 @@ export function StudioHeader({ model }: { model: ContentStudioModel }) {
             <div>
               <h2 className="flex items-center gap-2 font-sans text-[15px] font-semibold text-[var(--text)]">
                 <BookOpen className="h-4 w-4 text-[var(--accent)]" />
-                Setup Instructions — How to Write &amp; Customize Content
+                How to edit and publish content
               </h2>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {WORKFLOW_STEPS.map((item) => (

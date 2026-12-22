@@ -29,7 +29,7 @@ interface CatalogQuestion {
 
 export function TemplatesPage() {
   useDocumentHead({
-    title: 'Templates & Question Bank — FlexHire Workspace',
+    title: 'Templates & Question Bank | FlexHire Workspace',
     description: 'Customize an interview template, browse questions or create your own exercises.',
   });
 
@@ -229,7 +229,7 @@ export function TemplatesPage() {
             size="sm"
             surface="solid"
             itemStyle="text"
-            hoverEffect="glide"
+            hoverEffect="none"
             indicator="pill"
             accent
             intro={false}
@@ -383,7 +383,7 @@ export function TemplatesPage() {
                     onClick={() => {
                       setSelectedTopic('');
                     }}
-                    className="rounded-full border px-2.5 py-1 font-mono text-xs"
+                    className="min-h-8 rounded-lg border px-2.5 py-1 font-mono text-xs"
                     style={{
                       backgroundColor: !selectedTopic ? 'var(--accent)' : 'var(--surface)',
                       borderColor: !selectedTopic ? 'var(--accent)' : 'var(--border)',
@@ -400,7 +400,7 @@ export function TemplatesPage() {
                         const next = selectedTopic === t.name ? '' : t.name;
                         setSelectedTopic(next);
                       }}
-                      className="rounded-full border px-2.5 py-1 font-mono text-xs"
+                      className="min-h-8 rounded-lg border px-2.5 py-1 font-mono text-xs"
                       style={{
                         backgroundColor:
                           selectedTopic === t.name ? 'var(--accent)' : 'var(--surface)',

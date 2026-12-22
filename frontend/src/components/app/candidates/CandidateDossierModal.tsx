@@ -91,10 +91,10 @@ export function CandidateDossierModal({ data, onClose, onUpdated }: CandidateDos
   };
 
   const handleDownloadHtml = () => {
-    const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${escapeHtml(interview.candidate_name || 'Candidate')} — Evaluation</title>
+    const doc = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>${escapeHtml(interview.candidate_name || 'Candidate')} | Evaluation</title>
 <style>body{font-family:system-ui,sans-serif;max-width:860px;margin:28px auto;padding:0 18px;color:#192f29;line-height:1.55;}h1{margin-bottom:4px;}.box{border:1px solid #abafa1;border-radius:8px;padding:14px;margin:12px 0;background:#eef0e2;}.turn{border-bottom:1px dashed #abafa1;padding:6px 0;}</style>
 </head><body>
-<h1>${escapeHtml(interview.candidate_name || 'Candidate')} — AI Interview Audit</h1>
+<h1>${escapeHtml(interview.candidate_name || 'Candidate')} | Interview scorecard</h1>
 <p><strong>Role:</strong> ${escapeHtml(interview.job_title || '')} &middot; <strong>Email:</strong> ${escapeHtml(interview.candidate_email || '')} &middot; <strong>Score:</strong> ${report?.overall_score ?? '--'}/100 &middot; <strong>Verdict:</strong> ${escapeHtml(report?.candidate_verdict || interview.state || '')}</p>
 <div class="box"><strong>Executive Summary</strong><p>${escapeHtml(report?.hiring_clarification || report?.overall_summary || report?.summary || '')}</p></div>
 <div class="box"><strong>Proctoring &amp; Anti-Cheat Audit</strong><p>Warnings: ${interview.proctor_warnings || 0} &middot; Camera Evidence: ${snapshots.length} snapshot(s)</p></div>
@@ -139,7 +139,7 @@ export function CandidateDossierModal({ data, onClose, onUpdated }: CandidateDos
   return (
     <ModalDialog
       onCloseRequest={onClose}
-      aria-label="Candidate dossier"
+      aria-label="Candidate scorecard"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
     >
       <div className="max-h-[92vh] w-full max-w-[1120px] overflow-y-auto rounded-[14px] border border-[var(--border-strong)] bg-[var(--bg)] p-5">
@@ -202,7 +202,7 @@ export function CandidateDossierModal({ data, onClose, onUpdated }: CandidateDos
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close dossier modal"
+            aria-label="Close scorecard"
             className="inline-flex h-[36px] w-[36px] items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
           >
             <X className="h-4 w-4" />
@@ -223,7 +223,7 @@ export function CandidateDossierModal({ data, onClose, onUpdated }: CandidateDos
             </span>
             {shareUrl && (
               <a href={shareUrl} target="_blank" rel="noreferrer" className="underline">
-                Open shared dossier
+                Open shared scorecard
               </a>
             )}
           </div>

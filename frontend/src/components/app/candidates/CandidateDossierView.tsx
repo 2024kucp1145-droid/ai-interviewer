@@ -115,7 +115,7 @@ export function CandidateDossierView({
         className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-2.5 font-mono text-xs tracking-[0.08em]"
         style={{ backgroundColor: 'var(--code-surface)', color: 'var(--code-muted)' }}
       >
-        <span>Evaluation Dossier · {(interview.id || '').slice(0, 14)}</span>
+        <span>Scorecard · {(interview.id || '').slice(0, 14)}</span>
         <span className="inline-flex flex-wrap items-center gap-3">
           {interview.company_name && <span>{interview.company_name}</span>}
           {interview.manual_decision && (

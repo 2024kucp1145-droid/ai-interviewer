@@ -52,9 +52,9 @@ export function Preflight({ model }: { model: CandidatePortalModel }) {
                 <Headphones className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
                 <span className="text-[14px] font-medium">
                   {micState === 'active'
-                    ? 'Microphone live — speak a sentence'
+                    ? 'Microphone on. Say a few words.'
                     : micState === 'denied'
-                      ? 'Microphone unavailable — typed mode ready'
+                      ? 'Microphone unavailable. You can type your answers.'
                       : 'Test your microphone'}
                 </span>
               </div>

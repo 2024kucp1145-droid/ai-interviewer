@@ -158,7 +158,7 @@ const CallChip: React.FC<CallChipProps> = ({
     };
     if (status !== 'running') {
       if ((status === 'idle' || !clock.current.ms) && timerRef.current)
-        timerRef.current.textContent = '—';
+        timerRef.current.textContent = '--:--';
       return undefined;
     }
     const startedAt = performance.now();

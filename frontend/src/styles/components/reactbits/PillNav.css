@@ -26,7 +26,7 @@
   .pill-nav[data-layout='joined'] {
     gap: 2px;
     padding: var(--pn-pad);
-    border-radius: 999px;
+    border-radius: 10px;
   }
 
   .pill-nav[data-layout='joined'][data-collapsed][data-no-logo] {
@@ -75,7 +75,7 @@
     place-items: center;
     width: var(--pn-h);
     height: var(--pn-h);
-    border-radius: 999px;
+    border-radius: 7px;
   }
 
   .pill-nav__logo-link {
@@ -123,7 +123,7 @@
     min-width: 0;
     height: var(--pn-h);
     padding: var(--pn-pad);
-    border-radius: 999px;
+    border-radius: 10px;
     box-sizing: border-box;
   }
 
@@ -159,7 +159,7 @@
     height: 100%;
     padding: 0 var(--pn-x);
     border: 0;
-    border-radius: 999px;
+    border-radius: 7px;
     background: none;
     color: var(--pn-text);
     font-family: inherit;
@@ -173,7 +173,7 @@
     outline: none;
     overflow: hidden;
     isolation: isolate;
-    transition: color 0.25s ease;
+    transition: color 140ms ease;
   }
 
   .pill-nav__slot[data-lit] .pill-nav__item,
@@ -190,6 +190,11 @@
     background: var(--pn-tile);
     box-shadow: var(--pn-tile-rim);
     color: var(--pn-strong);
+  }
+
+  .pill-nav__item:hover:not([aria-selected='true'], [aria-current]) {
+    background: var(--accent-tint);
+    color: var(--accent);
   }
 
   .pill-nav__item:focus-visible,
@@ -268,9 +273,9 @@
     bottom: 0;
     left: 0;
     width: 0;
-    border-radius: 999px;
+    border-radius: 7px;
     background: var(--pn-pill);
-    box-shadow: var(--pn-pill-shadow);
+    box-shadow: none;
     opacity: 0;
     pointer-events: none;
     transform-origin: 50% 50%;
@@ -345,7 +350,7 @@
     height: var(--pn-h);
     padding: 0;
     border: 0;
-    border-radius: 999px;
+    border-radius: 7px;
     color: var(--pn-strong);
     font-family: inherit;
     font-size: inherit;
@@ -406,8 +411,8 @@
     border-radius: 2px;
     background: currentColor;
     transition:
-      transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-      top 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+      top 0.16s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .pill-nav__line--top {
@@ -496,7 +501,7 @@
   .pill-nav__row[aria-current],
   .pill-nav__row[aria-selected='true'] {
     background: var(--pn-pill);
-    box-shadow: var(--pn-pill-shadow);
+    box-shadow: none;
     color: var(--pn-pill-ink);
   }
 

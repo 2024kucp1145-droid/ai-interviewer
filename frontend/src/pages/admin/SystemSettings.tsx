@@ -43,7 +43,7 @@ export function SystemSettings({ model }: { model: AdminConsoleModel }) {
               <div className="rounded-[8px] border border-[var(--border)] bg-[var(--bg)] p-3">
                 <p className="text-[var(--muted)]">Node Runtime</p>
                 <p className="mt-1 font-semibold">
-                  {diagnostics?.runtime?.nodeVersion || '—'} ·{' '}
+                  {diagnostics?.runtime?.nodeVersion || 'N/A'} ·{' '}
                   {diagnostics?.runtime?.memoryHeapMb ?? 0} MB heap
                 </p>
               </div>

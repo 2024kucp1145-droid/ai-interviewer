@@ -223,8 +223,8 @@ const PillNav = ({
   size = 'md',
   surface = 'glass',
   itemStyle = 'pill',
-  hoverEffect = 'fill',
-  indicator = 'dot',
+  hoverEffect = 'none',
+  indicator = 'pill',
   accent = false,
   fullWidth = false,
   tabs = false,
@@ -234,7 +234,7 @@ const PillNav = ({
   textColor,
   bounce = 0.3,
   stretch = 0.5,
-  intro = true,
+  intro = false,
   collapse = 'auto',
   collapsedLabel,
   onMenuToggle,
@@ -422,7 +422,7 @@ const PillNav = ({
         const half = (width * scale) / 2;
         const center = (state.x0 + state.x1) / 2;
         const inset = (trackHeight * (1 - scale * squash)) / 2;
-        ink.style.clipPath = `inset(${inset}px ${Math.max(0, trackWidth - center - half)}px ${inset}px ${Math.max(0, center - half)}px round ${trackHeight / 2}px)`;
+        ink.style.clipPath = `inset(${inset}px ${Math.max(0, trackWidth - center - half)}px ${inset}px ${Math.max(0, center - half)}px round 7px)`;
         ink.style.opacity = `${state.alpha}`;
       }
       if (dot) {
@@ -750,7 +750,7 @@ const PillNav = ({
       if (reduce || !panel.animate) return undefined;
       running.push(
         panel.animate([{ clipPath: start }, { clipPath: end }], {
-          duration: 520,
+          duration: 160,
           easing: EASE_OUT,
         }),
       );
@@ -762,7 +762,7 @@ const PillNav = ({
               { opacity: 0, transform: 'translateY(-8px)' },
               { opacity: 1, transform: 'translateY(0)' },
             ],
-            { duration: 380, delay: 80 + index * 35, easing: EASE_OUT, fill: 'backwards' },
+            { duration: 140, delay: index * 10, easing: EASE_OUT, fill: 'backwards' },
           ),
         );
       });
@@ -772,7 +772,7 @@ const PillNav = ({
         return undefined;
       }
       const morph = panel.animate([{ clipPath: end }, { clipPath: start }], {
-        duration: 340,
+        duration: 130,
         easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
         fill: 'forwards',
       });

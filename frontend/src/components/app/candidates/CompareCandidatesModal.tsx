@@ -70,7 +70,7 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
                 <td className="p-3 font-mono text-xs text-[var(--muted)]">Overall Score</td>
                 {candidates.map((c) => (
                   <td key={c.interview_id} className="p-3 font-display text-[26px] tabular-nums">
-                    {typeof c.score === 'number' ? `${c.score}/100` : '—'}
+                    {typeof c.score === 'number' ? `${c.score}/100` : 'N/A'}
                   </td>
                 ))}
               </tr>
@@ -86,7 +86,7 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
                 <td className="p-3 font-mono text-xs text-[var(--muted)]">Duration</td>
                 {candidates.map((c) => (
                   <td key={c.interview_id} className="p-3 font-mono text-[12px]">
-                    {c.duration_seconds ? `${(c.duration_seconds / 60).toFixed(1)} min` : '—'}
+                    {c.duration_seconds ? `${(c.duration_seconds / 60).toFixed(1)} min` : 'N/A'}
                   </td>
                 ))}
               </tr>
@@ -124,7 +124,7 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
                       <td key={c.interview_id} className="p-3 font-mono text-[12px] tabular-nums">
                         {found && typeof found.score === 'number'
                           ? `${found.score}/${found.max_score || 5}`
-                          : '—'}
+                          : 'N/A'}
                       </td>
                     );
                   })}
@@ -137,7 +137,7 @@ export function CompareCandidatesModal({ candidates, onClose }: CompareCandidate
                     key={c.interview_id}
                     className="p-3 text-[12px] leading-[1.5] text-[var(--muted)]"
                   >
-                    {c.summary || c.report?.hiring_clarification || '—'}
+                    {c.summary || c.report?.hiring_clarification || 'No summary'}
                   </td>
                 ))}
               </tr>

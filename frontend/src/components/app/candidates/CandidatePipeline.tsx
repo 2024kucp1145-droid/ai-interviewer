@@ -17,7 +17,7 @@ const GROUPS = [
 
 const finished = (row: EnrichedInterviewRow) =>
   ['completed', 'report_ready', 'disqualified'].includes(row.state);
-const scoreText = (row: EnrichedInterviewRow) => (row.score == null ? '—' : `${row.score}/100`);
+const scoreText = (row: EnrichedInterviewRow) => (row.score == null ? 'N/A' : `${row.score}/100`);
 const roomUrl = (token: string) =>
   new URL(`/interview/${encodeURIComponent(token)}`, window.location.origin).href;
 

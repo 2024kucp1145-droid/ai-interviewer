@@ -8,7 +8,7 @@ const ROLE_PRESETS = [
     label: 'Backend Node.js',
     duration: '15 min',
     mode: 'Voice + Blind IDE',
-    prompt: 'Senior Backend Engineer — Node.js, PostgreSQL & Distributed Caching',
+    prompt: 'Senior Backend Engineer, Node.js, PostgreSQL & Distributed Caching',
     topics: ['Rate Limiter', 'SQL Indexing', 'Event Loop'],
     probe:
       'How would you avoid hot-key contention when enforcing a distributed token bucket at 50k RPS?',
@@ -18,7 +18,7 @@ const ROLE_PRESETS = [
     label: 'React & UI',
     duration: '15 min',
     mode: 'Voice + Live DOM',
-    prompt: 'Senior Frontend Engineer — React 19, Tailwind CSS & State Perf',
+    prompt: 'Senior Frontend Engineer, React 19, Tailwind CSS & State Perf',
     topics: ['React Fiber', 'Core Web Vitals', 'Accessibility'],
     probe:
       'Explain how you isolate frequent state updates so sibling components never re-render needlessly.',
@@ -27,8 +27,8 @@ const ROLE_PRESETS = [
     id: 'dsa',
     label: 'Python & DSA',
     duration: '20 min',
-    mode: '4,111+ LeetCode Bank',
-    prompt: 'Software Engineer — Python Algorithms, Graphs & Complexity Analysis',
+    mode: 'Coding questions',
+    prompt: 'Software Engineer, Python Algorithms, Graphs & Complexity Analysis',
     topics: ['Sliding Window', 'Dijkstra', 'O(n) Hash'],
     probe:
       'Walk through the memory-versus-latency tradeoff if the stream can no longer fit in RAM.',
@@ -38,7 +38,7 @@ const ROLE_PRESETS = [
     label: 'System Design',
     duration: '25 min',
     mode: 'Architecture Voice Screen',
-    prompt: 'Staff Engineer — Multi-Region WebSocket & Webhook Ingestion',
+    prompt: 'Staff Engineer, Multi-Region WebSocket & Webhook Ingestion',
     topics: ['Backpressure', 'Idempotency', 'DLQ Replay'],
     probe:
       'How do you guarantee ordered delivery per tenant when downstream webhooks start timing out?',
@@ -48,7 +48,7 @@ const ROLE_PRESETS = [
     label: 'SQL & Data',
     duration: '15 min',
     mode: 'PostgreSQL Query Judge',
-    prompt: 'Data & Analytics Engineer — Postgres Window Functions & Partitioning',
+    prompt: 'Data & Analytics Engineer, Postgres Window Functions & Partitioning',
     topics: ['CTEs', 'EXPLAIN ANALYZE', 'BRIN Index'],
     probe:
       'When does a partial index outperform a composite B-tree on append-only telemetry tables?',
@@ -103,11 +103,11 @@ export default function AiInterviewOperatorHub() {
           </span>
         </div>
 
-        <div className="flex items-center gap-1 rounded-full border border-[#3a1306]/12 bg-white p-0.5 dark:border-[#ffe8d6]/12 dark:bg-[#120804]">
+        <div className="flex items-center gap-1 rounded-lg border border-[#3a1306]/12 bg-white p-0.5 dark:border-[#ffe8d6]/12 dark:bg-[#120804]">
           <button
             type="button"
             onClick={() => launchTab('code')}
-            className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#2a150d] cursor-pointer"
+            className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#2a150d] cursor-pointer"
           >
             <Code2 size={12} className="text-[#e8551a] dark:text-[#ff834f]" />
             <span>Code</span>
@@ -115,7 +115,7 @@ export default function AiInterviewOperatorHub() {
           <button
             type="button"
             onClick={() => launchTab('voice')}
-            className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#2a150d] cursor-pointer"
+            className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#2a150d] cursor-pointer"
           >
             <Mic size={12} className="text-[#e8551a] dark:text-[#ff834f]" />
             <span>Voice</span>
@@ -123,7 +123,7 @@ export default function AiInterviewOperatorHub() {
           <button
             type="button"
             onClick={() => launchTab('scorecard')}
-            className="flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#2a150d] cursor-pointer"
+            className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#4e2b1e] hover:bg-[#fdf1e4] dark:text-[#fff8f1] dark:hover:bg-[#2a150d] cursor-pointer"
           >
             <Award size={12} className="text-[#e8551a] dark:text-[#ff834f]" />
             <span>Rubric</span>
@@ -168,7 +168,7 @@ export default function AiInterviewOperatorHub() {
         <button
           type="button"
           onClick={openTrialWithPreset}
-          className="rounded-full bg-[#241008] px-3 py-1.5 text-xs font-semibold text-[#fff8f1] hover:bg-[#3a1a0d] dark:bg-[#ff6a2b] dark:text-[#1a0a04] dark:hover:bg-[#ff834f] transition cursor-pointer whitespace-nowrap"
+          className="rounded-lg bg-[#241008] px-3 py-1.5 text-xs font-semibold text-[#fff8f1] hover:bg-[#3a1a0d] dark:bg-[#ff6a2b] dark:text-[#1a0a04] dark:hover:bg-[#ff834f] transition cursor-pointer whitespace-nowrap"
         >
           Use Blueprint &rarr;
         </button>

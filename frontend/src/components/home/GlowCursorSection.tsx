@@ -22,7 +22,7 @@ const CAPABILITY_CARDS = [
   {
     id: 'code-judge',
     icon: 'bi-terminal-fill',
-    badge: '4,111+ Problems',
+    badge: 'Coding questions',
     caption: 'Click to inspect Compiler specs',
     title: 'Live Multi-Language Judge',
     imageSrc: '/img/mpl-hero-stage.jpg',

@@ -145,7 +145,7 @@ export function JobsKanbanBoard({
           onClick={() => (window as any).openQuestionBankModal?.()}
         >
           <BookOpen className="size-4 text-primary" />
-          <span>4,111+ LeetCode Questions</span>
+          <span>Coding questions</span>
         </Button>
         <Button
           type="button"

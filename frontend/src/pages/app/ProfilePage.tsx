@@ -146,11 +146,11 @@ function WorkspaceBilling({ orgId }: { orgId?: string }) {
           <dl className="r1-credit-summary">
             <div>
               <dt>Available credits</dt>
-              <dd>{billing.creditsRemaining?.toLocaleString() ?? '—'}</dd>
+              <dd>{billing.creditsRemaining?.toLocaleString() ?? 'N/A'}</dd>
             </div>
             <div>
               <dt>Used for completed interviews</dt>
-              <dd>{billing.creditsUsed?.toLocaleString() ?? '—'}</dd>
+              <dd>{billing.creditsUsed?.toLocaleString() ?? 'N/A'}</dd>
             </div>
           </dl>
           <Details
@@ -208,7 +208,7 @@ function WorkspaceBilling({ orgId }: { orgId?: string }) {
 
 export function ProfilePage() {
   useDocumentHead({
-    title: 'Recruiter profile — FlexHire',
+    title: 'Recruiter profile | FlexHire',
     description: 'Your contact details, organization, and workspace billing.',
   });
   const { user, org } = useAuth();

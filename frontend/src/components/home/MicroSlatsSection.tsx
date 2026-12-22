@@ -120,7 +120,7 @@ export function MicroSlatsSection() {
               flexShrink: 0,
             }}
           />
-          <span>Autonomous Screening &middot; 4,111+ Problems</span>
+          <span>Autonomous Screening &middot; Coding questions</span>
         </div>
 
         <h2

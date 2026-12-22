@@ -38,7 +38,7 @@ export function SiteFooter() {
             </p>
             <div className="site-footer-status">
               <span className="site-footer-status-dot" aria-hidden="true" />
-              <span>Voice AI &amp; Code Sandbox Operational &middot; 99.9% SLA</span>
+              <span>Voice interviews &amp; coding exercises</span>
             </div>
             <a href="/?trial=1" className="site-footer-cta-btn">
               <span>Claim 10 Free Rounds</span>
@@ -102,7 +102,7 @@ export function SiteFooter() {
           <div>
             &copy; 2026 FlexHire &middot; All Rights Reserved &middot; AES-256-GCM Encrypted
           </div>
-          <div>4,111+ LeetCode Bank &middot; USD &amp; INR</div>
+          <div>Coding questions &middot; USD &amp; INR</div>
         </div>
       </div>
     </footer>
@@ -424,7 +424,7 @@ export function ShareMicroStrip() {
           <StatusMark
             status="done"
             strike={false}
-            label="Verified Dossier"
+            label="Interview scorecard"
             color={palette.accent}
             doneColor={palette.success}
           />

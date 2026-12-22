@@ -40,7 +40,7 @@ export const DEMOS: Demo[] = [
       brand: 'maison',
       brandSub: 'lune',
       letters: 'ML',
-      answer: 'We got you.',
+      answer: 'Create an interview.',
       questions: qs(
         'Nothing to wear?',
         'Need a new look?',
@@ -86,7 +86,7 @@ export const DEMOS: Demo[] = [
       brand: 'pulse',
       brandSub: 'gym',
       letters: 'P',
-      answer: 'We got you.',
+      answer: 'Create an interview.',
       questions: qs('Need a plan?', 'Need motivation?', 'Short on time?', 'New to lifting?'),
       tagline: 'Coaching · Classes · Open 5am to midnight',
       link: { label: 'pulsegym.fit', href: '#' },

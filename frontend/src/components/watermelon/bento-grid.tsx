@@ -82,7 +82,7 @@ export const WatermelonBentoGrid: React.FC = () => {
       >
         <div>
           <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#c94410] dark:bg-[#ff6a2b]/15 dark:text-[#ffb088] uppercase">
-            Vision Lock &middot; 99.8%
+            Camera check
           </div>
           <h3 className="m-0 text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
             Zero-Paste Proctoring
@@ -120,8 +120,7 @@ export const WatermelonBentoGrid: React.FC = () => {
             Real Multi-Lang Execution
           </h3>
           <p className="mt-1.5 mb-0 text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-            Compile &amp; score solutions across public + hidden edge suites across 4,111+ LeetCode
-            problems.
+            Run solutions against public and hidden test cases.
           </p>
         </div>
 
@@ -148,14 +147,13 @@ export const WatermelonBentoGrid: React.FC = () => {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-md">
             <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-orange-50 px-2.5 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[#c94410] dark:bg-[#ff6a2b]/15 dark:text-[#ffb088] uppercase">
-              <FileCheck2 size={11} /> 30-Sec Scorecard
+              <FileCheck2 size={11} /> Example scorecard
             </div>
             <h3 className="m-0 text-lg font-bold tracking-tight text-zinc-950 dark:text-white">
-              Quote-backed hiring dossiers with zero hallucination
+              Review the answers behind each score
             </h3>
             <p className="mt-1.5 mb-0 text-xs sm:text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-              Every rubric point cites verbatim audio quotes &amp; actual execution traces, exported
-              as clean PDF or signed HMAC webhooks.
+              Read candidate responses alongside their skills assessment and coding results.
             </p>
           </div>
           <div className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-50 px-3 py-1.5 font-mono text-xs font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300">
@@ -177,13 +175,13 @@ export const WatermelonBentoGrid: React.FC = () => {
               AUDIO QUOTES
             </div>
             <div className="font-mono text-sm font-extrabold text-zinc-950 dark:text-white">
-              100% Verified
+              View quotes
             </div>
           </div>
           <div>
-            <div className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">TURNAROUND</div>
+            <div className="font-mono text-[10px] text-zinc-500 dark:text-zinc-400">FORMAT</div>
             <div className="font-mono text-sm font-extrabold text-zinc-950 dark:text-white">
-              28 Seconds
+              PDF
             </div>
           </div>
         </div>

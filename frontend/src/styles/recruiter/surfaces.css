@@ -11,3 +11,24 @@
 .r1-workspace .r1-workbench-role {
   background: var(--paper-green);
 }
+
+:is(.r1-workspace, .fh-admin) .magic-bento__card {
+  --mb-radius: 12px;
+  box-shadow: 0 1px 2px rgb(10 35 24 / 5%);
+}
+:is(.r1-workspace, .fh-admin, .fh-interview) :is(button, a, select, input, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+:is(.r1-workspace, .fh-admin) table {
+  font-variant-numeric: tabular-nums;
+}
+:is(.r1-workspace, .fh-admin) tbody tr:focus-within {
+  background-color: var(--surface-subtle);
+}
+@media (max-width: 640px) {
+  :is(.r1-workspace, .fh-admin, .fh-interview)
+    :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+    font-size: 16px;
+  }
+}

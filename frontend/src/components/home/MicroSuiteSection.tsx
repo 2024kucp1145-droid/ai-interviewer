@@ -1726,7 +1726,7 @@ export function MicroSuiteSection() {
                     'Verify code diffs!',
                     'Almost got it...',
                   ]}
-                  onDodge={(n) => setDodgeStatus(`Dodged ${n}x — structured review enforced`)}
+                  onDodge={(n) => setDodgeStatus(`Dodged ${n} times. Structured review enabled.`)}
                   onCatch={() => setDodgeStatus('Override unlocked cleanly!')}
                 >
                   <button

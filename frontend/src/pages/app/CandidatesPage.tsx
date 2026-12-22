@@ -36,7 +36,7 @@ const TIER_ORDER: Record<string, number> = {
 
 export function CandidatesPage() {
   useDocumentHead({
-    title: 'Candidates and results — FlexHire Workspace',
+    title: 'Candidates and results | FlexHire Workspace',
     description:
       'Find candidates by role, compare their interviews, and open their scorecards and transcripts.',
   });
@@ -240,7 +240,7 @@ export function CandidatesPage() {
             size="sm"
             surface="solid"
             itemStyle="text"
-            hoverEffect="glide"
+            hoverEffect="none"
             indicator="pill"
             accent
             intro={false}
@@ -428,7 +428,7 @@ export function CandidatesPage() {
                 size="sm"
                 surface="solid"
                 itemStyle="text"
-                hoverEffect="glide"
+                hoverEffect="none"
                 indicator="pill"
                 accent
                 intro={false}
@@ -593,7 +593,7 @@ export function CandidatesPage() {
                               ? `${row.score}`
                               : row.state === 'disqualified'
                                 ? '0'
-                                : '—'}
+                                : 'N/A'}
                           </span>
                           <span className="font-mono text-[12px] text-[var(--muted)]"> / 100</span>
                         </div>
@@ -693,7 +693,7 @@ export function CandidatesPage() {
                         {row.job_title || 'Screen'}
                       </td>
                       <td className="px-4 py-3.5 font-mono font-semibold tabular-nums">
-                        {typeof row.score === 'number' ? `${row.score}/100` : '—'}
+                        {typeof row.score === 'number' ? `${row.score}/100` : 'N/A'}
                       </td>
                       <td className="px-4 py-3.5 font-mono text-xs uppercase">
                         <span className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-2.5 py-0.5">
@@ -708,7 +708,7 @@ export function CandidatesPage() {
                             className="inline-flex items-center gap-1 rounded-[6px] border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1.5 font-mono text-[12px] hover:border-[var(--border-strong)]"
                           >
                             <Eye className="h-3.5 w-3.5" />
-                            Dossier
+                            View scorecard
                           </button>
                           <button
                             type="button"

@@ -88,7 +88,7 @@ const THEME_STORAGE_PREF = 'flexhire_theme_pref';
 const LANG_STORAGE_KEY = 'flexhire_language';
 
 function formatDateTime(iso?: string | null) {
-  if (!iso) return '—';
+  if (!iso) return 'Not set';
   const normalized = iso.includes('T') ? iso : `${iso.replace(' ', 'T')}Z`;
   const d = new Date(normalized);
   if (Number.isNaN(d.getTime())) return iso;
@@ -111,7 +111,7 @@ function formatActionLabel(action: string) {
 
 export function SettingsPage() {
   useDocumentHead({
-    title: 'Settings — FlexHire',
+    title: 'Settings | FlexHire',
     description:
       'Manage appearance, language preferences, HR team invites, activity history, and session sign out.',
   });
