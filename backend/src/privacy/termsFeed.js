@@ -5,4 +5,4 @@ export const termsFeed = `<!-- Privacy Consent by TermsFeed (https://www.termsfe
 <!-- End Privacy Consent by TermsFeed (https://www.termsfeed.com) -->`;
 
 export const privacyLink = `<a href="${policy.url}" style="color:inherit;text-decoration:underline" target="_blank" rel="noopener noreferrer">Privacy Policy</a>`;
-export const privacyFooter = `<footer style="margin-top:1rem;text-align:center;font-size:14px">${privacyLink}</footer>`;
+export const privacyFooter = `<footer style="margin-top:1rem;text-align:center;font-size:14px">${privacyLink} · <a href="${policy.terms}" target="_blank" rel="noopener noreferrer" style="color:inherit">Terms and Conditions</a> · <button type="button" class="termsfeed-pc1-open-privacy-preferences" style="background:none;border:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer">Cookie settings</button></footer>`;

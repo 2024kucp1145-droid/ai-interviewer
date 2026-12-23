@@ -52,7 +52,7 @@ export const mainDefaults: Record<string, MainCopy & { name: string }> = {
     summary: '',
     content: '',
   },
-  '/terms': { name: 'Terms', title: 'Terms of Service', summary: '', content: '' },
+  '/terms': { name: 'Terms', title: 'Terms and Conditions', summary: '', content: '' },
 };
 export function useMainPage(path: string) {
   const config = useSiteConfig();

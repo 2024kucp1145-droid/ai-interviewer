@@ -5,7 +5,10 @@ const ORG_KEY = 'roundone_auth_org';
 
 export function getStoredToken(): string | null {
   try {
-    return localStorage.getItem(TOKEN_KEY) || localStorage.getItem('token');
+    const handle = localStorage.getItem(TOKEN_KEY);
+    if (handle?.startsWith('fh-workspace-')) return handle;
+    clearStoredSession();
+    return null;
   } catch {
     return null;
   }
@@ -33,17 +36,12 @@ export async function authorizedDownload(url: string, fallbackFilename: string):
   URL.revokeObjectURL(objectUrl);
 }
 
-export function setStoredSession(token: string, user: unknown, org: unknown): void {
-  try {
-    localStorage.setItem(TOKEN_KEY, token);
-    localStorage.setItem('token', token);
-    if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
-    if (org) localStorage.setItem(ORG_KEY, JSON.stringify(org));
-  } catch {
-    // Ignore storage quota errors cleanly
-  }
+export function setStoredSession(token: string): void {
+  localStorage.removeItem('token');
+  localStorage.removeItem(USER_KEY);
+  localStorage.removeItem(ORG_KEY);
+  localStorage.setItem(TOKEN_KEY, token);
 }
-
 export function clearStoredSession(): void {
   try {
     localStorage.removeItem(TOKEN_KEY);
@@ -52,15 +50,6 @@ export function clearStoredSession(): void {
     localStorage.removeItem(ORG_KEY);
   } catch {
     // Ignore storage access errors cleanly
-  }
-}
-
-export function readStoredJson<T>(key: 'user' | 'org'): T | null {
-  try {
-    const raw = localStorage.getItem(key === 'user' ? USER_KEY : ORG_KEY);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
   }
 }
 

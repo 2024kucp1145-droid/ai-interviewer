@@ -68,13 +68,31 @@ export async function getSupabaseBrowserClient(
   const key = JSON.stringify([config.supabaseUrl, config.supabaseAnonKey, admin]);
   const existing = clients.get(key);
   if (existing) return { client: existing, config };
+  const storageKey = admin ? 'roundone_admin_provider_session' : 'roundone_supabase_session';
+  localStorage.removeItem(storageKey);
+  const transient = new Map<string, string>();
   const clientInstance = createClient(config.supabaseUrl, config.supabaseAnonKey, {
     auth: {
       flowType: 'pkce',
       detectSessionInUrl: admin === /^\/admin(?:\.html)?\/?$/.test(window.location.pathname),
       persistSession: true,
-      autoRefreshToken: true,
-      storageKey: admin ? 'roundone_admin_provider_session' : 'roundone_supabase_session',
+      autoRefreshToken: false,
+      storageKey,
+      // Only the short-lived PKCE verifier needs to survive recruiter OAuth navigation.
+      storage: {
+        getItem: (key) =>
+          admin || key.endsWith('-code-verifier')
+            ? sessionStorage.getItem(key)
+            : (transient.get(key) ?? null),
+        setItem: (key, value) => {
+          if (admin || key.endsWith('-code-verifier')) sessionStorage.setItem(key, value);
+          else transient.set(key, value);
+        },
+        removeItem: (key) => {
+          sessionStorage.removeItem(key);
+          transient.delete(key);
+        },
+      },
     },
   });
 

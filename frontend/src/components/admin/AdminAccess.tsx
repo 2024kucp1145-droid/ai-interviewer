@@ -1,4 +1,5 @@
-import { PrivacyLink } from '@/components/layout/PrivacyLink';
+import { registerDevice } from '@/lib/devices';
+import { PrivacyLink, PrivacyFooter } from '@/components/layout/PrivacyLink';
 import { AdminProgress } from './AdminProgress';
 import { Copy, MailPlus, ShieldCheck, RefreshCw } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -182,7 +183,7 @@ export function AdminCode({
                   tokenOverride: mfa.ticket,
                   body: JSON.stringify({ code }),
                 });
-                onVerified(result.token);
+                onVerified(await registerDevice('admin', result.token));
               } else if (reference) {
                 const result = await apiFetch<MfaStep & { token?: string }>(
                   '/api/admin/auth/verify-code',
@@ -192,7 +193,7 @@ export function AdminCode({
                   },
                 );
                 if (result.token) {
-                  onVerified(result.token);
+                  onVerified(await registerDevice('admin', result.token));
                   return;
                 }
                 setCode('');
@@ -298,9 +299,7 @@ export function AdminCode({
             Back to sign in
           </button>
         </form>
-        <footer>
-          <PrivacyLink />
-        </footer>
+        <PrivacyFooter />
       </MagicBentoPanel>
     </main>
   );

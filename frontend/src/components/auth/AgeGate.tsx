@@ -1,4 +1,4 @@
-import { PrivacyLink } from '@/components/layout/PrivacyLink';
+import { PrivacyLink, TermsLink, CookieSettings } from '@/components/layout/PrivacyLink';
 import { useEffect, useState, useRef, type ReactNode } from 'react';
 import { ShieldCheck, Loader2 } from 'lucide-react';
 import { apiFetch, ApiError } from '@/lib/api';
@@ -277,9 +277,10 @@ export function AgeGate({ kind, jobId, invitation, onAllowed, onExit }: Props) {
             Try again
           </button>
         )}
-        <footer className="flex justify-between text-xs text-[var(--accent)]">
+        <footer className="flex flex-wrap gap-3 justify-between text-xs text-[var(--accent)]">
           <PrivacyLink className="underline" />
           {onExit && <button onClick={onExit}>Sign out</button>}
+          <TermsLink /> <CookieSettings />
         </footer>
       </div>
     </section>

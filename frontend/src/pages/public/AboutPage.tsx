@@ -1,4 +1,4 @@
-import { PrivacyLink } from '@/components/layout/PrivacyLink';
+import { PrivacyLink, TermsLink } from '@/components/layout/PrivacyLink';
 import { useMainPage, pageMeta, mainDefaults } from '@/lib/mainPages';
 import { Link } from 'react-router-dom';
 import { ArrowRight, AudioLines, FileCheck2, ListChecks } from 'lucide-react';
@@ -127,7 +127,7 @@ export function AboutPage() {
             support@flexhire.live
           </a>
           <PrivacyLink />
-          <Link to="/terms">Terms of service</Link>
+          <TermsLink />
           <Link to="/careers">Open roles</Link>
         </section>
       </article>

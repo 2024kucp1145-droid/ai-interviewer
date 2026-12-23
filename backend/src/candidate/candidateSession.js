@@ -10,11 +10,11 @@ function candidateSigningKey() {
     .update('roundone.candidate-profile.v1')
     .digest();
 }
-export function issueCandidateSession(email) {
+export function issueCandidateSession(email, expiresIn = '30m') {
   return jwt.sign({ email }, candidateSigningKey(), {
     algorithm: 'HS256',
     audience: 'candidate-profile',
-    expiresIn: '30m',
+    expiresIn,
   });
 }
 export function readCandidateSession(token) {

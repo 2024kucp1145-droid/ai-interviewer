@@ -1,4 +1,4 @@
-import { PrivacyLink } from '@/components/layout/PrivacyLink';
+import { PrivacyLink, TermsLink } from '@/components/layout/PrivacyLink';
 import notice from '../../../../backend/src/interview/notice.json';
 import { questionCount } from '@/components/shared/QuestionCount';
 import { ArrowRight, FileUp, Loader2 } from 'lucide-react';
@@ -33,7 +33,6 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
               {session?.job_title || 'Interview'} · {questionCount(session?.max_questions)}{' '}
               questions · Up to {session?.max_minutes || 15} minutes.
             </p>
-
             <section
               aria-label="How your interview works"
               className="mt-5 divide-y divide-[var(--border)]"
@@ -45,7 +44,11 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
                 </div>
               ))}
             </section>
-            <PrivacyLink className="text-sm underline" />
+            <PrivacyLink className="text-sm underline" /> · <TermsLink />
+            <p className="mt-3 text-sm">
+              Ask the hiring team how long they keep your interview. To request deletion, open
+              Privacy &amp; security in My interview reports.
+            </p>
             {/* Resume upload */}
             <div className="mt-6 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -97,7 +100,6 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
                 </p>
               )}
             </div>
-
             {/* Consent Checkbox */}
             <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-[10px] border border-[var(--border)] p-4">
               <input
@@ -115,11 +117,9 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
                 .
               </span>
             </label>
-
             {errorMsg && (
               <p className="mt-4 text-[13px] text-[var(--status-red-text)]">{errorMsg}</p>
             )}
-
             <div className="mt-6 flex flex-wrap justify-end gap-3">
               <button
                 type="button"

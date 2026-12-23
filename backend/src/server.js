@@ -1,3 +1,4 @@
+import { devices, resolveDevice } from './privacy/devices.js';
 import 'dotenv/config';
 import { monitor } from './incidents/monitor.js';
 import { registerBrowserReports } from './incidents/routes.js';
@@ -126,6 +127,8 @@ app.use(async (req, res, next) => {
   }
 });
 
+app.use(resolveDevice);
+app.use('/api/devices', devices);
 app.use('/api/candidate', candidateRouter);
 
 // Sliding-window rate limiters on sensitive auth, public, compiler & TTS routes

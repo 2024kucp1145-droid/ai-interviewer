@@ -1,3 +1,5 @@
+import { getStoredToken } from '@/lib/api';
+import { suggestions } from '@/lib/devices';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -238,6 +240,8 @@ export function OverviewPage() {
   const totalTokens =
     (usage?.stats?.total_input_tokens || 0) + (usage?.stats?.total_output_tokens || 0);
 
+  const handle = getStoredToken();
+  const lastPage = handle && suggestions(handle) ? localStorage.getItem('fh.last.' + handle) : null;
   return (
     <RecruiterShell
       title="Hiring overview"
@@ -256,6 +260,11 @@ export function OverviewPage() {
         )
       }
     >
+      {lastPage && /^\/app\/(interviews|candidates|templates|billing|settings)$/.test(lastPage) && (
+        <Link className="mb-3 inline-block text-sm underline" to={lastPage}>
+          Continue to {lastPage.split('/').pop()} →
+        </Link>
+      )}
       <HiringWorkshop
         jobs={jobs}
         loading={rolesLoading}

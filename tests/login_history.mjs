@@ -4,7 +4,20 @@ import assert from 'node:assert/strict';
 export async function testLoginHistory({ call, db, email, token }) {
   const { deviceInfo, recordLogin } =
     await import('../backend/src/services/security/loginHistory.js');
-  const { issueDirectAdminSession } = await import('../backend/src/admin/adminAccess.js');
+  const { signToken } = await import('../backend/src/auth/auth.js');
+  const { teamRows } = await import('../backend/src/admin/adminTeam.js');
+  async function fixtureSession(user) {
+    const challenge = 'history-' + user.id;
+    const session = 'test-' + user.id;
+    await teamRows(
+      'INSERT INTO admin_access(id,email,admin_id,permission,attempts,expires,session_id) VALUES(?,?,?,?,0,?,?) RETURNING id',
+      [challenge, user.email, user.id, user.id, Date.now() + 60000, session],
+    );
+    return signToken(
+      { ...user, role: 'superadmin', type: 'admin_session', challenge, session, mfa: true },
+      '1m',
+    );
+  }
   const { issueCandidateSession } = await import('../backend/src/candidate/candidateSession.js');
   const android =
     'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36';
@@ -47,14 +60,14 @@ export async function testLoginHistory({ call, db, email, token }) {
   const account = makeAdmin('owner');
   process.env.ADMIN_EMAIL = account.email;
   try {
-    const owner = await issueDirectAdminSession(account);
+    const owner = await fixtureSession(account);
     for (const permission of ['administrator', 'developer']) {
       const admin = makeAdmin(permission);
       db.prepare('INSERT INTO admin_team(email,permission) VALUES(?,?)').run(
         admin.email,
         permission,
       );
-      const session = await issueDirectAdminSession(admin);
+      const session = await fixtureSession(admin);
       await call('/api/admin/auth/me', 200, null, session);
       await call(url, 403, null, session);
     }

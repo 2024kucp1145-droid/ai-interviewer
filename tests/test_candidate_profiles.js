@@ -93,7 +93,21 @@ test('candidate mailbox, tenant scope and final-report publication', async (t) =
     0,
   );
 
-  const owner = signToken({ org_id: 'org-a', role: 'recruiter' });
+  // Exercise checkout and report authorization with real verified test memberships.
+  const { ready, subject } = await load('privacy/store.js');
+  await ready();
+  function member(org_id) {
+    const id = 'member-' + org_id;
+    const email = id + '@example.test';
+    db.prepare(
+      "INSERT INTO users(id,org_id,email,password_hash,role,org_role,is_verified,approval_status) VALUES(?,?,?,'unused','recruiter','owner',1,'approved')",
+    ).run(id, org_id, email);
+    db.prepare(
+      "INSERT INTO flexhire_age(subject,state,scope,updated) VALUES(?,'adult','workspace',?)",
+    ).run(subject('workspace', id), Date.now());
+    return signToken({ id, email, org_id, role: 'recruiter' });
+  }
+  const owner = member('org-a');
   const catalog = await (await call('/billing/pricing')).json();
   assert.deepEqual(
     catalog.subscriptionPlans.map((p) => p.label),
@@ -115,7 +129,7 @@ test('candidate mailbox, tenant scope and final-report publication', async (t) =
     assert.equal(order.plan_id, plan.id);
     assert.equal(order.status, 'pending');
   }
-  const wrongOrg = signToken({ org_id: 'org-b', role: 'recruiter' });
+  const wrongOrg = member('org-b');
   const review = {
     outcome: 'rejected',
     feedback: 'Practice joining tables with duplicate keys.',

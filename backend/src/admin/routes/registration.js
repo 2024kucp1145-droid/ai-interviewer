@@ -1,6 +1,5 @@
-import { recordLogin } from '../../services/security/loginHistory.js';
 import { adminSeatCondition, ownerAddress } from '../adminTeam.js';
-import { pendingAdmin, issueDirectAdminSession } from '../adminAccess.js';
+import { pendingAdmin } from '../adminAccess.js';
 import { validInvitation, registerInvitedAdmin } from '../adminInvitations.js';
 import crypto from 'crypto';
 import { adminStore } from '../../db/adminStore.js';
@@ -51,7 +50,7 @@ export function registerRegistrationRoutes(
 
   /**
    * Direct Invited Admin Join: Validate invite code + email + name + password,
-   * create the admin account, and return a live admin_session token immediately (no extra OTP/admin code).
+   * create the admin account, and require the same access code and MFA as any other admin.
    */
   adminRouter.post('/auth/register-direct', async (req, res) => {
     const ipKey = `reg_${req.ip}`;
@@ -134,8 +133,7 @@ export function registerRegistrationRoutes(
         admin_uid: adminUid,
         role: 'superadmin',
       };
-      const token = await issueDirectAdminSession(adminProfilePayload);
-      await recordLogin(req, adminProfilePayload, 'Admin', token);
+      const token = pendingAdmin(adminProfilePayload);
       const profileToken = createSignedAdminProfileReceipt(adminProfilePayload);
 
       res.json({

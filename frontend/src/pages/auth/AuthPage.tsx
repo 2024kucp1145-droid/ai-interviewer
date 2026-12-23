@@ -1,6 +1,6 @@
-import { PrivacyLink } from '@/components/layout/PrivacyLink';
+import { PrivacyLink, TermsLink, CookieSettings } from '@/components/layout/PrivacyLink';
 import { useEffect, useState, type FormEvent } from 'react';
-import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -52,6 +52,8 @@ export function AuthPage() {
   const [searchParams] = useSearchParams();
   const {
     isAuthenticated,
+    user,
+    signOut,
     loading,
     supabaseConfig,
     signInWithSupabasePassword,
@@ -68,7 +70,9 @@ export function AuthPage() {
       : 'magic';
   const [method, setMethod] = useState<MethodTab>(defaultMethod);
 
-  const [email, setEmail] = useState(() => searchParams.get('email') || '');
+  const [email, setEmail] = useState(
+    () => searchParams.get('email') || localStorage.getItem('fh.email') || '',
+  );
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
   const selectMethod = (next: MethodTab) => {
@@ -206,7 +210,7 @@ export function AuthPage() {
         });
 
         if (!data.requiresOtp && data.token && data.user && data.org) {
-          completeBackendSession(data.token, data.user, data.org);
+          await completeBackendSession(data.token, data.user, data.org);
           navigate(nextPath, { replace: true });
           return;
         }
@@ -243,7 +247,7 @@ export function AuthPage() {
       });
 
       if (!loginData.requiresOtp && loginData.token && loginData.user && loginData.org) {
-        completeBackendSession(loginData.token, loginData.user, loginData.org);
+        await completeBackendSession(loginData.token, loginData.user, loginData.org);
         navigate(nextPath, { replace: true });
         return;
       }
@@ -302,7 +306,11 @@ export function AuthPage() {
           }),
         });
         if (verified.user && verified.org) {
-          completeBackendSession(verified.token || otpStep.tempToken, verified.user, verified.org);
+          await completeBackendSession(
+            verified.token || otpStep.tempToken,
+            verified.user,
+            verified.org,
+          );
           navigate(nextPath, { replace: true });
           return;
         }
@@ -318,7 +326,7 @@ export function AuthPage() {
         }),
       });
       if (verifiedLogin.token && verifiedLogin.user && verifiedLogin.org) {
-        completeBackendSession(verifiedLogin.token, verifiedLogin.user, verifiedLogin.org);
+        await completeBackendSession(verifiedLogin.token, verifiedLogin.user, verifiedLogin.org);
         navigate(nextPath, { replace: true });
       }
     } catch (err) {
@@ -397,6 +405,11 @@ export function AuthPage() {
                 Choose how you want to continue on FlexHire.
               </p>
 
+              {isAuthenticated && (
+                <button className="mb-3 text-sm underline" onClick={() => void signOut()}>
+                  Use another account
+                </button>
+              )}
               <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <button
                   type="button"
@@ -446,7 +459,8 @@ export function AuthPage() {
                   </div>
                   <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--accent)]">
                     {isAuthenticated
-                      ? 'Continue to Recruiter Workspace'
+                      ? 'Continue as ' +
+                        (user?.fullName || user?.full_name || user?.email || 'recruiter')
                       : 'Continue to Recruiter Sign in'}
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                   </span>
@@ -512,7 +526,29 @@ export function AuthPage() {
                   })}
                 </div>
               )}
-              {/* OAuth Providers via Supabase */}
+              <div className="mb-4 grid gap-2 text-sm">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    defaultChecked={localStorage.getItem('fh.trust') === 'yes'}
+                    onChange={(e) =>
+                      localStorage.setItem('fh.trust', e.target.checked ? 'yes' : 'no')
+                    }
+                  />
+                  Keep me signed in for 30 days on this device
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    defaultChecked={localStorage.getItem('fh.rememberEmail') === 'yes'}
+                    onChange={(e) => {
+                      localStorage.setItem('fh.rememberEmail', e.target.checked ? 'yes' : 'no');
+                      if (!e.target.checked) localStorage.removeItem('fh.email');
+                    }}
+                  />
+                  Remember my email on this device
+                </label>
+              </div>
               {method !== 'reset' && !otpStep && (googleEnabled || githubEnabled) && (
                 <div className="mt-5">
                   <div className="fh-provider-row">
@@ -743,6 +779,7 @@ export function AuthPage() {
                         </label>
                         <input
                           id="auth-account-email"
+                          autoComplete="email"
                           type="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
@@ -779,6 +816,7 @@ export function AuthPage() {
                             </label>
                             <input
                               id="auth-full-name"
+                              autoComplete="name"
                               type="text"
                               value={fullName}
                               onChange={(e) => setFullName(e.target.value)}
@@ -796,6 +834,7 @@ export function AuthPage() {
                             </label>
                             <input
                               id="auth-organization"
+                              autoComplete="organization"
                               type="text"
                               value={companyName}
                               onChange={(e) => setCompanyName(e.target.value)}
@@ -817,6 +856,7 @@ export function AuthPage() {
                           </label>
                           <input
                             id="auth-role-title"
+                            autoComplete="organization-title"
                             type="text"
                             value={jobTitle}
                             onChange={(e) => setJobTitle(e.target.value)}
@@ -906,11 +946,8 @@ export function AuthPage() {
           )}
 
           <footer className="mt-5 text-center text-[13px] text-[var(--muted)]">
-            By continuing you agree to our{' '}
-            <Link to="/terms" className="text-[var(--text)] underline">
-              Terms
-            </Link>{' '}
-            and <PrivacyLink className="text-[var(--text)] underline" />.
+            By continuing you agree to our <TermsLink /> and{' '}
+            <PrivacyLink className="text-[var(--text)] underline" />. <CookieSettings />
           </footer>
         </InterviewSpread>
       </main>

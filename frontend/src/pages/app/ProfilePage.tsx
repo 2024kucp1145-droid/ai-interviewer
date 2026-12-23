@@ -1,3 +1,4 @@
+import { PrivacyPanel } from '@/components/PrivacyPanel';
 import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { RecruiterSetupPage } from './RecruiterSetupPage';
 import { formatInr } from '@/lib/money';
@@ -213,7 +214,7 @@ export function ProfilePage() {
     title: 'Recruiter profile | FlexHire',
     description: 'Your contact details, organization, and workspace billing.',
   });
-  const { user, org } = useAuth();
+  const { user, org, token, signOut } = useAuth();
   const [editingCompany, setEditingCompany] = useState(false);
   const name = (user?.full_name || user?.fullName || '').trim();
   const initials =
@@ -237,6 +238,14 @@ export function ProfilePage() {
         </div>
         {role && <span className="r1-account-role">{role}</span>}
       </div>
+      {token && user && (
+        <PrivacyPanel
+          token={token}
+          email={user.email}
+          profile={{ name, email: user.email, phone: user.phone, job, role, company: org?.name }}
+          onExit={() => void signOut(true)}
+        />
+      )}
       <div className="r1-account-grid">
         <div className="r1-account-sections">
           <MagicBentoPanel as="section" bodyClassName="r1-account-panel">

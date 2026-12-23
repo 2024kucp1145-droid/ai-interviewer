@@ -1,3 +1,4 @@
+import { TermsLink } from '@/components/layout/PrivacyLink';
 import { SectionLink } from '../layout/SectionLink';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -63,6 +64,7 @@ export function HeroSection({
                 {isAuthenticated ? 'Sign in' : 'Start free trial'}
                 <ArrowRight size={17} aria-hidden="true" />
               </button>
+              {!isAuthenticated && <TermsLink />}
               <SectionLink section="inside-interview" className="fh-text-link">
                 Hear a sample
               </SectionLink>

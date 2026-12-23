@@ -1,3 +1,4 @@
+import { registerDevice, deviceRequest } from '@/lib/devices';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch, ApiError } from '@/lib/api';
 import type { CmsPageRow, CmsResourceRow } from '@/components/admin/cmsPresets';
@@ -127,10 +128,11 @@ export function useAdminConsole() {
     // A different tab may have completed a newer sign-in during this request.
     const stored = readAdminToken();
     if (stored && stored !== adminToken) return;
+    if (stored) void deviceRequest(stored, 'DELETE').catch(() => {});
     try {
       localStorage.removeItem(ADMIN_TOKEN_KEY);
       localStorage.removeItem(ADMIN_USER_KEY);
-      localStorage.removeItem(ADMIN_PROFILE_KEY);
+      sessionStorage.removeItem(ADMIN_PROFILE_KEY);
     } catch {
       // Ignore storage error
     }
@@ -221,13 +223,14 @@ export function useAdminConsole() {
   }, [adminToken, verifiedToken, clearAdminSession]);
 
   const persistAdminSession = useCallback(
-    (token: string, user: AdminUser, profileToken?: string) => {
+    async (raw: string, user: AdminUser, profileToken?: string) => {
+      const token = await registerDevice('admin', raw);
       setAdminToken(token);
       setAdminUser(user);
       try {
         localStorage.setItem(ADMIN_TOKEN_KEY, token);
         localStorage.setItem(ADMIN_USER_KEY, JSON.stringify(user));
-        if (profileToken) localStorage.setItem(ADMIN_PROFILE_KEY, profileToken);
+        if (profileToken) sessionStorage.setItem(ADMIN_PROFILE_KEY, profileToken);
       } catch {
         // Ignore storage error
       }
@@ -246,7 +249,7 @@ export function useAdminConsole() {
         skipAuth: true,
         body: JSON.stringify({ accessToken }),
       });
-      persistAdminSession(res.token, res.user, res.profileToken);
+      await persistAdminSession(res.token, res.user, res.profileToken);
       return res.user;
     },
     [persistAdminSession],
@@ -476,7 +479,7 @@ export function useAdminConsole() {
     setAuthBusy(true);
     setAuthError('');
     try {
-      const profileToken = localStorage.getItem(ADMIN_PROFILE_KEY) || undefined;
+      const profileToken = sessionStorage.getItem(ADMIN_PROFILE_KEY) || undefined;
       const res = await apiFetch<{
         otpToken?: string;
         profileToken?: string;
@@ -491,7 +494,7 @@ export function useAdminConsole() {
         }),
       });
       setAuthOtpToken(res.otpToken || '');
-      if (res.profileToken) localStorage.setItem(ADMIN_PROFILE_KEY, res.profileToken);
+      if (res.profileToken) sessionStorage.setItem(ADMIN_PROFILE_KEY, res.profileToken);
       setAuthHint(res.message || 'Enter the 6-digit verification code.');
       setAuthStep('verify');
     } catch (err) {
@@ -506,7 +509,7 @@ export function useAdminConsole() {
     setAuthBusy(true);
     setAuthError('');
     try {
-      const profileToken = localStorage.getItem(ADMIN_PROFILE_KEY) || undefined;
+      const profileToken = sessionStorage.getItem(ADMIN_PROFILE_KEY) || undefined;
       const res = await apiFetch<{ token: string; profileToken?: string; user: AdminUser }>(
         '/api/admin/auth/login-verify',
         {
@@ -520,7 +523,7 @@ export function useAdminConsole() {
           }),
         },
       );
-      persistAdminSession(res.token, res.user, res.profileToken);
+      await persistAdminSession(res.token, res.user, res.profileToken);
     } catch (err) {
       setAuthError(err instanceof ApiError ? err.message : 'OTP verification failed.');
     } finally {
@@ -548,7 +551,7 @@ export function useAdminConsole() {
           password: authPassword,
         }),
       });
-      persistAdminSession(res.token, res.user, res.profileToken);
+      await persistAdminSession(res.token, res.user, res.profileToken);
     } catch (err) {
       setAuthError(err instanceof ApiError ? err.message : 'Registration failed.');
     } finally {
@@ -578,7 +581,7 @@ export function useAdminConsole() {
           otpToken: authOtpToken,
         }),
       });
-      persistAdminSession(res.token, res.user, res.profileToken);
+      await persistAdminSession(res.token, res.user, res.profileToken);
     } catch (err) {
       setAuthError(err instanceof ApiError ? err.message : 'Verification failed.');
     } finally {

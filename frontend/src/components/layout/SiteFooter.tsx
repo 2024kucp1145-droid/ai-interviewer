@@ -1,4 +1,4 @@
-import { PrivacyLink } from '@/components/layout/PrivacyLink';
+import { PrivacyLink, TermsLink, CookieSettings } from '@/components/layout/PrivacyLink';
 import { SectionLink } from './SectionLink';
 import { Link } from 'react-router-dom';
 import { Brand } from './Brand';
@@ -124,12 +124,10 @@ export function SiteFooter() {
                 <PrivacyLink className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline" />
               </li>
               <li>
-                <Link
-                  to="/terms"
-                  className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
-                >
-                  Terms of Service
-                </Link>
+                <TermsLink />
+              </li>
+              <li>
+                <CookieSettings />
               </li>
               <li>
                 <Link
