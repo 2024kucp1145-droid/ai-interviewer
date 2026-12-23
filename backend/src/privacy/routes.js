@@ -1,3 +1,4 @@
+import { termsFeed } from './termsFeed.js';
 import express from 'express';
 import { authenticateWorkspace } from '../auth/auth.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
@@ -10,9 +11,10 @@ import { digest, ready, subject, unsubscribe } from './store.js';
 const codePattern = /^[a-f0-9]{64}$/;
 function page(res, title, body) {
   return res.type('html')
-    .send(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FlexHire · ${title}</title>
+    .send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FlexHire · ${title}</title>
   <style>body{background:#f4f9ff;color:#163157;font:16px/1.6 system-ui;margin:0;padding:8vh 16px}main{max-width:520px;margin:auto;background:white;padding:clamp(18px,5vw,40px);border:1px solid #b4d3fa;border-radius:18px}b,a{color:#1455c5}h1{line-height:1.2}button{font:inherit;background:#1455c5;color:white;border:none;border-radius:10px;padding:10px 18px;cursor:pointer;margin-top:14px}button[value=decline]{background:#e5efff;color:#142f54}</style>
-  <main><b>FlexHire</b><h1>${title}</h1>${body}</main></html>`);
+${termsFeed}
+</head><body><main><b>FlexHire</b><h1>${title}</h1>${body}</main></body></html>`);
 }
 export function registerPrivacy(app) {
   const router = express.Router();
@@ -22,7 +24,7 @@ export function registerPrivacy(app) {
       'Referrer-Policy': 'no-referrer',
       'X-Robots-Tag': 'noindex, nofollow',
       'Content-Security-Policy':
-        "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://*.didit.me",
+        "default-src 'none'; script-src https://cdn.termsfeedtag.com/plugins/pc/v1/f9d83158a21a4700847bc7f5756f3c9c/ https://cdn.termsfeedtag.com/plugins-code/pc/v1/; connect-src https://cdn.termsfeedtag.com/plugins-api/pc/v1/; img-src data: https://cdn.termsfeedtag.com; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://*.didit.me",
     });
     next();
   });

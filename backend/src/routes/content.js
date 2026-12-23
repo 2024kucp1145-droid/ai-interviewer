@@ -1,3 +1,4 @@
+import { termsFeed } from '../privacy/termsFeed.js';
 import { pageTheme } from './pageTheme.js';
 import { adminStore } from '../db/adminStore.js';
 import { getEffectiveSiteConfig } from '../services/platform/platformConfigService.js';
@@ -137,7 +138,9 @@ export function registerContentRoutes(app) {
       if (!page) {
         return res.status(404).type('html')
           .send(`<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Page not found</title><style>${pageTheme}</style></head>
+<title>Page not found</title><style>${pageTheme}</style>
+${termsFeed}
+</head>
 <body><h2>Page not found</h2><p><a href="/">Return Home</a></p></body></html>`);
       }
       if (
@@ -181,6 +184,7 @@ export function registerContentRoutes(app) {
   .r1-rich-content details{margin:.85rem 0;padding:.8rem 1rem;border:1px solid var(--border);border-radius:10px;}
   .r1-rich-content summary{cursor:pointer;font-weight:600;}
 </style>
+${termsFeed}
 </head><body><div class="wrap">
 <div class="top"><div><div style="font-size:.75rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em;">${escapeHtml(siteCfg.brandName)}</div><h1 style="margin:.2rem 0 0;font-size:1.7rem;">${escapeHtml(page.title)}</h1></div><a class="btn" href="/">Back to Home</a></div>
 <div class="r1-rich-content">${bodyHtml || '<p style="color:var(--muted);">No content added yet.</p>'}</div>
