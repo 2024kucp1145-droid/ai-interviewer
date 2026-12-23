@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Building2, Check, Wallet } from 'lucide-react';
@@ -300,6 +301,7 @@ export function RecruiterSetupPage({
                   )}
                 </button>
               </div>
+              <PrivacyLink />
             </form>
           )}
         </MagicBentoPanel>

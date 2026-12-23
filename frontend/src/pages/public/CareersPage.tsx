@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { useMainPage, pageMeta } from '@/lib/mainPages';
 import { AgeGate } from '@/components/auth/AgeGate';
 import { ModalDialog } from '@/components/shared/ModalDialog';
@@ -171,6 +172,7 @@ export function CareersPage() {
                     View open roles
                   </button>
                 </form>
+                <PrivacyLink />
                 {error && (
                   <p role="alert" className="mt-2 text-sm text-[var(--status-red-text)]">
                     {error}
@@ -468,6 +470,7 @@ export function CareersPage() {
                         </button>
                       </div>
                     </form>
+                    <PrivacyLink />
                   </MagicBentoPanel>
                 </ModalDialog>
               )}

@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { useState } from 'react';
 import { apiFetch } from '@/lib/api';
 
@@ -71,6 +72,7 @@ export function EmailAlerts({ receipt, initial }: { receipt: string; initial: Al
               {busy ? 'Sending…' : state === 'off' ? 'Send code' : 'Confirm'}
             </button>
           </form>
+          <PrivacyLink />
           {state === 'pending' && (
             <button
               disabled={busy}

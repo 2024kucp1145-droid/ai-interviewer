@@ -1,3 +1,4 @@
+import { PrivacyFooter } from '@/components/layout/PrivacyLink';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -370,6 +371,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
         <main className="r1-workspace-body flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <MagicBentoGroup>{children}</MagicBentoGroup>
         </main>
+        <PrivacyFooter />
       </div>
 
       <ResponsesDrawer

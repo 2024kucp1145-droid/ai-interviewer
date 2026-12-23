@@ -1,5 +1,6 @@
 'use client';
 
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import React, { useState } from 'react';
 import {
   BellToggle,
@@ -89,7 +90,7 @@ export function SiteFooter() {
                 <a href="/?auth=1">Recruiter Sign In</a>
               </li>
               <li>
-                <a href="/privacy.html">Privacy Policy</a>
+                <PrivacyLink />
               </li>
               <li>
                 <a href="/terms.html">Terms of Service</a>

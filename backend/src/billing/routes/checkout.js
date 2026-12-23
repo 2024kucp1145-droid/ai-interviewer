@@ -1,4 +1,4 @@
-import { termsFeed } from '../../privacy/termsFeed.js';
+import { termsFeed, privacyFooter } from '../../privacy/termsFeed.js';
 import { pageTheme } from '../../routes/pageTheme.js';
 import { adminStore } from '../../db/adminStore.js';
 import { recordServerEvent } from '../../services/platform/serverMonitorService.js';
@@ -75,6 +75,6 @@ ${termsFeed}
 <h2 style="margin:0 0 .5rem;">${title}</h2>
 <p style="color:var(--muted);font-size:.9rem;margin:0;">${subtitle}</p>
 <a class="btn" href="/#metrics">Return to FlexHire Dashboard</a>
-</div></body></html>`);
+${privacyFooter}</div></body></html>`);
   });
 }

@@ -1,3 +1,4 @@
+import { PrivacyFooter } from '@/components/layout/PrivacyLink';
 import { CandidateAccess } from '@/components/candidate/CandidateAccess';
 import { CandidateNav } from '@/components/candidate/CandidateNav';
 import { AccessHeader } from '@/components/auth/AccessHeader';
@@ -169,6 +170,7 @@ export function CandidateProfilePage() {
                 </form>
               </>
             )}
+            <PrivacyFooter />
           </CandidateAccess>
         </main>
         <Assistant audience="Candidate" />
@@ -346,6 +348,7 @@ export function CandidateProfilePage() {
         )}
         <Assistant audience="Candidate" />
       </main>
+      <PrivacyFooter />
     </div>
   );
 }

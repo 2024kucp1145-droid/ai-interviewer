@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { CheckCircle2, Database, MailCheck, ShieldCheck } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { AdminConsoleModel } from './useAdminConsole';
@@ -103,6 +104,7 @@ export function SystemSettings({ model }: { model: AdminConsoleModel }) {
                 Send test email
               </button>
             </div>
+            <PrivacyLink />
           </MagicBentoPanel>
 
           <MagicBentoPanel
@@ -156,6 +158,7 @@ export function SystemSettings({ model }: { model: AdminConsoleModel }) {
             <button type="submit" className="r1-btn-primary h-10 text-[13px]">
               Save settings
             </button>
+            <PrivacyLink />
           </MagicBentoPanel>
         </div>
       )}

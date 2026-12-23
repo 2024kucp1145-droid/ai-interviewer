@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { Plus } from 'lucide-react';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { AdminConsoleModel } from './useAdminConsole';
@@ -98,6 +99,7 @@ export function Billing({ model }: { model: AdminConsoleModel }) {
                     Create coupon
                   </button>
                 </form>
+                <PrivacyLink />
               </>
             )}
             <div className="mt-4 flex flex-wrap gap-2">

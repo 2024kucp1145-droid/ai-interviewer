@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { formatInr } from '@/lib/money';
 import { ModalDialog } from '@/components/shared/ModalDialog';
 import { useEffect, useRef, useState } from 'react';
@@ -591,6 +592,7 @@ export function CheckoutModal({
                       Submit reference
                     </button>
                   </div>
+                  <PrivacyLink />
                 </PixelCard>
               )}
             </div>
@@ -656,6 +658,7 @@ export function CheckoutModal({
                       Submit Ref
                     </button>
                   </div>
+                  <PrivacyLink />
                 </PixelCard>
               )}
             </div>

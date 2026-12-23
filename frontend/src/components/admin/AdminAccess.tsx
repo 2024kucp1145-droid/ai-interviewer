@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { AdminProgress } from './AdminProgress';
 import { Copy, MailPlus, ShieldCheck, RefreshCw } from 'lucide-react';
 import { useState, useEffect } from 'react';
@@ -297,6 +298,9 @@ export function AdminCode({
             Back to sign in
           </button>
         </form>
+        <footer>
+          <PrivacyLink />
+        </footer>
       </MagicBentoPanel>
     </main>
   );
@@ -485,6 +489,7 @@ export function AdminTeam({ token, revision }: { token: string; revision: number
             Send invitation
           </button>
         </form>
+        <PrivacyLink />
         <p className={muted}>
           Developers manage site content. Administrators can also reply to support tickets and view
           accounts, orders and coupons. Only the owner manages access.

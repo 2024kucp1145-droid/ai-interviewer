@@ -4,6 +4,7 @@
  * Demo only: the "Try it for" bar (eight kinds of business) and a Customise panel that changes
  * everything live. It appears only when the site runs under /demo/ or with ?demo= in the address.
  */
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { SITE, type Site } from '@/data/site';
 import { DEMOS, PRESETS } from '@/data/demos';
@@ -296,6 +297,7 @@ export function DemoTools({ site, setSite }: Props) {
                 />
               </label>
             </fieldset>
+            <PrivacyLink />
             <button type="button" className="reset" onClick={() => use(demo)}>
               Reset to default
             </button>

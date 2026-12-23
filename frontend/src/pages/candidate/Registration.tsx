@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import type { CandidatePortalModel } from './useCandidatePortal';
@@ -118,6 +119,7 @@ export function Registration({ model }: { model: CandidatePortalModel }) {
                 </>
               )}
             </button>
+            <PrivacyLink />
           </form>
         </MagicBentoPanel>
       )}

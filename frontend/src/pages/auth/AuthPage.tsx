@@ -1,6 +1,16 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, BriefcaseBusiness, Eye, EyeOff, KeyRound, Mail, UserRound } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BriefcaseBusiness,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Mail,
+  UserRound,
+} from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { AccessHeader } from '@/components/auth/AccessHeader';
 import { GoogleMark, GitHubMark } from '@/components/auth/ProviderMarks';
@@ -117,7 +127,8 @@ export function AuthPage() {
         : mode === 'signup'
           ? 'Create Workspace | FlexHire'
           : 'Sign In | FlexHire',
-    description: 'Sign in as a candidate or recruiter, or create a hiring workspace with Google, GitHub or your work email.',
+    description:
+      'Sign in as a candidate or recruiter, or create a hiring workspace with Google, GitHub or your work email.',
   });
 
   if (!loading && isAuthenticated && roleStep === 'recruiter') {
@@ -400,7 +411,8 @@ export function AuthPage() {
                       I&apos;m a Candidate
                     </strong>
                     <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">
-                      Join your interview, complete audio/device checks, or view your profile &amp; scorecards.
+                      Join your interview, complete audio/device checks, or view your profile &amp;
+                      scorecards.
                     </p>
                   </div>
                   <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--accent)]">
@@ -428,11 +440,14 @@ export function AuthPage() {
                       I&apos;m a Recruiter
                     </strong>
                     <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">
-                      Sign in to your hiring workspace, create interview rounds, and review candidate scorecards.
+                      Sign in to your hiring workspace, create interview rounds, and review
+                      candidate scorecards.
                     </p>
                   </div>
                   <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--accent)]">
-                    {isAuthenticated ? 'Continue to Recruiter Workspace' : 'Continue to Recruiter Sign in'}
+                    {isAuthenticated
+                      ? 'Continue to Recruiter Workspace'
+                      : 'Continue to Recruiter Sign in'}
                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </button>
@@ -468,439 +483,435 @@ export function AuthPage() {
                         : 'Recruiter sign in'}
                 </h1>
               </div>
-          {mode === 'signup' && !otpStep && (
-            <p className="mt-2 text-[var(--muted)]">Your first 10 interviews are free</p>
-          )}
-          {!otpStep && method !== 'reset' && (
-            <div role="tablist" aria-label="Authentication mode" className="fh-account-tabs">
-              {[
-                { value: 'signin', label: 'Sign in' },
-                { value: 'signup', label: 'Create account' },
-              ].map((item) => {
-                const selected = mode === item.value;
-                return (
-                  <button
-                    key={item.value}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    disabled={busy}
-                    onClick={() => {
-                      if (!busy && item.value !== mode) {
-                        navigate('/' + item.value + location.search);
-                      }
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {/* OAuth Providers via Supabase */}
-          {method !== 'reset' && !otpStep && (googleEnabled || githubEnabled) && (
-            <div className="mt-5">
-              <div className="fh-provider-row">
-                {googleEnabled && (
-                  <button
-                    type="button"
-                    disabled={oauthBusy !== null}
-                    onClick={() => handleOAuth('google')}
-                    className="r1-btn-secondary w-full text-[14px]"
-                  >
-                    <GoogleMark className="h-5 w-5" />
-                    {oauthBusy === 'google' ? (
-                      'Connecting…'
-                    ) : (
-                      <>
-                        <span className="sr-only">Continue with </span>Google
-                      </>
-                    )}
-                  </button>
-                )}
-                {githubEnabled && (
-                  <button
-                    type="button"
-                    disabled={oauthBusy !== null}
-                    onClick={() => handleOAuth('github')}
-                    className="r1-btn-secondary w-full text-[14px]"
-                  >
-                    <GitHubMark className="h-5 w-5" />
-                    {oauthBusy === 'github' ? (
-                      'Connecting…'
-                    ) : (
-                      <>
-                        <span className="sr-only">Continue with </span>GitHub
-                      </>
-                    )}
-                  </button>
-                )}
-              </div>
-
-              <div className="my-5 flex items-center gap-3 text-[12px] text-[var(--muted)]">
-                <span className="h-px flex-1 bg-[var(--border)]" />
-                <span className="font-sans">or use your work email</span>
-                <span className="h-px flex-1 bg-[var(--border)]" />
-              </div>
-            </div>
-          )}
-
-          {errorMsg && (
-            <div
-              role="alert"
-              className="mb-4 rounded-[8px] border px-3.5 py-2.5 text-[13px]"
-              style={{
-                borderColor: 'var(--status-red-text)',
-                backgroundColor: 'var(--status-red-bg)',
-                color: 'var(--status-red-text)',
-              }}
-            >
-              {errorMsg}
-            </div>
-          )}
-
-          {statusMsg && (
-            <div
-              role="status"
-              className="mb-4 rounded-[8px] border px-3.5 py-2.5 text-[13px]"
-              style={{
-                borderColor: 'var(--status-green-text)',
-                backgroundColor: 'var(--status-green-bg)',
-                color: 'var(--status-green-text)',
-              }}
-            >
-              {statusMsg}
-            </div>
-          )}
-
-          {/* OTP Verification Sub-Flow */}
-          {otpStep ? (
-            <form onSubmit={handleOtpSubmit} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="auth-6-digit-code-for"
-                  className="block font-sans text-[14px] font-medium text-[var(--text)]"
-                >
-                  6-digit code for {otpStep.email}
-                </label>
-                <input
-                  id="auth-6-digit-code-for"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={8}
-                  value={otpCode}
-                  onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
-                  required
-                  placeholder="Enter 6-digit code"
-                  className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[16px] tracking-widest text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                />
-              </div>
-
-              {otpStep.purpose === 'reset' && (
-                <div>
-                  <label
-                    htmlFor="auth-new-password"
-                    className="block font-sans text-[14px] font-medium text-[var(--text)]"
-                  >
-                    New Password
-                  </label>
-                  <input
-                    id="auth-new-password"
-                    autoComplete="new-password"
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    required
-                    minLength={6}
-                    placeholder="Minimum 6 characters"
-                    className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                  />
+              {mode === 'signup' && !otpStep && (
+                <p className="mt-2 text-[var(--muted)]">Your first 10 interviews are free</p>
+              )}
+              {!otpStep && method !== 'reset' && (
+                <div role="tablist" aria-label="Authentication mode" className="fh-account-tabs">
+                  {[
+                    { value: 'signin', label: 'Sign in' },
+                    { value: 'signup', label: 'Create account' },
+                  ].map((item) => {
+                    const selected = mode === item.value;
+                    return (
+                      <button
+                        key={item.value}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        disabled={busy}
+                        onClick={() => {
+                          if (!busy && item.value !== mode) {
+                            navigate('/' + item.value + location.search);
+                          }
+                        }}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
-
-              <div className="flex flex-wrap items-center gap-3">
-                <button type="submit" disabled={busy} className="r1-btn-primary flex-1">
-                  {busy ? 'Verifying...' : 'Verify code'}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setOtpStep(null);
-                    setOtpCode('');
-                    setNewPassword('');
-                    setErrorMsg('');
-                    setStatusMsg('');
-                  }}
-                  className="r1-btn-secondary"
-                >
-                  Back
-                </button>
-              </div>
-            </form>
-          ) : (
-            <>
-              {mode === 'signin' && method !== 'reset' && (
-                <div role="group" aria-label="Email sign-in method" className="fh-email-method">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-pressed={method === 'password'}
-                    onClick={() => selectMethod('password')}
-                  >
-                    <KeyRound size={16} />
-                    Password
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-pressed={method === 'magic'}
-                    onClick={() => selectMethod('magic')}
-                  >
-                    <Mail size={16} />
-                    Email link
-                  </button>
-                </div>
-              )}
-              {method === 'reset' && (
-                <p className="my-4 text-sm text-[var(--muted)]">
-                  Enter your work email to receive a password reset code.
-                </p>
-              )}
-              {method === 'magic' && mode === 'signin' ? (
-                statusMsg ? (
-                  <div className="grid gap-3 break-words text-sm">
-                    <p>
-                      Check the inbox and spam folder for <strong>{email.trim()}</strong>. Open the
-                      link to continue.
-                    </p>
-                    <button
-                      type="button"
-                      className="r1-btn-secondary"
-                      onClick={() => {
-                        selectMethod('magic');
-                        setCaptchaRefresh((n) => n + 1);
-                      }}
-                    >
-                      Change email or resend
-                    </button>
-                  </div>
-                ) : (
-                  <form onSubmit={handleMagicLinkSubmit} className="space-y-4">
-                    <div>
-                      <label
-                        htmlFor="auth-work-email"
-                        className="block font-sans text-[14px] font-medium text-[var(--text)]"
-                      >
-                        Work email
-                      </label>
-                      <input
-                        id="auth-work-email"
-                        readOnly={busy}
-                        autoComplete="email"
-                        type="email"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                        placeholder="alex@company.com"
-                        className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                      />
-                    </div>
-                    <CaptchaField
-                      onPayloadChange={setCaptchaPayload}
-                      refreshSignal={captchaRefresh}
-                    />
-                    <button type="submit" disabled={busy} className="r1-btn-primary w-full">
-                      {busy ? 'Sending…' : 'Email me a sign-in link'}
-                    </button>
-                  </form>
-                )
-              ) : method === 'reset' && mode === 'signin' ? (
-                <form onSubmit={handleResetRequest} className="space-y-4">
-                  <div>
-                    <label
-                      htmlFor="auth-account-email"
-                      className="block font-sans text-[14px] font-medium text-[var(--text)]"
-                    >
-                      Account email
-                    </label>
-                    <input
-                      id="auth-account-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      placeholder="alex@company.com"
-                      className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                    />
-                  </div>
-                  <CaptchaField
-                    onPayloadChange={setCaptchaPayload}
-                    refreshSignal={captchaRefresh}
-                  />
-                  <button type="submit" disabled={busy} className="r1-btn-primary w-full">
-                    {busy ? 'Sending code...' : 'Send password reset code'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => selectMethod('password')}
-                    className="r1-btn-secondary w-full"
-                  >
-                    Back to sign in
-                  </button>
-                </form>
-              ) : (
-                <form onSubmit={handlePasswordSubmit} className="space-y-4">
-                  {mode === 'signup' && (
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="auth-full-name"
-                          className="block font-sans text-[14px] font-medium text-[var(--text)]"
-                        >
-                          Full name
-                        </label>
-                        <input
-                          id="auth-full-name"
-                          type="text"
-                          value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
-                          required
-                          placeholder="Priya Nair"
-                          className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="auth-organization"
-                          className="block font-sans text-[14px] font-medium text-[var(--text)]"
-                        >
-                          Organization
-                        </label>
-                        <input
-                          id="auth-organization"
-                          type="text"
-                          value={companyName}
-                          onChange={(e) => setCompanyName(e.target.value)}
-                          required={!inviteToken}
-                          placeholder="Acme Systems"
-                          className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {mode === 'signup' && (
-                    <div>
-                      <label
-                        htmlFor="auth-role-title"
-                        className="block font-sans text-[14px] font-medium text-[var(--text)]"
-                      >
-                        Job title (optional)
-                      </label>
-                      <input
-                        id="auth-role-title"
-                        type="text"
-                        value={jobTitle}
-                        onChange={(e) => setJobTitle(e.target.value)}
-                        placeholder="Recruiter"
-                        className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                      />
-                    </div>
-                  )}
-
-                  <div>
-                    <label
-                      htmlFor="auth-work-email"
-                      className="block font-sans text-[14px] font-medium text-[var(--text)]"
-                    >
-                      Work email
-                    </label>
-                    <input
-                      id="auth-work-email"
-                      readOnly={busy}
-                      autoComplete="email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      placeholder="alex@company.com"
-                      className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between gap-3 text-sm font-medium">
-                      <label htmlFor="auth-password">Password</label>
-                      {mode === 'signin' && (
-                        <button
-                          type="button"
-                          onClick={() => selectMethod('reset')}
-                          className="-my-1.5 min-h-10 text-[var(--accent)]"
-                        >
-                          Forgot password?
-                        </button>
-                      )}
-                    </div>
-                    <div className="fh-password">
-                      <input
-                        id="auth-password"
-                        type={visible ? 'text' : 'password'}
-                        autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        minLength={6}
-                        placeholder={
-                          mode === 'signup' ? 'Create password (6+ chars)' : 'Your password'
-                        }
-                        className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
-                      />
+              {/* OAuth Providers via Supabase */}
+              {method !== 'reset' && !otpStep && (googleEnabled || githubEnabled) && (
+                <div className="mt-5">
+                  <div className="fh-provider-row">
+                    {googleEnabled && (
                       <button
                         type="button"
-                        aria-label={visible ? 'Hide password' : 'Show password'}
-                        onClick={() => setVisible((v) => !v)}
+                        disabled={oauthBusy !== null}
+                        onClick={() => handleOAuth('google')}
+                        className="r1-btn-secondary w-full text-[14px]"
                       >
-                        {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                        <GoogleMark className="h-5 w-5" />
+                        {oauthBusy === 'google' ? (
+                          'Connecting…'
+                        ) : (
+                          <>
+                            <span className="sr-only">Continue with </span>Google
+                          </>
+                        )}
                       </button>
-                    </div>
+                    )}
+                    {githubEnabled && (
+                      <button
+                        type="button"
+                        disabled={oauthBusy !== null}
+                        onClick={() => handleOAuth('github')}
+                        className="r1-btn-secondary w-full text-[14px]"
+                      >
+                        <GitHubMark className="h-5 w-5" />
+                        {oauthBusy === 'github' ? (
+                          'Connecting…'
+                        ) : (
+                          <>
+                            <span className="sr-only">Continue with </span>GitHub
+                          </>
+                        )}
+                      </button>
+                    )}
                   </div>
 
-                  <CaptchaField
-                    onPayloadChange={setCaptchaPayload}
-                    refreshSignal={captchaRefresh}
-                  />
+                  <div className="my-5 flex items-center gap-3 text-[12px] text-[var(--muted)]">
+                    <span className="h-px flex-1 bg-[var(--border)]" />
+                    <span className="font-sans">or use your work email</span>
+                    <span className="h-px flex-1 bg-[var(--border)]" />
+                  </div>
+                </div>
+              )}
 
-                  <button type="submit" disabled={busy} className="r1-btn-primary w-full">
-                    {busy
-                      ? mode === 'signup'
-                        ? 'Creating workspace...'
-                        : 'Signing in...'
-                      : mode === 'signup'
-                        ? 'Create workspace'
-                        : 'Sign in to workspace'}
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </button>
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="mb-4 rounded-[8px] border px-3.5 py-2.5 text-[13px]"
+                  style={{
+                    borderColor: 'var(--status-red-text)',
+                    backgroundColor: 'var(--status-red-bg)',
+                    color: 'var(--status-red-text)',
+                  }}
+                >
+                  {errorMsg}
+                </div>
+              )}
+
+              {statusMsg && (
+                <div
+                  role="status"
+                  className="mb-4 rounded-[8px] border px-3.5 py-2.5 text-[13px]"
+                  style={{
+                    borderColor: 'var(--status-green-text)',
+                    backgroundColor: 'var(--status-green-bg)',
+                    color: 'var(--status-green-text)',
+                  }}
+                >
+                  {statusMsg}
+                </div>
+              )}
+
+              {/* OTP Verification Sub-Flow */}
+              {otpStep ? (
+                <form onSubmit={handleOtpSubmit} className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="auth-6-digit-code-for"
+                      className="block font-sans text-[14px] font-medium text-[var(--text)]"
+                    >
+                      6-digit code for {otpStep.email}
+                    </label>
+                    <input
+                      id="auth-6-digit-code-for"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={8}
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                      required
+                      placeholder="Enter 6-digit code"
+                      className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 font-mono text-[16px] tracking-widest text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                    />
+                  </div>
+
+                  {otpStep.purpose === 'reset' && (
+                    <div>
+                      <label
+                        htmlFor="auth-new-password"
+                        className="block font-sans text-[14px] font-medium text-[var(--text)]"
+                      >
+                        New Password
+                      </label>
+                      <input
+                        id="auth-new-password"
+                        autoComplete="new-password"
+                        type="password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        required
+                        minLength={6}
+                        placeholder="Minimum 6 characters"
+                        className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button type="submit" disabled={busy} className="r1-btn-primary flex-1">
+                      {busy ? 'Verifying...' : 'Verify code'}
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setOtpStep(null);
+                        setOtpCode('');
+                        setNewPassword('');
+                        setErrorMsg('');
+                        setStatusMsg('');
+                      }}
+                      className="r1-btn-secondary"
+                    >
+                      Back
+                    </button>
+                  </div>
                 </form>
+              ) : (
+                <>
+                  {mode === 'signin' && method !== 'reset' && (
+                    <div role="group" aria-label="Email sign-in method" className="fh-email-method">
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-pressed={method === 'password'}
+                        onClick={() => selectMethod('password')}
+                      >
+                        <KeyRound size={16} />
+                        Password
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-pressed={method === 'magic'}
+                        onClick={() => selectMethod('magic')}
+                      >
+                        <Mail size={16} />
+                        Email link
+                      </button>
+                    </div>
+                  )}
+                  {method === 'reset' && (
+                    <p className="my-4 text-sm text-[var(--muted)]">
+                      Enter your work email to receive a password reset code.
+                    </p>
+                  )}
+                  {method === 'magic' && mode === 'signin' ? (
+                    statusMsg ? (
+                      <div className="grid gap-3 break-words text-sm">
+                        <p>
+                          Check the inbox and spam folder for <strong>{email.trim()}</strong>. Open
+                          the link to continue.
+                        </p>
+                        <button
+                          type="button"
+                          className="r1-btn-secondary"
+                          onClick={() => {
+                            selectMethod('magic');
+                            setCaptchaRefresh((n) => n + 1);
+                          }}
+                        >
+                          Change email or resend
+                        </button>
+                      </div>
+                    ) : (
+                      <form onSubmit={handleMagicLinkSubmit} className="space-y-4">
+                        <div>
+                          <label
+                            htmlFor="auth-work-email"
+                            className="block font-sans text-[14px] font-medium text-[var(--text)]"
+                          >
+                            Work email
+                          </label>
+                          <input
+                            id="auth-work-email"
+                            readOnly={busy}
+                            autoComplete="email"
+                            type="email"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required
+                            placeholder="alex@company.com"
+                            className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                          />
+                        </div>
+                        <CaptchaField
+                          onPayloadChange={setCaptchaPayload}
+                          refreshSignal={captchaRefresh}
+                        />
+                        <button type="submit" disabled={busy} className="r1-btn-primary w-full">
+                          {busy ? 'Sending…' : 'Email me a sign-in link'}
+                        </button>
+                      </form>
+                    )
+                  ) : method === 'reset' && mode === 'signin' ? (
+                    <form onSubmit={handleResetRequest} className="space-y-4">
+                      <div>
+                        <label
+                          htmlFor="auth-account-email"
+                          className="block font-sans text-[14px] font-medium text-[var(--text)]"
+                        >
+                          Account email
+                        </label>
+                        <input
+                          id="auth-account-email"
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          required
+                          placeholder="alex@company.com"
+                          className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                        />
+                      </div>
+                      <CaptchaField
+                        onPayloadChange={setCaptchaPayload}
+                        refreshSignal={captchaRefresh}
+                      />
+                      <button type="submit" disabled={busy} className="r1-btn-primary w-full">
+                        {busy ? 'Sending code...' : 'Send password reset code'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => selectMethod('password')}
+                        className="r1-btn-secondary w-full"
+                      >
+                        Back to sign in
+                      </button>
+                    </form>
+                  ) : (
+                    <form onSubmit={handlePasswordSubmit} className="space-y-4">
+                      {mode === 'signup' && (
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          <div>
+                            <label
+                              htmlFor="auth-full-name"
+                              className="block font-sans text-[14px] font-medium text-[var(--text)]"
+                            >
+                              Full name
+                            </label>
+                            <input
+                              id="auth-full-name"
+                              type="text"
+                              value={fullName}
+                              onChange={(e) => setFullName(e.target.value)}
+                              required
+                              placeholder="Priya Nair"
+                              className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label
+                              htmlFor="auth-organization"
+                              className="block font-sans text-[14px] font-medium text-[var(--text)]"
+                            >
+                              Organization
+                            </label>
+                            <input
+                              id="auth-organization"
+                              type="text"
+                              value={companyName}
+                              onChange={(e) => setCompanyName(e.target.value)}
+                              required={!inviteToken}
+                              placeholder="Acme Systems"
+                              className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {mode === 'signup' && (
+                        <div>
+                          <label
+                            htmlFor="auth-role-title"
+                            className="block font-sans text-[14px] font-medium text-[var(--text)]"
+                          >
+                            Job title (optional)
+                          </label>
+                          <input
+                            id="auth-role-title"
+                            type="text"
+                            value={jobTitle}
+                            onChange={(e) => setJobTitle(e.target.value)}
+                            placeholder="Recruiter"
+                            className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                          />
+                        </div>
+                      )}
+
+                      <div>
+                        <label
+                          htmlFor="auth-work-email"
+                          className="block font-sans text-[14px] font-medium text-[var(--text)]"
+                        >
+                          Work email
+                        </label>
+                        <input
+                          id="auth-work-email"
+                          readOnly={busy}
+                          autoComplete="email"
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          required
+                          placeholder="alex@company.com"
+                          className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between gap-3 text-sm font-medium">
+                          <label htmlFor="auth-password">Password</label>
+                          {mode === 'signin' && (
+                            <button
+                              type="button"
+                              onClick={() => selectMethod('reset')}
+                              className="-my-1.5 min-h-10 text-[var(--accent)]"
+                            >
+                              Forgot password?
+                            </button>
+                          )}
+                        </div>
+                        <div className="fh-password">
+                          <input
+                            id="auth-password"
+                            type={visible ? 'text' : 'password'}
+                            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            minLength={6}
+                            placeholder={
+                              mode === 'signup' ? 'Create password (6+ chars)' : 'Your password'
+                            }
+                            className="mt-1.5 h-[44px] w-full rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3.5 text-[15px] text-[var(--text)] focus:border-[var(--accent)] focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            aria-label={visible ? 'Hide password' : 'Show password'}
+                            onClick={() => setVisible((v) => !v)}
+                          >
+                            {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <CaptchaField
+                        onPayloadChange={setCaptchaPayload}
+                        refreshSignal={captchaRefresh}
+                      />
+
+                      <button type="submit" disabled={busy} className="r1-btn-primary w-full">
+                        {busy
+                          ? mode === 'signup'
+                            ? 'Creating workspace...'
+                            : 'Signing in...'
+                          : mode === 'signup'
+                            ? 'Create workspace'
+                            : 'Sign in to workspace'}
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </form>
+                  )}
+                </>
               )}
             </>
           )}
-            </>
-          )}
 
-          <p className="mt-5 text-center text-[13px] text-[var(--muted)]">
+          <footer className="mt-5 text-center text-[13px] text-[var(--muted)]">
             By continuing you agree to our{' '}
             <Link to="/terms" className="text-[var(--text)] underline">
               Terms
             </Link>{' '}
-            and{' '}
-            <Link to="/privacy" className="text-[var(--text)] underline">
-              Privacy notice
-            </Link>
-            .
-          </p>
+            and <PrivacyLink className="text-[var(--text)] underline" />.
+          </footer>
         </InterviewSpread>
       </main>
     </div>

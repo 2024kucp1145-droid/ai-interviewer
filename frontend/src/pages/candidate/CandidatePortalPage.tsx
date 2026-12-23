@@ -1,3 +1,4 @@
+import { PrivacyFooter } from '@/components/layout/PrivacyLink';
 import { AgeGate } from '@/components/auth/AgeGate';
 import { AccessHeader } from '@/components/auth/AccessHeader';
 import { Assistant } from '@/components/support/Support';
@@ -336,6 +337,7 @@ export function CandidatePortalPage() {
           <Completion model={model} />
         </MagicBentoGroup>
       </main>
+      <PrivacyFooter />
       <Assistant key={live ? 'live' : 'candidate'} audience={live ? 'Interview' : 'Candidate'} />
     </div>
   );

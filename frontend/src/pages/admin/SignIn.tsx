@@ -1,3 +1,4 @@
+import { PrivacyFooter } from '@/components/layout/PrivacyLink';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, KeyRound, Loader2, Mail, Moon, Sun } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
@@ -610,6 +611,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                 </>
               )}
             </div>
+            <PrivacyFooter />
           </MagicBentoPanel>
         </main>
       </div>

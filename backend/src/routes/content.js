@@ -1,4 +1,4 @@
-import { termsFeed } from '../privacy/termsFeed.js';
+import { termsFeed, privacyFooter } from '../privacy/termsFeed.js';
 import { pageTheme } from './pageTheme.js';
 import { adminStore } from '../db/adminStore.js';
 import { getEffectiveSiteConfig } from '../services/platform/platformConfigService.js';
@@ -141,7 +141,7 @@ export function registerContentRoutes(app) {
 <title>Page not found</title><style>${pageTheme}</style>
 ${termsFeed}
 </head>
-<body><h2>Page not found</h2><p><a href="/">Return Home</a></p></body></html>`);
+<body><h2>Page not found</h2><p><a href="/">Return Home</a></p>${privacyFooter}</body></html>`);
       }
       if (
         page.link_url &&
@@ -189,7 +189,7 @@ ${termsFeed}
 <div class="top"><div><div style="font-size:.75rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em;">${escapeHtml(siteCfg.brandName)}</div><h1 style="margin:.2rem 0 0;font-size:1.7rem;">${escapeHtml(page.title)}</h1></div><a class="btn" href="/">Back to Home</a></div>
 <div class="r1-rich-content">${bodyHtml || '<p style="color:var(--muted);">No content added yet.</p>'}</div>
 ${safeLinkUrl ? `<p style="margin-top:1.75rem;"><a class="btn" href="${escapeHtml(safeLinkUrl)}" target="_blank" rel="noopener noreferrer">Open Action Link</a></p>` : ''}
-</div></body></html>`);
+${privacyFooter}</div></body></html>`);
     } catch (err) {
       res.status(500).send(err.message);
     }

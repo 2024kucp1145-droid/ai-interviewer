@@ -1,3 +1,4 @@
+import { PrivacyFooter } from '@/components/layout/PrivacyLink';
 import { LoginHistory } from './LoginHistory';
 import { FlexHireIcon } from '@/components/layout/BrandMark';
 import { SupportInbox } from '@/components/support/Support';
@@ -279,6 +280,7 @@ export function AdminPage() {
           <SystemSettings model={model} />
         </MagicBentoGroup>
       </main>
+      <PrivacyFooter />
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { RecruiterSetupPage } from './RecruiterSetupPage';
 import { formatInr } from '@/lib/money';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -103,6 +104,7 @@ function PersonalLocation({ userId }: { userId: string }) {
         </button>
       </div>
       <span role="status">{message}</span>
+      <PrivacyLink />
     </form>
   );
 }

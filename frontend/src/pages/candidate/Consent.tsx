@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import notice from '../../../../backend/src/interview/notice.json';
 import { questionCount } from '@/components/shared/QuestionCount';
 import { ArrowRight, FileUp, Loader2 } from 'lucide-react';
@@ -44,9 +45,7 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
                 </div>
               ))}
             </section>
-            <a href="/privacy" target="_blank" rel="noreferrer" className="text-sm underline">
-              Read the privacy notice
-            </a>
+            <PrivacyLink className="text-sm underline" />
             {/* Resume upload */}
             <div className="mt-6 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
