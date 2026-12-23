@@ -24,7 +24,7 @@ export function registerPrivacy(app) {
       'Referrer-Policy': 'no-referrer',
       'X-Robots-Tag': 'noindex, nofollow',
       'Content-Security-Policy':
-        "default-src 'none'; script-src https://cdn.termsfeedtag.com/plugins/pc/v1/f9d83158a21a4700847bc7f5756f3c9c/ https://cdn.termsfeedtag.com/plugins-code/pc/v1/; connect-src https://cdn.termsfeedtag.com/plugins-api/pc/v1/; img-src data: https://cdn.termsfeedtag.com; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://*.didit.me",
+        "default-src 'none'; script-src https://cdn.termsfeedtag.com/plugins/pc/v1/f9d83158a21a4700847bc7f5756f3c9c/ https://cdn.termsfeedtag.com/plugins-code/pc/v1/; connect-src https://cdn.termsfeedtag.com/plugins-api/pc/v1/ https://cdn.termsfeedtag.com/plugins-api-w/pc/v1/; img-src data: https://cdn.termsfeedtag.com; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://*.didit.me",
     });
     next();
   });
