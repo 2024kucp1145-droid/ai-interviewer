@@ -7,7 +7,7 @@
  *  4. Outbound signed webhook HMAC-SHA256 generation, delivery logging & live HTTP delivery
  *  5. Stripe & Razorpay webhook HMAC signature verification & idempotent credit fulfillment
  *  6. Multi-user Organization Team invite/accept RBAC & cross-member data access
- *  7. Proctor snapshot persistence + candidate code draft autosave & reload session recovery
+ *  7. Camera upload rejection + candidate code draft autosave & reload session recovery
  */
 
 import assert from 'assert';
@@ -439,14 +439,29 @@ async function runTests() {
     const startPubRes = await fetch(`${BASE_URL}/public/jobs/${jobId}/start`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Recovery Candidate', email: `cand_${RUN_ID}@test.local` }),
+      body: JSON.stringify({
+        name: 'Recovery Candidate',
+        resume_text: 'Test resume for recovery',
+        email: `cand_${RUN_ID}@test.local`,
+      }),
     });
     const startPub = await startPubRes.json();
     assert.strictEqual(startPubRes.status, 200, startPub.error);
     const candToken = startPub.token;
 
-    await fetch(`${BASE_URL}/i/${candToken}/consent`, { method: 'POST' });
+    const declared = await fetch(`${BASE_URL}/api/privacy/candidate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ invitation: candToken, age: 18, action: 'declare' }),
+    });
+    assert.equal(declared.status, 200);
+    const accepted = await fetch(`${BASE_URL}/i/${candToken}/consent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accepted: true, version: 'interview-v2' }),
+    });
 
+    assert.equal(accepted.status, 200);
     const snapRes = await fetch(`${BASE_URL}/i/${candToken}/snapshot`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -455,7 +470,7 @@ async function runTests() {
         imageData: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/',
       }),
     });
-    assert.strictEqual(snapRes.status, 200);
+    assert.strictEqual(snapRes.status, 403);
 
     const draftRes = await fetch(`${BASE_URL}/i/${candToken}/draft`, {
       method: 'POST',
@@ -480,9 +495,9 @@ async function runTests() {
     });
     const recruiterSnaps = await recruiterSnapsRes.json();
     assert.strictEqual(recruiterSnapsRes.status, 200, recruiterSnaps.error);
-    assert.strictEqual(recruiterSnaps.snapshots.length, 1);
+    assert.strictEqual(recruiterSnaps.snapshots.length, 0);
     console.log(
-      '✓ 9. Proctor snapshot storage, code draft autosave & session reload recovery verified',
+      '✓ 9. Blocked camera uploads, code draft autosave & session reload recovery verified',
     );
 
     // 10. Keystroke Replay Keyframes + Expiring Shareable Report Links (with PII redaction)

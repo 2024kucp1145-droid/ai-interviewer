@@ -19,6 +19,27 @@ export function useInterviewRoom(
   callbacks.current = { onEnd, onWarning, onPause };
   const ending = useRef(false);
   const interrupted = useRef(false);
+  const [warning, setWarning] = useState('');
+  const [reportedReason, setReportedReason] = useState('');
+  const [resuming, setResuming] = useState(false);
+  const pending = useRef<{ type: string; eventId: string; saved: Promise<boolean> } | null>(null);
+  const mic = useRef(() => {});
+  const saveWarning = useCallback(
+    async (type: string, eventId: string, reportedReason?: string) => {
+      try {
+        await apiFetch('/i/' + encodeURIComponent(token) + '/proctor-event', {
+          method: 'POST',
+          skipAuth: true,
+          keepalive: true,
+          body: JSON.stringify({ type, eventId, reportedReason }),
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [token],
+  );
   const inRoom = () => !!room.current && document.fullscreenElement === room.current;
   const leave = useCallback(() => {
     keyboard()?.unlock?.();
@@ -42,6 +63,34 @@ export function useInterviewRoom(
     }
   };
 
+  const resume = async () => {
+    const event = pending.current;
+    if (!event) return enter();
+    setResuming(true);
+    setError('');
+    try {
+      // Fullscreen must start during the click, before awaiting network I/O.
+      if (!inRoom()) await room.current?.requestFullscreen({ navigationUI: 'hide' });
+      if (!inRoom()) throw new Error();
+      if (
+        (reportedReason || !(await event.saved)) &&
+        !(await saveWarning(event.type, event.eventId, reportedReason || undefined))
+      ) {
+        setError('Could not save this interruption. Reconnect and retry.');
+        return false;
+      }
+      if (!inRoom() || document.hidden || !document.hasFocus()) throw new Error();
+      pending.current = null;
+      interrupted.current = false;
+      setGate(null);
+      return true;
+    } catch {
+      setError('Return to the interview window and allow fullscreen to resume.');
+      return false;
+    } finally {
+      setResuming(false);
+    }
+  };
   const recordExit = useCallback(async () => {
     setGate('saving');
     try {
@@ -75,17 +124,20 @@ export function useInterviewRoom(
       interrupted.current = true;
       callbacks.current.onPause();
       const reason =
-        type === 'focus_interruption'
-          ? 'Interview window lost focus.'
-          : 'Fullscreen was interrupted.';
+        type === 'microphone_interruption'
+          ? 'Microphone interrupted. Record your answer again.'
+          : type === 'tab_switch'
+            ? 'The interview tab was hidden.'
+            : type === 'focus_interruption'
+              ? 'Interview window lost focus.'
+              : 'Fullscreen was interrupted.';
+      const eventId = crypto.randomUUID();
+      pending.current = { eventId, type, saved: saveWarning(type, eventId) };
+      setWarning(reason);
+      setError('');
+      setReportedReason('');
       callbacks.current.onWarning(reason);
       setGate('interrupted');
-      void apiFetch('/i/' + encodeURIComponent(token) + '/proctor-event', {
-        method: 'POST',
-        skipAuth: true,
-        keepalive: true,
-        body: JSON.stringify({ type, reason }),
-      }).catch(() => {});
     };
     const captureEscape = () => {
       // Some browsers consume Escape. Never infer a keypress from fullscreenchange.
@@ -99,8 +151,10 @@ export function useInterviewRoom(
     const fullscreen = () => {
       if (ending.current) return;
       if (inRoom()) {
-        interrupted.current = false;
-        setGate(null);
+        if (!pending.current) {
+          interrupted.current = false;
+          setGate(null);
+        }
         captureEscape();
       } else {
         keyboard()?.unlock?.();
@@ -131,7 +185,7 @@ export function useInterviewRoom(
       if (ending.current) void recordExit();
     };
     const visibility = () => {
-      if (document.hidden) warn('focus_interruption');
+      if (document.hidden) warn('tab_switch');
     };
     const blur = () => {
       window.clearTimeout(blurTimer);
@@ -140,6 +194,7 @@ export function useInterviewRoom(
       }, 800);
     };
 
+    mic.current = () => warn('microphone_interruption');
     if (inRoom()) captureEscape();
     else setGate('resume');
     document.addEventListener('fullscreenchange', fullscreen);
@@ -151,6 +206,8 @@ export function useInterviewRoom(
     const element = room.current;
     return () => {
       disposed = true;
+      mic.current = () => {};
+      pending.current = null;
       window.clearTimeout(blurTimer);
       document.removeEventListener('fullscreenchange', fullscreen);
       document.removeEventListener('keydown', key);
@@ -163,7 +220,7 @@ export function useInterviewRoom(
         void document.exitFullscreen().catch(() => {});
       setGate(null);
     };
-  }, [active, token, leave, recordExit]);
+  }, [active, token, leave, recordExit, saveWarning]);
 
   return {
     room,
@@ -173,6 +230,12 @@ export function useInterviewRoom(
     error,
     ending,
     recordExit,
+    warning,
+    resume,
+    resuming,
+    reportedReason,
+    setReportedReason,
+    microphoneInterrupted: () => mic.current(),
     canPlay: () => inRoom() && !interrupted.current && !ending.current,
   };
 }

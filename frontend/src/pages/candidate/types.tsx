@@ -39,6 +39,7 @@ export interface InterviewSessionPayload {
   company_name?: string;
   candidate_name?: string;
   candidate_email?: string;
+  consentAccepted?: boolean;
   state?: string;
   max_minutes?: number;
   max_questions?: number;

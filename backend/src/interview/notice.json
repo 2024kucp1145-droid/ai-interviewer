@@ -1,0 +1,25 @@
+{
+  "version": "interview-v2",
+  "items": [
+    {
+      "title": "Camera",
+      "text": "Test your camera with a local preview. The preview stays on this device. This interview does not record video or take camera snapshots."
+    },
+    {
+      "title": "Microphone",
+      "text": "Practice audio stays on this device. When you record a spoken answer, we send the audio for transcription. You can type instead."
+    },
+    {
+      "title": "Screen and fullscreen",
+      "text": "We do not capture or record your screen. We log fullscreen changes, hidden tabs and loss of focus with the time and action taken. You may add a reason when you return."
+    },
+    {
+      "title": "AI evaluation",
+      "text": "AI uses your resume and answers to ask questions and assess your skills. The hiring team can review your answers, scores and interruption history."
+    },
+    {
+      "title": "Interruptions",
+      "text": "An interruption triggers a warning. Resume in fullscreen to continue. The timer keeps running. Pressing Escape during the active fullscreen interview ends it and disqualifies you if the browser reports the keypress."
+    }
+  ]
+}

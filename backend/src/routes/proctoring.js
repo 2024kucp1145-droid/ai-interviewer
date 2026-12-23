@@ -1,5 +1,5 @@
 import { recordProctorEvent } from '../interview/proctor.js';
-import crypto from 'crypto';
+
 import { hiringBlocked } from '../interview/hiring.js';
 import { db } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
@@ -66,59 +66,36 @@ export function registerProctoringRoutes(app, { getOrHydrateInterview, permitsCo
   app.post('/i/:token/proctor-event', async (req, res) => {
     try {
       const type = req.body?.type;
-      if (!['tab_switch', 'focus_interruption', 'fullscreen_interruption'].includes(type)) {
+      if (
+        ![
+          'microphone_interruption',
+          'tab_switch',
+          'focus_interruption',
+          'fullscreen_interruption',
+        ].includes(type)
+      ) {
         return res.status(400).json({ error: 'Unknown interruption.' });
       }
-      const { warnings } = await recordProctorEvent(req.params.token, type);
+      const { eventId, reportedReason } = req.body;
+      if (
+        (eventId !== undefined &&
+          (typeof eventId !== 'string' || !/^[a-f0-9-]{36}$/i.test(eventId))) ||
+        (reportedReason !== undefined &&
+          (!eventId || !['call', 'browser', 'other'].includes(reportedReason)))
+      )
+        return res.status(400).json({ error: 'Invalid interruption details.' });
+      const { warnings } = await recordProctorEvent(
+        req.params.token,
+        type,
+        eventId,
+        reportedReason,
+      );
       res.json({ success: true, logged: true, warnings });
     } catch (err) {
       res.locals.incidentCause = err;
       res
         .status(err.status || 500)
         .json({ error: err.status ? err.message : 'Could not save interruption.' });
-    }
-  });
-
-  // Capture compressed webcam snapshot during proctoring violations & periodic integrity checks
-  app.post('/i/:token/snapshot', (req, res) => {
-    try {
-      const interview = getOrHydrateInterview(req.params.token);
-      if (!interview) return res.status(404).json({ error: 'Invalid token' });
-
-      const { reason, imageData } = req.body || {};
-      if (!imageData || typeof imageData !== 'string' || !imageData.startsWith('data:image/')) {
-        return res.status(400).json({ error: 'Valid base64 imageData URI is required' });
-      }
-      if (imageData.length > 450_000) {
-        return res.status(413).json({ error: 'Snapshot image exceeds 450KB limit' });
-      }
-
-      // Cap snapshots per interview to prevent storage abuse (keep newest 36)
-      const countRow = db
-        .prepare('SELECT COUNT(*) as c FROM proctor_snapshots WHERE interview_id = ?')
-        .get(interview.id);
-      if ((countRow?.c || 0) >= 36) {
-        db.prepare(
-          `
-        DELETE FROM proctor_snapshots WHERE id IN (
-          SELECT id FROM proctor_snapshots WHERE interview_id = ? ORDER BY created_at ASC LIMIT 1
-        )
-      `,
-        ).run(interview.id);
-      }
-
-      const snapId = 'snap_' + crypto.randomUUID();
-      db.prepare(
-        `
-      INSERT INTO proctor_snapshots (id, interview_id, reason, image_data)
-      VALUES (?, ?, ?, ?)
-    `,
-      ).run(snapId, interview.id, String(reason || 'proctor_alert').slice(0, 200), imageData);
-
-      res.json({ success: true, snapshotId: snapId });
-    } catch (err) {
-      res.locals.incidentCause = err;
-      res.status(500).json({ error: err.message });
     }
   });
 

@@ -1,3 +1,4 @@
+import notice from '../../../../backend/src/interview/notice.json';
 import { report as reportIncident } from '@/lib/incidents/recovery';
 import { deviceSpeech, requestVoice } from '@/lib/interviewVoice';
 import { useInterviewRoom } from '@/hooks/useInterviewRoom';
@@ -322,7 +323,7 @@ export function useCandidatePortal() {
           setStage('disqualified');
         } else if (st === 'completed' || st === 'report_ready') {
           setStage('completed');
-        } else if (st === 'in_progress') {
+        } else if (st === 'in_progress' && data.consentAccepted) {
           setStage(data.turns?.some((t) => t.role === 'ai') ? 'in_progress' : 'preflight');
         } else {
           setStage('consent');
@@ -342,6 +343,7 @@ export function useCandidatePortal() {
 
   useEffect(() => {
     const controller = new AbortController();
+    setConsentChecked(false);
     if (resolvedToken) {
       void loadSession(resolvedToken);
     } else if (publicJobId) {
@@ -405,10 +407,14 @@ export function useCandidatePortal() {
     },
     (reason) => {
       setWarningsCount((n) => n + 1);
-      setProctorBanner(reason + ' A warning was recorded. Stay in fullscreen.');
+      setProctorBanner(reason + ' Resume in fullscreen to continue.');
     },
     () => {
       stopAiAudio();
+      if (recorderRef.current) {
+        recorderRef.current.onstop = null;
+        recorderRef.current.ondataavailable = null;
+      }
       recStreamRef.current?.getTracks().forEach((track) => track.stop());
       setRecording(false);
     },
@@ -496,8 +502,9 @@ export function useCandidatePortal() {
       await apiFetch(`/i/${encodeURIComponent(resolvedToken)}/consent`, {
         method: 'POST',
         skipAuth: true,
+        body: JSON.stringify({ accepted: true, version: notice.version }),
       });
-      setStage('preflight');
+      setStage(session?.turns?.some((t) => t.role === 'ai') ? 'in_progress' : 'preflight');
     } catch (err) {
       if (handleClosed(err)) return;
       setErrorMsg(err instanceof ApiError ? err.message : 'Could not save consent.');
@@ -692,7 +699,19 @@ export function useCandidatePortal() {
     stopAiAudio();
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!room.canPlay()) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       recStreamRef.current = stream;
+      for (const track of stream.getAudioTracks()) {
+        const lost = () => {
+          if (recStreamRef.current === stream && recorderRef.current?.state === 'recording')
+            room.microphoneInterrupted();
+        };
+        track.addEventListener('mute', lost, { once: true });
+        track.addEventListener('ended', lost, { once: true });
+      }
       chunksRef.current = [];
       const mr = new MediaRecorder(stream);
       recorderRef.current = mr;

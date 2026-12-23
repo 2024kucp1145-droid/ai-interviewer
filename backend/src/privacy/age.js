@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
+import { consentFor } from '../interview/consent.js';
 import { z } from 'zod';
 import { adminStore as sql } from '../db/adminStore.js';
 import { ageRecord, allowed, digest, mailbox, needsAge, origin, ready, subject } from './store.js';
@@ -14,7 +15,7 @@ export const validNonce = (nonce) => typeof nonce === 'string' && /^[a-f0-9-]{36
 export async function interviewIdentity(token) {
   if (typeof token !== 'string' || !token) return;
   return sql.get(
-    'SELECT i.candidate_id,i.job_id,i.state,c.email FROM interviews i JOIN candidates c ON c.id=i.candidate_id WHERE i.token_hash=?',
+    'SELECT i.candidate_id,i.job_id,i.state,i.proctor_logs,c.email FROM interviews i JOIN candidates c ON c.id=i.candidate_id WHERE i.token_hash=?',
     digest(token),
   );
 }
@@ -27,6 +28,19 @@ export async function protectInterview(req, res, next) {
   const row = await interviewIdentity(token);
   if (!row) return res.status(404).json({ error: 'Invalid interview invitation.' });
   if (!(await candidateAllowed(row))) return needsAge(res);
+  const path = req.path.toLowerCase().replace(/\/$/, '');
+  if (path === '/snapshot')
+    return res.status(403).json({ error: 'Camera snapshots are disabled for this interview.' });
+  if (
+    !['/resume', '/consent', '/disqualify', '/proctor-event'].includes(path) &&
+    !['completed', 'report_ready', 'disqualified'].includes(row.state) &&
+    !consentFor(row)
+  ) {
+    if (await hiringBlocked(res, row.job_id)) return;
+    return res
+      .status(403)
+      .json({ error: 'Confirm interview consent before continuing.', code: 'CONSENT_REQUIRED' });
+  }
   return next();
 }
 export async function candidateAllowed(row) {
