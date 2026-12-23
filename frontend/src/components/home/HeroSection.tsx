@@ -18,12 +18,28 @@ export function HeroSection({
 }) {
   const { isAuthenticated } = useAuth();
   const player = useRef<HTMLVideoElement>(null);
+  const [autoplay] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  const playsLeft = useRef(autoplay ? 2 : 0);
   const [playing, setPlaying] = useState(false);
   const [second, setSecond] = useState(false);
   const [failed, setFailed] = useState(false);
+  function finishFilm() {
+    setSecond(true);
+    const video = player.current;
+    if (!video || playsLeft.current <= 1) return;
+    playsLeft.current -= 1;
+    video.currentTime = 0;
+    setSecond(false);
+    void video.play().catch(() => setPlaying(false));
+  }
   function toggleFilm() {
     const video = player.current;
     if (!video) return;
+    playsLeft.current = 0;
     if (!video.paused) return video.pause();
     if (video.ended) {
       video.currentTime = 0;
@@ -76,6 +92,7 @@ export function HeroSection({
             ref={player}
             muted
             playsInline
+            autoPlay={autoplay}
             preload="none"
             onTimeUpdate={(event) => setSecond(event.currentTarget.currentTime >= 3.62)}
             width="1600"
@@ -85,7 +102,7 @@ export function HeroSection({
             aria-label="A recruiter interviews a long line of applicants. Priya then takes a voice interview from home while the recruiter reviews her answers."
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
-            onEnded={() => setSecond(true)}
+            onEnded={finishFilm}
             onError={() => setFailed(true)}
             hidden={failed}
           />
