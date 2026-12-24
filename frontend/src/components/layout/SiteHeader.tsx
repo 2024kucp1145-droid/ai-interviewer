@@ -1,3 +1,4 @@
+import { TermsLink } from '@/components/layout/PrivacyLink';
 import { SectionLink } from './SectionLink';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -193,13 +194,16 @@ export function SiteHeader() {
                 Sign in
               </Link>
               {!isAuthenticated && (
-                <Link
-                  to="/signup"
-                  onClick={() => setMobileOpen(false)}
-                  className="r1-btn-primary w-full no-underline"
-                >
-                  Start free trial
-                </Link>
+                <>
+                  <Link
+                    to="/signup"
+                    onClick={() => setMobileOpen(false)}
+                    className="r1-btn-primary w-full no-underline"
+                  >
+                    Start free trial
+                  </Link>
+                  <TermsLink />
+                </>
               )}
             </div>
           </div>

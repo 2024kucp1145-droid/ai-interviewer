@@ -1,3 +1,4 @@
+import { TermsLink } from '@/components/layout/PrivacyLink';
 import { SectionLink } from '../layout/SectionLink';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -8,15 +9,37 @@ const movie = new URL('../../assets/first-interviews.mp4', import.meta.url).href
 const queue = new URL('../../assets/interview-line.webp', import.meta.url).href;
 const conversation = new URL('../../assets/interview-at-home.webp', import.meta.url).href;
 
-export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
+export function HeroSection({
+  copy,
+  onStartTrial,
+}: {
+  copy?: import('@/lib/mainPages').MainCopy;
+  onStartTrial: () => void;
+}) {
   const { isAuthenticated } = useAuth();
   const player = useRef<HTMLVideoElement>(null);
+  const [autoplay] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  const playsLeft = useRef(autoplay ? 2 : 0);
   const [playing, setPlaying] = useState(false);
   const [second, setSecond] = useState(false);
   const [failed, setFailed] = useState(false);
+  function finishFilm() {
+    setSecond(true);
+    const video = player.current;
+    if (!video || playsLeft.current <= 1) return;
+    playsLeft.current -= 1;
+    video.currentTime = 0;
+    setSecond(false);
+    void video.play().catch(() => setPlaying(false));
+  }
   function toggleFilm() {
     const video = player.current;
     if (!video) return;
+    playsLeft.current = 0;
     if (!video.paused) return video.pause();
     if (video.ended) {
       video.currentTime = 0;
@@ -39,17 +62,25 @@ export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
       <div className="fh-film-stage">
         <div className="fh-intro r1-container">
           <h1 id="hero-heading">
-            AI interviews <em>by voice or text</em>
+            {!copy || copy.title === 'AI interviews by voice or text' ? (
+              <>
+                AI interviews <em>by voice or text</em>
+              </>
+            ) : (
+              copy.title
+            )}
           </h1>
           <div className="fh-intro-actions">
             <p className="fh-hero-copy">
-              Send candidates one link. Review their answers and compare scores by skill.
+              {copy?.summary ??
+                'Send candidates one link. Review their answers and compare scores by skill.'}
             </p>
             <div className="fh-hero-actions">
               <button type="button" onClick={onStartTrial} className="r1-btn-primary">
                 {isAuthenticated ? 'Sign in' : 'Start free trial'}
                 <ArrowRight size={17} aria-hidden="true" />
               </button>
+              {!isAuthenticated && <TermsLink />}
               <SectionLink section="inside-interview" className="fh-text-link">
                 Hear a sample
               </SectionLink>
@@ -61,6 +92,7 @@ export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
             ref={player}
             muted
             playsInline
+            autoPlay={autoplay}
             preload="none"
             onTimeUpdate={(event) => setSecond(event.currentTarget.currentTime >= 3.62)}
             width="1600"
@@ -70,7 +102,7 @@ export function HeroSection({ onStartTrial }: { onStartTrial: () => void }) {
             aria-label="A recruiter interviews a long line of applicants. Priya then takes a voice interview from home while the recruiter reviews her answers."
             onPlay={() => setPlaying(true)}
             onPause={() => setPlaying(false)}
-            onEnded={() => setSecond(true)}
+            onEnded={finishFilm}
             onError={() => setFailed(true)}
             hidden={failed}
           />

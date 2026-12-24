@@ -1,13 +1,23 @@
 name: Trigger Vercel Deploy Hook
 
-# Paused: switched from push to manual workflow_dispatch to prevent failed-deploy email spam
 on:
   workflow_dispatch:
 
+permissions: {}
+
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
       - name: Trigger Vercel Deploy Hook
+        env:
+          DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        shell: bash
         run: |
-          curl -fsS -X POST "https://api.vercel.com/v1/integrations/deploy/prj_paOlD7wOX9sAcqzQvv00xZ9eETnT/488JARsjO8"
+          if [[ ! "$DEPLOY_HOOK" =~ ^https://api\.vercel\.com/v1/integrations/deploy/prj_[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+$ ]]; then
+            echo "::error::Set a valid VERCEL_DEPLOY_HOOK repository secret."
+            exit 1
+          fi
+          curl --disable --fail --silent --output /dev/null --max-time 30 --request POST "$DEPLOY_HOOK"

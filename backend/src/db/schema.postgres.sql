@@ -246,6 +246,10 @@ CREATE TABLE IF NOT EXISTS site_pages (
   link_url TEXT DEFAULT '',
   placement VARCHAR(32) DEFAULT 'header',
   is_published INTEGER DEFAULT 1,
+  tags TEXT DEFAULT '',
+  seo_title TEXT DEFAULT '',
+  seo_description TEXT DEFAULT '',
+  noindex INTEGER DEFAULT 0,
   sort_order INTEGER DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
@@ -266,6 +270,9 @@ CREATE TABLE IF NOT EXISTS resources (
   tags TEXT DEFAULT '',
   is_published INTEGER DEFAULT 1,
   views_count INTEGER DEFAULT 0,
+  seo_title TEXT DEFAULT '',
+  seo_description TEXT DEFAULT '',
+  noindex INTEGER DEFAULT 0,
   sort_order INTEGER DEFAULT 0,
   created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP

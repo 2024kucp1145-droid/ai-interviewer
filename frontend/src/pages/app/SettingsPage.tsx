@@ -1,3 +1,5 @@
+import { updateSettings } from '@/lib/devices';
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -117,7 +119,7 @@ export function SettingsPage() {
   });
 
   const navigate = useNavigate();
-  const { user, org, signOut } = useAuth();
+  const { user, org, signOut, token } = useAuth();
   const { theme, setTheme } = useTheme();
 
   // Appearance
@@ -188,6 +190,10 @@ export function SettingsPage() {
 
   const handleAppearanceChange = (choice: 'light' | 'dark' | 'system') => {
     setThemePref(choice);
+    if (token)
+      void updateSettings(token, { theme: choice }).catch(() =>
+        setError('Appearance saved on this browser only.'),
+      );
     try {
       localStorage.setItem(THEME_STORAGE_PREF, choice);
     } catch {}
@@ -205,6 +211,10 @@ export function SettingsPage() {
 
   const handleLanguageChange = async (code: string) => {
     setLanguage(code);
+    if (token)
+      void updateSettings(token, { language: code }).catch(() =>
+        setError('Language saved on this browser only.'),
+      );
     try {
       localStorage.setItem(LANG_STORAGE_KEY, code);
     } catch {}
@@ -506,6 +516,7 @@ export function SettingsPage() {
               Send invitation
             </button>
           </form>
+          <PrivacyLink />
 
           {lastInviteUrl && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-[var(--border)] bg-[var(--bg)] px-3 py-2 font-mono text-xs">

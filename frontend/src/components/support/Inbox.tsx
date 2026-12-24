@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
@@ -144,6 +145,7 @@ export function SupportInbox({ token, revision }: { token: string; revision: num
               {current.assignee ? 'Last handled by ' + current.assignee : 'Unassigned'}
             </p>
             <Thread items={current.thread} staff />
+            <PrivacyLink />
             <textarea
               className="my-4"
               rows={3}

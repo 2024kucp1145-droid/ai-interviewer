@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { useEffect, useState, type FormEvent } from 'react';
 import { apiFetch } from '@/lib/api';
@@ -137,6 +138,7 @@ export function CandidateReportEditor({ interviewId }: { interviewId: string }) 
               {message}
             </p>
           )}
+          <PrivacyLink />
         </form>
       )}
     </MagicBentoPanel>

@@ -1,20 +1,18 @@
+import { history } from './consent.js';
 import { randomUUID } from 'node:crypto';
 import { db } from '../db/database.js';
 import { changeInterviewSession } from './sessionStore.js';
 
 export const escapeReason = 'The browser reported Escape during the fullscreen interview.';
 
-function history(row) {
-  try {
-    const logs =
-      typeof row.proctor_logs === 'string' ? JSON.parse(row.proctor_logs) : row.proctor_logs;
-    return Array.isArray(logs) ? logs : [];
-  } catch {
-    return [];
-  }
-}
-
-export function recordProctorEvent(token, type) {
+const reasons = {
+  fullscreen_interruption: 'The browser left fullscreen.',
+  tab_switch: 'The interview tab became hidden.',
+  focus_interruption: 'The interview window lost focus.',
+  microphone_interruption: 'The microphone stream was interrupted.',
+  fullscreen_escape: escapeReason,
+};
+export function recordProctorEvent(token, type, eventId, explanation) {
   return changeInterviewSession(token, async ({ interview, client, turns }) => {
     const exit = type === 'fullscreen_escape';
     if (exit && interview.state === 'disqualified')
@@ -22,21 +20,27 @@ export function recordProctorEvent(token, type) {
     if (interview.state !== 'in_progress') {
       throw Object.assign(new Error('Interview is not active.'), { status: 409 });
     }
-    const warnings = Number(interview.proctor_warnings || 0) + (exit ? 0 : 1);
-    const reason = exit
-      ? escapeReason
-      : type === 'fullscreen_interruption'
-        ? 'Fullscreen interrupted. Cause unknown.'
-        : 'Interview window lost focus. Cause unknown.';
-    const logs = [
-      ...history(interview),
-      {
-        type,
-        reason,
-        time: new Date().toISOString(),
-        ...(exit ? {} : { warningNumber: warnings }),
-      },
-    ];
+    const logs = history(interview);
+    const previous = eventId && logs.find((e) => e.eventId === eventId);
+    if (previous && previous.type !== type)
+      throw Object.assign(new Error('Interruption type mismatch.'), { status: 409 });
+    if (previous && (!explanation || previous.reportedReason))
+      return { reason: previous.reason, warnings: interview.proctor_warnings };
+    const warnings = Number(interview.proctor_warnings || 0) + (exit || previous ? 0 : 1);
+    const reason = reasons[type];
+    const event = previous || {
+      type,
+      reason,
+      time: new Date().toISOString(),
+      action: exit ? 'disqualified' : 'warning',
+      eventId: eventId || randomUUID(),
+      ...(exit ? {} : { warningNumber: warnings }),
+    };
+    if (explanation) {
+      event.reportedReason = explanation;
+      event.reportedAt = new Date().toISOString();
+    }
+    if (!previous) logs.push(event);
     const id = interview.id;
     const params = [warnings, JSON.stringify(logs), id];
     const turn = [
@@ -60,7 +64,7 @@ export function recordProctorEvent(token, type) {
         overall_summary: reason,
         hiring_clarification: reason,
         red_flags: [reason],
-        proctor_violations: logs,
+        proctor_violations: logs.filter((e) => e.type !== 'consent'),
         skills: [],
         question_evaluations: [],
         meta: { disqualified: true, warnings },

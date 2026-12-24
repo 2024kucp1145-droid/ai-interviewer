@@ -1,3 +1,4 @@
+import { testLoginHistory } from './login_history.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 Object.assign(process.env, {
@@ -14,6 +15,7 @@ Object.assign(process.env, {
   CAPTCHA_ENABLED: 'false',
   DOTENV_CONFIG_PATH: 'missing-test-config',
 });
+const { testBrowserDevices } = await import('./browser_devices.mjs');
 const { db, isPostgresConfigured } = await import('../backend/src/db/database.js');
 assert.equal(db.name, ':memory:');
 assert.equal(isPostgresConfigured(), false);
@@ -71,6 +73,8 @@ try {
   await call('/auth/me', 200, null, token);
   await call('/api/privacy/workspace', 200, { action: 'declare', age: 18 }, token);
   await call('/api/admin/auth/otps', 403, null, token);
+  await testLoginHistory({ call, db, email, token });
+  await testBrowserDevices(http, base, token, email);
   const peerEmail = 'peer@example.test';
   const invite = await call(
     '/org/team/invite',

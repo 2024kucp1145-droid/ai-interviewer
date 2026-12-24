@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { CandidateAccess } from '@/components/candidate/CandidateAccess';
 import { ArrowRight } from 'lucide-react';
 import type { CandidatePortalModel } from './useCandidatePortal';
@@ -45,6 +46,7 @@ export function Entry({ model }: { model: CandidatePortalModel }) {
               Open interview
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
+            <PrivacyLink />
           </form>
 
           <p className="mt-5 text-sm text-[var(--muted)]">

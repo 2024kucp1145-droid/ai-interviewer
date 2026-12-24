@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { CandidateReportEditor } from './CandidateReportEditor';
 import { ModalDialog } from '@/components/shared/ModalDialog';
 import { useState, type FormEvent } from 'react';
@@ -277,6 +278,7 @@ export function CandidateDossierModal({ data, onClose, onUpdated }: CandidateDos
             {savingDecision ? 'Saving...' : 'Save Review'}
           </button>
         </form>
+        <PrivacyLink />
         {['completed', 'report_ready', 'disqualified'].includes(interview.state || '') && (
           <CandidateReportEditor key={interview.id} interviewId={interview.id} />
         )}

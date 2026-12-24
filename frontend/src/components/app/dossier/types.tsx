@@ -109,6 +109,15 @@ export interface DossierInterview {
   state?: string;
   started_at?: string;
   ended_at?: string;
+  proctor_logs?: Array<{
+    type?: string;
+    action?: string;
+    reason?: string;
+    reportedReason?: string;
+    time?: string;
+    version?: string;
+    warningNumber?: number;
+  }>;
   proctor_warnings?: number;
   disqualified_reason?: string | null;
   manual_decision?: string | null;

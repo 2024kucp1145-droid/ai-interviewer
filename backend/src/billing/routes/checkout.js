@@ -1,3 +1,4 @@
+import { termsFeed, privacyFooter } from '../../privacy/termsFeed.js';
 import { pageTheme } from '../../routes/pageTheme.js';
 import { adminStore } from '../../db/adminStore.js';
 import { recordServerEvent } from '../../services/platform/serverMonitorService.js';
@@ -69,10 +70,11 @@ export function registerCheckoutRoutes(
   .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;max-width:460px;width:100%;padding:2rem;box-shadow:0 10px 25px rgba(25,47,41,.06);text-align:center;}
   .btn{display:inline-block;margin-top:1.25rem;padding:.65rem 1.25rem;border-radius:8px;background:var(--accent);color:var(--btn-ink);text-decoration:none;font-weight:600;font-size:.875rem;}
 </style>
+${termsFeed}
 </head><body><div class="card">
 <h2 style="margin:0 0 .5rem;">${title}</h2>
 <p style="color:var(--muted);font-size:.9rem;margin:0;">${subtitle}</p>
 <a class="btn" href="/#metrics">Return to FlexHire Dashboard</a>
-</div></body></html>`);
+${privacyFooter}</div></body></html>`);
   });
 }

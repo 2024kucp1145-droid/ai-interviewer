@@ -1,3 +1,4 @@
+import { loginHistory } from '../services/security/loginHistory.js';
 import { registerIncidents } from '../incidents/routes.js';
 import { teamWrite } from './adminTeam.js';
 import { allowed, permissionFor } from './adminAccess.js';
@@ -180,6 +181,7 @@ export async function requireAdmin(req, res, next) {
   }
 }
 
+adminRouter.get('/login-history', requireAdmin, loginHistory);
 registerIncidents(adminRouter, requireAdmin);
 registerRegistrationRoutes(adminRouter, {
   generateReadableAdminId,
@@ -241,7 +243,7 @@ async function upsertPlatformSettings(settings) {
   const updatedKeys = [];
   const steps = [];
   for (const [key, val] of Object.entries(settings)) {
-    if (key === 'session_reset_epoch') continue;
+    if (key === 'session_reset_epoch' || key.startsWith('cms.')) continue;
     if (maskedSecretKeys.has(key) && (String(val).includes('••••') || val === '')) {
       continue;
     }

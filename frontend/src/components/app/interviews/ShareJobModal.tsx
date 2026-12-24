@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { ModalDialog } from '@/components/shared/ModalDialog';
 import { useState } from 'react';
 import {
@@ -301,6 +302,7 @@ export function ShareJobModal({ job, onClose, onDispatched }: ShareJobModalProps
               </button>
             </div>
 
+            <PrivacyLink />
             {queue.length > 0 && (
               <div className="divide-y divide-[var(--border)] rounded-[8px] border border-[var(--border)] bg-[var(--bg)] text-[13px]">
                 {queue.map((c) => (

@@ -86,6 +86,7 @@ export function buildRobotsTxt(baseUrl = DEFAULT_CANONICAL_SITE_URL) {
 
 export function buildSitemapXml({
   baseUrl = DEFAULT_CANONICAL_SITE_URL,
+  mainPages = {},
   resources = [],
   pages = [],
 } = {}) {
@@ -100,6 +101,7 @@ export function buildSitemapXml({
   };
 
   for (const route of STATIC_SITEMAP_ROUTES) {
+    if (Number(mainPages[route.path]?.noindex) === 1) continue;
     pushEntry({
       loc: `${origin}${route.path}`,
       changefreq: route.changefreq,

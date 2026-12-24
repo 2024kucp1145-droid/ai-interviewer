@@ -47,39 +47,6 @@ export function pendingAdmin(user) {
   return signToken({ ...user, type: 'admin_pending', challenge: crypto.randomUUID() }, '10m');
 }
 
-/**
- * Issue a direct 1-hour admin_session token (used after invite-verified registration).
- */
-export async function issueDirectAdminSession(user) {
-  const challenge = crypto.randomUUID();
-  const session = crypto.randomUUID();
-  const expires = Date.now() + 3600000;
-  let permission = owner(user.email) ? 'owner' : null;
-  if (!permission) {
-    const [team] = await teamRows('SELECT permission FROM admin_team WHERE email=?', [user.email]);
-    permission = teamRole(team?.permission) ? team.permission : 'developer';
-  }
-  await rows(
-    `INSERT INTO admin_access(id,email,admin_id,permission,code_hash,attempts,expires,session_id)
-     VALUES(?,?,?,?,NULL,0,?,?)`,
-    [challenge, user.email, user.id, permission, expires, session],
-  );
-  return signToken(
-    {
-      id: user.id,
-      email: user.email,
-      org_id: user.org_id,
-      admin_uid: user.admin_uid,
-      full_name: user.full_name,
-      role: 'superadmin',
-      type: 'admin_session',
-      challenge,
-      session,
-    },
-    '1h',
-  );
-}
-
 function pending(req, res, next) {
   const claims = verifyToken(req.headers.authorization?.split(' ')[1]);
   if (claims?.type !== 'admin_pending' || !claims.challenge || claims.role !== 'superadmin') {
@@ -90,7 +57,7 @@ function pending(req, res, next) {
 }
 
 export async function permissionFor(claims) {
-  if (claims.type !== 'admin_session' || !claims.session) return null;
+  if (claims.type !== 'admin_session' || claims.mfa !== true || !claims.session) return null;
   const [grant] = await rows(
     `SELECT a.permission FROM admin_access a
     LEFT JOIN admin_team t ON t.email=a.email
@@ -111,6 +78,7 @@ export function allowed(permission, route, method) {
   )
     return true;
   if (['/auth/me', '/auth/logout'].includes(route)) return true;
+  if (route === '/main-pages' && method === 'PUT') return true;
   if (['/pages', '/pages/:id', '/resources', '/resources/:id'].includes(route)) return true;
   return (
     permission === 'administrator' &&
@@ -291,11 +259,11 @@ export function mountAccess(router, requireAdmin) {
     '/auth/verify-code',
     pending,
     handle(async (req, res) => {
-      const { challenge, email, id, org_id, admin_uid, full_name } = req.pending;
+      const { challenge, email, id } = req.pending;
       const code = String(req.body?.code || '')
         .trim()
         .toUpperCase();
-      const session = crypto.randomUUID();
+      const session = 'mfa:' + crypto.randomUUID();
       const now = Date.now();
       const hash = digest(challenge, code);
       const [result] = await rows(
@@ -305,29 +273,14 @@ export function mountAccess(router, requireAdmin) {
       code_hash=CASE WHEN code_hash=? THEN NULL ELSE code_hash END
       WHERE id=? AND admin_id=? AND email=? AND session_id IS NULL AND attempts<5 AND expires>? AND code_hash IS NOT NULL
       RETURNING session_id`,
-        [hash, hash, session, hash, now + 3600000, hash, challenge, id, email, now],
+        [hash, hash, session, hash, now + 300000, hash, challenge, id, email, now],
       );
       if (result?.session_id !== session)
         return res.status(400).json({
           error:
             'Code invalid, expired or awaiting owner approval. Five failed attempts require a new sign-in.',
         });
-      res.json({
-        token: signToken(
-          {
-            id,
-            email,
-            org_id,
-            admin_uid,
-            full_name,
-            role: 'superadmin',
-            type: 'admin_session',
-            challenge,
-            session,
-          },
-          '1h',
-        ),
-      });
+      res.set('Cache-Control', 'no-store').json(await startMfa(req.pending, session, now + 300000));
     }),
   );
   router.post(

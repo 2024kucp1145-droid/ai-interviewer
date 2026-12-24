@@ -1,3 +1,4 @@
+import { PrivacyFooter } from '@/components/layout/PrivacyLink';
 import { AgeGate } from '@/components/auth/AgeGate';
 import { AccessHeader } from '@/components/auth/AccessHeader';
 import { Assistant } from '@/components/support/Support';
@@ -82,17 +83,40 @@ export function CandidatePortalPage() {
               <>
                 <p className="my-4 text-sm">
                   {room.gate === 'interrupted'
-                    ? 'Warning recorded. You have not been disqualified. '
+                    ? room.warning + ' This is a warning. You have not been disqualified. '
                     : ''}
                   Continue in fullscreen. Pressing Escape to leave ends the interview and
                   disqualifies you. The timer continues.
                 </p>
+                {room.gate === 'interrupted' && (
+                  <label className="mb-4 block text-sm font-medium">
+                    What interrupted you? (optional)
+                    <select
+                      value={room.reportedReason}
+                      disabled={room.resuming}
+                      onChange={(e) => room.setReportedReason(e.target.value)}
+                      className="mt-2 block w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] p-3"
+                    >
+                      <option value="">Prefer not to say</option>
+                      <option value="call">Incoming call</option>
+                      <option value="browser">Browser or system interruption</option>
+                      <option value="other">Other interruption</option>
+                    </select>
+                    <span className="mt-2 block text-xs text-[var(--muted)]">
+                      The hiring team can see your explanation as a self-reported reason.
+                    </span>
+                  </label>
+                )}
                 {room.error && (
                   <p role="alert" className="mb-3 text-sm">
                     {room.error}
                   </p>
                 )}
-                <button className="r1-btn-primary" onClick={() => void room.enter()}>
+                <button
+                  className="r1-btn-primary"
+                  disabled={room.resuming}
+                  onClick={() => void room.resume()}
+                >
                   Resume in fullscreen
                 </button>
               </>
@@ -313,6 +337,7 @@ export function CandidatePortalPage() {
           <Completion model={model} />
         </MagicBentoGroup>
       </main>
+      <PrivacyFooter />
       <Assistant key={live ? 'live' : 'candidate'} audience={live ? 'Interview' : 'Candidate'} />
     </div>
   );

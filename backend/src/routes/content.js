@@ -1,3 +1,4 @@
+import { termsFeed, privacyFooter } from '../privacy/termsFeed.js';
 import { pageTheme } from './pageTheme.js';
 import { adminStore } from '../db/adminStore.js';
 import { getEffectiveSiteConfig } from '../services/platform/platformConfigService.js';
@@ -24,7 +25,7 @@ export function registerContentRoutes(app) {
         .trim()
         .toLowerCase();
       const page = await adminStore.get(
-        'SELECT id, slug, title, content, link_url, placement, updated_at FROM site_pages WHERE slug = ? AND is_published = 1',
+        'SELECT * FROM site_pages WHERE slug = ? AND is_published = 1',
         slug,
       );
       if (!page) return res.status(404).json({ error: 'Page not found' });
@@ -131,14 +132,16 @@ export function registerContentRoutes(app) {
         .trim()
         .toLowerCase();
       const page = await adminStore.get(
-        'SELECT id, slug, title, content, link_url, updated_at FROM site_pages WHERE slug = ? AND is_published = 1',
+        'SELECT * FROM site_pages WHERE slug = ? AND is_published = 1',
         slug,
       );
       if (!page) {
         return res.status(404).type('html')
           .send(`<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Page not found</title><style>${pageTheme}</style></head>
-<body><h2>Page not found</h2><p><a href="/">Return Home</a></p></body></html>`);
+<title>Page not found</title><style>${pageTheme}</style>
+${termsFeed}
+</head>
+<body><h2>Page not found</h2><p><a href="/">Return Home</a></p>${privacyFooter}</body></html>`);
       }
       if (
         page.link_url &&
@@ -156,7 +159,9 @@ export function registerContentRoutes(app) {
       const bodyHtml = renderCmsContentToHtml(page.content);
       res.status(200).type('html').send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(page.title)} — ${escapeHtml(siteCfg.brandName)}</title>
+<title>${escapeHtml(page.seo_title || page.title + ' | ' + siteCfg.brandName)}</title>
+<meta name="description" content="${escapeHtml(page.seo_description || page.title)}">
+<meta name="robots" content="${Number(page.noindex) === 1 ? 'noindex, nofollow' : 'index, follow'}">
 <style>${pageTheme}
   *{box-sizing:border-box;}
   body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:2rem 1rem;line-height:1.65;}
@@ -179,11 +184,12 @@ export function registerContentRoutes(app) {
   .r1-rich-content details{margin:.85rem 0;padding:.8rem 1rem;border:1px solid var(--border);border-radius:10px;}
   .r1-rich-content summary{cursor:pointer;font-weight:600;}
 </style>
+${termsFeed}
 </head><body><div class="wrap">
 <div class="top"><div><div style="font-size:.75rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em;">${escapeHtml(siteCfg.brandName)}</div><h1 style="margin:.2rem 0 0;font-size:1.7rem;">${escapeHtml(page.title)}</h1></div><a class="btn" href="/">Back to Home</a></div>
 <div class="r1-rich-content">${bodyHtml || '<p style="color:var(--muted);">No content added yet.</p>'}</div>
 ${safeLinkUrl ? `<p style="margin-top:1.75rem;"><a class="btn" href="${escapeHtml(safeLinkUrl)}" target="_blank" rel="noopener noreferrer">Open Action Link</a></p>` : ''}
-</div></body></html>`);
+${privacyFooter}</div></body></html>`);
     } catch (err) {
       res.status(500).send(err.message);
     }

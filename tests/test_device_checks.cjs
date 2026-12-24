@@ -29,6 +29,14 @@ const assert = require('node:assert/strict');
     );
     const click = (name) => page.getByRole('button', { name, exact: true }).click();
     const wait = (text) => page.getByText(text).first().waitFor();
+    await wait('Before your interview');
+    assert(await page.getByRole('button', { name: 'Agree & check devices' }).isDisabled());
+    assert.equal(await page.getByRole('button', { name: 'Test camera' }).count(), 0);
+    assert.equal(requests.includes('POST'), false);
+    await page.getByRole('checkbox').check();
+    const receipt = page.waitForRequest((r) => r.url().endsWith('/consent'));
+    await click('Agree & check devices');
+    assert.deepEqual((await receipt).postDataJSON(), { accepted: true, version: 'interview-v2' });
     await wait(/Stable ·/);
     await page.setViewportSize({ width: 375, height: 850 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -71,9 +79,46 @@ const assert = require('node:assert/strict');
     });
     await click('Recheck');
     await wait(/Fullscreen unavailable/);
-    assert(!requests.includes('POST'));
+    assert.equal(requests.filter((method) => method === 'POST').length, 1);
+    const events = [];
+    await page.route('**/i/check-demo**', async (route) => {
+      const req = route.request();
+      if (req.method() === 'POST') {
+        events.push(req.postDataJSON());
+        return route.fulfill({ json: { success: true, reason: 'Escape key reported' } });
+      }
+      return route.fulfill({
+        json: {
+          state: 'in_progress',
+          consentAccepted: true,
+          turns: [{ role: 'ai', idx: 1, text: 'Tell me about your work.' }],
+          max_minutes: 20,
+        },
+      });
+    });
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await page.reload();
+    const resume = page.getByRole('button', { name: 'Resume in fullscreen' });
+    await resume.click();
+    await resume.waitFor({ state: 'hidden' });
+    for (const reason of ['call', 'browser']) {
+      await page.evaluate(() => document.exitFullscreen());
+      await page.getByText('Interruption detected').waitFor();
+      await page.getByLabel(/What interrupted/).selectOption(reason);
+      await resume.click();
+      await resume.waitFor({ state: 'hidden' });
+      assert.equal(events.at(-1).reportedReason, reason);
+      assert.equal(events.at(-1).eventId, events.at(-2).eventId);
+      assert.equal(events.at(-1).type, 'fullscreen_interruption');
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.fullscreenElement);
+    await page.waitForTimeout(500);
+    assert.equal(events.at(-1).type, 'fullscreen_escape');
     assert.deepEqual(errors, []);
-    console.log('PASS device checks, offline recovery and local practice');
+    console.log(
+      'PASS consent gate, device checks, offline recovery, local practice, interruption reasons, resume and Escape',
+    );
   } finally {
     await b.close();
   }

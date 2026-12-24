@@ -1,3 +1,4 @@
+import { history } from '../interview/consent.js';
 import crypto from 'crypto';
 import { db, isPostgresConfigured, pgExecute } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
@@ -33,7 +34,7 @@ export function registerReportsRoutes(app) {
           .get(req.params.id, req.user.org_id, req.user.org_id);
 
       let interview = fetchIvForReport();
-      if (!interview || (isPostgresConfigured() && interview.source === 'round_two')) {
+      if (!interview || isPostgresConfigured()) {
         await hydrateInterviewFromPostgres(req.params.id);
         interview = fetchIvForReport();
       }
@@ -72,7 +73,7 @@ export function registerReportsRoutes(app) {
       }
 
       res.json({
-        interview,
+        interview: { ...interview, proctor_logs: history(interview) },
         report: reportRow ? JSON.parse(reportRow.json) : null,
         turns,
         snapshots,

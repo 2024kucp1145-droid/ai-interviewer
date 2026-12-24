@@ -72,6 +72,7 @@ export function CandidateDossierView({
   const proctorViolations = Array.isArray(report?.proctor_violations)
     ? report.proctor_violations
     : [];
+  const events = Array.isArray(interview.proctor_logs) ? interview.proctor_logs : [];
   const resumeClaims = Array.isArray(report?.resume_claims) ? report.resume_claims : [];
 
   const classifiedSnaps = snapshots.map((s, idx) => ({
@@ -86,14 +87,16 @@ export function CandidateDossierView({
   const heartbeatsCount = classifiedSnaps.filter((s) => s.kind === 'heartbeat').length;
 
   let integrityScore = 100;
-  let integrityStatus = 'Verified Clean';
-  if (interview.state === 'disqualified' || (interview.proctor_warnings || 0) >= 3) {
+  let integrityStatus = interview.proctor_warnings
+    ? 'Interruptions logged'
+    : 'No violations recorded';
+  if (interview.state === 'disqualified') {
     integrityScore = 0;
-    integrityStatus = 'Disqualified (Security Breach)';
-  } else if ((interview.proctor_warnings || 0) === 2 || violationsCount >= 3) {
+    integrityStatus = 'Disqualified';
+  } else if (violationsCount >= 3) {
     integrityScore = 45;
     integrityStatus = 'High Risk';
-  } else if ((interview.proctor_warnings || 0) === 1 || violationsCount > 0) {
+  } else if (violationsCount > 0) {
     integrityScore = 75;
     integrityStatus = 'Moderate Caution';
   }
@@ -170,8 +173,47 @@ export function CandidateDossierView({
         </div>
       </div>
 
+      {events.length > 0 && (
+        <section className="border-b border-[var(--border)] px-6 py-4">
+          <h3 className="text-sm font-semibold">Consent and interruptions</h3>
+          <ol className="mt-3 space-y-3 text-sm">
+            {events.map((event, index) => (
+              <li key={index}>
+                <time className="block text-xs text-[var(--muted)]">
+                  {event.time ? new Date(event.time).toLocaleString() : ''}
+                </time>
+                {event.type === 'consent' ? (
+                  'Consent accepted (' + event.version + ')'
+                ) : (
+                  <>
+                    <strong>
+                      {event.action === 'disqualified' || event.type === 'fullscreen_escape'
+                        ? 'Disqualified'
+                        : 'Warning ' + (event.warningNumber ?? '')}
+                    </strong>{' '}
+                    · {event.reason}
+                    {event.reportedReason && (
+                      <span className="block text-xs">
+                        Candidate reported{' '}
+                        {event.reportedReason === 'call'
+                          ? 'an incoming call'
+                          : event.reportedReason === 'browser'
+                            ? 'a browser or system interruption'
+                            : 'another interruption'}
+                        .
+                      </span>
+                    )}
+                  </>
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
       {/* Security Breach / Disqualification Banner */}
-      {(report?.disqualified || proctorViolations.length > 0 || interview.disqualified_reason) && (
+      {(report?.disqualified ||
+        (!events.length && proctorViolations.length > 0) ||
+        interview.disqualified_reason) && (
         <div
           className="border-b border-[var(--border)] px-6 py-4"
           style={{
@@ -186,7 +228,7 @@ export function CandidateDossierView({
           {interview.disqualified_reason && (
             <p className="mt-1 text-[14px] font-semibold">{interview.disqualified_reason}</p>
           )}
-          {proctorViolations.length > 0 && (
+          {!events.length && proctorViolations.length > 0 && (
             <ul className="mt-2 list-disc space-y-0.5 pl-5 font-mono text-[12px]">
               {proctorViolations.map((v, i) => (
                 <li key={i}>
@@ -417,7 +459,7 @@ export function CandidateDossierView({
                   ) : (
                     <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
-                  {interview.proctor_warnings || 0} flagged
+                  {interview.proctor_warnings || 0} warnings
                 </span>
               </div>
               {interview.disqualified_reason && (

@@ -1,3 +1,6 @@
+import { registerDevice, deviceRequest } from '@/lib/devices';
+import { PrivacyPanel } from '@/components/PrivacyPanel';
+import { PrivacyFooter } from '@/components/layout/PrivacyLink';
 import { CandidateAccess } from '@/components/candidate/CandidateAccess';
 import { CandidateNav } from '@/components/candidate/CandidateNav';
 import { AccessHeader } from '@/components/auth/AccessHeader';
@@ -52,7 +55,7 @@ export function CandidateProfilePage() {
   const { hash, pathname, search } = useLocation();
   const navigate = useNavigate();
   const linkSession = new URLSearchParams(hash.slice(1)).get('session');
-  const [token, setToken] = useState(() => linkSession || sessionStorage.getItem(sessionKey) || '');
+  const [token, setToken] = useState(() => linkSession || localStorage.getItem(sessionKey) || '');
   const [data, setData] = useState<Profile | null>(null);
   const [error, setError] = useState('');
   const [email, setEmail] = useState('');
@@ -61,6 +64,16 @@ export function CandidateProfilePage() {
   const [refreshing, setRefreshing] = useState(false);
   const [refresh, setRefresh] = useState(0);
 
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === sessionKey) {
+        setData(null);
+        setToken(event.newValue || '');
+      }
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
   // A private email link can also be opened in the already active reports tab.
   useEffect(() => {
     if (!linkSession) return;
@@ -73,22 +86,34 @@ export function CandidateProfilePage() {
 
   useEffect(() => {
     if (!token) return;
-    sessionStorage.setItem(sessionKey, token);
+    sessionStorage.removeItem(sessionKey);
     let active = true;
     setError('');
     setRefreshing(true);
-    apiFetch<Profile>('/api/candidate/profile', {
-      skipAuth: true,
-      headers: { Authorization: `Bearer ${token}` },
-      signal: AbortSignal.timeout(15000),
-    })
+    (token.startsWith('fh-candidate-')
+      ? Promise.resolve(token)
+      : registerDevice('candidate', token, localStorage.getItem('fh.candidateTrust') === 'yes')
+    )
+      .then((handle) => {
+        if (!active) return;
+        if (token !== handle) {
+          localStorage.setItem(sessionKey, handle);
+          setToken(handle);
+          return;
+        }
+        return apiFetch<Profile>('/api/candidate/profile', {
+          skipAuth: true,
+          headers: { Authorization: `Bearer ${token}` },
+          signal: AbortSignal.timeout(15000),
+        });
+      })
       .then((result) => {
-        if (active) setData(result);
+        if (active && result) setData(result);
       })
       .catch((err) => {
         if (!active) return;
-        if (err instanceof ApiError && err.status === 401) {
-          sessionStorage.removeItem(sessionKey);
+        if (!token.startsWith('fh-candidate-') || (err instanceof ApiError && err.status === 401)) {
+          localStorage.removeItem(sessionKey);
           setToken('');
           setSentTo('');
           setData(null);
@@ -163,12 +188,24 @@ export function CandidateProfilePage() {
                       className="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 py-2"
                     />
                   </label>
+                  <label className="flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      defaultChecked={localStorage.getItem('fh.candidateTrust') === 'yes'}
+                      onChange={(e) =>
+                        localStorage.setItem('fh.candidateTrust', e.target.checked ? 'yes' : 'no')
+                      }
+                    />
+                    Keep my reports available for 7 days on this private device
+                  </label>
                   <button className="r1-btn-primary w-full" disabled={busy}>
                     {busy ? 'Sending…' : 'Email me a sign-in link'}
                   </button>
                 </form>
               </>
             )}
+            <PrivacyFooter />
           </CandidateAccess>
         </main>
         <Assistant audience="Candidate" />
@@ -185,8 +222,9 @@ export function CandidateProfilePage() {
           </Link>
           <button
             className="r1-btn-secondary"
-            onClick={() => {
-              sessionStorage.removeItem(sessionKey);
+            onClick={async () => {
+              await deviceRequest(token, 'DELETE').catch(() => {});
+              localStorage.removeItem(sessionKey);
               setToken('');
               setData(null);
               setError('');
@@ -200,6 +238,19 @@ export function CandidateProfilePage() {
       </header>
       <main className="fh-reports mx-auto max-w-4xl px-5 pt-8 pb-24 sm:pt-12">
         <CandidateNav />
+        {data && (
+          <PrivacyPanel
+            token={token}
+            profile={data}
+            email={data.profile.email}
+            candidate
+            onExit={() => {
+              localStorage.removeItem(sessionKey);
+              setData(null);
+              setToken('');
+            }}
+          />
+        )}
         <div className="fh-candidate-title">
           <h1 className="font-display text-4xl tracking-tight">My interview reports</h1>
         </div>
@@ -346,6 +397,7 @@ export function CandidateProfilePage() {
         )}
         <Assistant audience="Candidate" />
       </main>
+      <PrivacyFooter />
     </div>
   );
 }

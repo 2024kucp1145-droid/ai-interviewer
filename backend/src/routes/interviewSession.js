@@ -1,3 +1,4 @@
+import { acceptNotice, consentFor } from '../interview/consent.js';
 import { candidateAllowed } from '../privacy/age.js';
 import { readInterviewSession, savedReport } from '../interview/sessionStore.js';
 import { hiringBlocked } from '../interview/hiring.js';
@@ -5,7 +6,6 @@ import { db } from '../db/database.js';
 import { getLeetCodeProblem } from '../services/leetcodeCatalogService.js';
 import { logActivity } from '../services/platform/activityService.js';
 import {
-  persistInterviewToPostgres,
   hydrateJobByIdFromPostgres,
   hydrateInterviewFromPostgres,
 } from '../services/supabaseLiveSync.js';
@@ -62,7 +62,11 @@ export function registerInterviewSessionRoutes(
       // Compute exact remaining seconds when candidate reloads an active session
       const totalMinutes = Number(interview.link_timer_minutes || interview.max_minutes || 60);
       let remainingSeconds = totalMinutes * 60;
-      if (interview.started_at) {
+      if (session.interview.started_at) {
+        interview.started_at =
+          session.interview.started_at instanceof Date
+            ? session.interview.started_at.toISOString()
+            : session.interview.started_at;
         const startedMs = new Date(
           interview.started_at.endsWith('Z') ? interview.started_at : `${interview.started_at}Z`,
         ).getTime();
@@ -92,6 +96,7 @@ export function registerInterviewSessionRoutes(
 
       res.json({
         ...interview,
+        consentAccepted: Boolean(consentFor(session.interview)),
         resume_attached: await resumeOnFile(interview),
         custom_problem: customProblem,
         leetcode_problems: leetcodeProblems,
@@ -133,41 +138,23 @@ export function registerInterviewSessionRoutes(
         return res.status(400).json({ error: 'Please attach your resume before starting.' });
       }
 
-      const current = await readInterviewSession(rawToken);
-      if (['disqualified', 'completed', 'report_ready'].includes(current.interview.state)) {
-        return res.status(409).json({ error: 'Interview closed.' });
-      }
-      if (current.interview.state === 'in_progress')
-        return res.json({ success: true, state: 'in_progress' });
+      const { receipt, duplicate } = await acceptNotice(rawToken, req.body);
+      if (!duplicate)
+        logActivity({
+          action: 'INTERVIEW_STARTED',
+          actorType: 'candidate',
+          actorId: interview.candidate_id,
+          entityType: 'interview',
+          entityId: interview.id,
+          ipAddress: req.ip,
+        });
 
-      // DPDP 2023 Consent audit trail
-      db.prepare(
-        `
-      UPDATE candidates
-      SET consent_at = CURRENT_TIMESTAMP, consent_version = 'v1.0_oct2026'
-      WHERE id = ?
-    `,
-      ).run(interview.candidate_id);
-
-      db.prepare(
-        `UPDATE interviews SET state = 'in_progress', started_at = COALESCE(started_at, CURRENT_TIMESTAMP) WHERE id = ?`,
-      ).run(interview.id);
-
-      logActivity({
-        action: 'INTERVIEW_STARTED',
-        actorType: 'candidate',
-        actorId: interview.candidate_id,
-        entityType: 'interview',
-        entityId: interview.id,
-        ipAddress: req.ip,
-      });
-
-      await persistInterviewToPostgres(interview.id);
-
-      res.json({ success: true, state: 'in_progress' });
+      res.json({ success: true, state: 'in_progress', consent: receipt });
     } catch (err) {
       res.locals.incidentCause = err;
-      res.status(500).json({ error: err.message });
+      res
+        .status(err.status || 500)
+        .json({ error: err.status ? err.message : 'Consent could not be saved. Please retry.' });
     }
   });
 }

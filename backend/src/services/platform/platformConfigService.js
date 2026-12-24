@@ -1,3 +1,4 @@
+import { readMainPages } from './mainPages.js';
 /**
  * Dynamic Platform Configuration Service
  * Single source of truth reading live Admin Control Panel overrides from `platform_settings`
@@ -198,6 +199,7 @@ export function getEffectiveSiteConfig() {
   }
 
   return {
+    mainPages: readMainPages(s),
     brandName: (s.site_brand_name || 'FlexHire').trim(),
     tagline: (s.site_tagline || 'Technical Screening & Hiring Platform').trim(),
     supportEmail: (s.site_support_email || '').trim(),

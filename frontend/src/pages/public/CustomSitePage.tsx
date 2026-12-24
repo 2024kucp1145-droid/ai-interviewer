@@ -13,6 +13,9 @@ interface SitePagePayload {
   slug: string;
   title: string;
   content?: string;
+  seo_title?: string;
+  seo_description?: string;
+  noindex?: number;
   link_url?: string;
   placement?: string;
   updated_at?: string;
@@ -25,8 +28,9 @@ export function CustomSitePage() {
   const [error, setError] = useState('');
 
   useDocumentHead({
-    title: page ? `${page.title} | FlexHire` : 'Page | FlexHire',
-    description: page?.title || 'Published custom page on FlexHire.',
+    noIndex: !!page?.noindex,
+    title: page?.seo_title || (page ? `${page.title} | FlexHire` : 'Page | FlexHire'),
+    description: page?.seo_description || page?.title || 'Published custom page on FlexHire.',
   });
 
   useEffect(() => {

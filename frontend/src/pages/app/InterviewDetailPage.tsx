@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { questionCount, QuestionCount } from '@/components/shared/QuestionCount';
 import { compilerLanguages } from '@/data/roleCatalog';
 import { InterviewTools } from '@/components/app/interviews/InterviewTools';
@@ -788,6 +789,7 @@ export function InterviewDetailPage() {
               <button type="submit" disabled={saving} className="r1-btn-primary">
                 {saving ? 'Saving...' : 'Save rubric configuration'}
               </button>
+              <PrivacyLink />
             </MagicBentoPanel>
 
             {/* Right 5: Resume Parser + Invite + Batch Dispatch */}
@@ -848,6 +850,7 @@ export function InterviewDetailPage() {
                     </div>
                   </div>
                 )}
+                <PrivacyLink />
               </MagicBentoPanel>
 
               <MagicBentoPanel
@@ -1021,6 +1024,7 @@ export function InterviewDetailPage() {
                     </div>
                   </div>
                 )}
+                <PrivacyLink />
               </MagicBentoPanel>
 
               <MagicBentoPanel
@@ -1104,6 +1108,7 @@ export function InterviewDetailPage() {
                     ))}
                   </div>
                 )}
+                <PrivacyLink />
               </MagicBentoPanel>
             </div>
           </div>

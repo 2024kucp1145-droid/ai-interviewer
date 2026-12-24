@@ -1,3 +1,4 @@
+import { TermsLink } from '@/components/layout/PrivacyLink';
 import { formatInr } from '@/lib/money';
 import { useSearchParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
@@ -374,6 +375,9 @@ export function BillingPage() {
                 >
                   Review {p.label} checkout
                 </button>
+                <div>
+                  <TermsLink />
+                </div>
               </MagicBentoPanel>
             ))}
           </div>

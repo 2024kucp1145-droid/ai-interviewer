@@ -1,3 +1,4 @@
+import { PrivacyFooter } from '@/components/layout/PrivacyLink';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, KeyRound, Loader2, Mail, Moon, Sun } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
@@ -345,6 +346,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   </label>
                   <input
                     id="admin-authName"
+                    autoComplete="name"
                     type="text"
                     required
                     value={authName}
@@ -431,6 +433,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   </label>
                   <input
                     id="admin-authName"
+                    autoComplete="name"
                     type="text"
                     required
                     value={authName}
@@ -444,6 +447,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   </label>
                   <input
                     id="admin-authEmail"
+                    autoComplete="email"
                     type="email"
                     required
                     value={authEmail}
@@ -507,6 +511,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                   </label>
                   <input
                     id="admin-authEmail"
+                    autoComplete="email"
                     type="email"
                     required
                     value={authEmail}
@@ -610,6 +615,7 @@ export function SignIn({ model }: { model: AdminConsoleModel }) {
                 </>
               )}
             </div>
+            <PrivacyFooter />
           </MagicBentoPanel>
         </main>
       </div>

@@ -22,7 +22,7 @@ export function registerSettingsRoutes(adminRouter, { requireAdmin, upsertPlatfo
       const settings = await adminStore.all('SELECT * FROM platform_settings');
       const settingsMap = {};
       settings.forEach((s) => {
-        settingsMap[s.key] = s.value;
+        if (!s.key.startsWith('cms.')) settingsMap[s.key] = s.value;
       });
 
       const emailConfig = getSmtpConfig();

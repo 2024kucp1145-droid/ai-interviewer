@@ -1,3 +1,4 @@
+import { recordLogin } from '../services/security/loginHistory.js';
 import { adminStore, writeBatch } from '../db/adminStore.js';
 import { rememberChallenge } from '../auth/recruiterOtp.js';
 import crypto from 'crypto';
@@ -253,6 +254,7 @@ export function registerSignupRoutes(
         pending ? '15m' : '30d',
       );
       if (!authCfg.requireEmailOtp && initialApprovalStatus === 'approved') {
+        await recordLogin(req, { email: cleanEmail, full_name: fullName }, 'Recruiter');
         return res.json({
           token,
           requiresOtp: false,
@@ -372,6 +374,7 @@ export function registerSignupRoutes(
         email: user.email,
         role: user.role,
       });
+      await recordLogin(req, user, 'Recruiter');
 
       res.json({
         success: true,

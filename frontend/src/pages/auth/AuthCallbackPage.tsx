@@ -1,3 +1,4 @@
+import { PrivacyLink, TermsLink, CookieSettings } from '@/components/layout/PrivacyLink';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
@@ -92,6 +93,10 @@ function ConfirmEmailLink({ token, admin }: { token: string; admin: boolean }) {
         <Link to={admin ? '/admin' : '/signin'} className="r1-btn-secondary mt-3 w-full">
           Return to sign in
         </Link>
+        <footer className="mt-4 text-center">
+          <PrivacyLink />
+          <TermsLink /> <CookieSettings />
+        </footer>
       </MagicBentoPanel>
     </main>
   );

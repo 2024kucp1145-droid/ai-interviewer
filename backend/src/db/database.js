@@ -319,6 +319,10 @@ CREATE TABLE IF NOT EXISTS admin_invites (
       link_url TEXT DEFAULT '',
       placement TEXT DEFAULT 'header',
       is_published INTEGER DEFAULT 1,
+      tags TEXT DEFAULT '',
+      seo_title TEXT DEFAULT '',
+      seo_description TEXT DEFAULT '',
+      noindex INTEGER DEFAULT 0,
       sort_order INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -339,6 +343,9 @@ CREATE TABLE IF NOT EXISTS admin_invites (
       tags TEXT DEFAULT '',
       is_published INTEGER DEFAULT 1,
       views_count INTEGER DEFAULT 0,
+      seo_title TEXT DEFAULT '',
+      seo_description TEXT DEFAULT '',
+      noindex INTEGER DEFAULT 0,
       sort_order INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP

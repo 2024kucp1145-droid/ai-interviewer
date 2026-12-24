@@ -1,3 +1,5 @@
+import { TermsLink } from '@/components/layout/PrivacyLink';
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Building2, Check, Wallet } from 'lucide-react';
@@ -269,7 +271,8 @@ export function RecruiterSetupPage({
                   ))}
                 </fieldset>
               )}
-              <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <div className="mt-6 flex flex-wrap items-center justify-end gap-3">
+                {step === 2 && <TermsLink />}
                 {step === 2 && (
                   <button
                     type="button"
@@ -300,6 +303,7 @@ export function RecruiterSetupPage({
                   )}
                 </button>
               </div>
+              <PrivacyLink />
             </form>
           )}
         </MagicBentoPanel>

@@ -1,3 +1,5 @@
+import { recordLogin } from '../services/security/loginHistory.js';
+import jwt from 'jsonwebtoken';
 import { registerSignInLink } from '../services/security/signInLinks.js';
 import { db, isPostgresConfigured, pgQueryOne } from '../db/database.js';
 import { signToken, authenticateWorkspace } from '../auth/auth.js';
@@ -161,6 +163,16 @@ export function registerIdentityRoutes(app, { verifyAuthCaptchaIfApplicable }) {
         role: sessionUser.role,
       });
 
+      // Only inspect claims after Supabase has verified this token. Refreshed tokens retain session_id.
+      if (sessionUser.approval_status === 'approved') {
+        const session = jwt.decode(token)?.session_id || supabaseUser.last_sign_in_at || token;
+        const metadata = supabaseUser.user_metadata;
+        const name =
+          sessionUser.fullName && sessionUser.fullName !== 'User'
+            ? sessionUser.fullName
+            : metadata?.full_name || metadata?.name || sessionUser.fullName;
+        await recordLogin(req, { email: sessionUser.email, full_name: name }, 'Recruiter', session);
+      }
       res.json({
         success: true,
         token: jwtToken,

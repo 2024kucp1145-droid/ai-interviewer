@@ -1,3 +1,5 @@
+import { PrivacyLink, TermsLink } from '@/components/layout/PrivacyLink';
+import notice from '../../../../backend/src/interview/notice.json';
 import { questionCount } from '@/components/shared/QuestionCount';
 import { ArrowRight, FileUp, Loader2 } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
@@ -29,10 +31,24 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
             <p className="mt-3 text-[15px] leading-[1.6] text-[var(--muted)]">
               {session?.candidate_name && <>{session.candidate_name} · </>}
               {session?.job_title || 'Interview'} · {questionCount(session?.max_questions)}{' '}
-              questions · Up to {session?.max_minutes || 15} minutes. We transcribe spoken answers
-              and show the hiring team how each score relates to your responses.
+              questions · Up to {session?.max_minutes || 15} minutes.
             </p>
-
+            <section
+              aria-label="How your interview works"
+              className="mt-5 divide-y divide-[var(--border)]"
+            >
+              {notice.items.map((item) => (
+                <div key={item.title} className="grid gap-1 py-3 sm:grid-cols-[145px_1fr] sm:gap-3">
+                  <h2 className="text-sm font-semibold">{item.title}</h2>
+                  <p className="text-sm leading-relaxed text-[var(--muted)]">{item.text}</p>
+                </div>
+              ))}
+            </section>
+            <PrivacyLink className="text-sm underline" /> · <TermsLink />
+            <p className="mt-3 text-sm">
+              Ask the hiring team how long they keep your interview. To request deletion, open
+              Privacy &amp; security in My interview reports.
+            </p>
             {/* Resume upload */}
             <div className="mt-6 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -84,7 +100,6 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
                 </p>
               )}
             </div>
-
             {/* Consent Checkbox */}
             <label className="mt-6 flex cursor-pointer items-start gap-3 rounded-[10px] border border-[var(--border)] p-4">
               <input
@@ -94,19 +109,17 @@ export function Consent({ model }: { model: CandidatePortalModel }) {
                 className="mt-1 size-5 shrink-0 accent-[var(--accent)]"
               />
               <span className="text-[14px] leading-[1.55] text-[var(--muted)]">
-                I consent to audio transcription, answer evaluation, and keeping this interview
-                session on a single active tab for{' '}
+                I agree to the device checks, voice transcription if used, AI evaluation and
+                fullscreen event logging described above for{' '}
                 <strong className="font-medium text-[var(--text)]">
                   {session?.company_name || 'the hiring organization'}
                 </strong>
                 .
               </span>
             </label>
-
             {errorMsg && (
               <p className="mt-4 text-[13px] text-[var(--status-red-text)]">{errorMsg}</p>
             )}
-
             <div className="mt-6 flex flex-wrap justify-end gap-3">
               <button
                 type="button"

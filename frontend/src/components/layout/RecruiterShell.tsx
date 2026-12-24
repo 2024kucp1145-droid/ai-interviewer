@@ -1,3 +1,5 @@
+import { suggestions, updateSettings } from '@/lib/devices';
+import { PrivacyFooter } from '@/components/layout/PrivacyLink';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -87,9 +89,17 @@ function resolveActiveWorkspaceRoute(pathname: string): string {
 const SIDEBAR_STORAGE_KEY = 'r1_workspace_sidebar_open';
 
 export function RecruiterShell({ title, subtitle, actions, children }: RecruiterShellProps) {
-  const { isAuthenticated, loading, user, org, signOut } = useAuth();
+  const { isAuthenticated, loading, user, org, signOut, token } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const location = useLocation();
+  useEffect(() => {
+    if (
+      token &&
+      suggestions(token) &&
+      /^\/app\/(interviews|candidates|templates|billing|settings)$/.test(location.pathname)
+    )
+      localStorage.setItem('fh.last.' + token, location.pathname);
+  }, [token, location.pathname]);
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
@@ -240,7 +250,12 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={toggleTheme}
+            onClick={() => {
+              toggleTheme();
+              const theme = isDark ? 'light' : 'dark';
+              localStorage.setItem('flexhire_theme_pref', theme);
+              if (token) void updateSettings(token, { theme }).catch(() => {});
+            }}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] hover:border-[var(--border-strong)]"
           >
@@ -370,6 +385,7 @@ export function RecruiterShell({ title, subtitle, actions, children }: Recruiter
         <main className="r1-workspace-body flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <MagicBentoGroup>{children}</MagicBentoGroup>
         </main>
+        <PrivacyFooter />
       </div>
 
       <ResponsesDrawer

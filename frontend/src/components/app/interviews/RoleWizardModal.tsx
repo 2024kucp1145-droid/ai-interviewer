@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { InterviewCreatedModal } from './InterviewCreatedModal';
 import { ModalDialog } from '@/components/shared/ModalDialog';
 import { X } from 'lucide-react';
@@ -168,6 +169,7 @@ export function RoleWizardModal(props: RoleWizardModalProps) {
               <Launch model={model} />
             </Step>
           </Stepper>
+          <PrivacyLink />
         </form>
       </div>
     </ModalDialog>

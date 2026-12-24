@@ -12,30 +12,35 @@ export interface PublicSitePageLink {
 }
 
 export interface PublicSiteConfig {
+  mainPages?: Record<string, import('./mainPages').MainCopy>;
   brandName?: string;
   tagline?: string;
   supportEmail?: string;
   pages?: PublicSitePageLink[];
 }
 
-export function useSitePages() {
-  const [pages, setPages] = useState<PublicSitePageLink[]>([]);
-
+let pending: Promise<PublicSiteConfig> | undefined;
+export function useSiteConfig() {
+  const [config, setConfig] = useState<PublicSiteConfig>({});
   useEffect(() => {
     let active = true;
-    apiFetch<PublicSiteConfig>('/api/site/config', { skipAuth: true })
-      .then((res) => {
-        if (active && Array.isArray(res?.pages)) {
-          setPages(res.pages);
-        }
+    pending ??= apiFetch<PublicSiteConfig>('/api/site/config', { skipAuth: true }).finally(() => {
+      pending = undefined;
+    });
+    pending
+      .then((result) => {
+        if (active && result) setConfig(result);
       })
       .catch(() => {
-        // Non-fatal: static navigation remains intact
+        /* Static content stays available offline. */
       });
     return () => {
       active = false;
     };
   }, []);
-
-  return pages;
+  return config;
+}
+export function useSitePages() {
+  const { pages } = useSiteConfig();
+  return Array.isArray(pages) ? pages : [];
 }

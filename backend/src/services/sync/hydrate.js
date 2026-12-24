@@ -90,6 +90,9 @@ export async function hydrateInterviewFromPostgres(rawTokenOrId) {
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           state = COALESCE(excluded.state, interviews.state),
+          proctor_logs = excluded.proctor_logs,
+          proctor_warnings = excluded.proctor_warnings,
+          disqualified_reason = excluded.disqualified_reason,
           started_at = COALESCE(excluded.started_at, interviews.started_at),
           ended_at = COALESCE(excluded.ended_at, interviews.ended_at),
           dsa_result = COALESCE(excluded.dsa_result, interviews.dsa_result),
@@ -235,6 +238,9 @@ export async function hydrateOrgResponsesFromPostgres(orgId) {
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET
               state = COALESCE(excluded.state, interviews.state),
+              proctor_logs = excluded.proctor_logs,
+              proctor_warnings = excluded.proctor_warnings,
+              disqualified_reason = excluded.disqualified_reason,
               started_at = COALESCE(excluded.started_at, interviews.started_at),
               ended_at = COALESCE(excluded.ended_at, interviews.ended_at),
               dsa_result = COALESCE(excluded.dsa_result, interviews.dsa_result),

@@ -1,3 +1,4 @@
+import { useMainPage, pageMeta } from '@/lib/mainPages';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Clock, Search } from 'lucide-react';
@@ -25,6 +26,9 @@ interface ArticleSummary {
 
 interface ArticleFull extends ArticleSummary {
   content?: string;
+  seo_title?: string;
+  seo_description?: string;
+  noindex?: number;
 }
 
 export function BlogPage() {
@@ -44,6 +48,7 @@ export function BlogPage() {
   const [listError, setListError] = useState('');
   const [reloadNonce, setReloadNonce] = useState(0);
 
+  const copy = useMainPage('/blog');
   useDocumentHead({
     title: articleDetail
       ? `${articleDetail.title} | FlexHire`
@@ -51,6 +56,15 @@ export function BlogPage() {
     description:
       articleDetail?.summary ||
       'Practical engineering hiring rubrics, structured technical screen playbooks, and anti-hallucination scoring research.',
+    ...pageMeta(activeSlug ? undefined : copy),
+    ...(activeSlug && articleDetail?.slug === activeSlug
+      ? {
+          title: articleDetail.seo_title || articleDetail.title + ' | FlexHire',
+          description:
+            articleDetail.seo_description || articleDetail.summary || articleDetail.title,
+          noIndex: !!articleDetail.noindex,
+        }
+      : {}),
   });
 
   useEffect(() => {
@@ -228,12 +242,11 @@ export function BlogPage() {
       <section className="r1-section fh-guides">
         <div className="r1-container">
           <h1 className="mt-2.5 max-w-[18ch] font-display text-[44px] leading-[1.03] tracking-[-0.02em] text-[var(--text)] md:text-[60px]">
-            Hiring guides
+            {copy.title}
           </h1>
-          <p className="mt-3 text-[var(--muted)]">
-            Practical advice for planning interviews and reviewing answers.
-          </p>
+          <p className="mt-3 text-[var(--muted)]">{copy.summary}</p>
 
+          {copy.content && <p className="mt-4 whitespace-pre-line break-words">{copy.content}</p>}
           {/* Filters */}
           <div className="mt-8 flex flex-col justify-between gap-4 border-y border-[var(--border)] py-4 md:flex-row md:items-center">
             <div

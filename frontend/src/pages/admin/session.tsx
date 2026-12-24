@@ -8,7 +8,12 @@ export const ADMIN_USER_KEY = 'roundone_admin_user';
 
 export function readAdminToken(): string | null {
   try {
-    return localStorage.getItem(ADMIN_TOKEN_KEY);
+    localStorage.removeItem(ADMIN_PROFILE_KEY);
+    const handle = localStorage.getItem(ADMIN_TOKEN_KEY);
+    if (handle?.startsWith('fh-admin-')) return handle;
+    localStorage.removeItem(ADMIN_TOKEN_KEY);
+    localStorage.removeItem(ADMIN_USER_KEY);
+    return null;
   } catch {
     return null;
   }

@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { useEffect, useRef, useState } from 'react';
 import { LifeBuoy, MessagesSquare, RefreshCw, Send, X, Copy, ArrowLeft } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
@@ -294,7 +295,8 @@ export function Assistant({ audience }: { audience: Audience }) {
               </button>
             </form>
             <small>
-              {chat ? 'AI help uses Gemini. ' : ''}Never send passwords, codes or private links.
+              {chat ? 'AI help uses Gemini. ' : ''}Never send passwords, codes or private links.{' '}
+              <PrivacyLink />
             </small>
           </footer>
         </section>

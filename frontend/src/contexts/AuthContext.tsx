@@ -1,3 +1,4 @@
+import { registerDevice, deviceRequest, rememberEmail, restoreSettings } from '@/lib/devices';
 import {
   createContext,
   useCallback,
@@ -9,13 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import {
-  apiFetch,
-  clearStoredSession,
-  getStoredToken,
-  readStoredJson,
-  setStoredSession,
-} from '@/lib/api';
+import { apiFetch, clearStoredSession, getStoredToken, setStoredSession } from '@/lib/api';
 import {
   getCanonicalRedirectUrl,
   getSupabaseBrowserClient,
@@ -80,27 +75,34 @@ interface AuthContextValue {
     email: string,
     captchaPayload?: Record<string, string>,
   ) => Promise<{ success: boolean; message: string }>;
-  completeBackendSession: (token: string, user: AuthUser, org: AuthOrg) => void;
+  completeBackendSession: (token: string, user: AuthUser, org: AuthOrg) => Promise<void>;
   refreshMe: () => Promise<void>;
-  signOut: () => Promise<void>;
+  signOut: (revoked?: boolean) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => getStoredToken());
-  const [user, setUser] = useState<AuthUser | null>(() => readStoredJson<AuthUser>('user'));
-  const [org, setOrg] = useState<AuthOrg | null>(() => readStoredJson<AuthOrg>('org'));
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [org, setOrg] = useState<AuthOrg | null>(null);
   const [supabaseConfig, setSupabaseConfig] = useState<SupabaseRuntimeConfig | null>(null);
   const [supabaseSession, setSupabaseSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   const completeBackendSession = useCallback(
-    (nextToken: string, nextUser: AuthUser, nextOrg: AuthOrg) => {
+    async (raw: string, nextUser: AuthUser, nextOrg: AuthOrg) => {
+      const nextToken = await registerDevice(
+        'workspace',
+        raw,
+        localStorage.getItem('fh.trust') === 'yes',
+      );
+      rememberEmail(nextUser.email);
+      setStoredSession(nextToken);
+      void restoreSettings(nextToken).catch(() => {});
       setToken(nextToken);
       setUser(nextUser);
       setOrg(nextOrg);
-      setStoredSession(nextToken, nextUser, nextOrg);
     },
     [],
   );
@@ -120,8 +122,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         skipAuth: true,
         body: JSON.stringify({ accessToken, companyName }),
       })
-        .then((synced) => {
-          completeBackendSession(synced.token, synced.user, synced.org);
+        .then(async (synced) => {
+          await completeBackendSession(synced.token, synced.user, synced.org);
           return synced;
         })
         .finally(() => {
@@ -144,7 +146,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (data?.user) {
       setUser(data.user);
       setOrg(data.org);
-      setStoredSession(activeToken, data.user, data.org);
     }
   }, []);
 
@@ -168,7 +169,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               setToken(existingToken);
               setUser(me.user);
               setOrg(me.org);
-              setStoredSession(existingToken, me.user, me.org);
+              void restoreSettings(existingToken).catch(() => {});
             }
           } catch {
             if (mounted) {
@@ -181,33 +182,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         if (client) {
-          const { data: sessionRes } = await client.auth.getSession();
-          if (mounted && sessionRes?.session) {
-            setSupabaseSession(sessionRes.session);
-            if (!getStoredToken() && sessionRes.session.access_token) {
-              try {
-                await syncSupabaseAccessToken(sessionRes.session.access_token);
-              } catch {
-                // Non-fatal if session already expired
-              }
-            }
-          }
-
-          const { data: listener } = client.auth.onAuthStateChange(async (event, session) => {
-            if (!mounted) return;
-            setSupabaseSession(session);
-            if ((event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') && session?.access_token) {
-              try {
-                await syncSupabaseAccessToken(session.access_token);
-              } catch {
-                // Ignore background sync failure until explicit UI sign in
-              }
-            } else if (event === 'SIGNED_OUT') {
-              clearStoredSession();
-              setToken(null);
-              setUser(null);
-              setOrg(null);
-            }
+          const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+            if (mounted) setSupabaseSession(session);
           });
           subscription = listener.subscription;
         }
@@ -226,10 +202,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setOrg(null);
     };
+    const changed = (e: StorageEvent) => {
+      if (e.key === 'roundone_auth_token' && e.newValue !== e.oldValue) window.location.reload();
+    };
+    window.addEventListener('storage', changed);
     window.addEventListener('roundone:unauthorized', handleUnauthorized);
 
     return () => {
       mounted = false;
+      window.removeEventListener('storage', changed);
       subscription?.unsubscribe();
       window.removeEventListener('roundone:unauthorized', handleUnauthorized);
     };
@@ -321,7 +302,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const signOut = useCallback(async () => {
+  const signOut = useCallback(async (revoked = false) => {
+    const handle = getStoredToken();
+    if (handle) {
+      if (!revoked) await deviceRequest(handle, 'DELETE').catch(() => {});
+      localStorage.removeItem('fh.options.' + handle);
+      localStorage.removeItem('fh.last.' + handle);
+      sessionStorage.removeItem('fh.draft.' + handle);
+    }
+
     const { client } = await getSupabaseBrowserClient();
     if (client) {
       await client.auth.signOut().catch(() => {});

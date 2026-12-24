@@ -1,3 +1,5 @@
+import { getStoredToken } from '@/lib/api';
+import { suggestions } from '@/lib/devices';
 import { questionCount } from '@/components/shared/QuestionCount';
 import { compilerLanguages } from '@/data/roleCatalog';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -98,6 +100,32 @@ export function useRoleWizard({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  const handle = getStoredToken();
+  const draftKey =
+    handle && suggestions(handle) && !editingJob && !initialPreset ? 'fh.draft.' + handle : null;
+  const draft = {
+    purpose,
+    maxMinutes,
+    showTimer,
+    autoSubmitTimer,
+    qualifications,
+    experienceRequired,
+    category,
+    title,
+    skills,
+    jdText,
+    selectedRuleKeys,
+    customRules,
+    terminalRequired,
+    wordEditorRequired,
+    compilerLangs,
+    questionMode,
+    selectedQuestions,
+    customQuestions,
+    dsaEnabled,
+    selectedProblemIds,
+    maxQuestions,
+  };
   // Hydrate initial state on open
   useEffect(() => {
     if (!open) return;
@@ -224,7 +252,79 @@ export function useRoleWizard({
       setSelectedProblemIds([]);
       setMaxQuestions(6);
     }
-  }, [open, editingJob, initialPreset]);
+    if (draftKey) {
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(draftKey) || '{}') as Partial<typeof draft>;
+        if (saved.purpose !== undefined) setPurpose(saved.purpose);
+        if (saved.maxMinutes !== undefined) setMaxMinutes(saved.maxMinutes);
+        if (saved.showTimer !== undefined) setShowTimer(saved.showTimer);
+        if (saved.autoSubmitTimer !== undefined) setAutoSubmitTimer(saved.autoSubmitTimer);
+        if (saved.qualifications !== undefined) setQualifications(saved.qualifications);
+        if (saved.experienceRequired !== undefined) setExperienceRequired(saved.experienceRequired);
+        if (saved.category !== undefined) setCategory(saved.category);
+        if (saved.title !== undefined) setTitle(saved.title);
+        if (saved.skills !== undefined) setSkills(saved.skills);
+        if (saved.jdText !== undefined) setJdText(saved.jdText);
+        if (saved.selectedRuleKeys !== undefined) setSelectedRuleKeys(saved.selectedRuleKeys);
+        if (saved.customRules !== undefined) setCustomRules(saved.customRules);
+        if (saved.terminalRequired !== undefined) setTerminalRequired(saved.terminalRequired);
+        if (saved.wordEditorRequired !== undefined) setWordEditorRequired(saved.wordEditorRequired);
+        if (saved.compilerLangs !== undefined) setCompilerLangs(saved.compilerLangs);
+        if (saved.questionMode !== undefined) setQuestionMode(saved.questionMode);
+        if (saved.selectedQuestions !== undefined) setSelectedQuestions(saved.selectedQuestions);
+        if (saved.customQuestions !== undefined) setCustomQuestions(saved.customQuestions);
+        if (saved.dsaEnabled !== undefined) setDsaEnabled(saved.dsaEnabled);
+        if (saved.selectedProblemIds !== undefined) setSelectedProblemIds(saved.selectedProblemIds);
+        if (saved.maxQuestions !== undefined) setMaxQuestions(saved.maxQuestions);
+      } catch {
+        sessionStorage.removeItem(draftKey);
+      }
+    }
+  }, [open, editingJob, initialPreset, draftKey]);
+  useEffect(() => {
+    if (!draftKey || !open || createdJob || submitting) return;
+    const save = () => {
+      try {
+        if (title || skills || jdText || selectedQuestions.length)
+          sessionStorage.setItem(draftKey, JSON.stringify(draft));
+        else sessionStorage.removeItem(draftKey);
+      } catch {
+        /* Storage unavailable */
+      }
+    };
+    const timer = setTimeout(save, 250);
+    window.addEventListener('pagehide', save);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('pagehide', save);
+    };
+  }, [
+    open,
+    createdJob,
+    submitting,
+    draftKey,
+    purpose,
+    maxMinutes,
+    showTimer,
+    autoSubmitTimer,
+    qualifications,
+    experienceRequired,
+    category,
+    title,
+    skills,
+    jdText,
+    selectedRuleKeys,
+    customRules,
+    terminalRequired,
+    wordEditorRequired,
+    compilerLangs,
+    questionMode,
+    selectedQuestions,
+    customQuestions,
+    dsaEnabled,
+    selectedProblemIds,
+    maxQuestions,
+  ]);
 
   // Fetch LeetCode catalog, org custom problems, and QBank catalogs when open
   const loadCodingCatalog = (q = lcSearch, diff = lcDiff) => {
@@ -516,6 +616,7 @@ export function useRoleWizard({
       const savedJob = 'job' in res && res.job ? res.job : (res as JobRecord);
       if (!savedJob?.id)
         throw new Error('The role could not be opened. Check your interviews before trying again.');
+      if (draftKey) sessionStorage.removeItem(draftKey);
       if (!editingJob && showCreatedSummary) {
         setCreatedJob(savedJob);
       } else {

@@ -1,3 +1,5 @@
+import { PrivacyFooter } from '@/components/layout/PrivacyLink';
+import { LoginHistory } from './LoginHistory';
 import { FlexHireIcon } from '@/components/layout/BrandMark';
 import { SupportInbox } from '@/components/support/Support';
 import { IncidentCenter } from './incidents/IncidentCenter';
@@ -8,6 +10,7 @@ import {
   Activity,
   Coins,
   FileText,
+  History,
   LogOut,
   Moon,
   RefreshCw,
@@ -86,6 +89,7 @@ export function AdminPage() {
     { id: 'overview', label: 'Overview', icon: Activity },
     { id: 'team', label: 'Team', icon: UserPlus },
     { id: 'users', label: 'Accounts', icon: Users },
+    { id: 'history', label: 'Login history', icon: History },
     { id: 'billing', label: 'Billing', icon: Coins },
     { id: 'cms', label: 'Content', icon: FileText },
     { id: 'support', label: 'Support', icon: LifeBuoy },
@@ -129,7 +133,7 @@ export function AdminPage() {
             <button
               type="button"
               onClick={() =>
-                ['incidents', 'support'].includes(tab)
+                ['incidents', 'support', 'history'].includes(tab)
                   ? refreshTeam((n) => n + 1)
                   : void loadConsoleTab(tab, adminToken)
               }
@@ -224,6 +228,9 @@ export function AdminPage() {
           {isOwner && tab === 'incidents' && (
             <IncidentCenter token={adminToken} revision={teamRevision} />
           )}
+          {isOwner && tab === 'history' && (
+            <LoginHistory key={teamRevision} token={adminToken} onExpired={clearAdminSession} />
+          )}
           {isOwner && tab === 'team' && <AdminTeam token={adminToken} revision={teamRevision} />}
           {isOwner && tab === 'overview' && (
             <div role="group" aria-label="Quick actions" className="mb-6 grid gap-2 sm:grid-cols-3">
@@ -260,6 +267,8 @@ export function AdminPage() {
 
           {tab === 'cms' && (
             <CmsContentStudio
+              mainPages={model.mainPages}
+              loading={model.loadingData}
               adminToken={adminToken}
               resources={resources}
               pages={pages}
@@ -271,6 +280,7 @@ export function AdminPage() {
           <SystemSettings model={model} />
         </MagicBentoGroup>
       </main>
+      <PrivacyFooter />
     </div>
   );
 }

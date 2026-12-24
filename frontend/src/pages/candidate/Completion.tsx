@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, ShieldAlert } from 'lucide-react';
 import { MagicBentoPanel } from '@/components/reactbits/MagicBento';
@@ -158,7 +159,8 @@ export function Completion({ model }: { model: CandidatePortalModel }) {
               </p>
             )}
 
-            <div className="mt-4 flex justify-end">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              <PrivacyLink />
               <button type="submit" disabled={fbBusy} className="r1-btn-secondary h-10 text-[14px]">
                 {fbBusy ? 'Sending…' : 'Send feedback'}
               </button>

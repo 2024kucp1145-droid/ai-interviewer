@@ -1,3 +1,4 @@
+import { TermsLink } from '@/components/layout/PrivacyLink';
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -33,6 +34,7 @@ export function FinalCtaSection({ onStartTrial }: { onStartTrial: () => void }) 
             {isAuthenticated ? 'Open workspace' : 'Start for free'}{' '}
             <ArrowRight size={16} aria-hidden="true" />
           </button>
+          <TermsLink />
           <Link to="/pricing" className="fh-text-link">
             View pricing
           </Link>

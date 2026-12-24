@@ -1,3 +1,4 @@
+import { PrivacyLink } from '@/components/layout/PrivacyLink';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { BookmarkPlus, CloudDownload, Code2, Search, Trash2 } from 'lucide-react';
@@ -521,6 +522,7 @@ export function TemplatesPage() {
                 >
                   {savingQ ? 'Saving...' : 'Save to org bank'}
                 </button>
+                <PrivacyLink />
               </MagicBentoPanel>
 
               <MagicBentoPanel

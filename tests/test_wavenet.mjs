@@ -52,6 +52,12 @@ test('WaveNet and Aura-2 are scoped to the fixed preview and active AI turns, wi
     },
   );
   assert.equal(consent.status, 200);
+  const notice = await fetch('http://127.0.0.1:' + server.address().port + '/i/invite/consent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ accepted: true, version: 'interview-v2' }),
+  });
+  assert.equal(notice.status, 200);
   t.after(async () => {
     await new Promise((resolve) => server.close(resolve));
     db.close();

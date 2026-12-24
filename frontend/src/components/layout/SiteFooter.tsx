@@ -1,3 +1,4 @@
+import { PrivacyLink, TermsLink, CookieSettings } from '@/components/layout/PrivacyLink';
 import { SectionLink } from './SectionLink';
 import { Link } from 'react-router-dom';
 import { Brand } from './Brand';
@@ -120,20 +121,13 @@ export function SiteFooter() {
             <h3 className="text-sm font-semibold text-[var(--text)]">Company &amp; Legal</h3>
             <ul className="mt-4 flex list-none flex-col gap-3 p-0 text-[14px]">
               <li>
-                <Link
-                  to="/privacy"
-                  className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
-                >
-                  Privacy Policy (DPDP)
-                </Link>
+                <PrivacyLink className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline" />
               </li>
               <li>
-                <Link
-                  to="/terms"
-                  className="text-[var(--muted)] no-underline transition-colors duration-150 hover:text-[var(--text)] hover:underline"
-                >
-                  Terms of Service
-                </Link>
+                <TermsLink />
+              </li>
+              <li>
+                <CookieSettings />
               </li>
               <li>
                 <Link
