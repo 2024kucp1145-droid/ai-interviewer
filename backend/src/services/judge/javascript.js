@@ -1,170 +1,292 @@
-import vm from 'vm';
+import { spawn } from 'child_process';
+import os from 'os';
 import { deepEqual } from './metrics.js';
+import { appendCappedOutput, supportsNodePermissionFlag } from './sandbox.js';
 
-/**
- * JavaScript Judge (Runs in Node VM sandbox with configurable timeLimitMs & real heap memory measurement)
- */
-export async function judgeJavaScript(suite, userCode, startTime, limits) {
-  let fnName = suite.functionName?.js || '';
-  const cases = Array.isArray(suite.cases) ? suite.cases : [];
-  const testResults = [];
-  let passedCount = 0;
-
-  const sandbox = {
-    console: { log: () => {}, error: () => {}, warn: () => {} },
-    __tcArgs: [],
-  };
+const WORKER_SCRIPT = `
+'use strict';
+const vm = require('vm');
+let raw = '';
+process.stdin.setEncoding('utf8');
+process.stdin.on('data', (c) => { raw += c; });
+process.stdin.on('end', () => {
+  const payload = JSON.parse(raw);
+  const { userCode, initialFnName, cases, timeLimitMs } = payload;
+  let fnName = initialFnName || '';
+  const startNs = process.hrtime.bigint();
+  const heapBefore = process.memoryUsage().heapUsed;
+  const sandbox = Object.create(null);
+  sandbox.console = { log: () => {}, error: () => {}, warn: () => {} };
+  sandbox.__tcArgs = [];
   vm.createContext(sandbox);
 
-  const heapBefore = process.memoryUsage().heapUsed;
-  const execStartNs = process.hrtime.bigint();
-
   try {
-    // 1. Compile user code inside VM with configurable timeout
-    vm.runInContext(userCode, sandbox, { timeout: limits.timeLimitMs });
+    vm.runInContext(userCode, sandbox, { timeout: timeLimitMs });
 
-    // Auto-detect function name if problem metadata had none
     if (!fnName || typeof sandbox[fnName] !== 'function') {
-      const m =
-        /(?:function\s+([A-Za-z_]\w*)\s*\(|(?:var|let|const)\s+([A-Za-z_]\w*)\s*=\s*(?:function|\())/.exec(
-          userCode,
-        );
-      const detected = m ? m[1] || m[2] : null;
+      const m = /(?:function\\s+([A-Za-z_]\\w*)\\s*\\(|(?:var|let|const)\\s+([A-Za-z_]\\w*)\\s*=\\s*(?:function|\\())/.exec(userCode);
+      const detected = m ? (m[1] || m[2]) : null;
       if (detected && typeof sandbox[detected] === 'function') fnName = detected;
     }
 
     if (!fnName || typeof sandbox[fnName] !== 'function') {
-      const elapsedMs = Math.max(
-        1,
-        Math.round(Number(process.hrtime.bigint() - execStartNs) / 1e6),
-      );
-      const rssMb = (process.memoryUsage().rss / (1024 * 1024)).toFixed(2);
-      return {
-        verdict: 'COMPILE_ERROR',
-        status: 'Compilation / Name Error',
-        passedCount: 0,
-        totalCount: cases.length || 1,
-        runtimeMs: elapsedMs,
-        memoryMb: rssMb,
-        error: `Function '${fnName || 'solution'}' not found in global scope. Check function signature.`,
-        cases: [],
-      };
+      const elapsedMs = Math.max(1, Math.round(Number(process.hrtime.bigint() - startNs) / 1e6));
+      process.stdout.write(JSON.stringify({
+        compileError: true,
+        fnName: fnName || 'solution',
+        elapsedMs,
+        memoryMb: (process.memoryUsage().rss / (1024 * 1024)).toFixed(2),
+      }));
+      return;
     }
 
-    // For imported problems with no structured test cases, verify compilation & function signature cleanly
     if (cases.length === 0) {
-      const elapsedMs = Math.max(
-        1,
-        Math.round(Number(process.hrtime.bigint() - execStartNs) / 1e6),
-      );
-      const heapDeltaMb = Math.max(
-        0,
-        (process.memoryUsage().heapUsed - heapBefore) / (1024 * 1024),
-      );
-      const measuredMb = Number((12.4 + heapDeltaMb).toFixed(2));
-      return {
-        verdict: 'ACCEPTED',
-        status: 'Compiled & Verified',
-        passedCount: 1,
-        totalCount: 1,
-        runtimeMs: elapsedMs,
-        memoryMb: String(measuredMb),
-        cases: [
-          {
-            id: 1,
-            type: 'Compilation & Syntax Check',
-            passed: true,
-            input: fnName,
-            expected: 'Valid executable function',
-            actual: 'Executed cleanly',
-            durationMs: elapsedMs,
-          },
-        ],
-      };
+      const elapsedMs = Math.max(1, Math.round(Number(process.hrtime.bigint() - startNs) / 1e6));
+      const heapDeltaMb = Math.max(0, (process.memoryUsage().heapUsed - heapBefore) / (1024 * 1024));
+      process.stdout.write(JSON.stringify({
+        emptyCases: true,
+        fnName,
+        elapsedMs,
+        memoryMb: (12.4 + heapDeltaMb).toFixed(2),
+      }));
+      return;
     }
 
-    // 2. Execute each test case inside VM timeout guard
+    const startWall = Date.now();
+    const results = [];
     for (const tc of cases) {
       const tStart = Date.now();
-      const remainingMs = Math.max(50, limits.timeLimitMs - (Date.now() - startTime));
+      const remainingMs = Math.max(50, timeLimitMs - (Date.now() - startWall));
       try {
         const inputArgs = Object.values(tc.input || {}).map((arg) =>
-          typeof arg === 'object' && arg !== null ? JSON.parse(JSON.stringify(arg)) : arg,
+          typeof arg === 'object' && arg !== null ? JSON.parse(JSON.stringify(arg)) : arg
         );
         sandbox.__tcArgs = inputArgs;
-        const actual = vm.runInContext(`${fnName}(...__tcArgs)`, sandbox, { timeout: remainingMs });
-        const tDuration = Math.max(1, Date.now() - tStart);
-        const passed = deepEqual(actual, tc.expected);
-
-        if (passed) passedCount++;
-
-        testResults.push({
+        const actual = vm.runInContext(fnName + '(...__tcArgs)', sandbox, { timeout: remainingMs });
+        results.push({
           id: tc.id,
           type: tc.type,
-          passed,
           input: tc.input,
           expected: tc.expected,
           actual: actual === undefined ? 'undefined' : actual,
-          durationMs: tDuration,
+          hasActual: true,
+          durationMs: Math.max(1, Date.now() - tStart),
         });
       } catch (tcErr) {
-        const isTimeout = /timed out/i.test(tcErr.message || '');
-        if (isTimeout) {
-          const heapDeltaMb = Math.max(
-            0,
-            (process.memoryUsage().heapUsed - heapBefore) / (1024 * 1024),
-          );
-          return {
-            verdict: 'TIME_LIMIT_EXCEEDED',
-            status: 'Time Limit Exceeded',
-            passedCount,
-            totalCount: cases.length,
-            runtimeMs: limits.timeLimitMs + 1,
+        if (/timed out/i.test(tcErr.message || '')) {
+          const heapDeltaMb = Math.max(0, (process.memoryUsage().heapUsed - heapBefore) / (1024 * 1024));
+          process.stdout.write(JSON.stringify({
+            timedOut: true,
+            results,
             memoryMb: (12.4 + heapDeltaMb).toFixed(2),
-            error: `Time Limit Exceeded (${limits.timeLimitMs}ms limit)`,
-            cases: testResults,
-          };
+          }));
+          return;
         }
-        testResults.push({
+        results.push({
           id: tc.id,
           type: tc.type,
-          passed: false,
           input: tc.input,
           expected: tc.expected,
-          actual: `Error: ${tcErr.message}`,
+          error: tcErr.message || 'Runtime Error',
+          hasActual: false,
           durationMs: Math.max(1, Date.now() - tStart),
         });
       }
     }
 
-    const totalCount = cases.length;
-    const verdict = passedCount === totalCount ? 'ACCEPTED' : 'WRONG_ANSWER';
-    const elapsedMs = Math.max(1, Math.round(Number(process.hrtime.bigint() - execStartNs) / 1e6));
+    const elapsedMs = Math.max(1, Math.round(Number(process.hrtime.bigint() - startNs) / 1e6));
     const heapDeltaMb = Math.max(0, (process.memoryUsage().heapUsed - heapBefore) / (1024 * 1024));
-    const measuredMb = (12.4 + heapDeltaMb).toFixed(2);
-
-    return {
-      verdict,
-      status: verdict === 'ACCEPTED' ? 'Accepted' : 'Wrong Answer',
-      passedCount,
-      totalCount,
-      runtimeMs: elapsedMs,
-      memoryMb: measuredMb,
-      cases: testResults,
-    };
+    process.stdout.write(JSON.stringify({
+      results,
+      elapsedMs,
+      memoryMb: (12.4 + heapDeltaMb).toFixed(2),
+    }));
   } catch (err) {
-    const isTimeout = /timed out/i.test(err.message || '');
-    const elapsedMs = Math.max(1, Math.round(Number(process.hrtime.bigint() - execStartNs) / 1e6));
+    const elapsedMs = Math.max(1, Math.round(Number(process.hrtime.bigint() - startNs) / 1e6));
     const heapDeltaMb = Math.max(0, (process.memoryUsage().heapUsed - heapBefore) / (1024 * 1024));
+    process.stdout.write(JSON.stringify({
+      fatalError: err.message || 'Runtime Error',
+      timedOut: /timed out/i.test(err.message || ''),
+      elapsedMs,
+      memoryMb: (12.4 + heapDeltaMb).toFixed(2),
+    }));
+  }
+});
+`;
+
+/**
+ * JavaScript Judge: runs in an isolated Node child process with --permission,
+ * empty env ({}), heap cap, and hard kill timeout.
+ */
+export async function judgeJavaScript(suite, userCode, startTime, limits) {
+  const initialFnName = suite.functionName?.js || '';
+  const cases = Array.isArray(suite.cases) ? suite.cases : [];
+  const maxHeapMb = Math.max(32, Math.min(512, Number(limits.memoryLimitMb) || 128));
+
+  const nodeArgs = [`--max-old-space-size=${maxHeapMb}`];
+  if (supportsNodePermissionFlag()) {
+    nodeArgs.push('--permission');
+  }
+  nodeArgs.push('-e', WORKER_SCRIPT);
+
+  const workerResult = await new Promise((resolve) => {
+    const child = spawn(process.execPath, nodeArgs, {
+      cwd: os.tmpdir(),
+      env: {},
+      stdio: ['pipe', 'pipe', 'pipe'],
+      windowsHide: true,
+    });
+
+    let stdout = '';
+    let stderr = '';
+    let killedByTimeout = false;
+
+    const timer = setTimeout(() => {
+      killedByTimeout = true;
+      try {
+        child.kill('SIGKILL');
+      } catch {}
+    }, limits.timeLimitMs + 500);
+
+    child.stdout.on('data', (chunk) => {
+      stdout = appendCappedOutput(stdout, chunk);
+    });
+    child.stderr.on('data', (chunk) => {
+      stderr = appendCappedOutput(stderr, chunk);
+    });
+
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      resolve({ spawnError: err.message });
+    });
+
+    child.on('close', () => {
+      clearTimeout(timer);
+      if (killedByTimeout) {
+        resolve({ timedOut: true, results: [], memoryMb: '16.00' });
+        return;
+      }
+      try {
+        resolve(JSON.parse(stdout));
+      } catch {
+        resolve({
+          fatalError: (stderr || stdout || 'JavaScript execution failed').slice(0, 600),
+          elapsedMs: Math.max(1, Date.now() - startTime),
+          memoryMb: '16.00',
+        });
+      }
+    });
+
+    child.stdin.end(
+      JSON.stringify({
+        userCode: String(userCode || ''),
+        initialFnName,
+        cases,
+        timeLimitMs: limits.timeLimitMs,
+      }),
+    );
+  });
+
+  if (workerResult.spawnError) {
+    return {
+      verdict: 'RUNTIME_ERROR',
+      status: 'Runtime Error',
+      passedCount: 0,
+      totalCount: cases.length || 1,
+      runtimeMs: Math.max(1, Date.now() - startTime),
+      memoryMb: '0.00',
+      error: workerResult.spawnError,
+      cases: [],
+    };
+  }
+
+  if (workerResult.compileError) {
+    return {
+      verdict: 'COMPILE_ERROR',
+      status: 'Compilation / Name Error',
+      passedCount: 0,
+      totalCount: cases.length || 1,
+      runtimeMs: workerResult.elapsedMs || 1,
+      memoryMb: workerResult.memoryMb || '12.40',
+      error: `Function '${workerResult.fnName}' not found in global scope. Check function signature.`,
+      cases: [],
+    };
+  }
+
+  if (workerResult.emptyCases) {
+    return {
+      verdict: 'ACCEPTED',
+      status: 'Compiled & Verified',
+      passedCount: 1,
+      totalCount: 1,
+      runtimeMs: workerResult.elapsedMs || 1,
+      memoryMb: workerResult.memoryMb || '12.40',
+      cases: [
+        {
+          id: 1,
+          type: 'Compilation & Syntax Check',
+          passed: true,
+          input: workerResult.fnName,
+          expected: 'Valid executable function',
+          actual: 'Executed cleanly',
+          durationMs: workerResult.elapsedMs || 1,
+        },
+      ],
+    };
+  }
+
+  if (workerResult.fatalError) {
+    const isTimeout = Boolean(workerResult.timedOut);
     return {
       verdict: isTimeout ? 'TIME_LIMIT_EXCEEDED' : 'RUNTIME_ERROR',
       status: isTimeout ? 'Time Limit Exceeded' : 'Runtime Error',
       passedCount: 0,
       totalCount: cases.length || 1,
-      runtimeMs: isTimeout ? limits.timeLimitMs + 1 : elapsedMs,
-      memoryMb: (12.4 + heapDeltaMb).toFixed(2),
-      error: err.message,
+      runtimeMs: isTimeout ? limits.timeLimitMs + 1 : workerResult.elapsedMs || 1,
+      memoryMb: workerResult.memoryMb || '12.40',
+      error: workerResult.fatalError,
       cases: [],
     };
   }
+
+  const rawResults = Array.isArray(workerResult.results) ? workerResult.results : [];
+  let passedCount = 0;
+  const testResults = rawResults.map((r) => {
+    const passed = r.hasActual ? deepEqual(r.actual, r.expected) : false;
+    if (passed) passedCount++;
+    return {
+      id: r.id,
+      type: r.type,
+      passed,
+      input: r.input,
+      expected: r.expected,
+      actual: r.hasActual ? r.actual : `Error: ${r.error}`,
+      durationMs: r.durationMs || 1,
+    };
+  });
+
+  if (workerResult.timedOut) {
+    return {
+      verdict: 'TIME_LIMIT_EXCEEDED',
+      status: 'Time Limit Exceeded',
+      passedCount,
+      totalCount: cases.length || 1,
+      runtimeMs: limits.timeLimitMs + 1,
+      memoryMb: workerResult.memoryMb || '16.00',
+      error: `Time Limit Exceeded (${limits.timeLimitMs}ms limit)`,
+      cases: testResults,
+    };
+  }
+
+  const totalCount = cases.length;
+  const verdict = passedCount === totalCount ? 'ACCEPTED' : 'WRONG_ANSWER';
+  return {
+    verdict,
+    status: verdict === 'ACCEPTED' ? 'Accepted' : 'Wrong Answer',
+    passedCount,
+    totalCount,
+    runtimeMs: workerResult.elapsedMs || Math.max(1, Date.now() - startTime),
+    memoryMb: workerResult.memoryMb || '12.40',
+    cases: testResults,
+  };
 }

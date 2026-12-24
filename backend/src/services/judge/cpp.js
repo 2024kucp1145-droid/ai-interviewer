@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import os from 'os';
 import { judgeCompiledOrSQL } from './compiled.js';
+import { appendCappedOutput, buildSafeChildEnv } from './sandbox.js';
 
 /**
  * Build a C++ test-runner main() when the candidate defines the LeetCode function without main().
@@ -139,7 +140,10 @@ struct __RUsageReporter {
 
     const compileResult = await new Promise((resolve) => {
       const proc = spawn('g++', ['-std=c++17', '-O2', srcPath, '-o', outPath], {
+        cwd: tmpDir,
+        env: buildSafeChildEnv(),
         stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
       });
       let stderr = '';
       const timer = setTimeout(() => {
@@ -178,7 +182,12 @@ struct __RUsageReporter {
 
     const execStart = Date.now();
     const runResult = await new Promise((resolve) => {
-      const proc = spawn(outPath, [], { stdio: ['ignore', 'pipe', 'pipe'] });
+      const proc = spawn(outPath, [], {
+        cwd: tmpDir,
+        env: {},
+        stdio: ['ignore', 'pipe', 'pipe'],
+        windowsHide: true,
+      });
       let stdout = '';
       let stderr = '';
       let timedOut = false;
@@ -196,10 +205,10 @@ struct __RUsageReporter {
         });
       }, limits.timeLimitMs);
       proc.stdout.on('data', (d) => {
-        stdout += d.toString();
+        stdout = appendCappedOutput(stdout, d);
       });
       proc.stderr.on('data', (d) => {
-        stderr += d.toString();
+        stderr = appendCappedOutput(stderr, d);
       });
       proc.on('close', (codeExit) => {
         clearTimeout(timer);

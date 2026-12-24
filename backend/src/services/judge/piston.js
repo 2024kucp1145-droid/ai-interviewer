@@ -10,6 +10,7 @@ export async function judgeWithPistonRunner(suite, lang, code, startTime) {
     const resp = await fetch(process.env.CODE_RUNNER_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(10000),
       body: JSON.stringify({
         language: pistonLang,
         version: '*',
