@@ -7,8 +7,8 @@ export async function testLoginHistory({ call, db, email, token }) {
   const { signToken } = await import('../backend/src/auth/auth.js');
   const { teamRows } = await import('../backend/src/admin/adminTeam.js');
   async function fixtureSession(user) {
-    const challenge = 'history-' + user.id;
-    const session = 'test-' + user.id;
+    const challenge = 'history-' + user.id + '-' + crypto.randomUUID();
+    const session = 'test-' + challenge;
     await teamRows(
       'INSERT INTO admin_access(id,email,admin_id,permission,attempts,expires,session_id) VALUES(?,?,?,?,0,?,?) RETURNING id',
       [challenge, user.email, user.id, user.id, Date.now() + 60000, session],
@@ -95,7 +95,79 @@ export async function testLoginHistory({ call, db, email, token }) {
     const cli = JSON.parse(
       execFileSync(process.execPath, ['scripts/project-tree.mjs', 'json'], { encoding: 'utf8' }),
     );
-    assert.deepEqual(plan, cli);
+    const { handoffs, ...baseline } = plan;
+    assert.deepEqual(baseline, cli);
+    assert.equal(handoffs.me, 'Aditya');
+    const send = (who, revision, payload, status = 200) =>
+      call(tree + '/handoffs', status, { ...payload, revision }, who);
+    const dev = await fixtureSession({ id: 'developer', email: 'developer@example.test' });
+    const manager = await fixtureSession({
+      id: 'administrator',
+      email: 'administrator@example.test',
+    });
+    const link = { action: 'link', to: 'Piyush', accountId: 'developer' };
+    await send(token, 0, link, 403);
+    await send(dev, 0, link, 403);
+    await send(owner, 0, link);
+    await send(owner, 1, { ...link, to: 'Harshit' }, 409);
+    await send(owner, 1, { ...link, to: 'Harshit', accountId: 'administrator' });
+    const offer = {
+      action: 'send',
+      to: 'Harshit',
+      task: 'Q1',
+      note: 'Please review the short-answer cases.',
+    };
+    await send(dev, 2, link, 403);
+    await send(dev, 2, { ...offer, task: 'D1' }, 403);
+    await send(dev, 2, { ...offer, task: 'G1' }, 409);
+    await send(dev, 2, { ...offer, task: '4.8' }, 409);
+    await send(dev, 2, { ...offer, to: 'Himanshu' }, 400);
+    await send(dev, 2, offer);
+    await send(dev, 3, offer, 409);
+    const inbox = await call(tree, 200, null, manager);
+    assert.equal(inbox.current.Piyush, 'Q1');
+    assert.equal(inbox.handoffs.me, 'Harshit');
+    assert.equal(inbox.handoffs.accounts, undefined);
+    assert.equal(inbox.handoffs.offers[0].note, offer.note);
+    const accept = { action: 'accept', offerId: inbox.handoffs.offers[0].id };
+    await send(dev, 3, accept, 403);
+    await send(owner, 3, accept, 403);
+    await send(manager, 3, accept);
+    await send(manager, 3, accept, 409);
+    await send(manager, 4, accept, 409);
+    const moved = await call(tree, 200, null, dev);
+    assert.equal(moved.current.Harshit, 'Q1');
+    assert.equal(moved.current.Piyush, 'Q2');
+    assert.equal(moved.handoffs.recent[0].action, 'accept');
+    assert.equal(moved.total, baseline.total);
+    await send(manager, 4, { ...offer, to: 'Piyush' });
+    const response = {
+      action: 'decline',
+      offerId: (await call(tree, 200, null, dev)).handoffs.offers[0].id,
+    };
+    await send(dev, 5, response);
+    assert.equal((await call(tree, 200, null, owner)).current.Harshit, 'Q1');
+    await send(manager, 6, { ...offer, to: 'Piyush' });
+    await send(manager, 7, {
+      action: 'cancel',
+      offerId: (await call(tree, 200, null, manager)).handoffs.offers[0].id,
+    });
+    await send(owner, 8, { ...offer, to: 'Piyush' });
+    const oldId = (await call(tree, 200, null, dev)).handoffs.offers[0].id;
+    await send(owner, 9, { ...link, accountId: '' });
+    await send(dev, 10, { action: 'accept', offerId: oldId }, 403);
+    assert.equal((await call(tree, 200, null, owner)).handoffs.offers.length, 0);
+    assert.equal(
+      db
+        .prepare("SELECT count(*) n FROM platform_activities WHERE entity_type='project_handoff'")
+        .get().n,
+      10,
+    );
+    console.log(
+      'PASS team handoffs, account links, audit, decline, cancellation, conflicts and recipient checks',
+    );
+    for (const adminToken of [dev, manager])
+      await call('/api/admin/auth/logout', 200, {}, adminToken);
     assert.equal(plan.total, plan.groups.flatMap((g) => g.tasks).length);
     const read = () => call(url, 200, null, owner);
     const first = await read();

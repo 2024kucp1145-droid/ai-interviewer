@@ -1,3 +1,4 @@
+import { registerHandoffs } from './project/handoffs.js';
 import { loginHistory } from '../services/security/loginHistory.js';
 import { registerIncidents } from '../incidents/routes.js';
 import { teamWrite } from './adminTeam.js';
@@ -181,15 +182,7 @@ export async function requireAdmin(req, res, next) {
   }
 }
 
-adminRouter.get('/project-tree', requireAdmin, async (req, res, next) => {
-  res.set('Cache-Control', 'private, no-store');
-  try {
-    const { projectTree } = await import('./project/tree.js');
-    res.json(projectTree());
-  } catch (error) {
-    next(error);
-  }
-});
+registerHandoffs(adminRouter, requireAdmin);
 adminRouter.get('/login-history', requireAdmin, loginHistory);
 registerIncidents(adminRouter, requireAdmin);
 registerRegistrationRoutes(adminRouter, {

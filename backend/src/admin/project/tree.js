@@ -52,7 +52,7 @@ const priority = [
   'Q7',
   'Q8',
 ];
-export function projectTree(events = history, branches = catalog) {
+export function projectTree(events = history, branches = catalog, assignments = {}) {
   const ids = new Set();
   const tasks = branches.flatMap((b) => b.tasks);
   for (const task of tasks) {
@@ -79,7 +79,7 @@ export function projectTree(events = history, branches = catalog) {
     latest.set(e.id, { proof: e, index });
     if (e.action === 'reopen') lastReopen.set(e.id, index);
   }
-  const groups = branches.map((b) => ({
+  const original = branches.map((b) => ({
     ...b,
     tasks: b.tasks.map((t) => ({
       ...t,
@@ -88,7 +88,28 @@ export function projectTree(events = history, branches = catalog) {
       held: ['Research', 'On hold'].includes(t.stage),
     })),
   }));
-  const all = groups.flatMap((g) => g.tasks);
+  // Preserve catalog priority, evidence and difficulty when moving one leaf.
+  const all = original.flatMap((g) => g.tasks);
+  const groups = original.flatMap((group) => {
+    const partitions = new Map();
+    for (const task of group.tasks) {
+      const assigned = assignments[task.id];
+      const owner = Object.hasOwn(levels, assigned) ? assigned : group.owner;
+      if (!partitions.has(owner)) partitions.set(owner, []);
+      partitions.get(owner).push(task);
+    }
+    return [...partitions].map(([owner, tasks]) =>
+      owner === group.owner
+        ? { ...group, tasks }
+        : {
+            ...group,
+            owner,
+            tasks,
+            originalOwner: group.owner,
+            name: group.name + ' · ' + owner,
+          },
+    );
+  });
   const nodes = new Map(all.map((t) => [t.id, t]));
   for (const task of all) {
     if (!Array.isArray(task.dependsOn) || new Set(task.dependsOn).size !== task.dependsOn.length)
@@ -132,7 +153,7 @@ export function projectTree(events = history, branches = catalog) {
     return next?.id ?? null;
   }
 
-  const owners = [...new Set(groups.map((g) => g.owner).filter(Boolean))];
+  const owners = [...new Set(original.map((g) => g.owner).filter(Boolean))];
   if (
     branches === catalog &&
     (owners.length !== 4 ||

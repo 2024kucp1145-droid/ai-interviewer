@@ -1,0 +1,146 @@
+.fh-tree.ho-portal {
+  min-height: 0;
+  height: 0;
+}
+.fh-tree .ho-inbox b {
+  padding: 0 7px;
+  background: var(--tr-green);
+  color: white;
+  border-radius: 15px;
+}
+.fh-tree .ho-panel {
+  text-align: left;
+  width: 100%;
+  padding: 22px;
+}
+.ho-box {
+  padding: 14px;
+  margin: 12px 0;
+  border: 1px solid var(--tr-line);
+  background: #f6f9f3;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.ho-box summary,
+.ho-actions,
+.ho-account,
+.ho-choice {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ho-box summary {
+  font-weight: 650;
+  color: var(--tr-green);
+  cursor: pointer;
+}
+.ho-box summary:after {
+  content: '+';
+  margin-left: auto;
+}
+.ho-box[open] summary:after {
+  content: '−';
+}
+.fh-tree .ho-box p {
+  margin: 9px 0;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.ho-box fieldset {
+  margin: 0 0 12px;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+.ho-choice {
+  flex-wrap: nowrap;
+  padding: 9px;
+  border-radius: 8px;
+  margin-top: 5px;
+  background: white;
+  border: 1px solid var(--tr-line);
+  cursor: pointer;
+}
+.ho-choice:has(:checked) {
+  border-color: var(--tr-green);
+  background: #e4f4e6;
+}
+.ho-choice input {
+  accent-color: var(--tr-green);
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.ho-choice:has(:disabled) {
+  opacity: 0.65;
+  cursor: default;
+}
+.ho-box label,
+.ho-box legend {
+  font-size: 14px;
+}
+.fh-tree .ho-box :is(textarea, select) {
+  display: block;
+  background: white;
+  font: inherit;
+  border: 1px solid var(--tr-line);
+  border-radius: 8px;
+  padding: 10px;
+  color: inherit;
+  width: 100%;
+  min-width: 0;
+  margin-top: 5px;
+  resize: vertical;
+}
+.fh-tree .ho-box button {
+  margin-top: 10px;
+  padding: 8px 12px;
+  min-height: 40px;
+  border: 1px solid var(--tr-line);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  background: white;
+}
+.fh-tree .ho-box .ho-primary {
+  background: var(--tr-green);
+  color: white;
+}
+.fh-tree .ho-box button.ho-review {
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--tr-green);
+  margin: 0;
+  font-size: 16px;
+}
+.fh-tree .ho-box button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.fh-tree .ho-box button:enabled:hover {
+  border-color: var(--tr-green);
+  box-shadow: 0 2px 5px #27493322;
+}
+.ho-account {
+  align-items: end;
+  margin-top: 8px;
+}
+.ho-account label {
+  min-width: 0;
+  flex: 1;
+}
+.ho-recent {
+  padding: 10px 0;
+  border-top: 1px solid var(--tr-line);
+}
+.ho-recent small,
+.ho-box small {
+  margin-block: 5px;
+}
+.fh-tree .ho-message {
+  font-size: 14px;
+  color: var(--tr-green);
+  font-weight: 600;
+}

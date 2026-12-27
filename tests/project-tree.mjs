@@ -111,3 +111,13 @@ while (plan.next) {
 }
 assert.equal(plan.verified, all.filter((t) => !t.held).length);
 console.log(plan.verified, 'non-held tasks reachable in a simulated queue.');
+const moved = projectTree(undefined, undefined, { Q1: 'Harshit' });
+assert.equal(moved.current.Harshit, 'Q1');
+assert.equal(moved.current.Piyush, 'Q2');
+assert.equal(moved.verified, tree.verified);
+assert.equal(moved.total, tree.total);
+assert.equal(new Set(moved.groups.flatMap((g) => g.tasks.map((t) => t.id))).size, tree.total);
+assert.deepEqual(
+  moved.groups.flatMap((g) => g.tasks).find((t) => t.id === 'Q5').blockedBy,
+  all.find((t) => t.id === 'Q5').blockedBy,
+);

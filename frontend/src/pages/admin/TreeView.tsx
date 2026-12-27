@@ -1,3 +1,4 @@
+import { Handoffs, TaskOffer, type Board, type Controls } from './Handoffs';
 import { useState } from 'react';
 import {
   ArrowUpRight,
@@ -43,6 +44,7 @@ export type Task = {
   proof?: Proof;
 };
 export type Branch = {
+  originalOwner?: string;
   area: string;
   name: string;
   owner: string;
@@ -52,6 +54,7 @@ export type Branch = {
   links: string[];
 };
 export type Plan = {
+  handoffs?: Board;
   levels: Record<string, string>;
   groups: Branch[];
   next: string | null;
@@ -73,11 +76,20 @@ function Evidence({ proof }: { proof: Proof }) {
     </div>
   );
 }
-export function TreeView({ data, user }: { data: Plan; user: AdminUser | null }) {
+export function TreeView({
+  data,
+  user,
+  controls,
+}: {
+  data: Plan;
+  user: AdminUser | null;
+  controls: Controls;
+}) {
   const members = Object.keys(data.current);
   const fullName = (user?.full_name || user?.fullName || '').trim();
   const firstName = fullName.split(/\s+/)[0];
-  const inferred = members.find((o) => o.toLowerCase() === firstName.toLowerCase()) || '';
+  const inferred =
+    data.handoffs?.me || members.find((o) => o.toLowerCase() === firstName.toLowerCase()) || '';
   // Personalization only. The backend enforces access independently of profile names.
   const pref = 'fh-tree-member:' + user?.id;
   const [mine, setMine] = useState(() => {
@@ -301,7 +313,7 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
               <i className={'tr-dot ' + status(task)} />
               {status(task)} · {task.id}{' '}
               <span>
-                {branch.owner} · {data.levels[branch.owner]}
+                {branch.owner} · {data.levels[branch.originalOwner || branch.owner]}
               </span>
             </div>
             <h2>{task.title}</h2>
@@ -311,6 +323,12 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
             <p className="tr-origin">
               {branch.source} · Baseline: {task.stage}
             </p>
+            {controls.message && (
+              <p role="status" className="ho-message">
+                {controls.message}
+              </p>
+            )}
+            <TaskOffer data={data} task={task} branch={branch} controls={controls} />
             {links('Prerequisites', task.dependsOn)}
             <h3>How to do it</h3>
             <p>{task.how}</p>
@@ -512,6 +530,7 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
           <ChevronsDownUp size={16} />
           Collapse all
         </button>
+        <Handoffs data={data} controls={controls} review={follow} />
         <button
           aria-pressed={log}
           onClick={() => {
@@ -525,7 +544,9 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
           Updates
         </button>
       </div>
-      {personal && !mine ? (
+      {personal && mine && !total ? (
+        <div className="tm-choose">No tasks assigned to {mine} yet.</div>
+      ) : personal && !mine ? (
         <div className="tm-choose">
           <h2>Which branch is yours?</h2>
           <p>Choose your name above. This browser will remember it for your account.</p>
@@ -625,7 +646,7 @@ export function TreeView({ data, user }: { data: Plan; user: AdminUser | null })
                                     {show ? <ChevronDown /> : <ChevronRight />}
                                     {g.name}
                                     <small>
-                                      {g.owner} · {data.levels[g.owner]} ·{' '}
+                                      {g.owner} · {data.levels[g.originalOwner || g.owner]} ·{' '}
                                       {g.tasks.filter((t) => t.verified).length}/{g.tasks.length}
                                     </small>
                                   </button>

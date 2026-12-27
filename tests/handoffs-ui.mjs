@@ -1,0 +1,123 @@
+import express from 'express';
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { randomBytes, randomUUID } from 'node:crypto';
+Object.assign(process.env, {
+  NODE_ENV: 'test',
+  SQLITE_TEST_PATH: ':memory:',
+  DATABASE_URL: '',
+  PGPASSWORD: '',
+  VERCEL: '1',
+  JWT_SECRET: randomBytes(32).toString('hex'),
+  ENCRYPTION_MASTER_KEY: randomBytes(32).toString('hex'),
+  DOTENV_CONFIG_PATH: 'missing-test-config',
+  ADMIN_EMAIL: 'owner@example.test',
+});
+const { db, isPostgresConfigured } = await import('../backend/src/db/database.js');
+assert.equal(isPostgresConfigured(), false);
+assert.equal(db.name, ':memory:');
+const { default: app } = await import('../backend/src/server.js');
+delete process.env.VERCEL;
+const { signToken } = await import('../backend/src/auth/auth.js');
+// Resolve the built shell relative to the public root even inside a hidden Git worktree.
+const site = express();
+site.get('/admin', (_req, res) => res.sendFile('admin.html', { root: 'frontend/public' }));
+site.use(app);
+const server = site.listen(0, '127.0.0.1');
+await new Promise((ok, fail) => server.once('listening', ok).once('error', fail));
+const base = 'http://127.0.0.1:' + server.address().port;
+const browser = await chromium.launch();
+const errors = [];
+async function session(permission, width) {
+  const id = randomUUID(),
+    email = permission + '@example.test',
+    challenge = randomUUID(),
+    session = randomUUID();
+  db.prepare(
+    "INSERT INTO users(id,org_id,email,full_name,password_hash,role,is_verified,approval_status) VALUES(?, 'org_platform_admins', ?, ?, 'fixture', 'superadmin',1,'approved')",
+  ).run(id, email, 'Member ' + permission);
+  if (permission !== 'owner')
+    db.prepare('INSERT INTO admin_team(email,permission) VALUES(?,?)').run(email, permission);
+  db.prepare(
+    'INSERT INTO admin_access(id,email,admin_id,permission,attempts,expires,session_id) VALUES(?,?,?,?,0,?,?)',
+  ).run(challenge, email, id, permission, Date.now() + 300000, session);
+  const token = signToken(
+    {
+      id,
+      email,
+      challenge,
+      session,
+      role: 'superadmin',
+      type: 'admin_session',
+      accessCodeVerified: true,
+    },
+    '5m',
+  );
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.setDefaultTimeout(8000);
+  await page.addInitScript(() =>
+    localStorage.setItem('roundone_admin_token', 'fh-admin-00000000-0000-4000-8000-000000000001'),
+  );
+  await page.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== base) return route.abort();
+    if (url.pathname.startsWith('/api/admin/project-tree') || url.pathname === '/api/admin/auth/me')
+      return route.continue({
+        headers: { ...route.request().headers(), authorization: 'Bearer ' + token },
+      });
+    if (url.pathname.startsWith('/api/')) return route.fulfill({ json: {} });
+    return route.continue();
+  });
+  return { page, id };
+}
+try {
+  const { page: owner } = await session('owner', 1280);
+  const { page: dev, id } = await session('developer', 390);
+  const click = (p, name) =>
+    p.getByRole('button', { name, exact: typeof name === 'string' }).click();
+  const open = async (p) => {
+    await p.goto(base + '/admin?tab=tree');
+    await p.locator('.ho-inbox').waitFor();
+  };
+  await open(owner);
+  await click(owner, 'Handoffs');
+  await owner.getByRole('combobox', { name: 'Piyush', exact: true }).selectOption(id);
+  await owner.getByRole('button', { name: 'Save', disabled: false }).click();
+  await owner.getByText('Team accounts updated.').waitFor();
+  await click(owner, 'Back to tree');
+  await owner.locator('#tr-D1').click();
+  await owner.getByText('Offer task to a teammate').click();
+  await owner.getByRole('radio', { name: /Piyush/ }).check();
+  await owner.getByRole('textbox', { name: /Note for/ }).fill('Review schema with me');
+  await click(owner, 'Send offer');
+  await owner.getByText('Awaiting approval').waitFor();
+  await open(dev);
+  await click(dev, /Handoffs.*1/);
+  await dev.getByText('Review schema with me').waitFor();
+  assert.equal(await dev.getByText(/Team accounts ·/).count(), 0);
+  assert.equal(await dev.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth), true);
+  await dev
+    .locator('dialog')
+    .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  if (process.env.TR_SCREEN) await dev.screenshot({ path: '/tmp/offer-mobile.png' });
+  await click(dev, 'Accept task');
+  await dev.getByText('Task accepted and added to your branch.').waitFor();
+  await dev.reload();
+  await click(dev, 'Only me');
+  await click(dev, 'Expand all');
+  await dev.locator('#tr-D1').waitFor();
+  await owner.reload();
+  await click(owner, 'Only me');
+  await click(owner, 'Expand all');
+  assert.equal(await owner.locator('#tr-D1').count(), 0);
+  await click(owner, 'Handoffs');
+  await owner.getByText(/Aditya → Piyush · Accepted/).waitFor();
+  assert.deepEqual(errors, []);
+  console.log(
+    'PASS desktop owner to mobile Developer, linked identity, acceptance, reload, sender and recipient queues',
+  );
+} finally {
+  await browser.close();
+  server.close();
+}
