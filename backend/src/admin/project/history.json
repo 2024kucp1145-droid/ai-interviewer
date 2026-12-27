@@ -223,5 +223,14 @@
     "commit": "4e7413cf081bd81d193ea290d1c231aa10e92e17",
     "definition": "40967500241b227cb7e911b291aa6793127a5eb5f139af9f2f229e66bda783f9",
     "evidence": "Local Chromium tests/project-tree-ui.mjs passed 390, 768, 1280 widths. tests/handoffs-ui.mjs used built UI, local APIs and separate owner and Developer fixtures to link, send, accept on mobile and verify both queues after reload."
+  },
+  {
+    "id": "G3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-27T04:58:52.338Z",
+    "commit": "fbbbad408dbb79b663ccef163ebbe245fb5bffc0",
+    "definition": "40967500241b227cb7e911b291aa6793127a5eb5f139af9f2f229e66bda783f9",
+    "evidence": "Built UI passed Chromium at 390, 768 and 1280 px (tests/project-tree-ui.mjs). Local two-session tests/handoffs-ui.mjs reproduced stale inbox before the fix, then verified linking while both dashboards were open, send, mobile accept, both queues, reload, return and unlink. npm test passed recipient checks and audit. Live owner inbox and setup inspected, live two-user test still pending."
   }
 ]
