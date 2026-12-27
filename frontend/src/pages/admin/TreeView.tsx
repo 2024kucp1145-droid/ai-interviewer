@@ -1,5 +1,5 @@
 import { Handoffs, TaskOffer, type Board, type Controls } from './Handoffs';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowUpRight,
   ListTree,
@@ -92,14 +92,15 @@ export function TreeView({
     data.handoffs?.me || members.find((o) => o.toLowerCase() === firstName.toLowerCase()) || '';
   // Personalization only. The backend enforces access independently of profile names.
   const pref = 'fh-tree-member:' + user?.id;
-  const [mine, setMine] = useState(() => {
+  const [preference, setMine] = useState(() => {
     try {
       const value = localStorage.getItem(pref);
-      return inferred || (value && members.includes(value) ? value : '');
+      return value && members.includes(value) ? value : '';
     } catch {
-      return inferred;
+      return '';
     }
   });
+  const mine = inferred || preference;
   const [personal, setPersonal] = useState(false);
   const [map, setMap] = useState(true);
   const [folded, setFolded] = useState(false);
@@ -125,7 +126,13 @@ export function TreeView({
   const [owner, setOwner] = useState('Everyone');
   const [details, setDetails] = useState(false);
   const [log, setLog] = useState(false);
-  const task = all.find((t) => t.id === selected) || all[0];
+  const task = all.find((t) => t.id === selected) || all.find((t) => t.id === next) || all[0];
+  // An accepted offer can move the open task out of the personal view.
+  useEffect(() => {
+    if (task?.id === selected) return;
+    if (!log) setDetails(false);
+    if (task) setSelected(task.id);
+  }, [task?.id, selected, log]);
   const branch = groups.find((g) => g.tasks.includes(task))!;
   const status = (t: Task) =>
     t.verified
@@ -281,11 +288,13 @@ export function TreeView({
         onClick={() => {
           setDetails(false);
           setLog(false);
-          requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            // A fast user may already be typing in a filter after closing the dialog.
+            if (document.activeElement?.closest('.tr-tools')) return;
             (
               document.getElementById('tr-' + selected) || document.getElementById('tr-canvas')
-            )?.focus(),
-          );
+            )?.focus();
+          });
         }}
       >
         Back to tree
@@ -305,7 +314,7 @@ export function TreeView({
         </>
       ) : (
         task && (
-          <div key={selected} className="tr-card">
+          <div key={task.id} className="tr-card">
             <small>
               {branch.area} / {branch.name}
             </small>

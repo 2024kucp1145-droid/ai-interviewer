@@ -80,11 +80,14 @@ try {
     await p.goto(base + '/admin?tab=tree');
     await p.locator('.ho-inbox').waitFor();
   };
+  // Keep both dashboards open from before linking to catch stale inboxes.
   await open(owner);
+  await open(dev);
   await click(owner, 'Handoffs');
   await owner.getByRole('combobox', { name: 'Piyush', exact: true }).selectOption(id);
   await owner.getByRole('button', { name: 'Save', disabled: false }).click();
   await owner.getByText('Team accounts updated.').waitFor();
+  await owner.getByRole('combobox', { name: 'Harshit', exact: true }).waitFor();
   await click(owner, 'Back to tree');
   await owner.locator('#tr-D1').click();
   await owner.getByText('Offer task to a teammate').click();
@@ -92,8 +95,7 @@ try {
   await owner.getByRole('textbox', { name: /Note for/ }).fill('Review schema with me');
   await click(owner, 'Send offer');
   await owner.getByText('Awaiting approval').waitFor();
-  await open(dev);
-  await click(dev, /Handoffs.*1/);
+  await click(dev, /Handoffs/);
   await dev.getByText('Review schema with me').waitFor();
   assert.equal(await dev.getByText(/Team accounts ·/).count(), 0);
   assert.equal(await dev.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth), true);
@@ -101,21 +103,48 @@ try {
     .locator('dialog')
     .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   if (process.env.TR_SCREEN) await dev.screenshot({ path: '/tmp/offer-mobile.png' });
+  await click(dev, 'Back to tree');
+  await click(dev, /Handoffs.*1/);
   await click(dev, 'Accept task');
   await dev.getByText('Task accepted and added to your branch.').waitFor();
   await dev.reload();
   await click(dev, 'Only me');
   await click(dev, 'Expand all');
   await dev.locator('#tr-D1').waitFor();
+  await click(owner, 'Back to tree');
+  await click(owner, 'Handoffs');
+  await owner.getByText(/Aditya → Piyush · Accepted/).waitFor();
   await owner.reload();
   await click(owner, 'Only me');
   await click(owner, 'Expand all');
   assert.equal(await owner.locator('#tr-D1').count(), 0);
   await click(owner, 'Handoffs');
   await owner.getByText(/Aditya → Piyush · Accepted/).waitFor();
+  // Return the task and undo the temporary link, as in a live verification.
+  await click(owner, 'Back to tree');
+  await dev.locator('#tr-D1').click();
+  await dev.getByText('Offer task to a teammate').click();
+  await dev.getByRole('radio', { name: /Aditya/ }).check();
+  await click(dev, 'Send offer');
+  await dev.getByText('Awaiting approval').waitFor();
+  await click(owner, /Handoffs/);
+  await click(owner, 'Accept task');
+  await owner.getByText(/Piyush → Aditya · Accepted/).waitFor();
+  await owner.getByText(/Team accounts · 2/).click();
+  await owner.getByRole('combobox', { name: 'Piyush', exact: true }).selectOption('');
+  await click(owner, 'Unlink');
+  await owner.getByText(/Team accounts · 1/).waitFor();
+  await click(dev, 'Back to tree');
+  await click(dev, /Handoffs/);
+  await dev.getByText(/Ask the owner to link your verified account/).waitFor();
+  assert.equal(await dev.getByRole('button', { name: 'Accept task' }).count(), 0);
+  await owner.reload();
+  await click(owner, 'Only me');
+  await click(owner, 'Expand all');
+  await owner.locator('#tr-D1').waitFor();
   assert.deepEqual(errors, []);
   console.log(
-    'PASS desktop owner to mobile Developer, linked identity, acceptance, reload, sender and recipient queues',
+    'PASS desktop owner to mobile Developer, linked identity, acceptance, reload, both queues, return and unlink',
   );
 } finally {
   await browser.close();

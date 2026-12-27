@@ -30,12 +30,14 @@ export function ProjectTree({ token, user }: { token: string; user: AdminUser | 
       }
     } catch {
       if (!ctrl.signal.aborted) setError(true);
+    } finally {
+      if (request.current === ctrl) request.current = null;
     }
   }, [token]);
   useEffect(() => {
     void refresh();
     const visible = () => {
-      if (!document.hidden) void refresh();
+      if (!document.hidden && !request.current) void refresh();
     };
     const timer = window.setInterval(visible, 60000);
     document.addEventListener('visibilitychange', visible);
@@ -79,10 +81,10 @@ export function ProjectTree({ token, user }: { token: string; user: AdminUser | 
     );
   return data ? (
     <TreeView
-      key={user?.id + ':' + data.handoffs?.me}
+      key={user?.id}
       data={data}
       user={user}
-      controls={{ submit, busy, message }}
+      controls={{ submit, busy, message, refresh }}
     />
   ) : (
     <p role="status" className="p-8">

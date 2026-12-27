@@ -17,7 +17,7 @@ Difficulty describes the work and grants no admin permissions. Each group has on
 
 1. The owner uses **Project tree → Handoffs → Team accounts** to link each verified, active teammate. Aditya is the owner by default. Linking grants no admin role. Replacing a link cancels related pending offers.
 2. Open an unverified, non-held task. Choose **Offer task to a teammate**, review skills, select a recipient, add an optional note and send. Team members can offer their own tasks. The owner can offer any open task to another teammate.
-3. The recipient opens **Handoffs** and reviews the task and prerequisites. Only their linked account can accept or decline. The sender or owner may withdraw. The tree checks for offers on return to the tab and every minute while visible.
+3. The recipient opens **Handoffs** and reviews the task and prerequisites. Only their linked account can accept or decline. The sender or owner may withdraw. The tree checks for offers when opening Handoffs, on return to the tab and every minute while visible.
 4. Acceptance moves only that task. Its original difficulty, dependencies and evidence remain unchanged. Declines leave ownership intact. Check **Recent decisions** for the outcome. Keep notes free of secrets and candidate data.
 
 The server uses the versioned `admin_project_board` record and logs decisions in `platform_activities` in one transaction. Run `node tests/handoffs-ui.mjs` after building to exercise the local API with two isolated browser sessions.

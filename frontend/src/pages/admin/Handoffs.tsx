@@ -28,7 +28,12 @@ type Request =
   | { action: 'send'; task: string; to: string; note: string }
   | { action: 'accept' | 'decline' | 'cancel'; offerId: string }
   | { action: 'link'; to: string; accountId: string };
-export type Controls = { busy: boolean; message: string; submit: (req: Request) => void };
+export type Controls = {
+  refresh: () => Promise<void>;
+  busy: boolean;
+  message: string;
+  submit: (req: Request) => void;
+};
 const dates = new Intl.DateTimeFormat(undefined, {
   month: 'short',
   day: 'numeric',
@@ -210,6 +215,17 @@ export function Handoffs({
   review: (id: string) => void;
 }) {
   const [opened, setOpened] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [showAccounts, setShowAccounts] = useState((data.handoffs?.active.length ?? 0) < 2);
+  async function openInbox() {
+    setChecking(true);
+    try {
+      await controls.refresh();
+      setOpened(true);
+    } finally {
+      setChecking(false);
+    }
+  }
   const board = data.handoffs;
   if (!board) return null;
   const incoming = board.offers.filter((o) => o.to === board.me);
@@ -239,8 +255,14 @@ export function Handoffs({
   );
   return (
     <>
-      <button className="ho-inbox" onClick={() => setOpened(true)}>
-        <Inbox size={16} /> Handoffs {incoming.length > 0 && <b>{incoming.length}</b>}
+      <button
+        className="ho-inbox"
+        disabled={checking || controls.busy}
+        aria-busy={checking}
+        onClick={openInbox}
+      >
+        <Inbox size={16} /> {checking ? 'Checking handoffs…' : 'Handoffs'}{' '}
+        {incoming.length > 0 && <b>{incoming.length}</b>}
       </button>
       {opened &&
         createPortal(
@@ -259,7 +281,11 @@ export function Handoffs({
                   </p>
                 )}
                 {board.accounts && (
-                  <details className="ho-box" open={board.active.length < 2}>
+                  <details
+                    className="ho-box"
+                    open={showAccounts}
+                    onToggle={(event) => setShowAccounts(event.currentTarget.open)}
+                  >
                     <summary>
                       <Users size={16} /> Team accounts · {board.active.length}/4
                     </summary>
