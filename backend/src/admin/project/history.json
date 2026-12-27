@@ -205,5 +205,23 @@
     "commit": "e3ac3d3d86bd94012b058557cff288ff22d8922d",
     "definition": "4d45da1ab51058ce4d3414e476fa357750ae4bf6648e64c81954b9b18221c2a0",
     "evidence": "Local tests/project-tree.mjs checked stale passes, reopen propagation, four independent queues, dependency cycles and 155 reachable non-held tasks in memory. CLI refused a blocked A03 pass. No change to production task completions from simulation."
+  },
+  {
+    "id": "G2",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-27T04:43:48.685Z",
+    "commit": "4e7413cf081bd81d193ea290d1c231aa10e92e17",
+    "definition": "1a3945bb3732659c1910d9e9677661329effed8f77ba253443293b582c61a320",
+    "evidence": "Isolated npm test passed. Owner, developer, administrator and recruiter sessions exercised branch links, own vs owner permissions, recipient-only approval, stale revisions, declined and withdrawn offers, audit records and unlinked-account denial."
+  },
+  {
+    "id": "G3",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-27T04:43:48.733Z",
+    "commit": "4e7413cf081bd81d193ea290d1c231aa10e92e17",
+    "definition": "40967500241b227cb7e911b291aa6793127a5eb5f139af9f2f229e66bda783f9",
+    "evidence": "Local Chromium tests/project-tree-ui.mjs passed 390, 768, 1280 widths. tests/handoffs-ui.mjs used built UI, local APIs and separate owner and Developer fixtures to link, send, accept on mobile and verify both queues after reload."
   }
 ]
