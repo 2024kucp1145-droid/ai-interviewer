@@ -57,17 +57,17 @@ def label_for(room, q):
     return room.get("questionSkills", {}).get(q.get("questionId")) or q.get("section") or "General"
 
 
-def record(a, room, q, answer, unsafe, expired=False):
+def record(a, room, q, answer, unsafe, expired=False, incomplete=False):
     if "memory" not in a:
         a["memory"] = start(room)
     book = a["memory"]
     label = label_for(room, q)
     ref = "T" + str(a["turn"] + 1)
     text = answer.strip()
-    eligible = bool(not skipped(text) and q["mode"] in ("voice", "written") and not
+    eligible = bool(not incomplete and not skipped(text) and q["mode"] in ("voice", "written") and not
                     (unsafe.search(answer) or unsafe.search(q["text"])))
     row = dict(ref=ref, questionId=q["questionId"], question=q["text"], answer=answer,
-               skill=label, mode=q["mode"], phase=q.get("phase") or ("resume" if q.get("skill") else "main"),
+               skill=label, mode=q["mode"], phase=q.get("phase") or ("resume-probe" if q.get("depth") else "resume" if q.get("skill") else "main"),
                expired=expired, summary=text[:180], claims=[], eligible=eligible)
     if eligible:
         parts = re.split(r"(?<=[.!?।])\s+|\n+", text)
@@ -126,7 +126,7 @@ def revisit(a, answer):
 def report(a):
     book = a["memory"]
     rows = book["turns"]
-    answered = {x["ref"] for x in rows if not skipped(x["answer"])}
+    answered = {x["ref"] for x in rows if not x.get("incomplete") and not skipped(x["answer"])}
     skills = [dict(skill=name, refs=refs, answered=len(entered), total=len(refs),
                    status="Not asked" if not refs else "Skipped" if not entered else
                           "Answered" if len(entered)==len(refs) else "Partly answered")

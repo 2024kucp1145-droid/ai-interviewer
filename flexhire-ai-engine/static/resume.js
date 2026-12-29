@@ -75,17 +75,21 @@ async function showReports() {
     'Interview reports',
     '<p>' +
       esc(room.role) +
-      ' · Latest approved room · Local only</p>' +
+      (window.websiteCall
+        ? ' · Candidate reports</p>'
+        : ' · Latest approved room · Local only</p>') +
       (results.length
         ? results
             .map(
               (r, i) =>
                 '<details class="coverageRow"><summary>Attempt ' +
                 (i + 1) +
+                (r.candidateName ? ' · ' + esc(r.candidateName) : '') +
                 ' · ' +
                 (r.report ? 'Resume evidence ' + r.report.score + '/100' : 'Standard interview') +
                 '</summary>' +
                 timingReport(r) +
+                performanceView(r) +
                 memoryReport(r) +
                 (r.decisions
                   ? '<details><summary>Interviewer decisions</summary>' +
@@ -137,7 +141,7 @@ async function showReports() {
                       (x.auto
                         ? ' · Answer key: ' + esc(x.auto)
                         : x.questionId
-                          ? x.answer.trim()
+                          ? x.answer.trim() && !x.insufficient
                             ? '<label>Core score<select data-grade="' +
                               esc(x.questionId) +
                               '"><option value="">Choose outcome</option><option value="correct" ' +
@@ -149,21 +153,39 @@ async function showReports() {
                               '>Incorrect −' +
                               x.penalty +
                               '</option></select></label>'
-                            : ' · Skipped 0'
+                            : ' · Insufficient evidence · ungraded'
                           : '') +
                       '</div>',
                   )
                   .join('') +
+                (r.grade?.history || [])
+                  .map(
+                    (h) =>
+                      '<p>Score corrected · ' +
+                      esc(new Date(h.at * 1000).toLocaleString()) +
+                      ' · ' +
+                      esc(h.reason) +
+                      '</p>',
+                  )
+                  .join('') +
+                '<label>Reason for changing an existing score<input data-reason maxlength="500"></label>' +
                 btn('grade', 'Save score', 'Check', 'outline') +
                 '<p role="status">' +
-                (r.grade ? 'Core score ' + r.grade.score + ' / ' + r.grade.maximum : '') +
+                (r.grade ? gradeLabel(r.grade) : '') +
                 '</p></div></details>',
             )
             .join('')
         : '<p>No completed attempts yet.</p>'),
     btn('close', 'Close'),
   );
-  dialog.querySelectorAll('.attemptMemory').forEach(bindMemory);
+  dialog.querySelectorAll('.attemptMemory:not(.performance)').forEach(bindMemory);
+  dialog.querySelectorAll('.performance').forEach((el) =>
+    bindPerformance(
+      el,
+      results.find((r) => r.attemptId === el.dataset.report),
+      room,
+    ),
+  );
 }
 
 async function saveGrade(section) {
@@ -175,10 +197,10 @@ async function saveGrade(section) {
   const grade = await api('resume/grade', {
     ...JSON.parse(localStorage.getItem(roomKey)),
     attemptId: section.dataset.attempt,
+    reason: section.querySelector('[data-reason]').value,
     outcomes,
   });
-  section.querySelector('[role=status]').textContent =
-    'Core score ' + grade.score + ' / ' + grade.maximum;
+  section.querySelector('[role=status]').textContent = gradeLabel(grade);
 }
 function memoryReport({ memory: m }) {
   if (!m) return '';
@@ -247,6 +269,7 @@ function memoryReport({ memory: m }) {
           esc(t.skill) +
           ' · ' +
           esc(t.phase) +
+          (t.incomplete ? ' · Incomplete' : '') +
           (t.expired ? ' · Time expired' : '') +
           '<br>' +
           esc(t.summary || 'Skipped') +

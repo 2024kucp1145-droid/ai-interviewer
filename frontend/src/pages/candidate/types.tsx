@@ -23,6 +23,7 @@ export interface CodingProblem {
 }
 
 export interface InterviewSessionPayload {
+  question_mode?: string;
   terminal_required?: number;
   word_editor_required?: number;
   compiler_languages?: string;

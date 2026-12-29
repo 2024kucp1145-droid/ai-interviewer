@@ -36,6 +36,7 @@ import { registerLoginRoutes } from './routes/login.js';
 import { registerPasswordRoutes } from './routes/password.js';
 import { registerIdentityRoutes } from './routes/identity.js';
 import { registerProviderKeysRoutes } from './routes/providerKeys.js';
+import { registerStudio } from './routes/studio.js';
 import { registerJobsRoutes } from './routes/jobs.js';
 import { registerJobManagementRoutes } from './routes/jobManagement.js';
 import { registerInvitationsRoutes } from './routes/invitations.js';
@@ -364,6 +365,7 @@ registerIdentityRoutes(app, { verifyAuthCaptchaIfApplicable });
 
 registerProviderKeysRoutes(app);
 
+registerStudio(app);
 registerJobsRoutes(app);
 
 registerJobManagementRoutes(app, { normalizeThresholds, parseResultsConfig, enrichInterviewRow });
@@ -445,7 +447,7 @@ app.use((err, req, res, next) => {
 });
 
 if (!process.env.VERCEL) {
-  app.listen(PORT, () => {
+  app.listen(PORT, process.env.FLEXHIRE_BIND_HOST || undefined, () => {
     console.log(`=======================================================`);
     console.log(`🚀 FlexHire running at http://localhost:${PORT}`);
     console.log(`   - Recruiter Dashboard: http://localhost:${PORT}`);

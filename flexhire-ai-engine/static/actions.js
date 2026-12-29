@@ -413,6 +413,8 @@ document.onclick = async (e) => {
             const adaptive = $('#adaptive').checked;
             const plan = await api('approve', {
               adaptive,
+              hiring: state.hiring,
+              topicLimit: Number($('#topicLimit').value),
               timing,
               shuffle,
               role: state.role,
@@ -422,6 +424,7 @@ document.onclick = async (e) => {
               jd: state.jd,
               resume: state.resume,
             });
+            if (window.websiteCall) return;
             const { candidateRoom, reportKey, ...approved } = plan;
             localStorage.setItem(
               roomKey,
@@ -436,6 +439,7 @@ document.onclick = async (e) => {
             state.shuffle = shuffle;
             state.timing = timing;
             state.adaptive = adaptive;
+            state.topicLimit = plan.topicLimit;
             localStorage.setItem(approvedKey, json);
             download(json);
             dialog.close();
@@ -451,12 +455,14 @@ document.onclick = async (e) => {
   }
 };
 render();
-api('status')
-  .then((d) => {
-    model = d.provider;
-    renderChat();
-  })
-  .catch(() => {
-    model = 'Offline';
-    renderChat();
-  });
+if (window.websiteCall) websiteOpen().catch((e) => toast(e.message));
+if (!window.websiteCall || websiteMode !== 'reports')
+  api('status')
+    .then((d) => {
+      model = d.provider;
+      renderChat();
+    })
+    .catch(() => {
+      model = 'Offline';
+      renderChat();
+    });

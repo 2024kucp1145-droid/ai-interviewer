@@ -1,5 +1,5 @@
 import { closedJobs, changeHiring } from '../interview/hiring.js';
-import { db } from '../db/database.js';
+import { db, isPostgresConfigured } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
 import { logActivity } from '../services/platform/activityService.js';
 import {
@@ -8,6 +8,8 @@ import {
   hydrateOrgJobsFromPostgres,
 } from '../services/supabaseLiveSync.js';
 
+import { preparePlan } from './studio.js';
+import { loadStudio, storeStudio } from '../interview/studioStore.js';
 export function registerJobManagementRoutes(
   app,
   { normalizeThresholds, parseResultsConfig, enrichInterviewRow },
@@ -143,6 +145,14 @@ export function registerJobManagementRoutes(
         .prepare('SELECT * FROM jobs WHERE id = ? AND org_id = ?')
         .get(jobId, req.user.org_id);
       if (!existing) return res.status(404).json({ error: 'Interview not found' });
+      if (
+        !req.body.studioPlan &&
+        (existing.question_mode === 'prompt_studio' || req.body.question_mode === 'prompt_studio')
+      )
+        return res.status(409).json({ error: 'Use the prompt studio to edit this interview.' });
+      const studio = req.body.studioPlan ? await preparePlan(req) : null;
+      const previous = studio ? await loadStudio(jobId) : null;
+      if (studio) req.body = { ...existing, ...req.body };
 
       const {
         title,
@@ -257,7 +267,10 @@ export function registerJobManagementRoutes(
       );
 
       const updated = db.prepare('SELECT * FROM jobs WHERE id = ?').get(jobId);
-      await persistJobToPostgres(updated);
+      const committed = await persistJobToPostgres(updated);
+      if (studio && isPostgresConfigured() && !committed)
+        return res.status(503).json({ error: 'Could not confirm the interview update.' });
+      if (studio) await storeStudio(jobId, jobId, studio, previous?.version);
       res.json(updated);
     } catch (err) {
       res.locals.incidentCause = err;

@@ -35,4 +35,21 @@ fs.cpSync(srcDir, outDir, {
     return true;
   },
 });
+if (process.env.VERCEL === '1') {
+  const runtime = path.join(root, 'flexhire-ai-engine', 'runtime');
+  execFileSync('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {
+    cwd: runtime,
+    stdio: 'inherit',
+  });
+  const target = path.join(outDir, 'studio-runtime');
+  fs.mkdirSync(target, { recursive: true });
+  for (const name of [
+    'pyodide.js',
+    'pyodide.asm.js',
+    'pyodide.asm.wasm',
+    'pyodide-lock.json',
+    'python_stdlib.zip',
+  ])
+    fs.copyFileSync(path.join(runtime, 'node_modules', 'pyodide', name), path.join(target, name));
+}
 console.log(`Copied static frontend assets from ${srcDir} to ${outDir}`);

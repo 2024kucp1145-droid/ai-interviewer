@@ -51,6 +51,10 @@ export default defineConfig({
     proxy: {
       '/api': 'http://127.0.0.1:3001',
       '/auth': 'http://127.0.0.1:3001',
+      '/i/': 'http://127.0.0.1:3001',
+      '/public/jobs/': 'http://127.0.0.1:3001',
+      '/interviews/': 'http://127.0.0.1:3001',
+      '/question-bank/': 'http://127.0.0.1:3001',
       '/jobs': 'http://127.0.0.1:3001',
       '/billing': 'http://127.0.0.1:3001',
       '/health': 'http://127.0.0.1:3001',

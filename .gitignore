@@ -21,3 +21,5 @@ dist/
 *.p12
 *.pfx
 *.dump
+
+__pycache__/

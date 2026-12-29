@@ -257,6 +257,7 @@ function restorePlan(i) {
     shuffle: p.shuffle,
     timing: p.timing,
     adaptive: p.adaptive,
+    topicLimit: p.topicLimit,
     creationMode: 'manual',
     items: p.items.map((q) => ({ ...q, confirmed: true, tableConfirmed: true })),
   };

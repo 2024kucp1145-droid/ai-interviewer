@@ -22,13 +22,14 @@ async function call(path, payload) {
     );
   return data;
 }
-const resumeKey = 'lab-session-' + room;
+const resumeKey = 'lab-session-' + room + (window.websiteCall ? '.' + websiteTab : '');
 let work = {},
   draftKey = '',
   storeTimer;
 function keep() {
   if (!draftKey) return;
   dirtyAnswer();
+  work.incomplete = Boolean($('#incomplete')?.checked);
   work.answer = $('#answer')?.value || '';
   work.selected = [...view.querySelectorAll('[name=selection]:checked')].map((x) =>
     Number(x.value),
@@ -43,7 +44,7 @@ function keep() {
 async function openRoom() {
   if (!/^[A-Za-z0-9_-]+$/.test(room)) throw Error('Open the approved interview link.');
   info = await call(room);
-  const previous = sessionStorage.getItem(resumeKey);
+  const previous = info.resuming ? 'website' : sessionStorage.getItem(resumeKey);
   if (previous) {
     session = previous;
     try {
@@ -82,9 +83,18 @@ async function openRoom() {
     (info.adaptive && info.provider !== 'Manual'
       ? '<label><input id="ai" type="checkbox"> Allow ' +
         esc(info.provider) +
-        ' to review excerpts from the resume, questions and recent spoken or written answers for adaptive follow-ups. Leave off for the standard plan.</label>'
+        ' to review excerpts from the resume, questions and recent spoken or written answers for adaptive follow-ups and provisional evidence review. Leave off for the standard plan.</label>'
       : '') +
-    '<p>The local studio processes extracted text and temporarily keeps skill evidence and responses for the recruiter. No PDF file is stored. '+(info.recovery?'Windows saves encrypted recovery data including work and answers.':'This session runs in memory only.')+' Access lasts two hours, extended for longer sessions.</p><button class="primary" id="begin" ' +
+    (window.websiteCall
+      ? '<p>Responses are saved for the hiring team. '
+      : '<p>The local studio processes extracted text and temporarily keeps skill evidence and responses for the recruiter. No PDF file is stored. ') +
+    (window.websiteCall
+      ? ''
+      : info.recovery
+        ? 'Windows saves encrypted recovery data including work and answers.'
+        : 'This session runs in memory only.') +
+    (window.websiteCall ? '' : ' Access lasts two hours, extended for longer sessions.') +
+    '</p><button class="primary" id="begin" ' +
     (info.resumeRequired ? 'disabled' : '') +
     '>' +
     (info.resumeRequired ? 'Check resume' : 'Start interview') +
@@ -215,7 +225,11 @@ function show(data) {
   const local = sessionStorage.getItem(draftKey);
   work = JSON.parse(local || '{}');
   if (!local && data.draft) {
-    work = { answer: data.draft.answer, selected: data.draft.selected };
+    work = {
+      incomplete: data.draft.incomplete,
+      answer: data.draft.answer,
+      selected: data.draft.selected,
+    };
     if (advanced(q.mode) && work.answer) {
       try {
         work = JSON.parse(work.answer);
@@ -266,6 +280,11 @@ function show(data) {
       ? '<details><summary>Your submitted code</summary><pre>' + esc(q.starter) + '</pre></details>'
       : '') +
     responseFields(q) +
+    (voice
+      ? '<label class="shuffleLabel"><input id="incomplete" type="checkbox" ' +
+        (work.incomplete ? 'checked' : '') +
+        '>Transcript incomplete · leave ungraded</label>'
+      : '') +
     (voice ? '<button id="listen">Listen</button>' : '') +
     (voice && (window.SpeechRecognition || window.webkitSpeechRecognition)
       ? '<button id="mic">Speak</button><p>Browser dictation may use an external speech service. Check the transcript before submitting.</p>'
@@ -354,7 +373,12 @@ function show(data) {
         keep();
       };
       r.onerror = () => {
-        if (field.isConnected) warn.textContent = 'Voice interrupted. Type or retry.';
+        if (field.isConnected) {
+          $('#incomplete').checked = true;
+          keep();
+          warn.textContent =
+            'Voice interrupted. Type or retry, then clear the incomplete flag once the transcript is complete.';
+        }
       };
       r.onend = () => {
         if (recording === r) recording = null;
@@ -386,6 +410,7 @@ function show(data) {
           turn,
           answer,
           selected,
+          incomplete: Boolean($('#incomplete')?.checked),
           eventId: 'answer-' + turn,
         });
       } catch (e) {
@@ -430,7 +455,7 @@ function readAnswer(q, skip) {
     }
     answer = JSON.stringify(payload, null, 2);
   }
-  return { answer, selected };
+  return { answer, selected, incomplete: Boolean($('#incomplete')?.checked) };
 }
 
 function conversationControls(q, tools, voice, skip) {

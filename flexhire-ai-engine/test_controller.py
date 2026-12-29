@@ -35,10 +35,10 @@ def test_replay():
 def test_concurrent(monkeypatch):
     monkeypatch.setattr(resume,"provider",lambda:"Mock")
     entered,release=threading.Event(),threading.Event()
-    def model(*args):
+    def model(name,payload,schema):
         entered.set()
         release.wait(5)
-        return controller.Assessment(outcome="strong",detail="SQL index",angle="verification",prior="")
+        return controller.Assessment(findings=[],questionId=payload["questionId"],evidenceId=payload["evidenceId"],outcome="strong",detail="SQL index",angle="verification",prior="")
     monkeypatch.setattr(resume,"model",model)
     send,reports,_=launch(True)
     send("ready")
@@ -61,7 +61,7 @@ def test_conflict(monkeypatch):
     monkeypatch.setattr(resume,"provider",lambda:"Mock")
     def model(name,payload,schema):
         if not payload['previous']:return None
-        return schema(outcome="conflict",prior="never used SQL",detail="SQL every day",angle="none")
+        return schema(findings=[],questionId=payload["questionId"],evidenceId=payload["evidenceId"],outcome="conflict",prior="never used SQL",detail="SQL every day",angle="none")
     monkeypatch.setattr(resume,"model",model)
     send,reports,_=launch(True)
     send("ready")

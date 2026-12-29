@@ -124,6 +124,7 @@ ResumeOptions=resume.Options
 TimePolicy=timing.Policy
 class Plan(BaseModel):
     adaptive:bool=False
+    topicLimit:int=Field(default=2,ge=1,le=3)
     timing:TimePolicy=Field(default_factory=timing.Policy)
     shuffle:bool=False
     resume:ResumeOptions=Field(default_factory=resume.Options)

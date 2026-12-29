@@ -74,7 +74,7 @@ export function HiringWorkshop({
               </p>
             </>
           ) : (
-            <p>Choose a role template or write your own questions.</p>
+            <p>Describe the role and interview you want in a prompt.</p>
           )}
           <div className="fh-workshop-actions">
             <button type="button" className="r1-btn-primary" onClick={onCreate}>

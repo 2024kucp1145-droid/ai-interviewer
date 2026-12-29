@@ -165,7 +165,7 @@ function showRubric(i) {
       marks +
       ' points · Incorrect −' +
       (q.penalty || 0) +
-      ' · Skipped 0</p>' +
+      ' · Skipped · ungraded</p>' +
       (q.followUps?.length
         ? '<h3>Suggested follow-ups</h3><ul>' +
           q.followUps.map((x) => '<li>' + esc(x) + '</li>').join('') +

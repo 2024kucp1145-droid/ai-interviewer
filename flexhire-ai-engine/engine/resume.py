@@ -9,7 +9,7 @@ from typing import Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, ConfigDict
-from engine import memory
+from engine import memory, performance
 from engine import formats, timing, controller, journal
 import copy, hashlib
 from engine.jd import MATCH, pattern
@@ -35,6 +35,7 @@ class Start(BaseModel):
 
 
 class Reply(BaseModel):
+    incomplete:bool=False
     eventId:str=Field(default='',max_length=80)
     session: str = Field(max_length=100)
     turn: int = Field(ge=0)
@@ -103,7 +104,7 @@ def model(name, payload, schema):
         raw=generate((PROMPTS/(name+".v1.md")).read_text(encoding="utf8"),
                      payload,schema.model_json_schema(),600,temperature=0)
         return schema.model_validate(raw)
-    except (ValueError,TypeError):
+    except (ValueError,TypeError,TimeoutError):
         return None
 
 
@@ -234,7 +235,7 @@ def approve(plan):
     skills=criteria(plan) if plan.resume.enabled else []
     with guard:
         reportkey=secrets.token_urlsafe(24)
-        key=remember(rooms,dict(adaptive=plan.adaptive,reportKey=reportkey,reports=[],role=plan.role,skills=skills,limit=plan.resume.maxQuestions,
+        key=remember(rooms,dict(topicLimit=plan.topicLimit,adaptive=plan.adaptive,reportKey=reportkey,reports=[],role=plan.role,skills=skills,limit=plan.resume.maxQuestions,
             questionSkills={q.id:m[0] for q in plan.items if (m:=MATCH.search(q.text))},
             skillNames={s.id:s.name for s in plan.jd.skills} if plan.jd else {},
             config=config,shuffle=plan.shuffle, items=[dict(**formats.candidate(q),section=q.section) for q in plan.items],
@@ -272,6 +273,12 @@ def finish(a,room,at):
     result=current(a)
     if "memory" in a:
         result["memory"]=memory.report(a)
+        result["performance"]=performance.build(room,result)
+        for response in result["responses"]:
+            if response["questionId"]:
+                response["insufficient"]=not any(t["questionId"]==response["questionId"] and not t.get("resume")
+                    and not t.get("incomplete") and not memory.skipped(t["answer"])
+                    for t in result["memory"]["turns"])
         del a["memory"]
     a["history"]=[]
     result["decisions"]=a["decisions"]
@@ -302,8 +309,8 @@ def expire(a,room,contact=False):
         q=a["queue"][a["index"]]
         source=room["private"].get(q.get("id"))
         saved=a["saved"] or dict(answer="",selected=[])
-        answer,verdict=scored(q,source,**saved)
-        memory.record(a,room,q,answer,UNSAFE,expired=True)
+        answer,verdict=scored(q,source,saved["answer"],saved["selected"])
+        capture(a,room,q,source,answer,verdict,saved.get("incomplete",False),True)
         mode=q["mode"]
         if q.get("phase")=="explain":
             answer=a.pop("code")+"\n\nExplanation: "+(answer or "Time expired")
@@ -391,7 +398,7 @@ def checkpoint(req:Draft):
         q,source=ready_question(req)
         if req.revision!=a["revision"]+1:raise HTTPException(409,"Draft changed. Reload this question.")
         scored(q,source,req.answer,req.selected)
-        a.update(saved=dict(answer=req.answer,selected=req.selected),revision=req.revision)
+        a.update(saved=dict(answer=req.answer,selected=req.selected,incomplete=req.incomplete),revision=req.revision)
         persist(a)
         return timing.status(a)
 
@@ -444,7 +451,7 @@ def begin(req:Start):
     for i,q in enumerate(intro):
         q.update(questionId=f"resume-{i+1}",skillId=q["skill"],mode="voice",timeBudgetSeconds=180,
                  expectedOutput=formats.OUTPUT["voice"])
-    a=dict(state="PLAN",adaptive=data["adaptive"],topics={},decisions=[dict(state="PLAN",reason="Approved plan loaded",turn=0,second=0)],events={},ready=-1,room=req.room,report=report,queue=intro+ordered(data),intro=len(intro),index=0,turn=0,
+    a=dict(topicLimit=data.get("topicLimit",2),state="PLAN",adaptive=data["adaptive"],topics={},decisions=[dict(state="PLAN",reason="Approved plan loaded",turn=0,second=0)],events={},ready=-1,room=req.room,report=report,queue=intro+ordered(data),intro=len(intro),index=0,turn=0,
            ai=ai,history=[],responses=[],lock=threading.Lock())
     a['memory']=memory.start(data)
     timing.setup(a,data["config"])
@@ -489,18 +496,39 @@ def respond(req:Reply):
         original["lock"].release()
 
 
+def capture(a,room,q,source,answer,verdict,incomplete,expired=False):
+    memory.record(a,room,q,answer,UNSAFE,expired,incomplete and q["mode"]=="voice")
+    row=a["memory"]["turns"][-1]
+    row.update(auto=verdict,resume=a["index"]<a["intro"],difficulty=q.get("difficulty"),
+               incomplete=bool(incomplete and q["mode"]=="voice"))
+    if row["incomplete"]:
+        row.update(eligible=False,claims=[])
+    if q["mode"] in formats.CODE and answer.strip():
+        row["code"]=performance.inspect_code(source,answer,a["revision"]+1,run=not expired)
+    if q.get("phase")=="explain" and len(a["memory"]["turns"])>1:
+        parent=a["memory"]["turns"][-2]
+        if parent.get("code") and parent["questionId"]==q["questionId"]:
+            row["codeRef"]=parent["ref"]
+            if not row["incomplete"]:
+                parent["code"]["claim"]=performance.runtime(parent["code"],answer)
+    return row
+
+
 def process_answer(req,a,room,q,source):
     t=a["clock"]
     at=t["spent"]
     mode=q["mode"]
     req.answer,verdict=scored(q,source,req.answer,req.selected)
-    memory.record(a,room,q,req.answer,UNSAFE)
+    started=timing.now()
+    row=capture(a,room,q,source,req.answer,verdict,req.incomplete)
+    if row.get("code"):
+        after=timing.now()
+        t["ai"]+=after-started
+        t.update(last=after,gapPaid=0.)
     controller.move(a,"EVALUATE","Answer received" if req.answer.strip() else "Skipped")
     if mode=="hybrid" and req.answer.strip() and timing.remaining(a)>=timing.MIN_PROBE:
         a["code"]=req.answer
-        focus = ("How do you ensure recursion terminates?" if req.answer.count("solve(")>1 else
-                 "Which condition keeps the loop correct?" if re.search(r"\b(for|while)\s*\(",req.answer) else
-                 "Which edge case was hardest to handle?")
+        focus=performance.focus(row["code"])
         a["queue"][a["index"]]={**q,"mode":"voice","phase":"explain","starter":req.answer,
             "expectedOutput":"Spoken explanation","text":"Walk me through your implementation. "+focus+" What is its time complexity?"}
         controller.proceed(a,True,False,"Implementation submitted · request explanation")
@@ -512,7 +540,9 @@ def process_answer(req,a,room,q,source):
         mode="hybrid"
     prompt=None
     route="Explanation skipped · low time" if q["mode"]=="hybrid" and req.answer.strip() else "next"
-    if a["index"]<a["intro"]:
+    if row["incomplete"] and q.get("phase")!="probe" and mode!="hybrid":
+        route="Incomplete transcript · insufficient evidence"
+    elif a["index"]<a["intro"]:
         if timing.remaining(a)<timing.MIN_PROBE:
             route="Follow-up skipped · low time"
         else:
@@ -537,11 +567,13 @@ def process_answer(req,a,room,q,source):
                 t["ai"]+=after-before
                 t.update(last=after,gapPaid=0.)
         if prompt:
+            row.update(adaptation=route,probe=prompt)
             a["firstAnswer"]=req.answer
             a["queue"][a["index"]]={**q,"phase":"probe","text":prompt,"expectedOutput":"Follow-up on your previous answer"}
             controller.proceed(a,True,False,route)
             timing.advance(a,at,True)
             return current(a)
+    if prompt:row.update(adaptation=route,probe=prompt)
     controller.proceed(a,bool(prompt),not prompt and a["index"]+1==len(a["queue"]),route)
     a["responses"].append(dict(question=source.text if source else q["text"],answer=req.answer,
         mode=mode,originalMode=q.get("originalMode"),auto=verdict,route=route,questionId=q.get("id"),
@@ -578,6 +610,7 @@ def reports(req:Report):
 class Grade(Report):
     attemptId:str
     outcomes:dict[str,Literal["correct","incorrect"]]
+    reason:str=Field(default="",max_length=500)
 
 
 def grade(req:Grade):
@@ -587,14 +620,22 @@ def grade(req:Grade):
         if not result:
             raise HTTPException(404,"Attempt unavailable.")
         core=[x for x in result["responses"] if x["questionId"]]
-        answered=[x for x in core if x["answer"].strip()]
+        answered=[x for x in core if x["answer"].strip() and not x.get("insufficient")]
         if set(req.outcomes)!={x["questionId"] for x in answered if not x["auto"]}:
-            raise HTTPException(422,"Grade every submitted core answer. Skips receive zero.")
+            raise HTTPException(422,"Grade every submitted core answer. Incomplete submissions stay ungraded.")
         outcomes={**req.outcomes,**{x["questionId"]:x["auto"] for x in answered if x["auto"]}}
         total=sum(x["marks"] if outcomes[x["questionId"]]=="correct" else -x["penalty"] for x in answered)
-        result["grade"]=dict(score=total,maximum=sum(x["marks"] for x in core),outcomes=outcomes)
-        journal.save(("room",req.room,room))
-        return result["grade"]
+        prior=result.get("grade")
+        history=list((prior or {}).get("history",[]))
+        if prior and prior["outcomes"]!=outcomes:
+            if len(req.reason.strip())<5:raise HTTPException(422,"Enter a reason for changing the score.")
+            history.append(dict(at=time.time(),before=prior["outcomes"],after=outcomes,reason=req.reason.strip()))
+        grade=dict(score=total if answered else None,maximum=sum(x["marks"] for x in answered),
+                   pending=len(core)-len(answered),outcomes=outcomes,history=history)
+        updated={**room,"reports":[{**r,"grade":grade} if r is result else r for r in room["reports"]]}
+        journal.save(("room",req.room,updated))
+        result["grade"]=grade
+        return grade
 
 
 class Suggestion(BaseModel):
@@ -607,6 +648,8 @@ def defaults(req:Suggestion):
 
 
 def install(app):
+    from engine import reviewer
+    reviewer.install(app)
     app.post("/api/resume/skills")(defaults)
     app.post("/api/resume/grade")(grade)
     app.post("/api/resume/reports")(reports)

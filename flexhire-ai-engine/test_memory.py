@@ -49,7 +49,7 @@ def test_pending_revisited(monkeypatch):
     monkeypatch.setattr(resume,"provider",lambda:"Mock")
     def assess(name,data,schema):
         outcome="strong" if data["previous"] else "partial"
-        return schema(outcome=outcome,angle="scale",detail="SQL index",prior="")
+        return schema(findings=[],questionId=data["questionId"],evidenceId=data["evidenceId"],outcome=outcome,angle="scale",detail="SQL index",prior="")
     monkeypatch.setattr(resume,"model",assess)
     send,reports,_=launch(True)
     send("ready")
@@ -84,7 +84,7 @@ def test_restart_mid_probe(tmp_path,monkeypatch):
     monkeypatch.setattr(resume,"rooms",OrderedDict())
     monkeypatch.setattr(resume,"attempts",OrderedDict())
     monkeypatch.setattr(resume,"provider",lambda:"Mock")
-    monkeypatch.setattr(resume,"model",lambda n,p,s:s(outcome="partial",angle="none",detail="Redis",prior=""))
+    monkeypatch.setattr(resume,"model",lambda n,p,s:s(findings=[],questionId=p["questionId"],evidenceId=p["evidenceId"],outcome="partial",angle="none",detail="Redis",prior=""))
     db=tmp_path/"memory.db"
     def boot():
         resume.rooms.clear()

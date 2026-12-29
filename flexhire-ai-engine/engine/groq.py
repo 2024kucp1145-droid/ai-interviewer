@@ -29,7 +29,7 @@ def reserve():
         usage.append(now)
 
 def key():
-    return gemini.key("STUDIO_GROQ_KEY")
+    return gemini.key("STUDIO_GROQ_KEY") or gemini.key("GROQ_API_KEY")
 
 
 def request(system, data, schema, limit, temperature):

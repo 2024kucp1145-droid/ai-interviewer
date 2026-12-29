@@ -1,4 +1,9 @@
 node_modules
+flexhire-ai-engine/.env*
+flexhire-ai-engine/.venv
+flexhire-ai-engine/models
+flexhire-ai-engine/runtime/*.db*
+flexhire-ai-engine/**/__pycache__
 .git
 .env
 .env.*

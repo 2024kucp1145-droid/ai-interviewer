@@ -1,6 +1,6 @@
 # FlexHire AI Engine
 
-Independent local recruiter studio and candidate interview engine covering handbook points 01 through 09. It opens directly in the prompt builder. The Create interview control also exposes Make interview via prompt. There is no login, production API, billing, Supabase connection, or public candidate link here.
+Independent local recruiter studio and candidate interview engine covering handbook points 01 through 16. It opens directly in the prompt builder. The Create interview control also exposes Make interview via prompt. There is no login, production API, billing, Supabase connection, or public candidate link here.
 
 ## Local use
 
@@ -81,3 +81,15 @@ Open Interview reports, expand an attempt and choose Interview memory. Turn butt
 The adaptive controller sends up to two recent and two earlier relevant excerpts to the selected assessment provider when AI is enabled. The local ranking uses sparse keyword vectors, a small synonym list and cosine similarity. This can miss paraphrases and uncommon languages. Prior excerpts have a combined 1,920-character text budget. Skips, flagged text and code submissions are excluded from recall. One related strong answer can trigger a single revisit of a pending clarification, subject to the existing topic and time limits.
 
 Memory shares the attempt's encrypted Windows SQLite journal and the room's expiry. Rooms start with a two-hour lifetime that can extend for long interviews. Completed memory is kept with the latest ten reports until room expiry. No separate vector service or cross-attempt search. For sessions started before this update, detailed memory starts with the next submitted answer. Old grading records remain accessible.
+
+## Points 10–16 / Adaptive questions and performance review
+
+Finish interview lets the recruiter set one to three probes per topic. One probe per core spoken or written question shares its original deadline. Resume and hybrid phases keep their own limits. Approved questions and marks stay fixed. Adaptive AI requires candidate consent. A checked incomplete transcript is excluded from automatic assessment. Verify the text before clearing the flag.
+
+With an existing local Ollama installation, set OLLAMA_MODEL to an installed Qwen tag and STUDIO_LOCAL_ONLY to 1 before launching. This selects the loopback provider for generation, with one inference thread. No automatic downloads. Local mode does not guarantee a CPU percentage limit. Invalid assessment IDs get one retry. Missing evidence and model failures stay with the reviewer.
+
+Open Interview reports and expand Performance review. Subjective AI excerpts remain provisional. Test results cover only approved inputs. Complexity notes are heuristic, not measured runtime. Timed out code is stored for review without executing inside the deadline sweep. Use Related approved questions to compare the same role and difficulty within the current approved plan. Local keyword vectors are adequate for this catalog of up to 30 questions. Similarity never affects marks.
+
+Reviewer corrections require a reason and an evidence turn. Grade changes have a separate history. The JSON export includes confidential original responses and test cases. Keep it private. Integrity signals are separate. No team service receives this file automatically.
+
+Run benchmark_review.py with the studio interpreter to evaluate 20 synthetic JavaScript submissions. An independent reviewer can fill human_rating and reason in docs/mock-human-review.csv using Met, Partial, Needs work or Insufficient evidence. Rerun to compare. Inspect disputed IDs in docs/mock-evidence.json. No human labels are supplied by the engine.

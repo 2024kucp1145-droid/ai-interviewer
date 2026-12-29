@@ -19,3 +19,9 @@ docs
 scripts
 legacy_manual_system_backup
 mcp
+
+flexhire-ai-engine/.venv
+flexhire-ai-engine/.env*
+flexhire-ai-engine/models
+flexhire-ai-engine/runtime/*.db*
+flexhire-ai-engine/**/__pycache__

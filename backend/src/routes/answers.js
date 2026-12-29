@@ -29,6 +29,8 @@ export function registerAnswersRoutes(
         interview = getOrHydrateInterview(rawToken);
       }
       if (!interview) return res.status(404).json({ error: 'Invalid token' });
+      if (interview.question_mode === 'prompt_studio')
+        return res.status(409).json({ error: 'Use the prompt interview workspace.' });
       if (
         !['completed', 'report_ready', 'disqualified'].includes(interview.state) &&
         (await hiringBlocked(res, interview.job_id))
@@ -70,6 +72,8 @@ export function registerAnswersRoutes(
         interview = getOrHydrateInterview(rawToken);
       }
       if (!interview) return res.status(404).json({ error: 'Invalid token' });
+      if (interview.question_mode === 'prompt_studio')
+        return res.status(409).json({ error: 'Use the prompt interview workspace.' });
       if (
         !['completed', 'report_ready', 'disqualified'].includes(interview.state) &&
         (await hiringBlocked(res, interview.job_id))

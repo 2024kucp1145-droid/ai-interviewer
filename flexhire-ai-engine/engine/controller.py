@@ -2,7 +2,7 @@
 from typing import Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from engine import memory as recall
+from engine import memory as recall, timing, performance
 from engine.quality import similar
 import re
 
@@ -33,8 +33,18 @@ def proceed(a,same,end,reason):
     move(a,"FINISH" if end else "FOLLOW_UP" if same else "PLAN",reason)
 
 
-class Assessment(BaseModel):
+class Finding(BaseModel):
     model_config=ConfigDict(extra="forbid")
+    axis:Literal["Correctness","Reasoning","Trade-offs"]
+    rating:Literal["Met","Partial","Needs work"]
+    quote:str=Field(min_length=8,max_length=240)
+
+
+class Assessment(BaseModel):
+    findings:list[Finding]=Field(max_length=3)
+    model_config=ConfigDict(extra="forbid")
+    questionId:str
+    evidenceId:str
     outcome:Literal["strong","partial","incorrect","unclear","conflict"]
     detail:str=Field(max_length=90)
     prior:str=Field(max_length=90)
@@ -56,13 +66,22 @@ def evaluate(a,q,source,answer,model,unsafe):
     if len(answer.split())<5 or unsafe.search(answer) or re.search(r"\b(no idea|don.t know|pata nahi|nahi pata|skip)\b",answer,re.I):
         return None,"Insufficient evidence for a probe"
     topic=q.get("skillId","core")
-    if topic=="core":topic=q["section"]
+    if topic=="core":topic=a["memory"]["turns"][-1]["skill"]
     memory=recall.context(a,q["text"],answer)
-    review=model("assessment",dict(question=q["text"][:1500],skill=topic,criteria=source.expectedPoints,
-        difficulty=q.get("difficulty"),answer=answer[:1600],previous=memory),Assessment)
-    if review is None:return None,"AI unavailable · recruiter review"
-    if review.outcome in ("incorrect","unclear"):return None,review.outcome+" · move on"
-    if a["topics"].get(topic,0)>=2:return None,"Topic depth limit"
+    ref=a["memory"]["turns"][-1]["ref"]
+    payload=dict(questionId=q["questionId"],evidenceId=ref,question=q["text"][:1500],skill=topic,
+                 criteria=performance.criteria(source),secondsRemaining=int(timing.remaining(a)),
+                 difficulty=q.get("difficulty"),answer=answer[:1600],previous=memory)
+    for attempt in range(2):
+        try:review=model("assessment",payload,Assessment)
+        except (TimeoutError,ValueError):review=None
+        if review is None:return None,"AI unavailable · recruiter review"
+        if review.questionId==q["questionId"] and review.evidenceId==ref:break
+    else:return None,"Unverified reference ID · recruiter review"
+    if review.outcome!="unclear":
+        a["memory"]["turns"][-1]["findings"]=performance.grounded(review.findings,answer[:1600],unsafe)
+    if review.outcome=="incorrect":return None,"incorrect · move on"
+    if a["topics"].get(topic,0)>=a.get("topicLimit",2):return None,"Topic depth limit"
     detail=review.detail.strip()
     if len(detail)<3 or detail.casefold() not in answer[:1600].casefold() or unsafe.search(detail):
         return None,"Unverified reference · move on"
@@ -78,19 +97,27 @@ def evaluate(a,q,source,answer,model,unsafe):
         earlier=next(m["ref"] for m in memory if prior in m["answer"])
         prompt=f'Earlier you mentioned “{prior}”, and now “{detail}”. Were these different situations?'
         reason="Possible inconsistency · clarify without penalty"
-    elif review.outcome=="partial":
+    elif review.outcome in ("partial","unclear"):
         prompt=f'Could you give one concrete example of what you meant by “{detail}”?'
         reason="Partial evidence · simpler clarification"
     elif review.angle in PROBES:
+        covered={"tradeoff":r"trade.?off|instead of|versus|alternative|rather than",
+                 "scale":r"at scale|tenfold|larger scale|10x",
+                 "verification":r"verif(?:y|ied)|tested|benchmark|measured",
+                 "failure":r"recover|failover|failure|rollback"}
+        if re.search(covered[review.angle],answer,re.I):
+            return None,"Reasoning already addressed · move on"
         prompt=f'You mentioned “{detail}”. '+PROBES[review.angle]
         reason="Strong evidence · deeper "+review.angle
     else:return None,"No useful probe"
     seen=[x["question"] for x in a["responses"]]+[x["text"] for x in a["queue"]]
-    if similar(prompt,seen) or any(prompt.split("”. ")[-1] in x for x in seen):
+    if any(detail.casefold() in x.get("probe","").casefold() for x in a["memory"]["turns"][:-1]) and not revisit:
+        return None,"Claim already probed"
+    if (not revisit and similar(prompt,seen)) or any(prompt.split("”. ")[-1] in x for x in seen):
         return None,"Repeated probe suppressed"
     if revisit:
         revisit.update(revisited=True,awaiting="T"+str(a["turn"]+2))
-    elif review.outcome in ("conflict","partial"):
+    elif review.outcome in ("conflict","partial","unclear"):
         recall.flag(a,detail,earlier,review.outcome)
     a["topics"][topic]=a["topics"].get(topic,0)+1
     return prompt,reason

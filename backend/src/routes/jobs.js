@@ -1,3 +1,5 @@
+import { preparePlan } from './studio.js';
+import { storeStudio, runSql, pool } from '../interview/studioStore.js';
 import crypto from 'crypto';
 import { db, isPostgresConfigured } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
@@ -30,6 +32,9 @@ export function registerJobsRoutes(app) {
 
   app.post('/jobs', requireAuth, async (req, res) => {
     try {
+      if (req.body.question_mode === 'prompt_studio')
+        return res.status(400).json({ error: 'Approve a prompt plan first.' });
+      const studio = req.body.studioPlan ? await preparePlan(req) : null;
       const {
         title,
         jd_text,
@@ -149,6 +154,18 @@ export function registerJobsRoutes(app) {
         });
       }
 
+      if (studio) {
+        try {
+          await storeStudio(jobId, jobId, studio, null);
+        } catch (error) {
+          await runSql(pool(), 'DELETE FROM jobs WHERE id=? AND org_id=? RETURNING id', [
+            jobId,
+            req.user.org_id,
+          ]);
+          db.prepare('DELETE FROM jobs WHERE id=? AND org_id=?').run(jobId, req.user.org_id);
+          throw error;
+        }
+      }
       logActivity({
         action: 'JOB_CREATED',
         actorType: 'user',
@@ -164,7 +181,9 @@ export function registerJobsRoutes(app) {
       res.json(created);
     } catch (err) {
       res.locals.incidentCause = err;
-      res.status(500).json({ error: err.message });
+      res
+        .status(err.status || 500)
+        .json({ error: err.status ? err.message : 'Could not save the interview. Please retry.' });
     }
   });
 }

@@ -1,0 +1,904 @@
+[
+  {
+    "id": "M01",
+    "task": "Double an integer",
+    "answer": "function solve(x){return x*2}",
+    "rating": "Met",
+    "reason": "3/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "7c1e6b2963c91adbd26d88b87bf73eb17917bc0818d7952cd47dbc1b7e3c91a7",
+      "signals": [],
+      "total": 3,
+      "passed": 3,
+      "failed": [],
+      "cases": [
+        {
+          "number": 1,
+          "passed": true,
+          "input": "-2",
+          "expected": "-4",
+          "actual": "-4",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "input": "0",
+          "expected": "0",
+          "actual": "0",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "input": "3",
+          "expected": "6",
+          "actual": "6",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M02",
+    "task": "Double an integer",
+    "answer": "function solve(x){return x+x}",
+    "rating": "Met",
+    "reason": "3/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "d7faa36a5e9635c308612cff7f68f8a8adf44e241c11349b059f6669eb3d7757",
+      "signals": [],
+      "total": 3,
+      "passed": 3,
+      "failed": [],
+      "cases": [
+        {
+          "number": 1,
+          "passed": true,
+          "input": "-2",
+          "expected": "-4",
+          "actual": "-4",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "input": "0",
+          "expected": "0",
+          "actual": "0",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "input": "3",
+          "expected": "6",
+          "actual": "6",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M03",
+    "task": "Double an integer",
+    "answer": "function solve(x){return Math.abs(x*2)}",
+    "rating": "Partial",
+    "reason": "2/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "390496dbb4e7191025be549d643940f6e41190883c09bb0a151497cd03d7cdd2",
+      "signals": [],
+      "total": 3,
+      "passed": 2,
+      "failed": [
+        1
+      ],
+      "cases": [
+        {
+          "number": 1,
+          "passed": false,
+          "input": "-2",
+          "expected": "-4",
+          "actual": "4",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "input": "0",
+          "expected": "0",
+          "actual": "0",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "input": "3",
+          "expected": "6",
+          "actual": "6",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M04",
+    "task": "Double an integer",
+    "answer": "function solve(x){return x+2}",
+    "rating": "Needs work",
+    "reason": "0/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "68fc4d4b2ca8d7078714da31be238d5170b370f849d95edc0946e7b687d2724e",
+      "signals": [],
+      "total": 3,
+      "passed": 0,
+      "failed": [
+        1,
+        2,
+        3
+      ],
+      "cases": [
+        {
+          "number": 1,
+          "passed": false,
+          "input": "-2",
+          "expected": "-4",
+          "actual": "0",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": false,
+          "input": "0",
+          "expected": "0",
+          "actual": "2",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": false,
+          "input": "3",
+          "expected": "6",
+          "actual": "5",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M05",
+    "task": "Double an integer",
+    "answer": "function solve(x){return 0}",
+    "rating": "Partial",
+    "reason": "1/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "3b43a284f6a54db7e8140d0c1a73c6663e4068518ee879f53f2506a300e03195",
+      "signals": [],
+      "total": 3,
+      "passed": 1,
+      "failed": [
+        1,
+        3
+      ],
+      "cases": [
+        {
+          "number": 1,
+          "passed": false,
+          "input": "-2",
+          "expected": "-4",
+          "actual": "0",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "input": "0",
+          "expected": "0",
+          "actual": "0",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": false,
+          "input": "3",
+          "expected": "6",
+          "actual": "0",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M06",
+    "task": "Count array entries",
+    "answer": "function solve(x){return x.length}",
+    "rating": "Met",
+    "reason": "3/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "5ee3a9013a9b28788cdf7cae0bf7ba03d1352d68972d120ce1b94e016fa10dd4",
+      "signals": [],
+      "total": 3,
+      "passed": 3,
+      "failed": [],
+      "cases": [
+        {
+          "number": 1,
+          "passed": true,
+          "input": "[]",
+          "expected": "0",
+          "actual": "0",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "input": "[0]",
+          "expected": "1",
+          "actual": "1",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "input": "[2, 3]",
+          "expected": "2",
+          "actual": "2",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M07",
+    "task": "Count array entries",
+    "answer": "function solve(x){return Object.keys(x).length}",
+    "rating": "Met",
+    "reason": "3/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "69e0ca5bd3ea8e15a8ca34e1ec8d553b76fa7555a1f37837894c62411a177bc8",
+      "signals": [],
+      "total": 3,
+      "passed": 3,
+      "failed": [],
+      "cases": [
+        {
+          "number": 1,
+          "passed": true,
+          "input": "[]",
+          "expected": "0",
+          "actual": "0",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "input": "[0]",
+          "expected": "1",
+          "actual": "1",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "input": "[2, 3]",
+          "expected": "2",
+          "actual": "2",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M08",
+    "task": "Count array entries",
+    "answer": "function solve(x){return x.length||1}",
+    "rating": "Partial",
+    "reason": "2/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "0a73df82f1d9a86fb16df294186724b5333c6e71b82a16bf71e1ceac6c17d2e1",
+      "signals": [],
+      "total": 3,
+      "passed": 2,
+      "failed": [
+        1
+      ],
+      "cases": [
+        {
+          "number": 1,
+          "passed": false,
+          "input": "[]",
+          "expected": "0",
+          "actual": "1",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "input": "[0]",
+          "expected": "1",
+          "actual": "1",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "input": "[2, 3]",
+          "expected": "2",
+          "actual": "2",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M09",
+    "task": "Count array entries",
+    "answer": "function solve(x){return x.filter(Boolean).length}",
+    "rating": "Partial",
+    "reason": "2/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "fcdc77c5efb24ed1d0a706d2b7a1bf87c06be80089f5239964991292d498884c",
+      "signals": [],
+      "total": 3,
+      "passed": 2,
+      "failed": [
+        2
+      ],
+      "cases": [
+        {
+          "number": 1,
+          "passed": true,
+          "input": "[]",
+          "expected": "0",
+          "actual": "0",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": false,
+          "input": "[0]",
+          "expected": "1",
+          "actual": "0",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "input": "[2, 3]",
+          "expected": "2",
+          "actual": "2",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M10",
+    "task": "Count array entries",
+    "answer": "function solve(x){return x[0]}",
+    "rating": "Partial",
+    "reason": "1/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "5d8bd62ea4e38253251ac11b97d6578759c24c0a09e1881209d236f408006db7",
+      "signals": [
+        "array"
+      ],
+      "total": 3,
+      "passed": 1,
+      "failed": [
+        1,
+        2
+      ],
+      "cases": [
+        {
+          "number": 1,
+          "passed": false,
+          "input": "[]",
+          "expected": "0",
+          "actual": null,
+          "error": "Return one JSON value under 8 KB."
+        },
+        {
+          "number": 2,
+          "passed": false,
+          "input": "[0]",
+          "expected": "1",
+          "actual": "0",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "input": "[2, 3]",
+          "expected": "2",
+          "actual": "2",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M11",
+    "task": "Reverse an ASCII string",
+    "answer": "function solve(x){return [...x].reverse().join('')}",
+    "rating": "Met",
+    "reason": "3/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "bf9de9ecf60f68338e65c074816581e63de84113eb1a708a7a5f1cf9ab4636e8",
+      "signals": [
+        "array"
+      ],
+      "total": 3,
+      "passed": 3,
+      "failed": [],
+      "cases": [
+        {
+          "number": 1,
+          "passed": true,
+          "input": "\"\"",
+          "expected": "\"\"",
+          "actual": "\"\"",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "input": "\"Ab\"",
+          "expected": "\"bA\"",
+          "actual": "\"bA\"",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "input": "\"cat\"",
+          "expected": "\"tac\"",
+          "actual": "\"tac\"",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M12",
+    "task": "Reverse an ASCII string",
+    "answer": "function solve(x){return x.split('').reverse().join('')}",
+    "rating": "Met",
+    "reason": "3/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "11e1fe278617fa9806366d3ff80c3ef3ffae1d595b1d27e0944a9a73b247c579",
+      "signals": [],
+      "total": 3,
+      "passed": 3,
+      "failed": [],
+      "cases": [
+        {
+          "number": 1,
+          "passed": true,
+          "input": "\"\"",
+          "expected": "\"\"",
+          "actual": "\"\"",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "input": "\"Ab\"",
+          "expected": "\"bA\"",
+          "actual": "\"bA\"",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "input": "\"cat\"",
+          "expected": "\"tac\"",
+          "actual": "\"tac\"",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M13",
+    "task": "Reverse an ASCII string",
+    "answer": "function solve(x){return x}",
+    "rating": "Partial",
+    "reason": "1/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "88a76267ff7a637fdc9849ae1454b3e8c93b986788855573225c586f90a9d0b3",
+      "signals": [],
+      "total": 3,
+      "passed": 1,
+      "failed": [
+        2,
+        3
+      ],
+      "cases": [
+        {
+          "number": 1,
+          "passed": true,
+          "input": "\"\"",
+          "expected": "\"\"",
+          "actual": "\"\"",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": false,
+          "input": "\"Ab\"",
+          "expected": "\"bA\"",
+          "actual": "\"Ab\"",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": false,
+          "input": "\"cat\"",
+          "expected": "\"tac\"",
+          "actual": "\"cat\"",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M14",
+    "task": "Reverse an ASCII string",
+    "answer": "function solve(x){return x[0]}",
+    "rating": "Needs work",
+    "reason": "0/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "5d8bd62ea4e38253251ac11b97d6578759c24c0a09e1881209d236f408006db7",
+      "signals": [
+        "array"
+      ],
+      "total": 3,
+      "passed": 0,
+      "failed": [
+        1,
+        2,
+        3
+      ],
+      "cases": [
+        {
+          "number": 1,
+          "passed": false,
+          "input": "\"\"",
+          "expected": "\"\"",
+          "actual": null,
+          "error": "Return one JSON value under 8 KB."
+        },
+        {
+          "number": 2,
+          "passed": false,
+          "input": "\"Ab\"",
+          "expected": "\"bA\"",
+          "actual": "\"A\"",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": false,
+          "input": "\"cat\"",
+          "expected": "\"tac\"",
+          "actual": "\"c\"",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M15",
+    "task": "Reverse an ASCII string",
+    "answer": "function solve(x){return x.toLowerCase()}",
+    "rating": "Partial",
+    "reason": "1/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "b432b849845cf4497196f8d4ff1cca9884799f2f04e0758007384a3a37f3c21b",
+      "signals": [],
+      "total": 3,
+      "passed": 1,
+      "failed": [
+        2,
+        3
+      ],
+      "cases": [
+        {
+          "number": 1,
+          "passed": true,
+          "input": "\"\"",
+          "expected": "\"\"",
+          "actual": "\"\"",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": false,
+          "input": "\"Ab\"",
+          "expected": "\"bA\"",
+          "actual": "\"ab\"",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": false,
+          "input": "\"cat\"",
+          "expected": "\"tac\"",
+          "actual": "\"cat\"",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M16",
+    "task": "Return true for even integers",
+    "answer": "function solve(x){return x%2===0}",
+    "rating": "Met",
+    "reason": "3/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "4f88dbfd64d9a8e732c1dc54a171334d88aebf23a204f364a34929aaa7f04554",
+      "signals": [],
+      "total": 3,
+      "passed": 3,
+      "failed": [],
+      "cases": [
+        {
+          "number": 1,
+          "passed": true,
+          "input": "-2",
+          "expected": "true",
+          "actual": "true",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "input": "0",
+          "expected": "true",
+          "actual": "true",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "input": "3",
+          "expected": "false",
+          "actual": "false",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M17",
+    "task": "Return true for even integers",
+    "answer": "function solve(x){return !(x&1)}",
+    "rating": "Met",
+    "reason": "3/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "adc4d1d9122ef2f4a1d64ea9991dc678dee0ffa528f0d500970303d139788566",
+      "signals": [],
+      "total": 3,
+      "passed": 3,
+      "failed": [],
+      "cases": [
+        {
+          "number": 1,
+          "passed": true,
+          "input": "-2",
+          "expected": "true",
+          "actual": "true",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "input": "0",
+          "expected": "true",
+          "actual": "true",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "input": "3",
+          "expected": "false",
+          "actual": "false",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M18",
+    "task": "Return true for even integers",
+    "answer": "function solve(x){return x%2===1}",
+    "rating": "Needs work",
+    "reason": "0/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "564d3622cf354aa31546a3f5cfd3b284dc3bbe7f1a79254b31d134eca4a5543a",
+      "signals": [],
+      "total": 3,
+      "passed": 0,
+      "failed": [
+        1,
+        2,
+        3
+      ],
+      "cases": [
+        {
+          "number": 1,
+          "passed": false,
+          "input": "-2",
+          "expected": "true",
+          "actual": "false",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": false,
+          "input": "0",
+          "expected": "true",
+          "actual": "false",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": false,
+          "input": "3",
+          "expected": "false",
+          "actual": "true",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M19",
+    "task": "Return true for even integers",
+    "answer": "function solve(x){return x>0}",
+    "rating": "Needs work",
+    "reason": "0/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "010329e302d37040fcadd6c7b5d535f23f9f1018aa3b10823a468d7eac197c3a",
+      "signals": [],
+      "total": 3,
+      "passed": 0,
+      "failed": [
+        1,
+        2,
+        3
+      ],
+      "cases": [
+        {
+          "number": 1,
+          "passed": false,
+          "input": "-2",
+          "expected": "true",
+          "actual": "false",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": false,
+          "input": "0",
+          "expected": "true",
+          "actual": "false",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": false,
+          "input": "3",
+          "expected": "false",
+          "actual": "true",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  },
+  {
+    "id": "M20",
+    "task": "Return true for even integers",
+    "answer": "function solve(x){return x===0}",
+    "rating": "Partial",
+    "reason": "2/3 approved tests passed. Limited to tested inputs.",
+    "code": {
+      "language": "javascript",
+      "revision": 1,
+      "sha256": "cf62fa10dcd585f4dc4c535ceef0d02629c27d135f89203b46ca3a23108bef7c",
+      "signals": [],
+      "total": 3,
+      "passed": 2,
+      "failed": [
+        1
+      ],
+      "cases": [
+        {
+          "number": 1,
+          "passed": false,
+          "input": "-2",
+          "expected": "true",
+          "actual": "false",
+          "error": null
+        },
+        {
+          "number": 2,
+          "passed": true,
+          "input": "0",
+          "expected": "true",
+          "actual": "true",
+          "error": null
+        },
+        {
+          "number": 3,
+          "passed": true,
+          "input": "3",
+          "expected": "false",
+          "actual": "false",
+          "error": null
+        }
+      ],
+      "complexity": "Not measured. Review growth with the candidate."
+    }
+  }
+]

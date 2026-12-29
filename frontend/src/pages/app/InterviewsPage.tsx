@@ -20,6 +20,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { QuestionPreviewModal } from '@/components/app/interviews/QuestionPreviewModal';
+import { StudioModal } from '@/components/app/interviews/StudioFrame';
 import { RoleWizardModal } from '@/components/app/interviews/RoleWizardModal';
 import { ShareJobModal } from '@/components/app/interviews/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
@@ -55,9 +56,9 @@ export function InterviewsPage() {
   const [editingJob, setEditingJob] = useState<JobRecord | null>(null);
   const [presetRole, setPresetRole] = useState<{ title: string; category: string } | null>(null);
   const [shareJob, setShareJob] = useState<JobRecord | null>(null);
+  const [reportJob, setReportJob] = useState<JobRecord | null>(null);
   const [previewJob, setPreviewJob] = useState<JobRecord | null>(null);
   const [catalogExpanded, setCatalogExpanded] = useState(true);
-  const [sampleBusy, setSampleBusy] = useState(false);
 
   const [closing, setClosing] = useState<JobRecord | null>(null);
   const [savingId, setSavingId] = useState('');
@@ -171,34 +172,6 @@ export function InterviewsPage() {
     }
   };
 
-  const handleQuickSample = async () => {
-    setSampleBusy(true);
-    try {
-      const created = await apiFetch<{ job?: JobRecord } & JobRecord>('/jobs', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: 'Junior Python / Backend Engineer',
-          jd_text:
-            'Seeking a junior software engineer proficient in Python, SQL databases, API integration, and Git.',
-          skills: 'Python, SQL, REST APIs, Git, Algorithms',
-          purpose: 'job',
-          experience_required: '0-1 Yrs',
-          leetcode_problem: '1',
-          compiler_languages: 'javascript,python,sql',
-          terminal_required: 1,
-          resume_required: 1,
-          max_minutes: 15,
-          interview_type: 'coding',
-        }),
-      });
-      loadJobs();
-      const job = 'job' in created && created.job ? created.job : created;
-      if (job?.id) setShareJob(job);
-    } finally {
-      setSampleBusy(false);
-    }
-  };
-
   const handleDownloadCsv = async (job: JobRecord) => {
     await authorizedDownload(
       `/jobs/${encodeURIComponent(job.id)}/export.csv`,
@@ -222,11 +195,17 @@ export function InterviewsPage() {
           {!jobs.length && !loading && !loadError && (
             <button
               type="button"
-              disabled={sampleBusy}
-              onClick={handleQuickSample}
+              onClick={() => {
+                setEditingJob(null);
+                setPresetRole({
+                  title: 'Junior Python / Backend Engineer',
+                  category: 'Software & Tech',
+                });
+                setWizardOpen(true);
+              }}
               className="r1-btn-secondary h-[38px] px-3 text-[13px]"
             >
-              {sampleBusy ? 'Adding…' : 'Add sample role'}
+              Try sample prompt
             </button>
           )}
           <button
@@ -337,7 +316,7 @@ export function InterviewsPage() {
         <MagicBentoPanel className="mt-6" bodyClassName="p-8 text-center" radius={12}>
           <p className="text-[15px] text-[var(--muted)]">
             {jobs.length === 0
-              ? 'Choose a template below or create your first interview from scratch.'
+              ? 'Choose a template or describe your interview in a prompt.'
               : 'No interviews match these filters.'}
           </p>
           <button
@@ -524,6 +503,15 @@ export function InterviewsPage() {
                       >
                         Open interview
                       </Link>
+                      {job.question_mode === 'prompt_studio' && (
+                        <button
+                          className="fh-role-tool"
+                          type="button"
+                          onClick={() => setReportJob(job)}
+                        >
+                          Performance review
+                        </button>
+                      )}
                       <Link
                         to={`/app/interviews/${job.id}/results`}
                         className="r1-btn-primary h-[36px] flex-1 px-3 text-[12px] no-underline"
@@ -567,7 +555,7 @@ export function InterviewsPage() {
               Role templates ({catalogMatches.length})
             </h2>
             <p className="mt-0.5 text-[13px] text-[var(--muted)]">
-              Choose a template to customize its skills, job description, and interview tools.
+              Pick a role to start the prompt with the position already filled in.
             </p>
           </div>
           <button
@@ -670,6 +658,9 @@ export function InterviewsPage() {
         </div>
       )}
 
+      {reportJob && (
+        <StudioModal mode="reports" job={reportJob} onClose={() => setReportJob(null)} />
+      )}
       <RoleWizardModal
         open={wizardOpen}
         editingJob={editingJob}

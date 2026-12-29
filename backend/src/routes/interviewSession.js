@@ -47,7 +47,8 @@ export function registerInterviewSessionRoutes(
       )
         return;
       if (!(await candidateAllowed(interview))) return res.json({ ageRequired: true });
-      interview.max_questions = Math.min(interview.max_questions || 6, 6);
+      if (interview.question_mode !== 'prompt_studio')
+        interview.max_questions = Math.min(interview.max_questions || 6, 6);
       const turns = session.turns.map(({ idx, role, text, skill, level }) => ({
         idx,
         role,

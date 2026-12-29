@@ -20,6 +20,7 @@ import { Entry } from './Entry';
 import { Registration } from './Registration';
 import { Consent } from './Consent';
 import { Preflight } from './Preflight';
+import { StudioFrame } from '@/components/app/interviews/StudioFrame';
 import { LiveInterview } from './LiveInterview';
 import { Completion } from './Completion';
 import { useCandidatePortal } from './useCandidatePortal';
@@ -332,7 +333,20 @@ export function CandidatePortalPage() {
 
           <Preflight model={model} />
 
-          <LiveInterview model={model} />
+          {live && session?.question_mode === 'prompt_studio' ? (
+            <div inert={blocked}>
+              <StudioFrame
+                mode="candidate"
+                token={model.resolvedToken}
+                onDone={() => {
+                  room.leave();
+                  void model.loadSession(model.resolvedToken);
+                }}
+              />
+            </div>
+          ) : (
+            <LiveInterview model={model} />
+          )}
 
           <Completion model={model} />
         </MagicBentoGroup>

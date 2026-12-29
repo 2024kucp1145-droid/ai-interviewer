@@ -140,7 +140,7 @@ ASSETS=("pyodide.js","pyodide.asm.js","pyodide.asm.wasm","python_stdlib.zip","py
 
 def capabilities():
     allowed=set(os.environ.get("STUDIO_SUPPORTED_MODES",",".join(OUTPUT)).split(","))
-    if not all((RUNTIME/f).is_file() for f in ASSETS):
+    if not os.getenv("VERCEL") and not all((RUNTIME/f).is_file() for f in ASSETS):
         allowed.discard("notebook")
     return [m for m in OUTPUT if m in allowed]
 

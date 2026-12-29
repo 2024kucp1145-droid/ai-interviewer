@@ -30,7 +30,7 @@ const ib = (a, title, symbol, idx = '') =>
   '</button>';
 const dialog = $('#dialog'),
   input = $('#input'),
-  aKey = 'flexhire.studio.v1',
+  aKey = 'flexhire.studio.v1' + (window.websiteCall ? '.' + websiteTab : ''),
   approvedKey = aKey + '.approved';
 const blank = () => ({
   role: '',
@@ -271,6 +271,7 @@ function renderChat() {
           ? btn('asRole', 'Use as position', 'BriefcaseBusiness')
           : '') + btn('resumeBuilder', 'Continue interview', 'ArrowRight');
   }
+  if (window.websiteCall) [prompt, options] = websiteChat(prompt, options);
   const history = state.history.slice();
   // Reconstruct the initial prompts for drafts from before chat history stored them.
   if (history[0]?.[0] === 'user' && !history[0][2]) {
@@ -396,6 +397,7 @@ function mix(t) {
 }
 async function send(raw) {
   if (!raw.trim()) return;
+  if (window.websiteCall && (await websiteSend(raw))) return;
   if (state.creationMode === 'choose') {
     if (/^(?:by |with |generate with )?ai$/i.test(raw)) return chooseMode('ai', raw);
     if (/^(?:add )?manual(?:ly)?$/i.test(raw)) return chooseMode('manual', raw);
@@ -501,7 +503,16 @@ async function buildFromText(raw, parsed) {
   message(raw, 'user');
   conversation = null;
   if (enteringRole) {
-    state.creationMode = 'choose';
+    if (window.websiteCall) {
+      state.hiring ||= {};
+      const purpose = raw.match(/\b(internship|campus|freelance|trainee|promotion)\b/i);
+      if (purpose) state.hiring.purpose = purpose[1].toLowerCase();
+      const years = raw.match(/\b\d+(?:[-–]\d+)?\+?\s*(?:years?|yrs?)\b/i);
+      if (years) state.hiring.experience_required = years[0];
+      if (/\b(coding|compiler|dsa)\b/i.test(raw)) state.hiring.tools = 'JavaScript compiler';
+      else if (/\bwritten\b/i.test(raw)) state.hiring.tools = 'Written';
+    }
+    state.creationMode = window.websiteCall ? 'ai' : 'choose';
     return;
   }
   if (state.creationMode) return beginQuestions();

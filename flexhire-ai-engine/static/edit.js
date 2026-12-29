@@ -329,7 +329,8 @@ function review() {
   const saved = localStorage.getItem(approvedKey);
   modal(
     'Review interview',
-    '<p>' +
+    (window.websiteCall ? '<p>' + esc(setupSummary()) + '</p>' : '') +
+      '<p>' +
       esc(state.role || 'No position yet') +
       ' · ' +
       state.items.length +
@@ -347,11 +348,18 @@ function review() {
         : '') +
       '<label class="shuffleLabel"><input type="checkbox" id="adaptive" ' +
       (state.adaptive ? 'checked' : '') +
-      '>Adaptive follow-ups</label><p>With consent, ask one extra probe per spoken or written question, up to two per topic. Same deadline and marks. Human review decides the score.</p>' +
+      '>Adaptive follow-ups</label><p>With consent, ask one extra probe per spoken or written question, within the topic limit. Same deadline and marks. Human review decides the score.</p><label>Probes per topic<select id="topicLimit">' +
+      [1, 2, 3]
+        .map(
+          (n) =>
+            '<option ' + (n === (state.topicLimit ?? 2) ? 'selected' : '') + '>' + n + '</option>',
+        )
+        .join('') +
+      '</select></label>' +
       policyForm() +
       '<label class="shuffleLabel"><input type="checkbox" id="shuffle" ' +
       (state.shuffle ? 'checked' : '') +
-      '> Shuffle within the same difficulty, time and section</label><p>Each candidate gets the same core questions. Locked questions stay in place. Skipped answers score zero.</p>' +
+      '> Shuffle within the same difficulty, time and section</label><p>Each candidate gets the same core questions. Locked questions stay in place. Missing answers stay ungraded.</p>' +
       state.items
         .map(
           (q, i) =>
@@ -387,7 +395,12 @@ function review() {
           '</p>'),
     (saved ? btn('previous', 'Last approved', 'Download', 'outline') : '') +
       (ok
-        ? btn('approve', 'Publish & export', 'CheckCheck', 'primary')
+        ? btn(
+            'approve',
+            window.websiteCall ? 'Save interview' : 'Publish & export',
+            'CheckCheck',
+            'primary',
+          )
         : btn('close', 'Back to builder', 'ArrowLeft', 'primary')),
   );
   bindPolicy();

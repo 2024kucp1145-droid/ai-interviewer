@@ -528,6 +528,11 @@ export function useCandidatePortal() {
       return;
     }
     setErrorMsg('');
+    if (session?.question_mode === 'prompt_studio') {
+      setPreflightBusy(false);
+      setStage('in_progress');
+      return;
+    }
     try {
       const res = await apiFetch<{
         isCompleted?: boolean;
