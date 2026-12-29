@@ -1,0 +1,162 @@
+.fh-studio-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.fh-studio-workspace {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.fh-studio-stage:has(.fh-studio-intro) {
+  overflow: hidden;
+}
+.fh-studio-intro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 48px 20px 28px;
+  color: #10231f;
+  text-align: center;
+  background: radial-gradient(ellipse at 50% 52%, #eafaf4, #fff 72%);
+  animation: fh-studio-reveal linear both;
+}
+.fh-studio-intro::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #00735c;
+  transform-origin: left;
+  animation: fh-studio-progress linear both;
+  animation-duration: inherit;
+}
+.fh-intro-skip {
+  position: absolute;
+  right: 14px;
+  top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #00735c;
+  font-weight: 600;
+  padding: 10px 14px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.fh-intro-skip:hover {
+  background: #dcf5ec;
+}
+.fh-intro-skip:focus-visible {
+  outline: 2px solid #00735c;
+}
+.fh-intro-copy {
+  display: grid;
+  justify-items: center;
+  gap: clamp(12px, 3vh, 24px);
+  width: min(100%, 760px);
+  animation: fh-studio-enter 300ms ease-out both;
+}
+.fh-intro-copy > svg {
+  color: #00735c;
+}
+.fh-intro-copy h2 {
+  font: inherit;
+  font-size: clamp(26px, 4vw, 46px);
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.045em;
+  margin: 0;
+  color: inherit;
+}
+.fh-intro-example {
+  background: white;
+  padding: 16px clamp(14px, 3vw, 28px);
+  border: 1px solid #c9e3d9;
+  border-radius: 18px 18px 18px 4px;
+  box-shadow: 0 10px 32px #12563f0c;
+  color: #344d46;
+  margin: 0;
+  line-height: 1.9;
+  font-size: clamp(16px, 2vw, 22px);
+  overflow-wrap: anywhere;
+}
+.fh-intro-example span {
+  color: #005b48;
+  background: linear-gradient(#dcf5ec, #dcf5ec) left bottom / 0 100% no-repeat;
+  font-weight: 600;
+  border-radius: 5px;
+  padding: 2px 3px;
+  animation: fh-studio-mark 340ms ease-out 240ms forwards;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.fh-intro-example span:nth-child(2) {
+  animation-delay: 610ms;
+}
+.fh-intro-example span:nth-child(3) {
+  animation-delay: 980ms;
+}
+.fh-intro-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: #48635c;
+  margin: 0;
+}
+.fh-intro-hint svg {
+  flex-shrink: 0;
+}
+@keyframes fh-studio-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fh-studio-mark {
+  to {
+    background-size: 100% 100%;
+  }
+}
+@keyframes fh-studio-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes fh-studio-reveal {
+  0%,
+  94% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (max-height: 430px) {
+  .fh-intro-copy > svg {
+    display: none;
+  }
+  .fh-intro-copy {
+    gap: 8px;
+  }
+  .fh-intro-example {
+    padding: 6px 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fh-studio-intro,
+  .fh-studio-intro::after,
+  .fh-intro-copy,
+  .fh-intro-example span {
+    animation-name: none;
+  }
+  .fh-intro-example span {
+    background-size: 100% 100%;
+  }
+}

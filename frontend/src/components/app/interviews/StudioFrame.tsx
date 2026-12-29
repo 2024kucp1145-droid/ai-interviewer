@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { ArrowRight, MessageSquareText, Paperclip, X } from 'lucide-react';
+import './StudioIntro.css';
 import { apiFetch } from '@/lib/api';
 import type { JobRecord } from '@/types/app';
 import { ModalDialog } from '@/components/shared/ModalDialog';
@@ -113,7 +114,15 @@ export function StudioFrame(props: Props) {
     </>
   );
 }
+const introDuration = 3000;
+
 export function StudioModal({ onClose, ...props }: Props & { onClose: () => void }) {
+  const [intro, setIntro] = useState(() => props.mode === 'builder' && !props.job);
+  useEffect(() => {
+    if (!intro) return;
+    const timer = window.setTimeout(() => setIntro(false), introDuration);
+    return () => window.clearTimeout(timer);
+  }, [intro]);
   return (
     <ModalDialog
       onCloseRequest={onClose}
@@ -138,7 +147,33 @@ export function StudioModal({ onClose, ...props }: Props & { onClose: () => void
             <X size={20} />
           </button>
         </div>
-        <StudioFrame {...props} />
+        <div className="fh-studio-stage">
+          <div className="fh-studio-workspace" inert={intro}>
+            <StudioFrame {...props} />
+          </div>
+          {intro && (
+            <section
+              className="fh-studio-intro"
+              aria-label="How to create an interview"
+              style={{ animationDuration: introDuration + 'ms' }}
+            >
+              <button type="button" onClick={() => setIntro(false)} className="fh-intro-skip">
+                Skip <ArrowRight size={16} aria-hidden />
+              </button>
+              <div className="fh-intro-copy" role="status">
+                <MessageSquareText size={36} strokeWidth={1.7} aria-hidden />
+                <h2>Start with a prompt</h2>
+                <p className="fh-intro-example">
+                  <span>{props.preset?.title || 'Frontend Developer'}</span>,{' '}
+                  <span>5 questions</span> in <span>30 minutes</span>
+                </p>
+                <p className="fh-intro-hint">
+                  <Paperclip size={16} aria-hidden /> Or attach a job description as a PDF.
+                </p>
+              </div>
+            </section>
+          )}
+        </div>
       </div>
     </ModalDialog>
   );
