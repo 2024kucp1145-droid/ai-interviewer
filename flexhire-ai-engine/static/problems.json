@@ -1,0 +1,1300 @@
+[
+  {
+    "id": "1",
+    "title": "Two Sum",
+    "slug": "two-sum",
+    "difficulty": "Easy",
+    "topics": [
+      "Array",
+      "Hash Table"
+    ],
+    "description": "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target. You may assume that each input would have exactly one solution, and you may not use the same element twice. Return indices in increasing order.",
+    "samples": [
+      [
+        {
+          "nums": [
+            2,
+            7,
+            11,
+            15
+          ],
+          "target": 9
+        },
+        [
+          0,
+          1
+        ]
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "nums": [
+            -4,
+            -1,
+            5,
+            8
+          ],
+          "target": 4
+        },
+        [
+          0,
+          3
+        ]
+      ],
+      [
+        {
+          "nums": [
+            6,
+            6
+          ],
+          "target": 12
+        },
+        [
+          0,
+          1
+        ]
+      ],
+      [
+        {
+          "nums": [
+            0,
+            3,
+            -3
+          ],
+          "target": 0
+        },
+        [
+          1,
+          2
+        ]
+      ],
+      [
+        {
+          "nums": [
+            -8,
+            -5,
+            -2
+          ],
+          "target": -10
+        },
+        [
+          0,
+          2
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "20",
+    "title": "Valid Parentheses",
+    "slug": "valid-parentheses",
+    "difficulty": "Easy",
+    "topics": [
+      "String",
+      "Stack"
+    ],
+    "description": "Given a string s containing just the characters \"(\", \")\", \"{\", \"}\", \"[\" and \"]\", determine if the input string is valid. Open brackets must be closed by the same type of brackets in the correct order. ",
+    "samples": [
+      [
+        {
+          "s": "()[]{}"
+        },
+        true
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "s": "([)]"
+        },
+        false
+      ],
+      [
+        {
+          "s": "{[()()]}"
+        },
+        true
+      ],
+      [
+        {
+          "s": "]"
+        },
+        false
+      ]
+    ]
+  },
+  {
+    "id": "21",
+    "title": "Merge Two Sorted Lists",
+    "slug": "merge-two-sorted-lists",
+    "difficulty": "Easy",
+    "topics": [
+      "Linked List",
+      "Recursion",
+      "Two Pointers"
+    ],
+    "description": "You are given two sorted integer arrays representing linked lists list1 and list2. Merge the two lists into one sorted array/list and return it. ",
+    "samples": [
+      [
+        {
+          "list1": [
+            1,
+            2,
+            4
+          ],
+          "list2": [
+            1,
+            3,
+            4
+          ]
+        },
+        [
+          1,
+          1,
+          2,
+          3,
+          4,
+          4
+        ]
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "list1": [],
+          "list2": [
+            -2
+          ]
+        },
+        [
+          -2
+        ]
+      ],
+      [
+        {
+          "list1": [
+            1
+          ],
+          "list2": [
+            1
+          ]
+        },
+        [
+          1,
+          1
+        ]
+      ],
+      [
+        {
+          "list1": [
+            -5,
+            3
+          ],
+          "list2": [
+            0
+          ]
+        },
+        [
+          -5,
+          0,
+          3
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "53",
+    "title": "Maximum Subarray",
+    "slug": "maximum-subarray",
+    "difficulty": "Medium",
+    "topics": [
+      "Array",
+      "Divide and Conquer",
+      "Dynamic Programming"
+    ],
+    "description": "Given an integer array nums, find the contiguous subarray with the largest sum, and return its sum. ",
+    "samples": [
+      [
+        {
+          "nums": [
+            -2,
+            1,
+            -3,
+            4,
+            -1,
+            2,
+            1,
+            -5,
+            4
+          ]
+        },
+        6
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "nums": [
+            -3,
+            -8,
+            -2
+          ]
+        },
+        -2
+      ],
+      [
+        {
+          "nums": [
+            0
+          ]
+        },
+        0
+      ],
+      [
+        {
+          "nums": [
+            1,
+            -1,
+            4,
+            5
+          ]
+        },
+        9
+      ]
+    ]
+  },
+  {
+    "id": "3",
+    "title": "Longest Substring Without Repeating Characters",
+    "slug": "longest-substring-without-repeating-characters",
+    "difficulty": "Medium",
+    "topics": [
+      "Hash Table",
+      "String",
+      "Sliding Window"
+    ],
+    "description": "Given a string s, find the length of the longest substring without repeating characters. ",
+    "samples": [
+      [
+        {
+          "s": "abcabcbb"
+        },
+        3
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "s": ""
+        },
+        0
+      ],
+      [
+        {
+          "s": "aaaa"
+        },
+        1
+      ],
+      [
+        {
+          "s": "abba"
+        },
+        2
+      ]
+    ]
+  },
+  {
+    "id": "206",
+    "title": "Reverse Linked List",
+    "slug": "reverse-linked-list",
+    "difficulty": "Easy",
+    "topics": [
+      "Linked List",
+      "Recursion"
+    ],
+    "description": "Given the head of a singly linked list represented as an array, reverse the list and return the reversed list. ",
+    "samples": [
+      [
+        {
+          "head": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        [
+          5,
+          4,
+          3,
+          2,
+          1
+        ]
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "head": []
+        },
+        []
+      ],
+      [
+        {
+          "head": [
+            8
+          ]
+        },
+        [
+          8
+        ]
+      ],
+      [
+        {
+          "head": [
+            -8,
+            5
+          ]
+        },
+        [
+          5,
+          -8
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "70",
+    "title": "Climbing Stairs",
+    "slug": "climbing-stairs",
+    "difficulty": "Easy",
+    "topics": [
+      "Math",
+      "Dynamic Programming",
+      "Memoization"
+    ],
+    "description": "You are climbing a staircase. It takes n steps to reach the top. Each time you can either climb 1 or 2 steps. In how many distinct ways can you climb to the top? ",
+    "samples": [
+      [
+        {
+          "n": 2
+        },
+        2
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "n": 1
+        },
+        1
+      ],
+      [
+        {
+          "n": 6
+        },
+        13
+      ],
+      [
+        {
+          "n": 10
+        },
+        89
+      ]
+    ]
+  },
+  {
+    "id": "121",
+    "title": "Best Time to Buy and Sell Stock",
+    "slug": "best-time-to-buy-and-sell-stock",
+    "difficulty": "Easy",
+    "topics": [
+      "Array",
+      "Dynamic Programming",
+      "Greedy"
+    ],
+    "description": "You are given an array prices where prices[i] is the price of a given stock on the ith day. Maximize your profit by choosing a single day to buy one stock and choosing a future day to sell. Return the maximum profit. ",
+    "samples": [
+      [
+        {
+          "prices": [
+            7,
+            1,
+            5,
+            3,
+            6,
+            4
+          ]
+        },
+        5
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "prices": [
+            3
+          ]
+        },
+        0
+      ],
+      [
+        {
+          "prices": [
+            8,
+            5,
+            2
+          ]
+        },
+        0
+      ],
+      [
+        {
+          "prices": [
+            2,
+            9,
+            1,
+            3
+          ]
+        },
+        7
+      ]
+    ]
+  },
+  {
+    "id": "15",
+    "title": "3Sum",
+    "slug": "3sum",
+    "difficulty": "Medium",
+    "topics": [
+      "Array",
+      "Two Pointers",
+      "Sorting"
+    ],
+    "description": "Given an integer array nums, return all the unique triplets [nums[i], nums[j], nums[k]] such that i != j, i != k, j != k, and nums[i] + nums[j] + nums[k] == 0. Sort each triplet and then sort all triplets lexicographically by numeric value.",
+    "samples": [
+      [
+        {
+          "nums": [
+            -1,
+            0,
+            1,
+            2,
+            -1,
+            -4
+          ]
+        },
+        [
+          [
+            -1,
+            -1,
+            2
+          ],
+          [
+            -1,
+            0,
+            1
+          ]
+        ]
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "nums": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        [
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      ],
+      [
+        {
+          "nums": [
+            2,
+            5,
+            8
+          ]
+        },
+        []
+      ],
+      [
+        {
+          "nums": [
+            -4,
+            -1,
+            5
+          ]
+        },
+        [
+          [
+            -4,
+            -1,
+            5
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "200",
+    "title": "Number of Islands",
+    "slug": "number-of-islands",
+    "difficulty": "Medium",
+    "topics": [
+      "Array",
+      "Depth-First Search",
+      "Breadth-First Search",
+      "Union Find",
+      "Matrix"
+    ],
+    "description": "Given an m x n 2D binary grid which represents a map of \"1\"s (land) and \"0\"s (water), return the number of islands. Count horizontal and vertical connections only.",
+    "samples": [
+      [
+        {
+          "grid": [
+            [
+              "1",
+              "1"
+            ],
+            [
+              "0",
+              "1"
+            ]
+          ]
+        },
+        1
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "grid": [
+            [
+              "0"
+            ]
+          ]
+        },
+        0
+      ],
+      [
+        {
+          "grid": [
+            [
+              "1",
+              "0"
+            ],
+            [
+              "0",
+              "1"
+            ]
+          ]
+        },
+        2
+      ],
+      [
+        {
+          "grid": [
+            [
+              "1",
+              "1",
+              "1"
+            ]
+          ]
+        },
+        1
+      ]
+    ]
+  },
+  {
+    "id": "125",
+    "title": "Valid Palindrome",
+    "slug": "valid-palindrome",
+    "difficulty": "Easy",
+    "topics": [
+      "Two Pointers",
+      "String"
+    ],
+    "description": "Given a string s, convert all uppercase letters to lowercase and remove all non-alphanumeric characters, then return true if it is a palindrome, or false otherwise. ",
+    "samples": [
+      [
+        {
+          "s": "A man, a plan, a canal: Panama"
+        },
+        true
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "s": "!"
+        },
+        true
+      ],
+      [
+        {
+          "s": "9A"
+        },
+        false
+      ],
+      [
+        {
+          "s": "a.B.a"
+        },
+        true
+      ]
+    ]
+  },
+  {
+    "id": "242",
+    "title": "Valid Anagram",
+    "slug": "valid-anagram",
+    "difficulty": "Easy",
+    "topics": [
+      "Hash Table",
+      "String",
+      "Sorting"
+    ],
+    "description": "Given two strings s and t, return true if t is an anagram of s, and false otherwise. ",
+    "samples": [
+      [
+        {
+          "s": "anagram",
+          "t": "nagaram"
+        },
+        true
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "s": "abb",
+          "t": "aba"
+        },
+        false
+      ],
+      [
+        {
+          "s": "z",
+          "t": "z"
+        },
+        true
+      ],
+      [
+        {
+          "s": "seat",
+          "t": "eats"
+        },
+        true
+      ]
+    ]
+  },
+  {
+    "id": "704",
+    "title": "Binary Search",
+    "slug": "binary-search",
+    "difficulty": "Easy",
+    "topics": [
+      "Array",
+      "Binary Search"
+    ],
+    "description": "Given an array of integers nums sorted in ascending order and an integer target, search target in nums. If target exists return its index, otherwise return -1 in O(log n) time. ",
+    "samples": [
+      [
+        {
+          "nums": [
+            -1,
+            0,
+            3,
+            5,
+            9,
+            12
+          ],
+          "target": 9
+        },
+        4
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "nums": [
+            -2
+          ],
+          "target": -2
+        },
+        0
+      ],
+      [
+        {
+          "nums": [
+            1,
+            9
+          ],
+          "target": 8
+        },
+        -1
+      ],
+      [
+        {
+          "nums": [
+            -5,
+            0,
+            2
+          ],
+          "target": 2
+        },
+        2
+      ]
+    ]
+  },
+  {
+    "id": "217",
+    "title": "Contains Duplicate",
+    "slug": "contains-duplicate",
+    "difficulty": "Easy",
+    "topics": [
+      "Array",
+      "Hash Table",
+      "Sorting"
+    ],
+    "description": "Given an integer array nums, return true if any value appears at least twice in the array, and return false if every element is distinct. ",
+    "samples": [
+      [
+        {
+          "nums": [
+            1,
+            2,
+            3,
+            1
+          ]
+        },
+        true
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "nums": [
+            -2,
+            -2
+          ]
+        },
+        true
+      ],
+      [
+        {
+          "nums": [
+            0
+          ]
+        },
+        false
+      ],
+      [
+        {
+          "nums": [
+            9,
+            -9
+          ]
+        },
+        false
+      ]
+    ]
+  },
+  {
+    "id": "198",
+    "title": "House Robber",
+    "slug": "house-robber",
+    "difficulty": "Medium",
+    "topics": [
+      "Array",
+      "Dynamic Programming"
+    ],
+    "description": "Given an integer array nums representing the amount of money of each house, return the maximum amount of money you can rob tonight without alerting the police (cannot rob adjacent houses). ",
+    "samples": [
+      [
+        {
+          "nums": [
+            1,
+            2,
+            3,
+            1
+          ]
+        },
+        4
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "nums": [
+            0
+          ]
+        },
+        0
+      ],
+      [
+        {
+          "nums": [
+            4,
+            9,
+            4
+          ]
+        },
+        9
+      ],
+      [
+        {
+          "nums": [
+            9,
+            1,
+            9
+          ]
+        },
+        18
+      ]
+    ]
+  },
+  {
+    "id": "322",
+    "title": "Coin Change",
+    "slug": "coin-change",
+    "difficulty": "Medium",
+    "topics": [
+      "Array",
+      "Dynamic Programming",
+      "Breadth-First Search"
+    ],
+    "description": "You are given an integer array coins representing coins of different denominations and an integer amount. Return the fewest number of coins needed to make up that amount, or -1 if impossible. ",
+    "samples": [
+      [
+        {
+          "coins": [
+            1,
+            2,
+            5
+          ],
+          "amount": 11
+        },
+        3
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "coins": [
+            3
+          ],
+          "amount": 0
+        },
+        0
+      ],
+      [
+        {
+          "coins": [
+            4,
+            6
+          ],
+          "amount": 7
+        },
+        -1
+      ],
+      [
+        {
+          "coins": [
+            1,
+            3,
+            4
+          ],
+          "amount": 6
+        },
+        2
+      ]
+    ]
+  },
+  {
+    "id": "56",
+    "title": "Merge Intervals",
+    "slug": "merge-intervals",
+    "difficulty": "Medium",
+    "topics": [
+      "Array",
+      "Sorting",
+      "Intervals"
+    ],
+    "description": "Given an array of intervals where intervals[i] = [start_i, end_i], merge all overlapping intervals and return an array of the non-overlapping intervals sorted by start. Sort output by the start of each interval.",
+    "samples": [
+      [
+        {
+          "intervals": [
+            [
+              1,
+              3
+            ],
+            [
+              2,
+              6
+            ],
+            [
+              8,
+              10
+            ],
+            [
+              15,
+              18
+            ]
+          ]
+        },
+        [
+          [
+            1,
+            6
+          ],
+          [
+            8,
+            10
+          ],
+          [
+            15,
+            18
+          ]
+        ]
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "intervals": [
+            [
+              1,
+              3
+            ],
+            [
+              3,
+              7
+            ]
+          ]
+        },
+        [
+          [
+            1,
+            7
+          ]
+        ]
+      ],
+      [
+        {
+          "intervals": [
+            [
+              8,
+              9
+            ]
+          ]
+        },
+        [
+          [
+            8,
+            9
+          ]
+        ]
+      ],
+      [
+        {
+          "intervals": [
+            [
+              2,
+              9
+            ],
+            [
+              4,
+              6
+            ]
+          ]
+        },
+        [
+          [
+            2,
+            9
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "215",
+    "title": "Kth Largest Element in an Array",
+    "slug": "kth-largest-element-in-an-array",
+    "difficulty": "Medium",
+    "topics": [
+      "Array",
+      "Divide and Conquer",
+      "Sorting",
+      "Heap (Priority Queue)",
+      "Quickselect"
+    ],
+    "description": "Given an integer array nums and an integer k, return the kth largest element in the array. ",
+    "samples": [
+      [
+        {
+          "nums": [
+            3,
+            2,
+            1,
+            5,
+            6,
+            4
+          ],
+          "k": 2
+        },
+        5
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "nums": [
+            3,
+            3,
+            1
+          ],
+          "k": 2
+        },
+        3
+      ],
+      [
+        {
+          "nums": [
+            -3,
+            -1
+          ],
+          "k": 1
+        },
+        -1
+      ],
+      [
+        {
+          "nums": [
+            7
+          ],
+          "k": 1
+        },
+        7
+      ]
+    ]
+  },
+  {
+    "id": "136",
+    "title": "Single Number",
+    "slug": "single-number",
+    "difficulty": "Easy",
+    "topics": [
+      "Array",
+      "Bit Manipulation"
+    ],
+    "description": "Given a non-empty array of integers nums, every element appears twice except for one. Find that single one in linear runtime and constant extra space. ",
+    "samples": [
+      [
+        {
+          "nums": [
+            2,
+            2,
+            1
+          ]
+        },
+        1
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "nums": [
+            -7
+          ]
+        },
+        -7
+      ],
+      [
+        {
+          "nums": [
+            0,
+            4,
+            4
+          ]
+        },
+        0
+      ],
+      [
+        {
+          "nums": [
+            -1,
+            2,
+            -1
+          ]
+        },
+        2
+      ]
+    ]
+  },
+  {
+    "id": "78",
+    "title": "Subsets",
+    "slug": "subsets",
+    "difficulty": "Medium",
+    "topics": [
+      "Array",
+      "Backtracking",
+      "Bit Manipulation"
+    ],
+    "description": "Given an integer array nums of unique elements, return all possible subsets (the power set). The solution set must not contain duplicate subsets. Use increasing bitmask order, with the first element as the lowest bit.",
+    "samples": [
+      [
+        {
+          "nums": [
+            1,
+            2
+          ]
+        },
+        [
+          [],
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "nums": [
+            0
+          ]
+        },
+        [
+          [],
+          [
+            0
+          ]
+        ]
+      ],
+      [
+        {
+          "nums": [
+            3,
+            1
+          ]
+        },
+        [
+          [],
+          [
+            3
+          ],
+          [
+            1
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      ],
+      [
+        {
+          "nums": [
+            -2
+          ]
+        },
+        [
+          [],
+          [
+            -2
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "207",
+    "title": "Course Schedule",
+    "slug": "course-schedule",
+    "difficulty": "Medium",
+    "topics": [
+      "Depth-First Search",
+      "Breadth-First Search",
+      "Graph",
+      "Topological Sort"
+    ],
+    "description": "There are numCourses courses labeled 0 to numCourses - 1. Given prerequisites[i] = [a, b] meaning you must take b before a, return true if you can finish all courses. ",
+    "samples": [
+      [
+        {
+          "numCourses": 2,
+          "prerequisites": [
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        true
+      ]
+    ],
+    "practice": [
+      [
+        {
+          "numCourses": 1,
+          "prerequisites": []
+        },
+        true
+      ],
+      [
+        {
+          "numCourses": 2,
+          "prerequisites": [
+            [
+              0,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        false
+      ],
+      [
+        {
+          "numCourses": 3,
+          "prerequisites": [
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        },
+        true
+      ]
+    ]
+  }
+]

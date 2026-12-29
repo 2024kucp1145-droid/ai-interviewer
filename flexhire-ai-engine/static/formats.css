@@ -1,0 +1,435 @@
+.formatPanel,
+.choiceSetup {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #f5faf8;
+  margin: 14px 0;
+}
+.formatPanel #prediction {
+  font-size: 13px;
+  color: var(--brand);
+  margin: 7px 0;
+}
+.answerRow {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) 34px;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.answerRow input:first-child,
+.candidateOptions input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand);
+  margin: 0;
+  flex: none;
+}
+.choiceSetup button {
+  font-size: 13px;
+}
+.candidateOptions {
+  border: none;
+  margin: 16px 0;
+  padding: 0;
+  min-width: 0;
+}
+.candidateOptions legend {
+  font-size: 14px;
+  color: var(--muted);
+}
+.candidateOptions label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 10px 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.candidateOptions label:has(:checked) {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+}
+.candidateOptions label:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+.sqlGrid {
+  overflow: auto;
+  max-height: 210px;
+  margin: 12px 0;
+  font: 13px monospace;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.sqlGrid table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.sqlGrid td,
+.sqlGrid th {
+  border-bottom: 1px solid var(--line);
+  padding: 8px;
+  white-space: nowrap;
+}
+.sqlGrid th {
+  position: sticky;
+  top: 0;
+  background: var(--brand-soft);
+}
+#runOutput {
+  font-size: 14px;
+  margin: 10px 0;
+  color: var(--brand);
+}
+#sampleTables,
+.work textarea.code {
+  font: 14px/1.5 monospace;
+}
+.work #answer {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.grading p {
+  white-space: pre-wrap;
+}
+
+.formatPanel button {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.candidate pre {
+  overflow: auto;
+  max-height: 270px;
+}
+
+.wideLab article {
+  width: min(100%, 1050px);
+}
+.lab {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-block: 16px;
+  background: #f7faf9;
+}
+.labHead,
+.boardTools,
+.ide nav {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.labHead {
+  background: #102e28;
+  color: white;
+  justify-content: space-between;
+  padding: 14px 16px;
+}
+.labHead small {
+  color: #abdfd0;
+}
+.lab button,
+.boardTools button {
+  margin: 0;
+  min-height: 34px;
+  padding: 7px 10px;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--brand);
+  background: white;
+}
+.lab button:hover,
+.lab button.active,
+.boardTools button:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+}
+.lab p,
+.lab details,
+.lab .output,
+.lab .cells section,
+.boardTools {
+  padding: 10px;
+  margin: 0;
+  font-size: 13px;
+}
+.lab .cells section {
+  border-top: 1px solid var(--line);
+}
+.lab pre {
+  overflow: auto;
+  max-height: 260px;
+}
+.paper {
+  background: radial-gradient(#cfdfdb 1px, white 1px);
+  background-size: 16px 16px;
+}
+.paper svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+}
+.paper g {
+  cursor: move;
+}
+.ide {
+  display: grid;
+  grid-template-columns: 22% minmax(0, 1fr);
+  background: #11221f;
+}
+.ide aside {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  overflow: auto;
+  background: #1c3330;
+}
+.ide aside button,
+.ide nav button {
+  background: transparent;
+  color: #e6f5ed;
+  border: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.ide nav {
+  padding: 6px;
+}
+.ide button.active,
+.ide button:hover {
+  color: #10332c;
+}
+.syntax {
+  display: grid;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: #10231f;
+  border-radius: 9px;
+  margin-block: 8px;
+}
+.syntax pre,
+.syntax textarea,
+.work .syntax #answer,
+article .syntax textarea.code,
+#stage .syntax #program {
+  font:
+    14px/1.6 Consolas,
+    monospace !important;
+  white-space: pre !important;
+  text-align: left;
+  tab-size: 2;
+  padding: 14px !important;
+  margin: 0 !important;
+  letter-spacing: 0;
+  box-sizing: border-box;
+  border: 0 !important;
+  width: 100%;
+  min-width: 0;
+}
+.syntax pre,
+.lab .syntax pre {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: #e4eee9;
+  background: #10231f;
+  max-height: none;
+}
+.syntax textarea,
+.work .syntax #answer,
+article .syntax textarea.code,
+#stage .syntax #program {
+  display: block;
+  position: relative;
+  resize: vertical;
+  color: transparent !important;
+  background: transparent !important;
+  caret-color: white;
+}
+.syntax textarea::selection {
+  background: #548cc466;
+}
+.syntax b {
+  font-weight: 400;
+  color: #75eac3;
+}
+.syntax .literal {
+  color: #ffda9b;
+}
+.plot {
+  display: grid;
+  grid-template-columns: 25% 60% auto;
+  align-items: center;
+  gap: 5px;
+}
+.plot meter {
+  width: 100%;
+}
+.boardTools input[type='file'] {
+  padding: 5px;
+  max-width: 220px;
+}
+#autosave {
+  color: var(--muted);
+  margin-right: auto;
+}
+@media (max-width: 620px) {
+  .ide {
+    grid-template-columns: 100%;
+  }
+  .ide aside {
+    display: none;
+  }
+  .paper {
+    overflow: auto;
+  }
+  .paper svg {
+    min-width: 520px;
+  }
+  .wideLab {
+    padding: 4px;
+  }
+  .wideLab article {
+    padding: 13px;
+  }
+  .labHead {
+    padding: 12px;
+  }
+}
+
+.submission {
+  padding: 16px 0;
+  margin: 8px 0;
+  border-top: 1px solid var(--line);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.labReport pre {
+  background: #10231f;
+  color: #e1faef;
+  padding: 14px;
+  max-height: 300px;
+  overflow: auto;
+  border-radius: 9px;
+  white-space: pre;
+}
+.labReport details {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 8px 0;
+}
+.labReport .paper {
+  overflow: auto;
+}
+
+.policy,
+#interviewClock {
+  background: #f1f8f5;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  margin: 14px 0;
+  color: var(--ink);
+}
+.policy .row {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.policy label {
+  flex: 1;
+  min-width: 105px;
+}
+.policy small,
+.policy p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+#interviewClock:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  position: sticky;
+  top: 6px;
+  z-index: 5;
+}
+#interviewClock b {
+  display: block;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand);
+}
+#interviewClock span {
+  font-size: 13px;
+}
+#interviewClock.urgent {
+  background: #fff1dd;
+  border-color: #e4a34b;
+}
+#interviewClock.urgent b {
+  color: #943f05;
+}
+#timerNotice {
+  grid-column: 1/-1;
+}
+.timeLine {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding: 8px 0;
+  gap: 10px;
+}
+
+.attemptMemory {
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.attemptMemory h4 {
+  margin: 16px 0 6px;
+}
+.attemptMemory summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+.attemptMemory pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 260px;
+  overflow: auto;
+}
+.attemptMemory .turnLink {
+  background: var(--brand-soft, #dcf5ec);
+  color: var(--brand);
+  font-weight: 600;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.attemptMemory [data-evidence][hidden] {
+  display: none;
+}
+.attemptMemory [data-evidence] {
+  border-top: 1px solid var(--line);
+  margin-top: 8px;
+}

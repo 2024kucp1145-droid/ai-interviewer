@@ -1,0 +1,49 @@
+from playwright.sync_api import sync_playwright
+with sync_playwright() as api:
+    b=api.chromium.launch(channel="chrome",headless=True,args=["--disable-gpu"])
+    p=b.new_page(reduced_motion="reduce")
+    p.set_default_timeout(9000)
+    p.goto("http://127.0.0.1:8177")
+    def click(action):p.locator('[data-action="'+action+'"]:visible').first.click()
+    def send(text):
+        p.fill("#input",text)
+        p.press("#input","Enter")
+        p.locator("#input:enabled").wait_for()
+    send("Backend developer")
+    click("chooseManual")
+    send("two")
+    click("manual")
+    for text,mode in [("Explain SQL joins","voice"),("Draft a response","written"),("Choose one option","mcq"),("Implement a function","code"),("Debug this function","debug"),("Inspect the repository","repo"),("Implement a function and explain it","hybrid"),("Write a SQL query","sql"),("Select all that apply","multi")]:
+        p.fill("#question",text)
+        assert p.evaluate("editor.item.mode")==mode,text
+    for i,text in enumerate(["red","green","blue","black"]):
+        p.get_by_label("Option "+str(i+1),exact=True).fill(text)
+    p.get_by_label("Correct 1").check()
+    p.get_by_label("Correct 3").check()
+    p.fill("#expectedAnswer","PRIVATE")
+    p.fill("#points","13")
+    p.select_option("#kind","written")
+    p.select_option("#kind","multi")
+    assert p.input_value("#expectedAnswer")=="PRIVATE" and p.input_value("#points")=="13"
+    click("saveItem")
+    click("manual")
+    p.fill("#question","Write a SQL query to count orders")
+    click("saveItem")
+    click("review")
+    with p.expect_download():click("approve")
+    with p.expect_popup() as tab:p.click("#lastSession a")
+    t=tab.value
+    t.set_default_timeout(10000)
+    t.click("#begin")
+    t.get_by_text("red",exact=True).click()
+    t.get_by_text("blue",exact=True).click()
+    assert "PRIVATE" not in t.inner_text("body")
+    t.click("#sendAnswer")
+    t.fill("#answer","SELECT COUNT(*) FROM orders")
+    t.click("#runTask")
+    t.locator("#runOutput td").wait_for()
+    assert t.inner_text("#runOutput td")=="3"
+    t.click("#sendAnswer")
+    t.get_by_text("Thank you").wait_for()
+    print("All mode predictions, overrides, multi-select and SQL passed")
+    b.close()

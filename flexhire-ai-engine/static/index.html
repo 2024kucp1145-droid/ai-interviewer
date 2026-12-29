@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <link rel="icon" href="/studio-mark.svg" />
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Interview studio · FlexHire</title>
+    <link rel="stylesheet" href="/studio.css" />
+    <link rel="stylesheet" href="/formats.css" />
+  </head>
+  <body>
+    <nav id="switcher" aria-label="Studio views">
+      <button data-action="chat">Chat</button><button data-action="draft">Interview draft</button>
+    </nav>
+    <main>
+      <section class="chat" id="builder" aria-label="Interview builder">
+        <header>
+          <div class="avatar" id="portrait"></div>
+          <div class="grow">
+            <h1>FlexHire AI</h1>
+            <span id="model"></span>
+          </div>
+          <div id="tools">
+            <button title="Undo last change" data-action="undo" id="undo"></button>
+            <button title="Reset interview" data-action="reset" id="reset"></button>
+            <button
+              title="More options"
+              aria-label="More options"
+              aria-expanded="false"
+              aria-controls="moreMenu"
+              data-action="menu"
+              id="more"
+            ></button>
+            <div id="moreMenu" hidden></div>
+          </div>
+        </header>
+        <div id="chat" role="log" aria-live="polite"></div>
+        <div id="compose">
+          <div class="attachBar">
+            <button type="button" data-action="attachPDF" id="attachPDF">
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <path
+                  d="M21 11.5 12 20.5a6 6 0 0 1-8.5-8.5L13 2.5a4 4 0 0 1 5.7 5.7l-9.5 9.5a2 2 0 0 1-2.8-2.8l8.5-8.5"
+                /></svg
+              >Attach PDF</button
+            ><button type="button" data-action="importBrief">Paste JD</button>
+          </div>
+          <form id="send">
+            <button
+              type="button"
+              data-action="examples"
+              id="examples"
+              title="Prompt examples"
+              aria-label="Prompt examples"
+            ></button>
+            <textarea
+              id="input"
+              maxlength="3000"
+              rows="1"
+              aria-label="Message the interview builder"
+            ></textarea>
+            <button type="submit" title="Send" aria-label="Send" class="send"></button>
+          </form>
+          <span id="saved" class="sr"></span>
+        </div>
+        <section id="screen" aria-label="Interview tools">
+          <div id="screenHead"></div>
+          <div id="stage"></div>
+          <div id="bar"></div>
+        </section>
+      </section>
+      <aside id="draft" aria-label="Interview draft">
+        <div class="draftHead">
+          <div class="row">
+            <h2>Interview draft</h2>
+            <span id="draftNumber"></span>
+          </div>
+          <div id="draftRole"></div>
+          <div id="completion"></div>
+          <div id="resumeOptions"></div>
+          <div id="reviewTools"></div>
+        </div>
+        <div id="draftList"></div>
+        <footer>
+          <div id="lastSession"></div>
+          <p id="draftStatus" role="status"></p>
+          <button type="button" class="primary" id="finish" data-action="review">
+            Finish interview
+          </button>
+        </footer>
+      </aside>
+    </main>
+    <dialog id="dialog"></dialog>
+    <div role="status" id="toast" hidden></div>
+    <script src="/icons.js"></script>
+    <script src="/orb.js"></script>
+    <script src="/studio.js"></script>
+    <script src="/conversation.js"></script>
+    <script src="/draft.js"></script>
+    <script src="/preview.js"></script>
+    <script src="/edit.js"></script>
+    <script src="/coding.js"></script>
+    <script src="/pdf.js"></script>
+    <script src="/resume.js"></script>
+    <script src="/jd.js"></script>
+    <script src="/planning.js"></script>
+    <script src="/turn.js"></script>
+    <script src="/formats.js"></script>
+    <script src="/lab.js"></script>
+    <script src="/workspaces.js"></script>
+    <script src="/review.js"></script>
+    <script src="/timing.js"></script>
+    <script src="/actions.js"></script>
+  </body>
+</html>

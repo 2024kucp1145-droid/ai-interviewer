@@ -1,0 +1,185 @@
+from playwright.sync_api import sync_playwright
+import os
+from pathlib import Path
+from tempfile import gettempdir
+with sync_playwright() as api:
+    browser=api.chromium.launch(channel='chrome',headless=True,args=['--disable-gpu','--disable-background-networking'])
+    try:
+        p=browser.new_page(viewport={'width':1280,'height':810},reduced_motion='no-preference')
+        p.set_default_timeout(4500)
+        errors=[]
+        p.on('pageerror',lambda e:errors.append(str(e)))
+        p.goto(os.environ.get('STUDIO_URL','http://127.0.0.1:8176'))
+        if p.request.get(os.environ.get('STUDIO_URL','http://127.0.0.1:8176')+'/api/status').json()['provider']!='Manual':
+            raise SystemExit('Offline regression suite requires a server started with STUDIO_OFFLINE=1.')
+        p.wait_for_selector('#input')
+        p.wait_for_timeout(400)
+        print('errors',errors,'text',p.locator('body').inner_text()[:300])
+        def shot(s):p.screenshot(path=str(Path(gettempdir())/('flex-studio-'+s+'.png')))
+        def click(a):p.locator('[data-action="'+a+'"]:visible').first.click()
+        def send(t):
+            p.locator('#input').fill(t)
+            p.locator('#input').press('Enter')
+            p.locator('#input:enabled').wait_for()
+        shot('desktop')
+        assert p.locator('#mesh').count()==0
+        p.emulate_media(reduced_motion='reduce')
+        p.set_viewport_size({'width':390,'height':844})
+        shot('mobile')
+        click('draft')
+        assert p.locator('#draft').is_visible()
+        click('chat')
+        assert p.evaluate('document.documentElement.scrollWidth<=390')
+        p.set_viewport_size({'width':1280,'height':810})
+        def chat_only(text,fragment):
+            before=p.evaluate('JSON.parse(localStorage.getItem("flexhire.studio.v1"))')
+            send(text)
+            assert p.locator('dialog[open]').count()==0,text
+            assert fragment in p.locator('.bubble.ai').last.inner_text(),text
+            after=p.evaluate('JSON.parse(localStorage.getItem("flexhire.studio.v1"))')
+            before.pop('history')
+            after.pop('history')
+            assert before==after,text
+        chat_only('Who are you?', 'FlexHire AI')
+        chat_only('hello','Hi!')
+        send('Software Engineer')
+        assert p.locator('[data-action=chooseAI]').is_visible()
+        assert p.locator('.draftRow').count()==0
+        click('chooseManual')
+        chat_only('Tum kaun ho?', 'FlexHire AI')
+        chat_only('What is my role?', 'Software Engineer')
+        send('mujhe do sawaal chahiye')
+        assert 'How many questions' in p.locator('#chat').inner_text()
+        shot('chat')
+        chat_only('who are you','FlexHire AI')
+        chat_only('How many questions are left?', '2 remaining')
+        chat_only('What is Two Sum?', 'two different indices')
+        chat_only('What is the difference between a process and thread?', 'context')
+        click('asQuestion')
+        assert p.locator('#question').input_value().startswith('What is the difference')
+        click('close')
+        send('Two Sum compiler 15 minutes')
+        click('saveTimes')
+        click('see')
+        p.locator('#program').fill('function solve({nums,target}){for(let i=0;i<nums.length;i++)for(let j=i+1;j<nums.length;j++)if(nums[i]+nums[j]===target)return [i,j]}')
+        click('run')
+        p.get_by_text('3 / 3 passed').wait_for()
+        shot('coding')
+        click('chat')
+        click('manual')
+        p.locator('#question').fill('Describe a debugging challenge.')
+        p.locator('#minutes').fill('6')
+        click('saveItem')
+        chat_only('Who are you?', 'FlexHire AI')
+        chat_only('What is Q1?', '15 min')
+        chat_only('review my plan','Software Engineer')
+        chat_only('what should I ask?', 'Connect AI')
+        chat_only('do not delete Q1', 'unchanged')
+        send('Add question: Who are you?')
+        assert p.locator('#question').input_value()=='Who are you?'
+        click('close')
+        assert p.locator('.draftRow').count()==2
+        shot('draft')
+        p.locator('.draftRow').last.locator('[data-action=see]').click()
+        p.locator('#mesh').wait_for()
+        click('chat')
+        p.locator('.draftRow').last.locator('[data-action=edit]').click()
+        p.locator('#minutes').fill('7')
+        click('saveItem')
+        assert '7 min' in p.locator('.draftRow').last.inner_text()
+        click('delete')
+        assert 'Step 2 of 3' in p.locator('#model').inner_text()
+        click('undo')
+        click('menu')
+        assert p.locator('#moreMenu').is_visible()
+        p.keyboard.press('Escape')
+        click('reset')
+        click('close')
+        assert p.locator('.draftRow').count()==2
+        click('review')
+        with p.expect_download() as dl:click('approve')
+        assert dl.value.suggested_filename.endswith('.json')
+        p.reload()
+        assert p.locator('.draftRow').count()==2
+        click('reset')
+        click('clear')
+        send('Frontend Developer, 5 basic questions in 20 minutes')
+        click('chooseManual')
+        for text in ['What is React?', 'Explain JavaScript closures.', 'What is CSS specificity?', 'Describe HTML semantics.', 'Discuss keyboard accessibility.']:
+            click('manual');p.fill('#question',text);click('saveItem')
+        p.wait_for_selector('.draftRow')
+        assert p.locator('.draftRow').count()==5
+        assert '20 min' in p.locator('#draftRole').inner_text()
+        click('reset')
+        click('clear')
+        send('Backend Engineer, 2 spoken questions and 1 coding question')
+        click('chooseManual')
+        for text in ['What is SQL?', 'Explain database indexes.']:
+            click('manual');p.fill('#question',text);click('saveItem')
+        send('Two Sum compiler 15 minutes');click('saveTimes')
+        p.wait_for_selector('.draftRow')
+        assert p.locator('.draftRow').count()==3
+        assert 'Coding' in p.locator('.draftRow').last.inner_text()
+        assert p.locator('main').evaluate('(el)=>getComputedStyle(el).backgroundColor')=='rgb(0, 0, 0)'
+        send('time 45 min kar do');click('saveTimes')
+        assert '45 min' in p.locator('#draftRole').inner_text()
+        p.once("dialog",lambda d:d.dismiss())
+        send('last do hatao')
+        assert p.locator('.draftRow').count()==3
+        p.once("dialog",lambda d:d.accept())
+        send('last do hatao')
+        assert p.locator('.draftRow').count()==1
+        send('undo')
+        assert p.locator('.draftRow').count()==3
+        p.reload()
+        p.locator('#input').wait_for()
+        send('redo')
+        assert p.locator('.draftRow').count()==1
+        click('reset')
+        click('clear')
+        send('QA Engineer')
+        click('chooseManual')
+        send('one')
+        click('coding')
+        assert p.locator('.choices button').count()==3
+        click('leetcode')
+        p.locator('#searchCode').fill('https://leetcode.com/problems/two-sum/')
+        assert p.locator('#problemList button').count()==1
+        click('pickCode')
+        click('lcCases')
+        p.wait_for_selector('.case')
+        assert p.locator('.case').count()==1
+        click('promptCases')
+        p.locator('#caseRequest').fill('2 negative examples')
+        click('examplesAI')
+        p.wait_for_selector('.case:nth-child(3)')
+        assert '-' in p.locator('.case').last.locator('input').first.input_value()
+        click('lcCases')
+        p.get_by_text('No new matching cases.',exact=False).wait_for()
+        assert p.locator('.case').count()==3
+        click('close')
+        click('coding')
+        click('promptCode')
+        p.locator('#requestCode').fill('Binary search ka sawaal 12 minutes')
+        click('makeCode')
+        assert p.locator('#minutes').input_value()=='12'
+        assert 'Binary Search' in p.locator('#question').input_value()
+        click('close')
+        click('coding')
+        click('manualCode')
+        p.locator('#question').fill('Array sum')
+        click('promptCases')
+        click('examplesAI')
+        p.wait_for_selector('.case')
+        click('addCase')
+        p.locator('.case').last.locator('input').first.fill('[1,2]')
+        p.locator('.case').last.locator('input').last.fill('3')
+        click('saveItem')
+        click('see')
+        p.locator('#program').wait_for()
+        assert p.locator('#results pre').count()==4
+        click('hint')
+        assert p.locator('.hint').count()==1
+        assert not errors,errors
+        print('Browser checks passed',gettempdir())
+    finally:browser.close()

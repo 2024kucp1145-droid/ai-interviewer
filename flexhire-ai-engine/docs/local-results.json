@@ -1,0 +1,36 @@
+{
+  "total": 2600,
+  "passed": 2600,
+  "distinctMessages": 404,
+  "byGroup": {
+    "time": [
+      1053,
+      1053
+    ],
+    "compound": [
+      702,
+      702
+    ],
+    "reorder": [
+      351,
+      351
+    ],
+    "delete": [
+      130,
+      130
+    ],
+    "reference": [
+      130,
+      130
+    ],
+    "inspect": [
+      117,
+      117
+    ],
+    "negation": [
+      117,
+      117
+    ]
+  },
+  "examplesFailed": []
+}

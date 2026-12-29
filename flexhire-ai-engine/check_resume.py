@@ -1,0 +1,61 @@
+import json
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as api:
+    b=api.chromium.launch(channel="chrome",headless=True,args=["--disable-gpu"])
+    p=b.new_page(reduced_motion="reduce")
+    p.set_default_timeout(6500)
+    errors=[]
+    p.on("pageerror",lambda e:errors.append(str(e)))
+    p.set_content("<h1>Projects</h1><p>Built SQL reports for inventory reconciliation using daily warehouse data.</p>")
+    pdf=p.pdf()
+    p.goto("http://127.0.0.1:8177")
+    def click(a):
+        p.locator('[data-action="'+a+'"]:visible').first.click()
+    def send(s):
+        p.fill("#input",s)
+        p.press("#input","Enter")
+    send("Backend Developer")
+    click("resumeConfig")
+    p.fill("#resumeSkills","SQL")
+    p.fill("#resumeCount","1")
+    click("resumeSave")
+    click("chooseManual")
+    send("one")
+    click("manual")
+    p.fill("#question","Explain SQL isolation.")
+    p.fill("#penalty","2")
+    click("saveItem")
+    p.locator(".draftRow").first.wait_for()
+    click("review")
+    with p.expect_download() as d: click("approve")
+    data=json.loads(d.value.path().read_text(encoding="utf8"))
+    assert data["resume"]["enabled"] and "reportKey" not in data
+    with p.expect_popup() as tab:p.click("#lastSession a")
+    t=tab.value
+    t.set_default_timeout(6500)
+    t.on("pageerror",lambda e:errors.append(str(e)))
+    t.set_viewport_size(dict(width=390,height=844))
+    assert t.is_disabled("#begin")
+    for buf in [b"bad",pdf]:
+        t.set_input_files("#upload",dict(name="sample.pdf",mimeType="application/pdf",buffer=buf))
+        t.click("#begin")
+        if buf!=pdf:t.get_by_text("not a valid PDF",exact=False).wait_for()
+    t.get_by_text("100/100").wait_for()
+    t.click("#start")
+    t.get_by_text("personal contribution",exact=False).wait_for()
+    assert t.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    t.click("#skip")
+    t.locator("blockquote").wait_for(state="detached")
+    t.fill("#answer","Sample response")
+    t.click("#sendAnswer")
+    t.get_by_text("Thank you").wait_for()
+    click("resumeResults")
+    p.locator("dialog summary").first.click()
+    assert "Sample response" in p.inner_text("dialog")
+    p.select_option("[data-grade]","incorrect")
+    click("grade")
+    p.get_by_text("Core score -2 / 10").wait_for()
+    assert not errors,errors
+    print("Resume configuration, PDF gate, mobile questions and recruiter report passed")
+    b.close()
