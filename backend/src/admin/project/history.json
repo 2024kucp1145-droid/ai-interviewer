@@ -259,5 +259,14 @@
     "commit": "ee26acf338f496693b21b1d2f258fb9d050f1c07",
     "definition": "0604ac2d41fc129345727d525ba455a3ef166e0902884b0da35d238c78377922",
     "evidence": "Local Chrome with mocked iframe at 1366x768, 768x540 and 360x640. Full viewport, no dialog, Next and both Skip paths, Back, policy hrefs and checkbox gating initial iframe mount passed. Edit and reports bypassed guide. Local studio prompt menu passed with mocked API. Typecheck, isolated build and npm test passed."
+  },
+  {
+    "id": "R02",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-30T07:08:47.380Z",
+    "commit": "3411ba837129c3ab275dac442a3a789193ce50c2",
+    "definition": "0c1ca4b38690e2e9f2cc2e894f3c7c2c94fa6a109706dcc9b71adb7f6341fd21",
+    "evidence": "Local Chrome with test recruiter, in-memory SQLite and offline studio. Reproduced hello and timing rejected at purpose before fix. English/Hinglish replies, setup continuity, 5 questions in 30 min, invalid 31, offline draft and provider failure verified. node tests/studio-chat.mjs passed with mock provider, test_studio, typecheck, isolated build and npm test passed. No live model verification."
   }
 ]
