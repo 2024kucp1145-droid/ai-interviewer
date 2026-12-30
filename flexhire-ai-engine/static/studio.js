@@ -63,11 +63,9 @@ const stage = () => (!state.role ? 'role' : !state.count ? 'count' : 'build'),
   total = () => state.items.reduce((s, q) => s + q.minutes, 0);
 
 const examples = [
-  'Frontend Developer, 5 basic questions in 20 minutes',
-  'Backend Engineer ke liye teen sawaal, har question 5 min',
-  'Software Engineer, 1 DSA question, Two Sum in 15 minutes',
-  'Data Analyst, four questions about SQL joins, 5 minutes each',
-  'React Developer, one repository question in 20 minutes',
+  'Create a 30-minute interview for [role] with 5 questions about [skills].',
+  'Interview an entry-level [role] about teamwork and problem-solving.',
+  'Ask a senior [role] 3 scenario questions about [skill], 5 minutes each.',
 ];
 async function api(route, payload) {
   const r = await fetch(
@@ -209,13 +207,9 @@ function renderChat() {
   let prompt = welcome,
     options = '';
   if (step === 'role') {
-    options = [
-      ['Frontend Developer', 'Code2'],
-      ['Product Designer', 'PenLine'],
-      ['Data Analyst', 'ChartNoAxesColumn'],
-    ]
-      .map(([name, sym]) => btn('role', name, sym))
-      .join('');
+    options =
+      btn('examples', 'Prompt examples', 'Lightbulb') +
+      btn('attachPDF', 'Attach job description', 'FileText');
   } else if (step === 'count') {
     prompt = state.jd
       ? askCount + ' Minimum ' + Math.max(1, missingSkills().length) + ' for skill coverage.'

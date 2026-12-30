@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ListChecks, MessageSquareText, Paperclip, X } from 'lucide-react';
-import './StudioIntro.css';
+import { X } from 'lucide-react';
+import { CreateInterview } from './CreateInterview';
 import { apiFetch } from '@/lib/api';
 import type { JobRecord } from '@/types/app';
 import { ModalDialog } from '@/components/shared/ModalDialog';
@@ -116,11 +116,12 @@ export function StudioFrame(props: Props) {
 }
 
 export function StudioModal({ onClose, ...props }: Props & { onClose: () => void }) {
-  const [step, setStep] = useState<1 | 2 | null>(props.mode === 'builder' && !props.job ? 1 : null);
-  const workspace = useRef<HTMLDivElement>(null);
-  function openBuilder() {
-    setStep(null);
-    requestAnimationFrame(() => workspace.current?.querySelector('iframe')?.focus());
+  if (props.mode === 'builder' && !props.job) {
+    return (
+      <CreateInterview onClose={onClose}>
+        <StudioFrame {...props} />
+      </CreateInterview>
+    );
   }
   return (
     <ModalDialog
@@ -146,62 +147,7 @@ export function StudioModal({ onClose, ...props }: Props & { onClose: () => void
             <X size={20} />
           </button>
         </div>
-        <div className="fh-studio-stage">
-          <div className="fh-studio-workspace" ref={workspace} inert={step !== null}>
-            <StudioFrame {...props} />
-          </div>
-          {step && (
-            <section className="fh-studio-intro" aria-label="How to create an interview">
-              <button type="button" onClick={openBuilder} className="fh-intro-skip">
-                Skip <ArrowRight size={16} aria-hidden />
-              </button>
-              <div className="fh-intro-guide">
-                <div role="status" aria-atomic="true">
-                  <div key={step} className="fh-intro-copy">
-                    <div className="fh-intro-count">Step {step} of 2</div>
-                    {step === 1 ? (
-                      <>
-                        <MessageSquareText size={36} strokeWidth={1.7} aria-hidden />
-                        <h2>Create an interview with a prompt</h2>
-                        <p>Describe the role, the skills to test and how much time you have.</p>
-                        <p className="fh-intro-example">
-                          Create a <span>30-minute</span> interview for{' '}
-                          <span>{props.preset?.title || '[job title]'}</span> with{' '}
-                          <span>5 questions</span> about [skills].
-                        </p>
-                        <p className="fh-intro-hint">
-                          <Paperclip size={16} aria-hidden /> You can also attach a job description
-                          as a PDF.
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <ListChecks size={36} strokeWidth={1.7} aria-hidden />
-                        <h2>Fine-tune your draft</h2>
-                        <p>Ask for changes in the chat. Try a follow-up like this.</p>
-                        <p className="fh-intro-example">
-                          Make <span>question 2</span> a <span>real-world scenario</span> and allow{' '}
-                          <span>5 minutes</span> for it.
-                        </p>
-                        <p className="fh-intro-hint">
-                          Review the questions and timing before you finish.
-                        </p>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <div className="fh-intro-actions">
-                  <button type="button" hidden={step === 1} onClick={() => setStep(1)}>
-                    Back
-                  </button>
-                  <button type="button" onClick={step === 1 ? () => setStep(2) : openBuilder}>
-                    {step === 1 ? 'Next' : 'Open builder'} <ArrowRight size={16} aria-hidden />
-                  </button>
-                </div>
-              </div>
-            </section>
-          )}
-        </div>
+        <StudioFrame {...props} />
       </div>
     </ModalDialog>
   );

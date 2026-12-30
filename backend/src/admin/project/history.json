@@ -241,5 +241,14 @@
     "commit": "914ed9d629aa0af5c3a6a41f01cfe1f89ecff5de",
     "definition": "0852820aa70a73432eac022ac87e4c8ee7f43a9cbe9e9d1250be917976ed13e0",
     "evidence": "Local Chrome Playwright with mocked studio iframe at desktop and 360x640 reduced motion. Generic prompt persisted past 3s. Next, Back, Skip on each slide and Open builder released inert state. Edit and reports bypassed guide. Typecheck, isolated build and npm test passed."
+  },
+  {
+    "id": "R01",
+    "action": "reopen",
+    "agent": "Codex",
+    "at": "2026-12-30T06:12:35.762Z",
+    "commit": "1a9fe055fb595634c69a70a938b3f290e0ecaf34",
+    "definition": "0852820aa70a73432eac022ac87e4c8ee7f43a9cbe9e9d1250be917976ed13e0",
+    "evidence": "Previous two-slide guide is superseded. Skip opens the builder without acknowledgement. Verify three full-screen steps and require acceptance before loading."
   }
 ]

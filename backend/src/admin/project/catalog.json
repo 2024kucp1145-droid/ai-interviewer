@@ -1555,8 +1555,8 @@
       {
         "id": "R01",
         "title": "Prompt builder walkthrough",
-        "how": "Explain how to describe any role and refine the draft in two self-paced slides.",
-        "check": "In local Chrome verify Next, Back, Skip from either slide and Open builder. Check mobile width and ensure edit and reports bypass the guide.",
+        "how": "Show a full-screen welcome, role-neutral instructions and agreement before mounting the builder.",
+        "check": "Verify full-screen desktop and mobile layouts, Back and Skip to step 3, both policy links and unchecked consent blocking builder load. Edit and reports bypass the guide.",
         "stage": "Pending"
       }
     ],
