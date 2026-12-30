@@ -52,9 +52,14 @@ async function chat(text, pattern) {
   assert.match(state.history.at(-1)[1], pattern);
 }
 await chat('hello', /FlexHire/i);
+for (const greeting of ['how r u?', 'how are u', 'hey, how r you?', 'hru?', 'kaise ho?']) {
+  await chat(greeting, /ready|kaise/i);
+}
+await chat('what can u do?', /interview/i);
 await chat('tum kaun ho?', /FlexHire/i);
 assert.equal(state.role, '');
 state.role = 'Sales Manager';
+await chat('how r u?', /ready/i);
 await chat('hello', /Sales Manager/);
 await chat('what can you do?', /interview/i);
 assert.equal(ctx.setupField()[0], 'purpose');

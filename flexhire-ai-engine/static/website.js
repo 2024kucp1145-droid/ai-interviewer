@@ -49,7 +49,7 @@ function websiteCall(route, body, event) {
         channel.port1.close();
         reject(Error('The workspace did not respond. Retry.'));
       },
-      route === 'chat' ? 12000 : 70000,
+      ['chat', 'status'].includes(route) ? 12000 : 70000,
     );
     channel.port1.onmessage = ({ data }) => {
       clearTimeout(timer);
@@ -137,6 +137,11 @@ async function websiteConversation(text) {
     return false;
   if (/^(?:can|could|would) you (?:add|create|change|remove|generate|set|make)\b/i.test(text))
     return false;
+  if (model === 'Manual')
+    return websiteReply(
+      text,
+      'AI generation is not configured here. I can help with the interview format, question count or timing. Your draft is unchanged.',
+    );
   let reply;
   if (!['Manual', 'Offline'].includes(model)) {
     try {

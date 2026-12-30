@@ -1565,6 +1565,13 @@
         "how": "Route questions separately from hiring fields and accept explicit count and timing before their prompts.",
         "check": "Run node tests/studio-chat.mjs and local browser checks. Greetings, help and progress reply without changing the pending field. Count and duration persist. Invalid input and unavailable AI give visible replies.",
         "stage": "Pending"
+      },
+      {
+        "id": "R03",
+        "title": "Studio availability and short chat messages",
+        "how": "Distinguish built-in responses from AI generation, offer a status retry and handle common informal greetings.",
+        "check": "Verify shorthand replies before and after role selection, offline notice and status retry without clearing the draft. Record production model availability separately.",
+        "stage": "Pending"
       }
     ],
     "links": []
