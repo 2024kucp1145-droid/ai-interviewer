@@ -1572,6 +1572,13 @@
         "how": "Distinguish built-in responses from AI generation, offer a status retry and handle common informal greetings.",
         "check": "Verify shorthand replies before and after role selection, offline notice and status retry without clearing the draft. Record production model availability separately.",
         "stage": "Pending"
+      },
+      {
+        "id": "R04",
+        "title": "Studio chat timeout and sales role save",
+        "how": "Allow chat to wait for the worker and fill a missing category for common sales titles on approval.",
+        "check": "Verify chat timeout exceeds 60 seconds, status stays at 12 seconds and approval sends Sales & Business for QA Test Sales Manager while preserving explicit categories and unrelated roles. Record production observations separately.",
+        "stage": "Pending"
       }
     ],
     "links": []

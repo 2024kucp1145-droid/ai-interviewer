@@ -42,6 +42,13 @@ const studioFields = [
   ['count', 'How many questions should I prepare?', ['3', '5', '8', '10']],
 ];
 function websiteCall(route, body, event) {
+  if (
+    route === 'approve' &&
+    !body?.hiring?.category?.trim() &&
+    /\bsales (?:manager|executive|director|representative|lead)\b/i.test(body?.role || '')
+  ) {
+    body = { ...body, hiring: { ...body.hiring, category: 'Sales & Business' } };
+  }
   return new Promise((resolve, reject) => {
     const channel = new MessageChannel();
     const timer = setTimeout(
@@ -49,7 +56,8 @@ function websiteCall(route, body, event) {
         channel.port1.close();
         reject(Error('The workspace did not respond. Retry.'));
       },
-      ['chat', 'status'].includes(route) ? 12000 : 70000,
+      // Chat can use the worker's full 55–60 second response window.
+      route === 'status' ? 12000 : 70000,
     );
     channel.port1.onmessage = ({ data }) => {
       clearTimeout(timer);
