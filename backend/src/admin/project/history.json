@@ -250,5 +250,14 @@
     "commit": "1a9fe055fb595634c69a70a938b3f290e0ecaf34",
     "definition": "0852820aa70a73432eac022ac87e4c8ee7f43a9cbe9e9d1250be917976ed13e0",
     "evidence": "Previous two-slide guide is superseded. Skip opens the builder without acknowledgement. Verify three full-screen steps and require acceptance before loading."
+  },
+  {
+    "id": "R01",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-30T06:18:33.997Z",
+    "commit": "ee26acf338f496693b21b1d2f258fb9d050f1c07",
+    "definition": "0604ac2d41fc129345727d525ba455a3ef166e0902884b0da35d238c78377922",
+    "evidence": "Local Chrome with mocked iframe at 1366x768, 768x540 and 360x640. Full viewport, no dialog, Next and both Skip paths, Back, policy hrefs and checkbox gating initial iframe mount passed. Edit and reports bypassed guide. Local studio prompt menu passed with mocked API. Typecheck, isolated build and npm test passed."
   }
 ]
