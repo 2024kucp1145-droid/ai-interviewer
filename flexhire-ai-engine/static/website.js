@@ -44,10 +44,13 @@ const studioFields = [
 function websiteCall(route, body, event) {
   return new Promise((resolve, reject) => {
     const channel = new MessageChannel();
-    const timer = setTimeout(() => {
-      channel.port1.close();
-      reject(Error('The workspace did not respond. Retry.'));
-    }, 70000);
+    const timer = setTimeout(
+      () => {
+        channel.port1.close();
+        reject(Error('The workspace did not respond. Retry.'));
+      },
+      route === 'chat' ? 12000 : 70000,
+    );
     channel.port1.onmessage = ({ data }) => {
       clearTimeout(timer);
       channel.port1.close();
@@ -112,16 +115,53 @@ function setupSummary() {
     .filter(Boolean)
     .join(' · ');
 }
-async function websiteSend(text) {
-  if (!state.role) return false;
-  if (/^(?:who are you|what can you do|help|tum kaun ho)\??$/i.test(text)) {
-    input.value = '';
-    message(text, 'user');
-    message(
-      'I’m FlexHire AI. I can turn a role or job description into a timed interview. Answer the next prompt or choose Use defaults.',
-    );
-    return true;
+function websiteReply(text, reply, intent = null) {
+  input.value = '';
+  message(text, 'user');
+  message(reply);
+  conversation = intent;
+  return true;
+}
+async function websiteConversation(text) {
+  const intent = answerFor(text, state, stage(), conversation);
+  if (!intent) return false;
+  if (intent.topic === 'idea' && !intent.text) return converse(text);
+  if (intent.text && intent.topic !== 'unknown') return websiteReply(text, intent.text, intent);
+  if (intent.topic !== 'unknown' || (intent.offer === 'question' && !setupField())) return false;
+  // During setup, a question is a read-only turn, never a value for a hiring field.
+  if (
+    !/[?？]$|^(?:what|why|how|where|when|which|who|kya|kaise|kyun|batao|explain|can you|could you|tell me about)\b/i.test(
+      text,
+    )
+  )
+    return false;
+  if (/^(?:can|could|would) you (?:add|create|change|remove|generate|set|make)\b/i.test(text))
+    return false;
+  let reply;
+  if (!['Manual', 'Offline'].includes(model)) {
+    try {
+      const result = await api('chat', {
+        text: text.slice(0, 3000),
+        role: state.role,
+        history: state.history.slice(-6).map(([who, t]) => [who, t.slice(0, 350)]),
+      });
+      reply = result.reply?.trim();
+    } catch {
+      // Keep the pending field and provide a visible answer even on provider failure.
+    }
   }
+  return websiteReply(
+    text,
+    reply ||
+      'I couldn’t reach the AI for that question. Your draft is unchanged. Retry, or ask about the current role, timing or question count.',
+  );
+}
+async function websiteSend(text) {
+  const field = setupField();
+  const choice =
+    field?.[2].includes(text) || /^(?:use defaults|change setup|generate questions)$/i.test(text);
+  if (!choice && (await websiteConversation(text))) return true;
+  if (!state.role) return false;
   if (/^change setup$/i.test(text)) {
     snapshot();
     state.setupComplete = false;
@@ -131,13 +171,47 @@ async function websiteSend(text) {
     input.value = '';
     return true;
   }
-  const field = setupField();
   if (!field && !/^generate questions$/i.test(text)) return false;
   if (field) {
     const [k] = field;
     const defaults = /^use defaults$/i.test(text);
     const meta = state.hiring || {};
     let value = text.trim();
+    // A recruiter can specify the count and duration before reaching those prompts.
+    if (
+      !choice &&
+      !state.items.length &&
+      !/[?？]/.test(text) &&
+      /\b(?:questions?|qsns?|sawaal|sawal|minutes?|mins?|hours?|hrs?)\b/i.test(text)
+    ) {
+      const parsed = await api('parse', { stage: 'role', text });
+      if (parsed.count != null || parsed.minutes != null) {
+        const count = parsed.count ?? state.count;
+        const each = /\b(?:each|per question|har|every)\b/i.test(text);
+        if (each && !count)
+          throw Error('Tell me the question count before setting time per question.');
+        const budget = parsed.minutes == null ? state.budget : parsed.minutes * (each ? count : 1);
+        if (count != null && (!Number.isInteger(count) || count < 1 || count > 30))
+          throw Error('Choose between 1 and 30 questions.');
+        if (budget != null && (!Number.isInteger(budget) || budget < (count || 1) || budget > 180))
+          throw Error('Allow at least one minute per question and no more than 180 minutes total.');
+        snapshot();
+        state.count = count;
+        state.budget = budget;
+        if (parsed.minutes != null) state.duration = each ? parsed.minutes : null;
+        websiteReply(
+          text,
+          'Updated the plan for ' +
+            state.role +
+            ': ' +
+            [count && count + ' questions', budget && budget + ' minutes total']
+              .filter(Boolean)
+              .join(', ') +
+            '.',
+        );
+        return true;
+      }
+    }
     if (k === 'purpose' && !defaults) {
       const match = ['internship', 'campus', 'freelance', 'trainee', 'promotion', 'job'].find((x) =>
         value.toLowerCase().includes(x),

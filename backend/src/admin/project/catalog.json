@@ -1558,6 +1558,13 @@
         "how": "Show a full-screen welcome, role-neutral instructions and agreement before mounting the builder.",
         "check": "Verify full-screen desktop and mobile layouts, Back and Skip to step 3, both policy links and unchecked consent blocking builder load. Edit and reports bypass the guide.",
         "stage": "Pending"
+      },
+      {
+        "id": "R02",
+        "title": "Recruiter chat during setup",
+        "how": "Route questions separately from hiring fields and accept explicit count and timing before their prompts.",
+        "check": "Run node tests/studio-chat.mjs and local browser checks. Greetings, help and progress reply without changing the pending field. Count and duration persist. Invalid input and unavailable AI give visible replies.",
+        "stage": "Pending"
       }
     ],
     "links": []
