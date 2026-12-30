@@ -232,5 +232,14 @@
     "commit": "fbbbad408dbb79b663ccef163ebbe245fb5bffc0",
     "definition": "40967500241b227cb7e911b291aa6793127a5eb5f139af9f2f229e66bda783f9",
     "evidence": "Built UI passed Chromium at 390, 768 and 1280 px (tests/project-tree-ui.mjs). Local two-session tests/handoffs-ui.mjs reproduced stale inbox before the fix, then verified linking while both dashboards were open, send, mobile accept, both queues, reload, return and unlink. npm test passed recipient checks and audit. Live owner inbox and setup inspected, live two-user test still pending."
+  },
+  {
+    "id": "R01",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-30T06:02:23.318Z",
+    "commit": "914ed9d629aa0af5c3a6a41f01cfe1f89ecff5de",
+    "definition": "0852820aa70a73432eac022ac87e4c8ee7f43a9cbe9e9d1250be917976ed13e0",
+    "evidence": "Local Chrome Playwright with mocked studio iframe at desktop and 360x640 reduced motion. Generic prompt persisted past 3s. Next, Back, Skip on each slide and Open builder released inert state. Edit and reports bypassed guide. Typecheck, isolated build and npm test passed."
   }
 ]
