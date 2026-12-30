@@ -295,5 +295,14 @@
     "commit": "3710c1aa7e9c1dd610699d4592c4af3b8db5b3cb",
     "definition": "c9967b406723a9dd4eae55a470ffbae0624746cb7ad13de0341950eae291307f",
     "evidence": "Piyush handoff. Live Chrome confirmed three medium questions at five minutes each and reached Ready for review, 15 of 15 minutes. Finish was blocked before publication. Next: verify save and reload, invalid-plan rejection and matching core skills across two synthetic candidates."
+  },
+  {
+    "id": "R04",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-30T18:22:12.768Z",
+    "commit": "3b5113ca85edc09c8b436cf0496a956009c307e4",
+    "definition": "14d261d7a2d6f88ad3cb3d2d3960b0089ce5f994a3ce4c9e8c72ad2cd8cfd64f",
+    "evidence": "3b5113c node tests/studio-chat.mjs passed. Chat 70s, status 12s, sales category, custom and unrelated role checks passed locally. Production d325691 Groq first chat failed for unknown reason, English retry and Hinglish follow-up succeeded. Three 5-minute sales questions persisted after reload, zero invites. Original category Software and Tech. Fixes pending production verification."
   }
 ]
