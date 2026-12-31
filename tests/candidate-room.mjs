@@ -43,6 +43,25 @@ syncMode(custom, 'written');
 assert.equal(formatIssue(custom), '');
 assert.equal(custom.mode, 'written');
 assert.equal(predictMode('Review a GitHub repository', 'Spoken explanation').m, 'voice');
+for(const [toolsChoice,mode] of [['Spoken','voice'],['Written','written'],['Mixed',null]]){
+ const q={text:'A web application renders slowly after the first interaction. Identify potential causes.', kind:'voice'};
+ tools.prepareDraftFormat(q,toolsChoice);
+ assert.equal(q.modeConfidence,'low');
+ assert.equal(Boolean(q.modeOverride),!!mode);
+ if(mode)assert.equal(q.mode,mode);
+ else assert.match(formatIssue(q),/confirm/i);
+}
+for(const q of [
+ {kind:'voice',text:'Ambiguous prompt',mode:'written',modeOverride:true},
+ {kind:'voice',text:'Ambiguous prompt',locked:true},
+ {kind:'code',text:'Solve Two Sum',mode:'code',modeOverride:true},
+]){
+ const initial=q.mode;
+ tools.prepareDraftFormat(q,'Spoken');
+ if(initial) assert.equal(q.mode,initial);
+ if(q.locked)assert.match(formatIssue(q),/confirm/i);
+ if(q.kind==='code')assert.match(formatIssue(q),/starter code and tests/i);
+}
 export async function exerciseRoom({ base, app, db, request, notice }) {
   const combined = {
     kind: 'voice',

@@ -6,6 +6,12 @@ import { withTimeout } from './timeout.js';
 let pgJobsSchemaEnsured = false;
 
 let jsonJobFields = new Set();
+const HYDRATE_TTL_MS = 15_000;
+const hydratedOrgAt = new Map();
+
+export function invalidateOrgJobsCache(orgId) {
+  if (orgId) hydratedOrgAt.delete(orgId);
+}
 
 function jobFieldForPostgres(field, value) {
   // Older installations have plain text columns. The canonical schema uses JSONB.
@@ -73,6 +79,7 @@ export async function ensurePgJobsAndQBankSchema(pool) {
 
 export async function persistJobToPostgres(job) {
   if (!isPostgresConfigured() || !job?.id) return false;
+  invalidateOrgJobsCache(job.org_id);
   return withTimeout(
     (async () => {
       try {
@@ -206,8 +213,10 @@ export async function deleteJobFromPostgres(jobId, orgId) {
   );
 }
 
-export async function hydrateOrgJobsFromPostgres(orgId) {
+export async function hydrateOrgJobsFromPostgres(orgId, { force = false } = {}) {
   if (!isPostgresConfigured() || !orgId) return 0;
+  const lastAt = hydratedOrgAt.get(orgId) || 0;
+  if (!force && Date.now() - lastAt < HYDRATE_TTL_MS) return 0;
   return withTimeout(
     (async () => {
       try {
@@ -217,6 +226,7 @@ export async function hydrateOrgJobsFromPostgres(orgId) {
           'SELECT * FROM jobs WHERE org_id = $1 ORDER BY created_at DESC',
           [orgId],
         );
+        hydratedOrgAt.set(orgId, Date.now());
         if (!res.rows || res.rows.length === 0) return 0;
         const upsert = db.prepare(`
         INSERT INTO jobs (

@@ -9,6 +9,12 @@ function readyToFinish() {
     (!state.budget || state.budget === total())
   );
 }
+function formatFixButton() {
+  const i = state.items.findIndex(q => formatIssue(q));
+  if (i < 0) return '';
+  const locked = state.items[i].locked;
+  return btn(locked ? 'unlockFormat' : 'edit', (locked ? 'Unlock and edit Q' : 'Edit Q') + (i+1) + ' format', '', 'formatFix', i);
+}
 function toggleMenu(open = $('#moreMenu').hidden) {
   $('#moreMenu').hidden = !open;
   $('#more').setAttribute('aria-expanded', String(open));
@@ -167,7 +173,8 @@ function renderDraft() {
   if (state.items.some(needsReview))
     $('#draftStatus').textContent = 'Confirm time and level before review.';
   if (duplicates(state.items)) $('#draftStatus').textContent = duplicates(state.items);
-  if (formatProblem()) $('#draftStatus').textContent = formatProblem();
+  const problem = formatProblem();
+  if (problem) $('#draftStatus').innerHTML = esc(problem.replace(' in Edit.', '.')) + ' ' + formatFixButton();
   $('#finish').disabled = !ready;
   $('#finish').innerHTML = 'Finish interview' + icon('ArrowRight');
 }

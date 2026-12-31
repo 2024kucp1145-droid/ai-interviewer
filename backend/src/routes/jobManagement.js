@@ -18,7 +18,10 @@ export function registerJobManagementRoutes(
 
   app.get('/jobs', requireAuth, async (req, res) => {
     try {
-      await hydrateOrgJobsFromPostgres(req.user.org_id);
+      const [, paused] = await Promise.all([
+        hydrateOrgJobsFromPostgres(req.user.org_id),
+        closedJobs(req.user.org_id),
+      ]);
       const jobs = db
         .prepare(
           `
@@ -58,7 +61,6 @@ export function registerJobManagementRoutes(
         rowsByJob.get(r.job_id).push(r);
       }
 
-      const paused = await closedJobs(req.user.org_id);
       const enrichedJobs = jobs.map((job) => {
         const { selectedCutoff, borderlineCutoff } = normalizeThresholds(
           job.selected_threshold,

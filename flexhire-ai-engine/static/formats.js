@@ -317,6 +317,16 @@ function prepareFormat(q) {
   }
   syncMode(q);
 }
+// The setup choice resolves an ambiguous conversational prompt. Never replace
+// specialist tools, a per-question edit or a locked question with the default.
+function prepareDraftFormat(q, tools) {
+  const plain = !q.mode || ['voice', 'written'].includes(q.mode);
+  prepareFormat(q);
+  if (!plain || q.locked || q.modeOverride || q.modeConfidence !== 'low' ||
+      q.kind !== 'voice' || !['voice', 'written'].includes(q.mode)) return;
+  if (tools === 'Spoken' || tools === 'Written')
+    syncMode(q, tools === 'Spoken' ? 'voice' : 'written');
+}
 let availableModes = null;
 window.addEventListener('DOMContentLoaded', async () => {
   try {

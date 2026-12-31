@@ -20,7 +20,7 @@ export async function exerciseTemplates({ base, app, db, request, notice }) {
       const id = 'templates' + width,
         token = crypto.randomUUID(),
         errors = [];
-      let exerciseBatches = true;
+      let finishCase = true, exerciseBatches = true;
       const offsets = [];
       let job,
         plan,
@@ -33,7 +33,7 @@ export async function exerciseTemplates({ base, app, db, request, notice }) {
       await page.exposeFunction('bridge', async ({ route, body, event }, mode) => {
         try {
           if (route === 'init')
-            return { mode, preset: mode === 'builder' ? { title: 'Product engineer' } : null };
+            return { mode, preset: mode === 'builder' ? { title: finishCase ? 'Frontend Dev' : 'Product engineer' } : null };
           if (mode === 'candidate') {
             const data = await request('/api/studio/candidate', { route, body, token }, 200, '');
             assert.doesNotMatch(
@@ -43,6 +43,18 @@ export async function exerciseTemplates({ base, app, db, request, notice }) {
             return data;
           }
           // Simulate the model boundary only. Verify client batching without provider calls.
+          if(finishCase && route==='turn') {
+            const texts=[
+              'A web application renders slowly after the first interaction. Identify potential causes.',
+              'Describe the differences between Flexbox and Grid.',
+              'Explain how browser caching affects repeat page loads.',
+              'How do you make keyboard navigation accessible?',
+              'Explain the performance implications of loading large CSS and JavaScript bundles.'
+            ];
+            return {reply:'Added 5 questions.',draft:{role:body.role,count:5,budget:30,items:texts.map(text=>({
+              id:crypto.randomUUID(),kind:'voice',text,source:'AI',minutes:6,difficulty:'medium',tests:[]
+            }))}};
+          }
           if (exerciseBatches && route === 'status') return { provider: 'Test' };
           if (exerciseBatches && route === 'quality/generate') {
             assert.equal(body.ai, true);
@@ -96,6 +108,22 @@ export async function exerciseTemplates({ base, app, db, request, notice }) {
         fill = (s, v) => el(s).fill(v);
       try {
         await page.goto(base + '/' + id + '/builder');
+        step = 'CR09 finish 5 spoken questions with defaults';
+        await f.getByRole('button',{name:'Use defaults',exact:true}).click();
+        await click('[data-action=saveTimes]');
+        assert.match(await el('#draftStatus').innerText(), /Ready for review/);
+        await click(width < 600 ? '.quick [data-action=review]' : '#finish');
+        await click('[data-action=approve]');
+        await page.waitForFunction(()=>document.querySelector('iframe').contentWindow.document.querySelector('[data-action=approve]')?.disabled===false);
+        const spoken=await request('/api/studio/review/'+job.id,{route:'load'});
+        assert.equal(spoken.role,'Frontend Dev');
+        assert.equal(spoken.items.length,5);
+        assert.ok(spoken.items.every(q=>q.mode==='voice' && q.minutes===6));
+        assert.equal(plan.items[0].modeOverride,true);
+        console.log(width,'CR09 finish, save and reopen 5 spoken questions passed');
+        finishCase=false;
+        job=plan=undefined;
+        await page.reload();
         step = '20-question batching';
         await click('[data-action=scenarios]');
         await fill('#skillNames', 'SQL');

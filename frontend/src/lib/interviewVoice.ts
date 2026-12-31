@@ -10,7 +10,7 @@ export async function requestVoice(
   const stop = () => timeout.abort();
   if (signal.aborted) stop();
   signal.addEventListener('abort', stop, { once: true });
-  const timer = window.setTimeout(stop, 28000);
+  const timer = window.setTimeout(stop, 6000);
   try {
     const res = await fetch('/api/tts/speak', {
       method: 'POST',

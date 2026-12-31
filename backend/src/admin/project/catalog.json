@@ -1593,6 +1593,13 @@
         "how": "Connect the candidate room, templates and practice tools to production without replacing H17 monitoring.",
         "check": "Exercise templates, answer persistence, scoring, fullscreen interruption and monitoring continuity. Record hosted checks separately.",
         "stage": "Pending"
+      },
+      {
+        "id": "CR09",
+        "title": "Finish spoken interview drafts",
+        "how": "Apply the selected answer format to ambiguous conversational prompts and link directly to questions that still need setup.",
+        "check": "Verify a five-question, 30-minute spoken draft through review, save and reload. Keep mixed, locked and specialist validation intact.",
+        "stage": "Pending"
       }
     ],
     "links": []

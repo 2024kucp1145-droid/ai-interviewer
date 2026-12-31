@@ -318,6 +318,12 @@ document.onclick = async (e) => {
       case 'addOption':
       case 'removeOption':
         return pending(() => choiceAction(a, i), b, 'Preparing…');
+      case 'unlockFormat':
+        if(!state.items[i]?.locked || !formatIssue(state.items[i])) return;
+        snapshot();
+        state.items[i].locked = false;
+        render();
+        return openEditor(state.items[i].kind,i);
       case 'edit':
         if (state.items[i].locked) return toast('Unlock this question before editing.');
         return openEditor(state.items[i].kind, i);

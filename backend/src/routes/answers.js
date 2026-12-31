@@ -195,28 +195,25 @@ export function registerAnswersRoutes(
         }).catch((err) => console.warn('[Webhook] interview.completed failed:', err.message));
       }
 
-      let emailSent = false;
-      if (interview.candidate_email && interview.candidate_email.includes('@')) {
-        try {
-          const mailRes = await sendInterviewCompletionEmail({
-            email: interview.candidate_email,
-            candidateName: interview.candidate_name || 'Candidate',
-            jobTitle: interview.job_title || 'Interview Role',
-            companyName: interview.company_name || 'FlexHire Platform',
-          });
-          emailSent = !!mailRes?.sent;
-        } catch (mailErr) {
+      const hasEmail = Boolean(interview.candidate_email && interview.candidate_email.includes('@'));
+      if (hasEmail) {
+        void sendInterviewCompletionEmail({
+          email: interview.candidate_email,
+          candidateName: interview.candidate_name || 'Candidate',
+          jobTitle: interview.job_title || 'Interview Role',
+          companyName: interview.company_name || 'FlexHire Platform',
+        }).catch((mailErr) => {
           console.warn('[Interview Finish] Completion email error:', mailErr.message);
-        }
+        });
       }
 
       res.json({
         success: true,
         finalReport,
-        message: emailSent
-          ? 'Done — interview submitted. Mail sent.'
+        message: hasEmail
+          ? 'Done — interview submitted. Mail queued.'
           : 'Done — interview submitted.',
-        emailSent,
+        emailSent: hasEmail,
       });
     } catch (err) {
       res.locals.incidentCause = err;

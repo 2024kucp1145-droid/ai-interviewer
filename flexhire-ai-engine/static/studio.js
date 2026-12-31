@@ -609,7 +609,7 @@ async function instruction(raw, x) {
   openEditor(kind, -1, raw.replace(/^(?:add|manual|add question)\s*:?\s*/i, ''), null, x.minutes);
 }
 function addItems(items) {
-  items.forEach(prepareFormat);
+  items.forEach((q) => prepareDraftFormat(q, state.hiring?.tools));
   const seen = new Set(state.items.map((q) => q.text.toLowerCase().replace(/\s+/g, ' ').trim()));
   for (const q of items) {
     const key = q.text.toLowerCase().replace(/\s+/g, ' ').trim();

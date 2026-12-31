@@ -112,7 +112,7 @@ function websiteChat(prompt, options) {
   if (state.role && state.items.length)
     return [
       remaining() ? 'Describe the next question or ask me to fill the remaining slots.' : prompt,
-      (readyToFinish() ? btn('review', 'Review interview', 'CheckCheck', 'mainChoice') : '') +
+      (readyToFinish() ? btn('review', 'Review interview', 'CheckCheck', 'mainChoice') : formatFixButton()) +
         options.replace(
           /<button[^>]*data-action="(?:manual|chooseManual)"[^>]*>.*?<\/button>/g,
           '',
