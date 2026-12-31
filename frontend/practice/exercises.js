@@ -3,7 +3,8 @@ function execute(payload) {
     const frame = document.createElement('iframe');
     frame.hidden = true;
     frame.sandbox = 'allow-scripts';
-    const timer = setTimeout(() => finish({ error: 'Runner unavailable. Retry.' }), 12000);
+    // Network startup is separate from the worker's 1.8s JS and 4s SQL execution limits.
+    let timer = setTimeout(() => finish({ error: 'Runner download timed out. Retry.' }), 45000);
     function finish(value) {
       clearTimeout(timer);
       window.removeEventListener('message', receive);
@@ -15,7 +16,11 @@ function execute(payload) {
       if (event.source === frame.contentWindow) finish(event.data);
     }
     window.addEventListener('message', receive);
-    frame.onload = () => frame.contentWindow.postMessage(payload, '*');
+    frame.onload = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => finish({ error: 'Runner unavailable. Retry.' }), 8000);
+      frame.contentWindow.postMessage(payload, '*');
+    };
     frame.src = './practice/' + (payload.sql ? 'sql' : 'javascript') + '.html';
     document.body.append(frame);
   });

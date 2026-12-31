@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -61,8 +62,38 @@ ${script.replace(/<\/script/gi, '<\\/script')}</script>`,
     }
     write('python-offline.js', 'window.pythonFiles=' + JSON.stringify(assets));
   }
-  fs.copyFileSync(
-    path.join(practice, 'flexhire-templates.html'),
+  const html = read(practice, 'flexhire-templates.html');
+  fs.writeFileSync(
     path.join(destination, 'flexhire-templates.html'),
+    offline ? html : bundleRooms(html, dir, destination),
   );
+}
+
+// Every room has its own document. Reuse two immutable resources across switches
+// instead of revalidating seventeen files for every newly opened exercise.
+export function bundleRooms(html, dir, destination) {
+  const assets = path.join(destination, 'assets');
+  fs.mkdirSync(assets, { recursive: true });
+  return html.replace(/<template id="task"[\s\S]*?<\/template>/, (template) => {
+    const tags = [];
+    for (const ext of ['css', 'js']) {
+      const files = [...template.matchAll(/(?:href|src)="\.\/practice\/([\w.-]+)"/g)]
+        .map((match) => match[1])
+        .filter((name) => name.endsWith('.' + ext));
+      if (!files.length) throw Error('Missing gallery resources');
+      let source = files
+        .map((name) => fs.readFileSync(path.join(dir, name), 'utf8'))
+        .join(ext === 'js' ? '\n;\n' : '\n');
+      if (ext === 'css') source = source.replaceAll("url('./", "url('../practice/");
+      const hash = createHash('sha256').update(source).digest('hex').slice(0, 16);
+      const name = 'practice-room-' + hash + '.' + ext;
+      fs.writeFileSync(path.join(assets, name), source);
+      tags.push(
+        ext === 'js'
+          ? '<script defer src="/assets/' + name + '"></script>'
+          : '<link rel="stylesheet" href="/assets/' + name + '" />',
+      );
+    }
+    return '<template id="task"><meta charset="utf-8" />' + tags.join('\n') + '</template>';
+  });
 }

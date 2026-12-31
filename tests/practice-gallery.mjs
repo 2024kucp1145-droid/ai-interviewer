@@ -179,7 +179,7 @@ async function exercise(width) {
         await el('#runOutput').filter({ hasText: 'SELECT' }).waitFor();
         await fill('#answer', 'SELECT SUM(amount) FROM orders;');
         await click('#runTask');
-        await el('#runOutput td').filter({ hasText: '32' }).waitFor();
+        await el('#runOutput td').filter({ hasText: '32' }).waitFor({ timeout: 55000 });
       }
       if (i === 17) {
         await fill('#answer', 'Checking');
@@ -196,7 +196,7 @@ async function exercise(width) {
         });
         await el('details pre').filter({ hasText: 'South,8' }).waitFor({ state: 'attached' });
         await button('Run all');
-        await el('.kernelStatus').filter({ hasText: 'Run complete' }).waitFor({ timeout: 26000 });
+        await el('.kernelStatus').filter({ hasText: 'Run complete' }).waitFor({ timeout: 65000 });
         assert.equal(await el('.plot').count(), 3);
         await fill('#answer', 'South has the highest sales.');
       }

@@ -48,6 +48,11 @@ window.gallery = {
     return structuredClone(draft);
   },
 };
+const loading = document.createElement('div');
+loading.className = 'roomLoader';
+loading.setAttribute('role', 'status');
+main.before(loading);
+let waiting;
 function show() {
   menu.selectedIndex = index;
   const task = examples[index];
@@ -66,7 +71,31 @@ function show() {
     main.append(f);
     frames.set(index, f);
   }
-  frames.get(index).hidden = false;
+  const current = frames.get(index);
+  current.hidden = false;
+  clearTimeout(waiting);
+  const ready = () => current.contentDocument?.querySelector('.wbPreviewContent');
+  loading.hidden = Boolean(ready());
+  if (!loading.hidden) {
+    loading.textContent = 'Loading ' + task.title + '…';
+    const retry = () => {
+      if (current !== frames.get(index) || ready()) return;
+      const button = document.createElement('button');
+      button.textContent = 'Retry';
+      button.onclick = () => {
+        forget(index);
+        show();
+      };
+      loading.replaceChildren('Room is taking longer than expected. ', button);
+    };
+    waiting = setTimeout(retry, 10000);
+    current.onload = () => {
+      if (current !== frames.get(index)) return;
+      clearTimeout(waiting);
+      if (ready()) loading.hidden = true;
+      else retry();
+    };
+  }
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.hash = '';
