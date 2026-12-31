@@ -322,5 +322,14 @@
     "commit": "73272cbed95389074bc9072ca08a80b94791fa56",
     "definition": "6dc3fe6e2c28cf955c8963e9457216a23c09f067f7f81f09c98731b784bcf73f",
     "evidence": "73272cb Vercel production success 7SDbYNPGzuDJLqHeuP4q67JEfAfw. www.flexhire.live/interview referenced CandidatePortalPage-G07lr2KQ with integrity UI and MediaPipe, CandidateDossierView-CFcQ85gL with session timeline. Real MediaPipe model detected absence on synthetic Chrome test pattern, stopped tracks. No real candidate data used. Live hardware and recruiter session checks and false alert rates remain pending."
+  },
+  {
+    "id": "CR08",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-31T16:11:27.882Z",
+    "commit": "79bcfe94dc9edba7a86dbff3c48e185361582e10",
+    "definition": "167237d386fa63c9773196620c92b3543bb5955acb8906f62d8e8773df8c15ce",
+    "evidence": "134 Python tests passed. Local authenticated fixtures validated all 26 templates and both reports at 1280 and 375, 20-question batching with simulated provider, mixed tools, fullscreen resume and saved grades. H17 fake devices passed 390 and 1280. 116 role briefs, typecheck, build, npm test and studio chat passed. Production gallery and real accounts separate."
   }
 ]
