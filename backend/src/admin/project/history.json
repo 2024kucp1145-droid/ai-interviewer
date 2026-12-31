@@ -304,5 +304,14 @@
     "commit": "3b5113ca85edc09c8b436cf0496a956009c307e4",
     "definition": "14d261d7a2d6f88ad3cb3d2d3960b0089ce5f994a3ce4c9e8c72ad2cd8cfd64f",
     "evidence": "3b5113c node tests/studio-chat.mjs passed. Chat 70s, status 12s, sales category, custom and unrelated role checks passed locally. Production d325691 Groq first chat failed for unknown reason, English retry and Hinglish follow-up succeeded. Three 5-minute sales questions persisted after reload, zero invites. Original category Software and Tech. Fixes pending production verification."
+  },
+  {
+    "id": "H17",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-31T13:53:59.864Z",
+    "commit": "4edfcc115800bac96bb22fb886438669acb9c9c5",
+    "definition": "6dc3fe6e2c28cf955c8963e9457216a23c09f067f7f81f09c98731b784bcf73f",
+    "evidence": "4edfcc1. Chrome synthetic devices at 390 and 1280: consent, denial, retry, preview, multiple faces, screen start and stop, release tracks, event payload keys. SQLite Studio tests verified consent, closed jobs, duplicates, isolation and unchanged warning count and grade. Dossier timeline inspected in code. npm test, typecheck, Vite build passed. Model resources returned 200. Real hardware, live recruiter timeline and accuracy testing remain open under H01-H16."
   }
 ]
