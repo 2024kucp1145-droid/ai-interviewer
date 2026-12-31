@@ -331,5 +331,14 @@
     "commit": "79bcfe94dc9edba7a86dbff3c48e185361582e10",
     "definition": "167237d386fa63c9773196620c92b3543bb5955acb8906f62d8e8773df8c15ce",
     "evidence": "134 Python tests passed. Local authenticated fixtures validated all 26 templates and both reports at 1280 and 375, 20-question batching with simulated provider, mixed tools, fullscreen resume and saved grades. H17 fake devices passed 390 and 1280. 116 role briefs, typecheck, build, npm test and studio chat passed. Production gallery and real accounts separate."
+  },
+  {
+    "id": "CR08",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-31T16:24:11.207Z",
+    "commit": "c840b4f7e0fde98ddeeabceac546bfdc86ab7f0d",
+    "definition": "167237d386fa63c9773196620c92b3543bb5955acb8906f62d8e8773df8c15ce",
+    "evidence": "Production c840b4f on www.flexhire.live. Final unmodified practice-gallery suite passed 26/26 desktop (1366) and 26/26 mobile viewport (375) using synthetic media including SQL, JS and Python. Earlier blank room and SQL startup prompted bundled assets and separate download timeout. One mobile custom JS delay passed on retry and full rerun. Published Overview and Interviews links, H17 and timeline verified in bundles. Signed-in flows tested locally with isolated fixtures only. Real production account, live provider and physical devices not exercised."
   }
 ]
