@@ -84,43 +84,25 @@ window.fetch = async (url, opt = {}) => {
 const websiteAttempts = new Map();
 const websiteInit = websiteCall('init');
 function setupField() {
-  if (!state.role || state.setupComplete || websiteMode !== 'builder') return null;
-  const meta = state.hiring || {};
-  return studioFields.find(([k]) =>
-    k === 'duration' ? !state.budget : k === 'count' ? !state.count : !meta[k],
-  );
+  return null;
 }
 function websiteChat(prompt, options) {
-  const field = setupField();
-  if (field)
+  if (!state.role && !state.items.length) {
     return [
-      field[1],
-      field[2].map((t) => btn('role', t, '', 'mainChoice')).join('') +
-        btn('role', 'Use defaults', '', '') +
-        (!state.items.length
-          ? btn('scenarios', 'Build from skills', 'Sparkles') + templateButton()
-          : ''),
+      'What kind of interview would you like to create? Tell me the role, skills, experience level, duration, or anything you have in mind.',
+      '',
     ];
-  if (state.role && !state.items.length && state.count)
+  }
+  if (state.role && !state.items.length && state.count) {
+    return [prompt || 'Tell me what kind of questions you want, or ask me to generate them.', ''];
+  }
+  if (state.role && state.items.length) {
     return [
-      'Ready to draft your questions.',
-      btn('role', 'Generate questions', 'Sparkles', 'mainChoice') +
-        btn('manual', 'Add my own question', 'Plus') +
-        btn('scenarios', 'Build from skills', 'Sparkles') +
-        templateButton(),
+      remaining() ? 'Tell me what to add or change next.' : prompt,
+      readyToFinish() ? btn('review', 'Review interview', 'CheckCheck', 'mainChoice') : formatFixButton(),
     ];
-  if (state.role && state.items.length)
-    return [
-      remaining() ? 'Describe the next question or ask me to fill the remaining slots.' : prompt,
-      (readyToFinish() ? btn('review', 'Review interview', 'CheckCheck', 'mainChoice') : formatFixButton()) +
-        options.replace(
-          /<button[^>]*data-action="(?:manual|chooseManual)"[^>]*>.*?<\/button>/g,
-          '',
-        ) +
-        (remaining() ? btn('manual', 'Add my own question', 'Plus') + templateButton() : '') +
-        btn('role', 'Change setup'),
-    ];
-  return [prompt, options];
+  }
+  return [prompt, ''];
 }
 function setupSummary() {
   return studioFields
@@ -181,11 +163,7 @@ async function websiteConversation(text) {
   );
 }
 async function websiteSend(text, fromTemplates = false) {
-  const field = setupField();
-  const choice =
-    field?.[2].includes(text) || /^(?:use defaults|change setup|generate questions)$/i.test(text);
-  if (!choice && (await websiteConversation(text))) return true;
-  if (!state.role) return false;
+  if (!fromTemplates) return false;
   if (/^change setup$/i.test(text)) {
     snapshot();
     state.setupComplete = false;
