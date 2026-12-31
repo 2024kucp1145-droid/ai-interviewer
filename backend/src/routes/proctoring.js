@@ -1,4 +1,5 @@
 import { recordProctorEvent } from '../interview/proctor.js';
+import { recordSignal } from '../interview/integrity.js';
 
 import { hiringBlocked } from '../interview/hiring.js';
 import { db } from '../db/database.js';
@@ -8,6 +9,15 @@ import { logActivity } from '../services/platform/activityService.js';
 import { hydrateInterviewFromPostgres } from '../services/supabaseLiveSync.js';
 
 export function registerProctoringRoutes(app, { getOrHydrateInterview, permitsCompiler }) {
+  app.post('/i/:token/integrity', async (req, res) => {
+    try {
+      res.json(await recordSignal(req.params.token, req.body));
+    } catch (err) {
+      res
+        .status(err.status || 500)
+        .json({ error: err.status ? err.message : 'Could not save monitor event.' });
+    }
+  });
   // --- AI Proctoring & Disqualification Endpoints ---
   app.post('/i/:token/disqualify', async (req, res) => {
     try {

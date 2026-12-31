@@ -1245,6 +1245,13 @@
         "check": "Results device-wise report karo. Missing permission, weak detection aur confirmed device event alag dikhne chahiye.",
         "stage": "Pending",
         "dependsOn": ["H15", "H09"]
+      },
+      {
+        "id": "H17",
+        "title": "Opt-in interview integrity monitors",
+        "how": "Connect Harshit's browser monitors to interview sessions and recruiter reports. Keep media local.",
+        "check": "Exercise consent, event filtering, deduplication, reporting, track cleanup and score isolation. Record device and deployment limits separately.",
+        "stage": "Pending"
       }
     ],
     "links": [

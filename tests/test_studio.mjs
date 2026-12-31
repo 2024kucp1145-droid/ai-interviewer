@@ -22,6 +22,8 @@ const { subject, ageRecord } = await import('../backend/src/privacy/store.js');
 const app = express();
 app.use(express.json({ limit: '5mb' }));
 registerStudio(app);
+const { registerProctoringRoutes } = await import('../backend/src/routes/proctoring.js');
+registerProctoringRoutes(app, {});
 registerJobsRoutes(app);
 registerJobManagementRoutes(app, {});
 const server = app.listen(0, '127.0.0.1');
@@ -100,9 +102,39 @@ try {
   const candidate = (action, body, status = 200) =>
     request('/api/studio/candidate', { route: 'candidate/' + action, body, token }, status, '');
   await candidate('website', null, 403);
+  const sessionId = crypto.randomUUID();
+  const signal = (type, status = 200, extra = {}) =>
+    request(
+      '/i/' + token + '/integrity',
+      { type, session: sessionId, eventId: crypto.randomUUID(), ...extra },
+      status,
+      '',
+    );
+  await signal('start', 409);
   db.prepare("UPDATE interviews SET proctor_logs=? WHERE id='i'").run(
     JSON.stringify([{ type: 'consent', accepted: true, version: notice.version }]),
   );
+  db.prepare('UPDATE jobs SET hiring_closed=1 WHERE id=?').run(job.id);
+  await signal('start', 410);
+  db.prepare('UPDATE jobs SET hiring_closed=0 WHERE id=?').run(job.id);
+  await signal('face_missing', 409);
+  await signal('start', 400, { image: 'not allowed' });
+  await signal('start');
+  await signal('unknown', 400);
+  await signal('multiple_faces', 409, { session: crypto.randomUUID() });
+  const eventId = crypto.randomUUID();
+  await signal('multiple_faces', 200, { eventId });
+  assert.equal((await signal('multiple_faces', 200, { eventId })).duplicate, true);
+  assert.equal((await signal('multiple_faces')).duplicate, true);
+  await signal('screen_start');
+  await signal('screen_end');
+  await signal('stop');
+  await signal('copy', 409);
+  const events = db
+    .prepare("SELECT proctor_logs,proctor_warnings FROM interviews WHERE id='i'")
+    .get();
+  assert.equal(Number(events.proctor_warnings), 0);
+  assert.equal(JSON.parse(events.proctor_logs).filter((e) => e.action === 'advisory').length, 5);
   const info = await candidate('website', null);
   assert.equal(info.count, 1);
   const start = await candidate('start', { useAI: false });
@@ -132,6 +164,7 @@ try {
     body: { attemptId: done.attemptId, recordId: 'i', outcomes: { q1: 'correct' } },
   });
   assert.equal((await request(review, { route: 'resume/reports' }))[0].grade.score, 10);
+  await signal('start', 409);
   const updated = await request(
     '/jobs/' + job.id,
     { studioPlan: { ...studioPlan, role: 'Backend engineer' } },

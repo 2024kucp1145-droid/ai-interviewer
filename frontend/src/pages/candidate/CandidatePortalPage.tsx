@@ -20,6 +20,7 @@ import { Entry } from './Entry';
 import { Registration } from './Registration';
 import { Consent } from './Consent';
 import { Preflight } from './Preflight';
+import { IntegrityPanel } from './integrity/IntegrityPanel';
 import { StudioFrame } from '@/components/app/interviews/StudioFrame';
 import { LiveInterview } from './LiveInterview';
 import { Completion } from './Completion';
@@ -331,6 +332,14 @@ export function CandidatePortalPage() {
 
           <Consent model={model} />
 
+          {(stage === 'preflight' || live) && (
+            <IntegrityPanel
+              key={model.resolvedToken}
+              token={model.resolvedToken}
+              live={live}
+              blocked={blocked}
+            />
+          )}
           <Preflight model={model} />
 
           {live && session?.question_mode === 'prompt_studio' ? (

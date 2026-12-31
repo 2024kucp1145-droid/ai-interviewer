@@ -11,7 +11,7 @@
     },
     {
       "title": "Screen and fullscreen",
-      "text": "We do not capture or record your screen. We log fullscreen changes, hidden tabs and loss of focus with the time and action taken. You may add a reason when you return."
+      "text": "We log fullscreen changes, hidden tabs and loss of focus. You may add a reason on return. Separate optional checks can process camera and mic signals locally and log copy or paste actions. Screen sharing requires another choice. No screen recording or uploaded frames."
     },
     {
       "title": "AI evaluation",

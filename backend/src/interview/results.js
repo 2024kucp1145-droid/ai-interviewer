@@ -114,7 +114,7 @@ export function enrichInterviewRow(row, selectedCutoff = 70, borderlineCutoff = 
   let proctorLogs = [];
   if (row.proctor_logs) {
     try {
-      proctorLogs = JSON.parse(row.proctor_logs);
+      proctorLogs = Array.isArray(row.proctor_logs) ? row.proctor_logs : JSON.parse(row.proctor_logs);
     } catch {}
   }
 

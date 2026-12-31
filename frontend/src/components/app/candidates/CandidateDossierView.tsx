@@ -72,7 +72,9 @@ export function CandidateDossierView({
   const proctorViolations = Array.isArray(report?.proctor_violations)
     ? report.proctor_violations
     : [];
-  const events = Array.isArray(interview.proctor_logs) ? interview.proctor_logs : [];
+  const history = Array.isArray(interview.proctor_logs) ? interview.proctor_logs : [];
+  const events = history.filter((event) => event.action !== 'advisory');
+  const signals = history.filter((event) => event.action === 'advisory');
   const resumeClaims = Array.isArray(report?.resume_claims) ? report.resume_claims : [];
 
   const classifiedSnaps = snapshots.map((s, idx) => ({
@@ -173,6 +175,35 @@ export function CandidateDossierView({
         </div>
       </div>
 
+      {signals.length > 0 && (
+        <section className="border-b border-[var(--border)] px-6 py-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">Proctoring &amp; integrity</h3>
+            <span className="rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-800">
+              Review only
+            </span>
+          </div>
+          <p className="my-2 text-sm text-[var(--muted)]">
+            Browser observations can reflect lighting, noise or device interruptions. They do not
+            establish misconduct or change the interview score.
+          </p>
+          <details>
+            <summary className="cursor-pointer text-sm font-semibold">
+              Session timeline · {signals.length} events
+            </summary>
+            <ol className="mt-3 max-h-80 space-y-3 overflow-auto text-sm">
+              {signals.map((event, i) => (
+                <li key={i} className="border-l-2 border-blue-300 pl-3">
+                  <time className="block text-xs text-[var(--muted)]">
+                    {event.time && new Date(event.time).toLocaleString()}
+                  </time>
+                  {event.reason}
+                </li>
+              ))}
+            </ol>
+          </details>
+        </section>
+      )}
       {events.length > 0 && (
         <section className="border-b border-[var(--border)] px-6 py-4">
           <h3 className="text-sm font-semibold">Consent and interruptions</h3>

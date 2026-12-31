@@ -64,7 +64,7 @@ export function recordProctorEvent(token, type, eventId, explanation) {
         overall_summary: reason,
         hiring_clarification: reason,
         red_flags: [reason],
-        proctor_violations: logs.filter((e) => e.type !== 'consent'),
+        proctor_violations: logs.filter((e) => e.type !== 'consent' && e.action !== 'advisory'),
         skills: [],
         question_evaluations: [],
         meta: { disqualified: true, warnings },
