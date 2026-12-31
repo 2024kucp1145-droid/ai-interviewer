@@ -93,8 +93,14 @@ function websiteChat(prompt, options) {
       '',
     ];
   }
+  if (state.role && !state.count) {
+    return [
+      'Got it — ' + esc(state.role) + '. How many questions and how many minutes should this interview be?',
+      '',
+    ];
+  }
   if (state.role && !state.items.length && state.count) {
-    return [prompt || 'Tell me what kind of questions you want, or ask me to generate them.', ''];
+    return ['Tell me what topics or questions you want for ' + esc(state.role) + '.', ''];
   }
   if (state.role && state.items.length) {
     return [

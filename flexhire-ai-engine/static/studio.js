@@ -507,6 +507,20 @@ async function buildFromText(raw, parsed) {
       else if (/\bwritten\b/i.test(raw)) state.hiring.tools = 'Written';
     }
     state.creationMode = window.websiteCall ? 'ai' : 'choose';
+    if (!window.websiteCall || !state.count) return;
+    try {
+      if (model === 'Manual' || model === 'Offline') throw Error('AI is offline.');
+      await beginQuestions();
+    } catch (err) {
+      if (state.items.length) return;
+      const rows = await api('draft', {
+        role: state.role,
+        brief: state.brief,
+        tools: state.hiring?.tools,
+        count: state.count,
+      });
+      addItems(rows.map((q, i) => build(q, i)));
+    }
     return;
   }
   if (state.creationMode) return beginQuestions();
