@@ -40,6 +40,9 @@ function reviewTimes(all = false) {
             (q.modeOverride ? 'Recruiter choice' : (q.modeConfidence || 'medium') + ' confidence') +
             (formatIssue(q) ? ' · ' + esc(formatIssue(q)) + ' in Edit' : '') +
             '</p>' +
+            (!q.locked && ['voice','written'].includes(q.mode) && formatIssue(q)==='Confirm the answer format'
+              ? '<label>Answer format<select id="confirmMode'+i+'"><option value="voice" '+(q.mode==='voice'?'selected':'')+'>Spoken</option><option value="written" '+(q.mode==='written'?'selected':'')+'>Written</option></select></label>'
+              : '') +
             '<div class="row">' +
             field('Minutes', 'time' + i, q.minutes, 'number', 'min="1" max="180"') +
             '<label>Level<select id="level' +
@@ -74,6 +77,8 @@ function saveTimes() {
     if (!q.marks || (!q.confirmed && q.marks === pointsFor({ difficulty: q.difficulty })))
       q.marks = pointsFor({ difficulty: level });
     if (q.penalty > q.marks) throw Error('Reduce the deduction on Q' + (i + 1) + ' first.');
+    const format = $('#confirmMode' + i);
+    if (format && !q.locked) syncMode(q, format.value);
     Object.assign(q, { minutes: min, difficulty: level, confirmed: true });
     delete q.rubric;
   }
@@ -197,7 +202,7 @@ function useProposal() {
     });
   Object.assign(editor.item, { expectedAnswer: data.answer, expectedPoints: data.criteria });
   if (action === 'regenerate') {
-    prepareFormat(editor.item);
+    prepareDraftFormat(editor.item, state.hiring?.tools);
     if (isChoice(editor.item.mode)) editor.item.correct = [];
   }
   drawEditor();

@@ -72,9 +72,12 @@ async function planTurn(raw, record = true) {
     if (state.jd && result.draft.role !== state.role)
       throw Error('Attach the new job description first.');
     await mapJD(result.draft.items);
+    const draftTools =
+      result.draft.hiring?.tools || (result.draft.role === state.role ? state.hiring?.tools : '');
     for (const q of result.draft.items) {
       const old = state.items.find((x) => x.id === q.id);
-      prepareFormat(q);
+      if (!old) prepareDraftFormat(q, draftTools);
+      else prepareFormat(q);
       q.confirmed =
         !!old?.confirmed &&
         q.minutes === old.minutes &&
