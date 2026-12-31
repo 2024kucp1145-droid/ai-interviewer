@@ -313,5 +313,14 @@
     "commit": "4edfcc115800bac96bb22fb886438669acb9c9c5",
     "definition": "6dc3fe6e2c28cf955c8963e9457216a23c09f067f7f81f09c98731b784bcf73f",
     "evidence": "4edfcc1. Chrome synthetic devices at 390 and 1280: consent, denial, retry, preview, multiple faces, screen start and stop, release tracks, event payload keys. SQLite Studio tests verified consent, closed jobs, duplicates, isolation and unchanged warning count and grade. Dossier timeline inspected in code. npm test, typecheck, Vite build passed. Model resources returned 200. Real hardware, live recruiter timeline and accuracy testing remain open under H01-H16."
+  },
+  {
+    "id": "H17",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2026-12-31T13:56:13.958Z",
+    "commit": "73272cbed95389074bc9072ca08a80b94791fa56",
+    "definition": "6dc3fe6e2c28cf955c8963e9457216a23c09f067f7f81f09c98731b784bcf73f",
+    "evidence": "73272cb Vercel production success 7SDbYNPGzuDJLqHeuP4q67JEfAfw. www.flexhire.live/interview referenced CandidatePortalPage-G07lr2KQ with integrity UI and MediaPipe, CandidateDossierView-CFcQ85gL with session timeline. Real MediaPipe model detected absence on synthetic Chrome test pattern, stopped tracks. No real candidate data used. Live hardware and recruiter session checks and false alert rates remain pending."
   }
 ]
