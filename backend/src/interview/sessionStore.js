@@ -1,5 +1,6 @@
 // Serialize mutations against the durable interview row across Vercel instances.
 import crypto from 'node:crypto';
+import { studioPercentage } from './studioReport.js';
 import { db, isPostgresConfigured } from '../db/database.js';
 import { getPostgresPool, withTransaction } from '../db/postgres.js';
 
@@ -42,7 +43,11 @@ export function candidateScorecard(raw) {
   if (!raw) return null;
   const report = typeof raw === 'string' ? JSON.parse(raw) : raw;
   return {
-    score: report.overall_score,
+    ...(report.assessment_type === 'studio' ? { assessment: 'studio' } : {}),
+    score:
+      report.assessment_type === 'studio'
+        ? studioPercentage(report.overall_score)
+        : report.overall_score,
     questions: (report.question_evaluations || []).map((q) => ({
       question: q.question,
       answer: q.candidate_answer,

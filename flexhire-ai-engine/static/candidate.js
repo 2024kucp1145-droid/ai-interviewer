@@ -3,7 +3,7 @@ const $ = (s) => document.querySelector(s),
   warn = $('#warning');
 const room = location.hash.slice(1);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-let info, session, turn, recording;
+let info, session, turn, recording, releaseVoice, bench;
 async function call(path, payload) {
   const r = await fetch(
     '/api/candidate/' + path,
@@ -24,13 +24,19 @@ async function call(path, payload) {
 }
 const resumeKey = 'lab-session-' + room + (window.websiteCall ? '.' + websiteTab : '');
 let work = {},
-  draftKey = '',
-  storeTimer;
+  draftKey = '';
+function countWords() {
+  if ($('#wordCount')) {
+    const n = $('#answer').value.trim().split(/\s+/).filter(Boolean).length;
+    $('#wordCount').textContent = n + (n === 1 ? ' word' : ' words');
+  }
+}
 function keep() {
   if (!draftKey) return;
+  countWords();
   dirtyAnswer();
   work.incomplete = Boolean($('#incomplete')?.checked);
-  work.answer = $('#answer')?.value || '';
+  work.answer = bench?.read() ?? $('#answer')?.value ?? '';
   work.selected = [...view.querySelectorAll('[name=selection]:checked')].map((x) =>
     Number(x.value),
   );
@@ -152,7 +158,7 @@ function start(result) {
 }
 async function busy(fn) {
   warn.textContent = '';
-  const controls = [...view.querySelectorAll('button,input,textarea')];
+  const controls = [...view.querySelectorAll('button,input,textarea,select')];
   const saved = controls.map((el) => el.disabled);
   controls.forEach((el) => (el.disabled = true));
   try {
@@ -164,6 +170,9 @@ async function busy(fn) {
   }
 }
 async function advance(state, backup = false) {
+  releaseVoice?.();
+  releaseVoice = null;
+  bench = null;
   stopClock();
   view.inert = false;
   view.oninput = null;
@@ -180,19 +189,43 @@ async function advance(state, backup = false) {
     $('#retry').onclick = () => busy(() => advance(state));
   }
 }
+const roomIcons = {
+  repo: 'GitFork',
+  code: 'Code2',
+  debug: 'SquareTerminal',
+  hybrid: 'Braces',
+  custom: 'LayoutList',
+  email: 'Send',
+  mcq: 'CircleCheck',
+  multi: 'CheckCheck',
+  voice: 'AudioLines',
+  roleplay: 'MessagesSquare',
+  written: 'PenLine',
+  workspace: 'PanelsTopLeft',
+  sql: 'Database',
+  whiteboard: 'GitBranch',
+  notebook: 'ChartNoAxesColumn',
+};
+function taskEmblem(mode) {
+  return `<div class="emblem" aria-hidden="true">
+  <svg viewBox="0 0 240 100" fill="none" stroke="currentColor">
+  <path d="M0 50h51l30-17h80l30 17h49M20 78h37l32-17h62l32 17h37" stroke-dasharray="3 4"/>
+  <path d="M73 64l47 25 47-25-47-25z" fill="#125346"/>
+  <path d="M73 51l47 25 47-25-47-25z" fill="#177360"/>
+  <path d="M73 38l47 25 47-25-47-25z" fill="#b8f4cb"/>
+  <circle cx="51" cy="50" r="3" fill="#b8f4cb"/><circle cx="189" cy="50" r="3" fill="#b8f4cb"/></svg>${icons[roomIcons[mode]]}</div>`;
+}
 function show(data) {
-  window.speechSynthesis?.cancel();
-  if (recording) {
-    recording.abort();
-    recording = null;
-  }
+  window.scrollTo(0, 0);
   if (data.done) {
+    delete view.dataset.mode;
     stopClock();
     sessionStorage.removeItem(resumeKey);
     document.body.classList.remove('wideLab');
     $('#step').textContent = 'Complete';
+    $('#track').replaceChildren();
     view.innerHTML =
-      '<h1>Thank you</h1><p>Your responses are available to the recruiter in the local studio.</p>';
+      '<h1>Thank you</h1><p>Your answers have been submitted to the hiring team.</p>';
     if (data.timedOut)
       view.insertAdjacentHTML(
         'beforeend',
@@ -221,9 +254,20 @@ function show(data) {
     warn.textContent = 'Time expired. Your latest server-saved work was submitted.';
   turn = data.turn;
   const q = data.question;
-  draftKey = 'work-' + session + '-' + turn + '-' + q.mode;
-  const local = sessionStorage.getItem(draftKey);
-  work = JSON.parse(local || '{}');
+  if (!Object.hasOwn(roomModes, q.mode))
+    throw Error('This question needs an updated workspace. Reload or contact your recruiter.');
+  const mode = roomModes[q.mode];
+  view.dataset.mode = q.mode;
+  // The hosted bridge uses the same placeholder session for every candidate.
+  draftKey = 'work-' + (data.draftScope || session) + '-' + turn + '-' + q.mode;
+  let local;
+  work = {};
+  try {
+    const value = JSON.parse(sessionStorage.getItem(draftKey) || 'null');
+    if (value && typeof value === 'object' && !Array.isArray(value)) local = work = value;
+  } catch {
+    warn.textContent = 'Local draft unavailable. Using the last server save.';
+  }
   if (!local && data.draft) {
     work = {
       incomplete: data.draft.incomplete,
@@ -237,63 +281,89 @@ function show(data) {
       } catch {}
     }
   }
+  if (data.hintsUsed !== undefined) work.hints = data.hintsUsed;
   view.oninput = null;
-  document.body.classList.toggle('wideLab', advanced(q.mode));
+  document.body.classList.toggle('wideLab', !!mode.wide);
+  $('#role').textContent = info.role;
   $('#step').textContent =
-    (data.resume ? 'Resume · ' : '') +
+    (data.resume ? 'Resume' : 'Question') +
+    ' ' +
     data.number +
     ' of ' +
     data.total +
-    (q.minutes
-      ? ' · ' +
-        mmss(q.timeBudgetSeconds) +
-        ' target · ' +
-        q.difficulty +
-        ' · ' +
-        q.marks +
-        ' pts' +
-        (q.penalty ? ' / −' + q.penalty + ' incorrect' : '')
-      : '') +
     (q.depth ? ' · Follow-up ' + q.depth : '');
-  const voice = q.mode === 'voice';
-  view.innerHTML =
-    '<p class="bridge">' +
-    esc(data.transition) +
-    '</p><h1>' +
-    esc(q.text) +
-    '</h1>' +
-    (q.evidence
-      ? '<blockquote>Resume · Page ' +
-        q.page +
-        (q.text.includes(q.evidence) ? '' : '<br>' + esc(q.evidence)) +
-        '</blockquote>'
-      : '') +
-    (q.repo
-      ? '<p><a href="' +
-        esc(q.repo) +
-        '" target="_blank" rel="noopener">Open repository file</a></p>'
-      : '') +
-    '<p>' +
-    esc(q.expectedOutput) +
-    '</p>' +
-    (q.phase === 'explain'
-      ? '<details><summary>Your submitted code</summary><pre>' + esc(q.starter) + '</pre></details>'
-      : '') +
-    responseFields(q) +
-    (voice
-      ? '<label class="shuffleLabel"><input id="incomplete" type="checkbox" ' +
-        (work.incomplete ? 'checked' : '') +
-        '>Transcript incomplete · leave ungraded</label>'
-      : '') +
-    (voice ? '<button id="listen">Listen</button>' : '') +
-    (voice && (window.SpeechRecognition || window.webkitSpeechRecognition)
-      ? '<button id="mic">Speak</button><p>Browser dictation may use an external speech service. Check the transcript before submitting.</p>'
-      : '') +
-    '<button id="sendAnswer" class="primary">Submit answer</button><button id="skip">Skip</button>';
+  $('#track').innerHTML = Array.from(
+    { length: data.total },
+    (_, i) =>
+      '<i class="' + (i < data.number - 1 ? 'past' : i === data.number - 1 ? 'now' : '') + '"></i>',
+  ).join('');
+  const voice = ['voice', 'roleplay'].includes(q.mode);
+  const defaultOutputs = new Set([
+    'Spoken explanation',
+    'Repository analysis',
+    'JavaScript solve(input)',
+    'SQLite · SELECT query',
+    'One choice',
+    'All matching choices',
+    'Written response',
+    'Read-only SQLite query',
+    'Corrected JavaScript solve(input)',
+    'Architecture diagram',
+    'Python analysis notebook',
+    'Complete the requested fields',
+    'Draft an email',
+  ]);
+  const dialogue =
+    q.dialogue
+      ?.map(
+        (v, i) => '<div class="reply"><b>' + (i ? 'You' : 'Customer') + '</b>' + esc(v) + '</div>',
+      )
+      .join('') || '';
+  view.innerHTML = `<div class="turnBody ${mode.wide ? 'split' : voice ? 'spoken' : ''}">
+      <section class="brief" aria-labelledby="prompt">
+        <div class="meta"><div class="roomType">${icons[roomIcons[q.mode]]}${mode.label}</div>${q.marks ? '<span>' + esc(q.marks) + ' pts' + (q.penalty ? ' · −' + esc(q.penalty) + ' incorrect' : '') + '</span>' : ''}</div>${voice ? voiceRibbon() : taskEmblem(q.mode)}${dialogue}
+        ${voice && data.transition ? '<p class="bridge">' + esc(data.transition) + '</p>' : ''}
+        <h1 id="prompt" tabindex="-1">${esc(q.text)}</h1>
+        <button type="button" id="jumpResponse">Go to answer</button>
+        ${q.minutes ? '<div class="taskInfo"><span>' + icons.ChartNoAxesColumn + esc(q.difficulty) + '</span><span>' + icons.Clock3 + esc(q.minutes) + ' min target</span>' + (data.clock?.mode === 'flexible' ? '<span>Unused time carries forward</span>' : '') + '</div>' : ''}
+        ${q.mode === 'workspace' ? benchNavigation(q) : roomGuide(q.mode)}
+        ${q.evidence ? '<blockquote>Resume · Page ' + esc(q.page) + (q.text.includes(q.evidence) ? '' : '<br>' + esc(q.evidence)) + '</blockquote>' : ''}
+        ${q.expectedOutput && q.expectedOutput !== mode.label && !defaultOutputs.has(q.expectedOutput) ? '<p>' + esc(q.expectedOutput) + '</p>' : ''}
+        ${q.mode === 'sql' ? sampleTables(q) : ''}
+        ${q.phase === 'explain' ? '<details><summary>Your submitted code</summary><pre>' + esc(q.starter) + '</pre></details>' : ''}
+      </section>
+      <section class="response" aria-label="Answer workspace" tabindex="-1">${voice ? '<div class="transcriptHead"><strong>' + icons.Mic + ' Transcript</strong><small id="wordCount">0 words</small></div>' : q.mode === 'written' ? '<div class="transcriptHead"><strong>' + icons.PenLine + ' Response</strong><small id="wordCount">0 words</small></div>' : ''}${mode.render(q)}</section>
+    </div>
+    <div class="submitRow" role="group" aria-label="Answer actions"><small id="autosave" role="status">Auto-save on</small><button id="skip">Skip</button><button id="sendAnswer" class="primary">Submit answer</button></div>`;
+  if (q.mode === 'repo') {
+    const notes = $('.response > label');
+    notes.className = 'reviewNotes';
+    notes.insertAdjacentHTML('afterbegin', icons.MessageSquare);
+    $('#answer').placeholder = 'Explain what you changed and how you would test it…';
+    $('.turnBody').append(notes);
+  }
+  $('#prompt').focus({ preventScroll: true });
+  $('#jumpResponse').onclick = () => {
+    const response = $('.turnBody > .response');
+    response.focus({ preventScroll: true });
+    response.scrollIntoView({ block: 'start' });
+  };
   const tools = document.createElement('div');
   tools.className = 'boardTools';
-  tools.innerHTML = '<small id="autosave">Auto-save on</small>';
-  view.append(tools);
+  $('.brief').append(tools);
+  if (mode.wide) {
+    const focus = action(
+      'Expand workspace',
+      () => {
+        const active = $('.turnBody').classList.toggle('expanded');
+        $('.response').scrollIntoView({ block: 'nearest' });
+        focus.textContent = active ? 'Show question' : 'Expand workspace';
+        focus.setAttribute('aria-pressed', String(active));
+      },
+      $('.submitRow'),
+    );
+    $('#skip').before(focus);
+  }
   if (q.fallback)
     action(
       'Use written backup',
@@ -307,7 +377,7 @@ function show(data) {
     );
   if (advanced(q.mode) || ['sql', 'code', 'debug', 'hybrid'].includes(q.mode)) {
     const tip = document.createElement('p');
-    view.append(tip);
+    tools.after(tip);
     const help = action(
       'Approach hint',
       async () => {
@@ -316,11 +386,13 @@ function show(data) {
           const r = await fetch('/api/workspaces/hint', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ mode: q.mode, text: q.text, step: work.hints || 0 }),
+            body: JSON.stringify({ turn, mode: q.mode, text: q.text, step: work.hints || 0 }),
           });
           if (!r.ok) throw Error();
-          tip.textContent = (await r.json()).tip;
-          work.hints = (work.hints || 0) + 1;
+          const hint = await r.json();
+          if (!tip.isConnected) return;
+          tip.textContent = hint.tip;
+          work.hints = hint.count ?? (work.hints || 0) + 1;
           keep();
         } catch {
           tip.textContent = 'Hints unavailable. Retry when online.';
@@ -330,8 +402,12 @@ function show(data) {
       tools,
     );
     help.disabled = work.hints >= 2;
+    help.insertAdjacentHTML('afterbegin', icons.Lightbulb);
   }
-  if ($('#answer') && work.answer !== undefined) $('#answer').value = work.answer;
+  if (q.mode === 'workspace') bench = mountBench(view, q, work.answer, keep);
+  else if ($('#answer') && work.answer !== undefined) $('#answer').value = work.answer;
+  mountParts();
+  countWords();
   for (const el of view.querySelectorAll('[name=selection]'))
     el.checked = work.selected?.includes(Number(el.value)) || false;
   try {
@@ -340,65 +416,44 @@ function show(data) {
     warn.textContent = 'Workspace unavailable. Retry or use an approved backup.';
   }
   view.oninput = keep;
-  if ($('#runTask'))
-    $('#runTask').onclick = () =>
-      busy(async () => {
-        $('#runOutput').textContent = '';
-        showRun(await call('practice', { session, turn, code: $('#answer').value }));
-      });
-  if ($('#listen'))
-    $('#listen').onclick = () => {
-      if (window.speechSynthesis) {
-        speechSynthesis.cancel();
-        speechSynthesis.speak(new SpeechSynthesisUtterance(q.text));
-      }
-    };
-  if ($('#mic'))
-    $('#mic').onclick = () => {
-      if (recording) {
-        recording.stop();
-        return;
-      }
-      window.speechSynthesis?.cancel();
-      const field = $('#answer'),
-        button = $('#mic');
-      const r = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
-      r.lang = 'en-IN';
-      r.continuous = true;
-      r.onresult = (e) => {
-        if (!field.isConnected) return;
-        for (let i = e.resultIndex; i < e.results.length; i++)
-          if (e.results[i].isFinal)
-            field.value = (field.value + ' ' + e.results[i][0].transcript).trim();
-        keep();
-      };
-      r.onerror = () => {
-        if (field.isConnected) {
-          $('#incomplete').checked = true;
-          keep();
-          warn.textContent =
-            'Voice interrupted. Type or retry, then clear the incomplete flag once the transcript is complete.';
-        }
-      };
-      r.onend = () => {
-        if (recording === r) recording = null;
-        button.textContent = 'Speak';
-      };
-      r.start();
-      recording = r;
-      button.textContent = 'Stop';
-    };
+  if ($('#runTask')) mountEditor(q);
+  if (voice || (bench && q.tools.includes('voice')))
+    releaseVoice = mountSpeech(q, !work.answer && !work.incomplete);
   const coaching = conversationControls(q, tools, voice, () => submit(true));
   startClock(data);
   if (local) dirtyAnswer();
   function submit(skip) {
+    if (bench && !skip) {
+      const issue = bench.issue();
+      if (issue) {
+        warn.textContent = issue;
+        warn.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+    }
+    if (!skip)
+      for (const field of view.querySelectorAll('[data-part]')) {
+        field.setCustomValidity(field.value && !field.value.trim() ? 'Enter an answer.' : '');
+        if (!field.reportValidity()) return;
+      }
+    if (
+      !skip &&
+      q.mode === 'notebook' &&
+      $('.kernelStatus')?.textContent.match(/^(Loading local Python|Running)/)
+    ) {
+      warn.textContent = 'Wait for the notebook to finish running before submitting.';
+      return;
+    }
     const { answer, selected } = readAnswer(q, skip);
     if (!skip && coaching?.(answer)) return;
     if (!skip && !answer && !selected.length) {
       warn.textContent = 'Answer the question or select Skip.';
       return;
     }
-    if (recording) recording.stop();
+    if (recording && !skip) {
+      warn.textContent = 'Stop recording and check the transcript first.';
+      return;
+    }
     busy(async () => {
       const c = timerState;
       c.submitting = true;
@@ -425,7 +480,9 @@ function show(data) {
     });
   }
   $('#sendAnswer').onclick = () => submit(false);
-  $('#skip').onclick = () => submit(true);
+  $('#skip').onclick = () => {
+    if (confirm('Skip this question? Your current answer will be discarded.')) submit(true);
+  };
 }
 openRoom().catch((e) => {
   view.textContent = 'Interview unavailable';
@@ -436,7 +493,7 @@ function readAnswer(q, skip) {
   const selected = skip
     ? []
     : [...view.querySelectorAll('[name=selection]:checked')].map((el) => Number(el.value));
-  let answer = skip ? '' : $('#answer')?.value.trim() || '';
+  let answer = skip ? '' : (bench?.read() ?? $('#answer')?.value.trim() ?? '');
   if (!skip && advanced(q.mode)) {
     const payload = {
       notes: answer,
@@ -446,7 +503,7 @@ function readAnswer(q, skip) {
           ? {
               cells: work.cells,
               csv: work.csv,
-              results: [...view.querySelectorAll('.output')].map((x) => x.innerText.slice(0, 1500)),
+              results: work.results || [],
             }
           : { nodes: work.nodes, edges: work.edges }),
     };
@@ -488,9 +545,12 @@ function conversationControls(q, tools, voice, skip) {
     }
     if (recording) recording.stop();
     message.textContent = line;
-    if (voice && window.speechSynthesis && type === 'repeat') $('#listen').click();
+    if (voice && type === 'repeat' && !recording) {
+      if (view.classList.contains('reading')) $('#listen').click();
+      $('#listen').click();
+    }
   };
-  action('Repeat', () => respond('repeat'), tools);
+  if (!voice) action('Repeat', () => respond('repeat'), tools);
   action('Clarify', () => respond('clarify'), tools);
   action('Small hint', () => respond('hint'), tools);
   const silence = setTimeout(() => {

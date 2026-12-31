@@ -81,6 +81,9 @@ export function HiringWorkshop({
               <Plus size={18} />
               {role ? 'New interview' : 'Create interview'}
             </button>
+            <a href="/flexhire-templates.html" target="_blank" rel="noopener noreferrer">
+              Try practice rooms <ArrowUpRight size={17} />
+            </a>
             <Link to="/app/templates">
               Browse templates <ArrowUpRight size={17} />
             </Link>

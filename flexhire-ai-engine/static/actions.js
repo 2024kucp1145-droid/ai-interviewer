@@ -94,6 +94,12 @@ document.onclick = async (e) => {
   if (a !== 'listen') window.speechSynthesis?.cancel();
   try {
     switch (a) {
+      case 'scenarios':
+        return pending(openScenarioBuilder, b, 'Reading brief…');
+      case 'createScenarios':
+        return pending(createScenarios, b, 'Preparing questions…');
+      case 'quality':
+        return qualityReview();
       case 'attachPDF':
         return importBrief(true);
       case 'checkJD':
@@ -270,6 +276,11 @@ document.onclick = async (e) => {
         state = undo.pop();
         $('#toast').hidden = true;
         break;
+      case 'templates':
+        return browseTemplates();
+      case 'replaceTemplate':
+        collect();
+        return browseTemplates(editor);
       case 'manual':
         return openEditor('voice');
       case 'repo':
@@ -437,6 +448,8 @@ document.onclick = async (e) => {
             const plan = await api('approve', {
               adaptive,
               hiring: state.hiring,
+              companyScenario: state.companyScenario,
+              qualityVotes: qualityVotes(),
               topicLimit: Number($('#topicLimit').value),
               timing,
               shuffle,

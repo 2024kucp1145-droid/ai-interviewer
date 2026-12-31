@@ -1,5 +1,6 @@
 import { ChevronDown, CheckCircle, BookOpen } from 'lucide-react';
 export interface FinalReport {
+  assessment?: 'studio';
   score: number | null;
   questions: {
     question: string;
@@ -11,16 +12,17 @@ export interface FinalReport {
 }
 const displayScore = (value: number | null) => (value == null ? 'Pending review' : value + '/100');
 export function CandidateScorecard({ report }: { report: FinalReport }) {
+  const label = report.assessment === 'studio' ? 'Interview review' : 'AI assessment';
   return (
     <div className="fh-report">
       <div className="fh-score-summary">
-        <span>AI assessment</span>
+        <span>{label}</span>
         {report.score == null ? (
           <span>Pending review</span>
         ) : (
           <>
             <strong className="fh-score-value">{displayScore(report.score)}</strong>
-            <meter aria-label="AI assessment score" min={0} max={100} value={report.score} />
+            <meter aria-label={label + ' score'} min={0} max={100} value={report.score} />
           </>
         )}
       </div>
@@ -38,7 +40,9 @@ export function CandidateScorecard({ report }: { report: FinalReport }) {
           </summary>
           <div>
             <h4>Your answer</h4>
-            <p className="whitespace-pre-wrap">{q.answer || 'No answer recorded.'}</p>
+            <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+              {q.answer || 'No answer recorded.'}
+            </p>
             <h4>Question score · {displayScore(q.score)}</h4>
             {q.covered.length > 0 && (
               <>

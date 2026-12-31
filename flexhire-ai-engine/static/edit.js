@@ -8,6 +8,10 @@ function openEditor(kind = 'voice', i = -1, text = '', url = '', minutes = null)
     url: url || old?.repositoryUrl || '',
   };
   editor.item.kind = kind;
+  if (!old && kind === 'voice' && !url && text) {
+    const sample = exactTemplate(text);
+    if (sample) editor.item = templateQuestion(sample, editor.item);
+  }
   if (!old && kind !== 'voice') {
     editor.item.modeOverride = true;
     editor.item.mode = kind;
@@ -89,6 +93,10 @@ function drawEditor() {
     )
     .join('');
   let html =
+    btn('replaceTemplate', 'Browse templates', 'BookOpen', 'outline') +
+    (q.source?.startsWith('Template · ')
+      ? '<p class="templateOrigin">' + esc(q.source) + ' · Review the sample before sharing.</p>'
+      : '') +
     formatControls(q) +
     field(
       'Section · optional',
@@ -138,6 +146,8 @@ function drawEditor() {
         )
         .join('') +
       '</select></label><p>Name the skill in your question.</p>';
+  const settings = html;
+  html = '';
   if (repo)
     html +=
       field(
@@ -190,7 +200,11 @@ function drawEditor() {
       '</div>';
   modal(
     (i === -1 ? 'Add' : 'Edit') + ' question ' + (i === -1 ? state.items.length + 1 : i + 1),
-    html,
+    '<div class="questionEditor"><section>' +
+      settings +
+      '</section><section>' +
+      html +
+      '</section></div>',
     btn('close', 'Cancel') + btn('saveItem', 'Save question', 'Check', 'primary'),
   );
   $('#points').oninput = () => {
@@ -217,6 +231,7 @@ async function editorAction(a, i) {
   if (a === 'analyze') {
     if (!editor.url) throw Error('Paste a public GitHub repository URL.');
     const repo = await api('repository', { text: editor.url });
+    delete q.reviewPatch;
     q.repo = repo.url;
     q.files = repo.editable || {};
     q.sourceFiles = repo.reviewed || [repo.file];
@@ -274,6 +289,8 @@ async function editorAction(a, i) {
     }
     if (q.kind !== 'repo') {
       q.repo = '';
+      delete q.reviewPatch;
+      delete q.files;
       delete q.analysis;
       delete q.repositoryUrl;
     }
@@ -329,7 +346,15 @@ function review() {
   const saved = localStorage.getItem(approvedKey);
   modal(
     'Review interview',
-    (window.websiteCall ? '<p>' + esc(setupSummary()) + '</p>' : '') +
+    (window.websiteCall && state.hiring
+      ? '<p>' +
+        esc(
+          [state.hiring.experience_required, state.hiring.skills, state.hiring.tools]
+            .filter(Boolean)
+            .join(' · '),
+        ) +
+        '</p>'
+      : '') +
       '<p>' +
       esc(state.role || 'No position yet') +
       ' · ' +
@@ -341,6 +366,7 @@ function review() {
       ' minutes · ' +
       state.items.reduce((sum, q) => sum + (q.marks || 10), 0) +
       ' points</p>' +
+      '<section id="qualityPanel"></section>' +
       (state.resume?.enabled
         ? '<p>Resume PDF required before start. Up to ' +
           state.resume.maxQuestions +
@@ -385,7 +411,7 @@ function review() {
         )
         .join('') +
       (ok
-        ? '<div class="note">Review AI wording and test outputs. Publishing opens a local candidate room, saves a separate version and downloads the interview plan as JSON.</div>'
+        ? '<div class="note">Review question wording, answer guides and test outputs before saving.</div>'
         : '<p class="danger">' +
           (!state.role
             ? 'Start by entering the role.'
@@ -404,6 +430,7 @@ function review() {
         : btn('close', 'Back to builder', 'ArrowLeft', 'primary')),
   );
   bindPolicy();
+  showQuality();
 }
 function download(json) {
   const a = document.createElement('a');

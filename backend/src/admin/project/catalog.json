@@ -1586,6 +1586,13 @@
         "how": "Allow chat to wait for the worker and fill a missing category for common sales titles on approval.",
         "check": "Verify chat timeout exceeds 60 seconds, status stays at 12 seconds and approval sends Sales & Business for QA Test Sales Manager while preserving explicit categories and unrelated roles. Record production observations separately.",
         "stage": "Pending"
+      },
+      {
+        "id": "CR08",
+        "title": "Integrated interview environments",
+        "how": "Connect the candidate room, templates and practice tools to production without replacing H17 monitoring.",
+        "check": "Exercise templates, answer persistence, scoring, fullscreen interruption and monitoring continuity. Record hosted checks separately.",
+        "stage": "Pending"
       }
     ],
     "links": []

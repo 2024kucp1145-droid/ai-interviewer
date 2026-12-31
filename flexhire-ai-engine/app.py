@@ -75,7 +75,11 @@ class Generate(BaseModel):
     kind:Literal['voice','code']='voice'
     basic:bool=False
 
-from engine import jd, resume
+from engine import jd, resume, question_quality
+
+app.post("/api/quality/outline")(question_quality.outline)
+app.post("/api/quality/generate")(question_quality.build)
+app.post("/api/quality/review")(question_quality.inspect_draft)
 
 app.post('/api/jd/analyze')(jd.analyze)
 app.post('/api/jd/questions')(jd.build)
@@ -234,11 +238,16 @@ def approve(plan:Plan):
     review.validate(plan.items)
     if plan.jd:jd.approved(plan.jd,plan.role,plan.items)
     for i,q in enumerate(plan.items,1):
+        if question_quality.SENSITIVE.search(q.text):
+            raise HTTPException(422, f"Remove personal questions unrelated to the job from Q{i}.")
         formats.validate(q)
         if q.kind=='code':
             check_cases(q.tests)
             if q.language!='javascript' or not q.starter:raise HTTPException(422,f'Check the compiler for Q{i}.')
-        if q.kind=='repo' and not re.fullmatch(r'https://github\.com/[\w.-]+/[\w.-]+/blob/[0-9a-f]{40}/[\w./-]+',q.repo):
+        if q.kind=='repo' and q.repo == 'sample:invoice':
+            if not q.files.get('src/cart.js') or (q.reviewPatch and 'subtotal + discount' not in q.files['src/cart.js']):
+                raise HTTPException(422, f'Check the invoice sample files for Q{i}.')
+        elif q.kind=='repo' and not re.fullmatch(r'https://github\.com/[\w.-]+/[\w.-]+/blob/[0-9a-f]{40}/[\w./-]+',q.repo):
             raise HTTPException(422,f'Analyze a public GitHub repository for Q{i}.')
     total=sum(q.minutes for q in plan.items)
     if plan.budget and total!=plan.budget:raise HTTPException(422,'Adjust the question times to match your total budget.')

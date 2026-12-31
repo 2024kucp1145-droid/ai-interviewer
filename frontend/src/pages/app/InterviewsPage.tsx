@@ -208,6 +208,14 @@ export function InterviewsPage() {
               Try sample prompt
             </button>
           )}
+          <a
+            className="r1-btn-secondary h-[38px] px-3 text-[13px]"
+            href="/flexhire-templates.html"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Practice rooms <ArrowRight size={16} />
+          </a>
           <button
             type="button"
             onClick={() => {

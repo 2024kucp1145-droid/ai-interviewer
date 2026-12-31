@@ -1,3 +1,5 @@
+import { studioEvaluations, studioPercentage } from '../interview/studioReport.js';
+import { withTransaction } from '../db/postgres.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,7 +13,7 @@ import { dispatch, studioRoot } from '../interview/studioWorker.js';
 import { initStudio, loadStudio, storeStudio, runSql, pool } from '../interview/studioStore.js';
 
 const planners = new Set(
-  'status draft chat parse generate catalog examples repository run proposal turn verify-code create-code followup jd/analyze jd/questions jd/map formats/recommend formats/choices formats/sql workspaces workspaces/hint resume/skills'.split(
+  'quality/outline quality/generate quality/review status draft chat parse generate catalog examples repository run proposal turn verify-code create-code followup jd/analyze jd/questions jd/map formats/recommend formats/choices formats/sql workspaces workspaces/hint resume/skills'.split(
     ' ',
   ),
 );
@@ -102,11 +104,13 @@ function assets(req, res) {
   if (!fs.existsSync(source)) return res.sendStatus(404);
   res.set('Cache-Control', 'no-store');
   res.set('X-Frame-Options', 'SAMEORIGIN');
+  res.set('Referrer-Policy', 'no-referrer');
+  res.set('X-Content-Type-Options', 'nosniff');
   res.set(
     'Content-Security-Policy',
     file === 'kernel.html'
       ? "default-src 'none'; script-src 'nonce-localKernel' blob: 'unsafe-eval'; worker-src blob:; frame-ancestors 'self'"
-      : "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'self'; base-uri 'none'",
+      : "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'",
   );
   if (!/\.(html|css|js)$/.test(file)) return res.sendFile(source, { dotfiles: 'allow' });
   let text = fs.readFileSync(source, 'utf8');
@@ -134,13 +138,8 @@ async function saveFinished(session, state) {
     candidate_verdict: 'Review required',
     recommendation: 'Pending reviewer assessment',
     summary: 'Prompt interview complete. Open Performance review for evidence and grading.',
-    question_evaluations: r.responses.map((x) => ({
-      question: x.question,
-      candidate_answer: x.answer,
-      coverage_score: null,
-      covered_points: [],
-      missing_points: [],
-    })),
+    assessment_type: 'studio',
+    question_evaluations: studioEvaluations(r.responses),
   };
   await runSql(
     session.client,
@@ -244,25 +243,36 @@ export function registerStudio(app) {
       if (!match) fail(404, 'No matching attempt.');
       const record = await loadStudio(id);
       const result = await dispatch({ path: route, scope: scope(req), state: record.state, body });
-      if (route !== 'resume/related') await storeStudio(job, id, result.state, record.version);
       if (route === 'resume/grade') {
         const grade = result.data;
-        const score = grade.maximum ? Math.round((100 * grade.score) / grade.maximum) : null;
-        const [row] = await runSql(
-          pool(),
-          "SELECT json FROM reports WHERE interview_id=? AND model='prompt_studio'",
-          [id],
-        );
-        if (row) {
+        const report = result.state.room.reports.find((r) => r.attemptId === body.attemptId);
+        if (!report) fail(404, 'No matching submission.');
+        const saveGrade = async (client) => {
+          const [row] = await runSql(
+            client,
+            "SELECT json FROM reports WHERE interview_id=? AND model='prompt_studio'",
+            [id],
+          );
+          if (!row) fail(409, 'Report not ready. Refresh and retry.');
           const summary = typeof row.json === 'string' ? JSON.parse(row.json) : row.json;
-          summary.overall_score = score;
+          summary.overall_score = grade.maximum
+            ? studioPercentage((100 * grade.score) / grade.maximum)
+            : null;
           summary.summary = 'Reviewer score saved. ' + grade.pending + ' ungraded submissions.';
-          await runSql(
-            pool(),
+          summary.assessment_type = 'studio';
+          summary.question_evaluations = studioEvaluations(report.responses, grade.outcomes);
+          await storeStudio(job, id, result.state, record.version, client);
+          const rows = await runSql(
+            client,
             "UPDATE reports SET json=? WHERE interview_id=? AND model='prompt_studio' RETURNING id",
             [JSON.stringify(summary), id],
           );
-        }
+          if (!rows.length) fail(409, 'Report changed. Refresh and retry.');
+        };
+        if (pool()) await withTransaction(saveGrade);
+        else await saveGrade(null);
+      } else if (route !== 'resume/related') {
+        await storeStudio(job, id, result.state, record.version);
       }
       res.json(result.data);
     }),
@@ -299,8 +309,29 @@ export function registerStudio(app) {
           });
           return res.json({ ...info.data, resuming: true });
         }
-        if (route === 'workspaces/hint')
-          return (await dispatch({ path: route, scope: i.id, body })).data;
+        if (route === 'workspaces/hint') {
+          const a = record?.state.attempt;
+          const question = a?.queue?.[a.index];
+          if (
+            !question ||
+            a.ready !== a.turn ||
+            body?.turn !== a.turn ||
+            !['repo', 'sql', 'whiteboard', 'notebook', 'code', 'debug', 'hybrid'].includes(
+              question.mode,
+            )
+          )
+            fail(409, 'Open an active task to request a hint.');
+          const step = a.hintUsage?.turn === a.turn ? a.hintUsage.count : 0;
+          if (step >= 2) fail(429, 'Both hints have been used.');
+          const hint = await dispatch({
+            path: route,
+            scope: i.id,
+            body: { mode: question.mode, text: question.text, step },
+          });
+          a.hintUsage = { turn: a.turn, count: step + 1 };
+          await storeStudio(i.job_id, i.id, record.state, record.version, client);
+          return { ...hint.data, count: step + 1 };
+        }
         const result = await dispatch({
           path: 'candidate/' + action,
           scope: i.id,
@@ -310,6 +341,11 @@ export function registerStudio(app) {
         if (result.state.attempt && action !== 'website' && action !== 'practice') {
           await storeStudio(i.job_id, i.id, result.state, record?.version, client);
           if (result.state.attempt.done) await saveFinished(session, result.state);
+        }
+        if (action === 'ready' && result.data.question) {
+          const usage = result.state.attempt?.hintUsage;
+          result.data.hintsUsed = usage?.turn === result.data.turn ? usage.count : 0;
+          result.data.draftScope = crypto.createHash('sha256').update(i.id).digest('hex');
         }
         return result.data;
       });
