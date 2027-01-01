@@ -10,10 +10,8 @@ export async function channels() {
     env.NODE_ENV !== 'test' &&
     (!env.VERCEL || env.VERCEL_ENV === 'production');
   return {
-    email:
-      enabled &&
-      Boolean(env.INCIDENT_ALERT_EMAIL) &&
-      ['smtp', 'resend'].includes(getEmailConfig().provider),
+    // Incident email alerts disabled to preserve transactional email quota; Telegram & Admin Incident Center remain active.
+    email: false,
     telegram: enabled && Boolean(await telegramTarget()),
   };
 }
