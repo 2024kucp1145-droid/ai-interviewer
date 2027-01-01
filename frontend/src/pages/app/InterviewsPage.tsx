@@ -26,7 +26,7 @@ import { ShareJobModal } from '@/components/app/interviews/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import { ROLE_CATEGORIES } from '@/data/roleCatalog';
-import { apiFetch, authorizedDownload } from '@/lib/api';
+import { apiFetch, dashboardRead, authorizedDownload } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 import type { JobRecord } from '@/types/app';
 
@@ -105,10 +105,10 @@ export function InterviewsPage() {
     return () => window.clearTimeout(timer);
   }, [hiringNotice]);
 
-  const loadJobs = () => {
+  const readJobs = (fresh: boolean) => {
     setLoadError('');
     setLoading(true);
-    apiFetch<JobRecord[]>('/jobs')
+    dashboardRead<JobRecord[]>('/jobs', fresh)
       .then((res) => setJobs(Array.isArray(res) ? res : []))
       .catch((err) =>
         setLoadError(err instanceof Error ? err.message : 'Unable to load data. Please retry.'),
@@ -116,8 +116,9 @@ export function InterviewsPage() {
       .finally(() => setLoading(false));
   };
 
+  const loadJobs = () => readJobs(true);
   useEffect(() => {
-    loadJobs();
+    readJobs(false);
   }, []);
 
   const filteredJobs = useMemo(() => {
