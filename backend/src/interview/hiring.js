@@ -50,13 +50,31 @@ export async function changeHiring(req, res) {
   }
 }
 
+async function readHiringRow(jobId) {
+  if (!isPostgresConfigured()) {
+    return db.prepare('SELECT hiring_closed FROM jobs WHERE id=?').get(jobId);
+  }
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await ensureColumn();
+      return await pgQueryOne('SELECT hiring_closed FROM jobs WHERE id=$1', [jobId]);
+    } catch (err) {
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 250));
+        continue;
+      }
+      const localRow = db.prepare('SELECT hiring_closed FROM jobs WHERE id=?').get(jobId);
+      if (localRow) return localRow;
+      throw err;
+    }
+  }
+  return null;
+}
+
 export async function hiringBlocked(res, jobId) {
   res.set('Cache-Control', 'no-store');
   try {
-    await ensureColumn();
-    const row = isPostgresConfigured()
-      ? await pgQueryOne('SELECT hiring_closed FROM jobs WHERE id=$1', [jobId])
-      : db.prepare('SELECT hiring_closed FROM jobs WHERE id=?').get(jobId);
+    const row = await readHiringRow(jobId);
     if (!row) {
       res.status(404).json({ error: 'Interview unavailable.' });
       return true;
