@@ -59,6 +59,44 @@ PROBES={
 }
 
 
+def clarification(a, detail, answer, angle):
+    previous = [t.get("probe","") for t in a["memory"]["turns"][:-1]]
+    concrete = len(answer.split()) >= 25 or re.search(r"\d+|for example|for instance|jaise",answer,re.I)
+    if not concrete and not any("one concrete example" in p for p in previous):
+        return f'Could you give one concrete example of what you meant by “{detail}”?'
+    gaps = {
+        "verification": r"\b(measured|verified|tested|benchmarked|regression test|compared)\b",
+        "tradeoff": r"\b(but|instead|versus|trade.?off|alternative|however|rather than)\b",
+        "failure": r"\b(rollback|failover|recover|fallback)\b",
+        "scale": r"\b(tenfold|10x|at scale|larger scale)\b",
+    }
+    for key in dict.fromkeys([angle, *gaps]):
+        if key not in gaps or re.search(gaps[key],answer,re.I):
+            continue
+        if not any(PROBES[key] in p for p in previous):
+            return f'You mentioned “{detail}”. '+PROBES[key]
+    return None
+
+
+def review_probe(a,q,source,answer,model,unsafe):
+    row=a["memory"]["turns"][-1]
+    if not (a["adaptive"] and a["ai"] and row.get("eligible")) or len(answer.split())<5:
+        return
+    first=a["firstAnswer"]
+    if unsafe.search(first) or unsafe.search(answer) or unsafe.search(source.text):
+        return
+    payload=dict(questionId=q["questionId"], evidenceId=row["ref"], question=source.text[:1500],
+                 firstAnswer=first[:1600], followUp=q["text"][:500], answer=answer[:1600],
+                 criteria=performance.criteria(source),previous=[],secondsRemaining=int(timing.remaining(a)))
+    try:
+        review=model("assessment",payload,Assessment)
+    except (TimeoutError,ValueError):
+        return
+    if (review and review.questionId==q["questionId"] and review.evidenceId==row["ref"]
+            and review.outcome not in ("unclear","conflict")):
+        row["findings"]=performance.grounded(review.findings,answer[:1600],unsafe)
+
+
 def evaluate(a,q,source,answer,model,unsafe):
     if not a["adaptive"] or not a["ai"]:return None,"Standard interview"
     if q.get("phase") or q.get("originalMode") or q["mode"] not in ("voice","written"):return None,"Recruiter review"
@@ -98,8 +136,9 @@ def evaluate(a,q,source,answer,model,unsafe):
         prompt=f'Earlier you mentioned “{prior}”, and now “{detail}”. Were these different situations?'
         reason="Possible inconsistency · clarify without penalty"
     elif review.outcome in ("partial","unclear"):
-        prompt=f'Could you give one concrete example of what you meant by “{detail}”?'
-        reason="Partial evidence · simpler clarification"
+        prompt=clarification(a,detail,answer,review.angle)
+        if not prompt:return None,"No new clarification needed"
+        reason="Partial evidence · targeted clarification"
     elif review.angle in PROBES:
         covered={"tradeoff":r"trade.?off|instead of|versus|alternative|rather than",
                  "scale":r"at scale|tenfold|larger scale|10x",

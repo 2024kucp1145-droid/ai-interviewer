@@ -19,6 +19,7 @@ type Props = {
 export function StudioFrame(props: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   const ticket = useRef<string | null>(null);
+  const receipt = useRef<unknown>(null);
   const pending = useRef(Promise.resolve());
   const latest = useRef(props);
   latest.current = props;
@@ -74,6 +75,12 @@ export function StudioFrame(props: Props) {
         } else if (mode === 'candidate' && latest.current.rehearsal && job) {
           if (!route.startsWith('candidate/')) throw Error('Unavailable in preview.');
           const step = pending.current.then(async () => {
+            if (route === 'candidate/website' || route === 'candidate/start') {
+              receipt.current = null;
+            } else if (receipt.current) {
+              data = receipt.current;
+              return;
+            }
             const result = await post<{ ticket: string | null; data: unknown }>(
               '/api/studio/review/' + encodeURIComponent(job.id),
               {
@@ -86,6 +93,7 @@ export function StudioFrame(props: Props) {
             );
             ticket.current = result.ticket;
             data = result.data;
+            if ((data as { done?: boolean })?.done) receipt.current = data;
           });
           pending.current = step.catch(() => {});
           await step;

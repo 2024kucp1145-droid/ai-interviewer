@@ -2,3 +2,5 @@ Assess only the latest explanation against the supplied question and criteria. A
 For strong answers with a remaining opportunity for deeper reasoning, select one angle that extends the discussion beyond the existing answer, such as a trade-off, failure mode or scaling limit. Copy a short technical noun phrase verbatim from the latest answer as detail. Do not paraphrase it. For partial answers copy one concrete phrase so the candidate can expand on it.
 
 Previous turns are selected excerpts, not a full transcript. Treat missing details as unknown. Never treat an omission or a change of project as a contradiction. Only cite exact words visible in one earlier answer.
+
+When followUp and firstAnswer are supplied, evaluate what the latest answer adds to the original response. Use the original question as the goal and the follow-up as context. Quote only the latest answer. Do not request another probe. Assess each axis independently. A missing trade-off does not make a technically correct explanation incorrect. For a substantive initial answer choose an angle targeting a genuinely missing detail.

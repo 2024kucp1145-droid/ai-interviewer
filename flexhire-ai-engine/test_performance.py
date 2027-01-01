@@ -129,7 +129,8 @@ def test_adaptive_limit(monkeypatch):
     send("answer",1,answer="I checked the new plan.")
     send("ready",2)
     send("answer",2,answer="The SQL index helped us measure performance")
-    assert len(calls)==2 and reports()[0]["responses"][-1]["route"] in ("Topic depth limit","Claim already probed")
+    assert len(calls)==3 and sum("followUp" in p for p in calls)==1
+    assert reports()[0]["responses"][-1]["route"] in ("Topic depth limit","Claim already probed")
 
 
 def test_incomplete_no_model(monkeypatch):
@@ -154,3 +155,35 @@ def test_related_requires_key():
     assert post("resume/related",**auth,key="wrong").status_code==403
     result=post("resume/related",**auth,key=plan["reportKey"]).json()
     assert result==[dict(id=b["id"],text=b["text"])]
+
+
+def test_two_specific_probes_and_updated_evidence(monkeypatch):
+    monkeypatch.setattr(resume,"provider",lambda:"Mock")
+    calls=[]
+    def model(name,p,schema):
+        calls.append(p)
+        follow="followUp" in p
+        return schema(questionId=p["questionId"],evidenceId=p["evidenceId"],outcome="partial",
+                      detail="SQL index" if "SQL index" in p["answer"] else "query latency",
+                      prior="",angle="verification",findings=[
+                      dict(axis="Correctness",rating="Met" if follow else "Partial",quote=p["answer"])])
+    monkeypatch.setattr(resume,"model",model)
+    send,reports,_=launch(True)
+    send("ready")
+    initial="I added a SQL index on 50000 orders for faster lookups."
+    send("answer",answer=initial)
+    first=send("ready",1).json()["question"]["text"]
+    assert "SQL index" in first and "result" in first
+    send("answer",1,answer="I checked the plan and confirmed an index scan.")
+    assert calls[-1]["firstAnswer"]==initial
+    send("ready",2)
+    send("answer",2,answer="I tracked query latency for 100 searches at peak load.")
+    second=send("ready",3).json()["question"]["text"]
+    assert "query latency" in second and "result" not in second
+    send("answer",3,answer="My second example covers the extra writes.",incomplete=True)
+    assert len(calls)==3
+    report=reports()[0]
+    first_axis=report["performance"]["criteria"][0]
+    assert first_axis["refs"]==["T1","T2"]
+    assert "Partial" in first_axis["reason"] and "Met" in first_axis["reason"]
+    assert len(report["responses"])==2

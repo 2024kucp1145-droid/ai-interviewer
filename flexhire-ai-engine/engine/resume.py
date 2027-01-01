@@ -568,6 +568,13 @@ def process_answer(req,a,room,q,source):
                 t["ai"]+=after-before
                 t.update(last=after,gapPaid=0.)
     elif q.get("phase")=="probe":
+        before=timing.now()
+        try:
+            controller.review_probe(a,q,source,req.answer,model,UNSAFE)
+        finally:
+            after=timing.now()
+            t["ai"]+=after-before
+            t.update(last=after,gapPaid=0.)
         req.answer=a.pop("firstAnswer")+"\n\nFollow-up: "+q["text"]+"\nResponse: "+(req.answer.strip() or "Skipped")
         route="Probe completed · return to approved plan"
         t["turnStart"]=t["slot"]

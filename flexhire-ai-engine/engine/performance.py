@@ -105,6 +105,13 @@ def observation(axis, rows):
     else:
         usable=[r for r in usable if r["mode"] in ("voice","written","roleplay","email","custom","workspace","repo","notebook","whiteboard")]
     if not usable:return "Insufficient evidence","No explanation submitted.",[]
+    probes=[r for r in usable if r.get("phase")=="probe"]
+    if probes:
+        evidence=[r for r in usable if r.get("findings",{}).get(axis)]
+        if not probes[-1].get("findings",{}).get(axis):
+            return "Review","Compare the initial answer and clarification together.",[r["ref"] for r in usable]
+        notes=[r["ref"]+" · "+r["findings"][axis]["rating"]+" · “"+r["findings"][axis]["quote"]+"”" for r in evidence]
+        return "Review","Provisional · "+" / ".join(notes),[r["ref"] for r in evidence]
     finding=base.get("findings",{}).get(axis)
     if finding:
         return "Review","Provisional · "+finding["rating"]+" · compare with criterion: “"+finding["quote"]+"”",[base["ref"]]

@@ -187,6 +187,14 @@ async function advance(state, backup = false) {
     show(data);
   } catch (error) {
     warn.textContent = error.message;
+    if (info?.rehearsal && error.message === 'Restart this preview.') {
+      view.innerHTML = '<button id="retry">Restart preview</button>';
+      $('#retry').onclick = () => {
+        sessionStorage.removeItem(resumeKey);
+        busy(openRoom);
+      };
+      return;
+    }
     view.innerHTML = '<button id="retry">Retry opening question</button>';
     $('#retry').onclick = () => busy(() => advance(state));
   }
