@@ -85,7 +85,8 @@ export async function testLoginHistory({ call, db, email, token }) {
       const { allowed } = await import('../backend/src/admin/adminAccess.js');
       for (const method of ['PATCH', 'POST', 'DELETE', 'PUT'])
         assert.equal(allowed(permission, '/project-tree', method), false);
-      await call(url, 403, null, session);
+      await call(url, 200, null, session);
+      await call('/api/admin/orders', 403, null, session);
       await call('/api/admin/auth/logout', 200, {}, session);
       await call(tree, 403, null, session);
     }

@@ -167,11 +167,9 @@ export function useAdminConsole() {
         setTab(
           new URLSearchParams(location.search).get('tab') === 'tree'
             ? 'tree'
-            : user.permission === 'owner'
-              ? openIncidents
-                ? 'incidents'
-                : 'overview'
-              : 'cms',
+            : openIncidents
+              ? 'incidents'
+              : 'overview',
         );
         if (user?.role !== 'superadmin') throw new Error('Invalid administrator session.');
         setAdminUser(user);

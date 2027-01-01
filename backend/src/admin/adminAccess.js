@@ -70,24 +70,22 @@ export async function permissionFor(claims) {
   return grant.permission;
 }
 
+const REVENUE_ROUTES = new Set([
+  '/orders',
+  '/orders/:id/mark-paid',
+  '/coupons',
+  '/coupons/:code',
+  '/plans',
+  '/plans/reset',
+  '/subscriptions',
+  '/server/test-payment',
+]);
+
 export function allowed(permission, route, method) {
   if (permission === 'owner') return true;
   if (!teamRole(permission)) return false;
-  if (
-    permission === 'administrator' &&
-    ((route === '/support' && method === 'GET') || (route === '/support/:id' && method === 'PATCH'))
-  )
-    return true;
-  if (route === '/project-tree/handoffs' && method === 'POST') return true;
-  if (route === '/project-tree' && method === 'GET') return true;
-  if (['/auth/me', '/auth/logout'].includes(route)) return true;
-  if (route === '/main-pages' && method === 'PUT') return true;
-  if (['/pages', '/pages/:id', '/resources', '/resources/:id'].includes(route)) return true;
-  return (
-    permission === 'administrator' &&
-    method === 'GET' &&
-    ['/users', '/orders', '/coupons'].includes(route)
-  );
+  if (route === '/project-tree' && method !== 'GET') return false;
+  return !REVENUE_ROUTES.has(route);
 }
 
 function handle(action) {

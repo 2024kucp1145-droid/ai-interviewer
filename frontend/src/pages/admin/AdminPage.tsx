@@ -98,14 +98,7 @@ export function AdminPage() {
     { id: 'incidents', label: 'Incidents', icon: ShieldAlert },
     { id: 'system', label: 'System', icon: Server },
   ];
-  const TABS = allTabs.filter(
-    (item) =>
-      isOwner ||
-      item.id === 'cms' ||
-      item.id === 'tree' ||
-      (adminUser?.permission === 'administrator' &&
-        ['users', 'billing', 'support'].includes(item.id)),
-  );
+  const TABS = allTabs.filter((item) => isOwner || item.id !== 'billing');
 
   return (
     <div className="fh-admin flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)]">
