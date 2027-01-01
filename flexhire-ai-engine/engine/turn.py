@@ -206,9 +206,8 @@ def exercise(mode,t,previous,llm,level,old=""):
     if llm and mode in ("sql","notebook","whiteboard"):
         return routing.generated_exercise(mode,t,previous,llm,level,old)
     if mode=="code" and llm is generate and not coding(t.message,strict=True):
-        from engine.extras import Prompt, create_code
-        request=f"{t.role} {level} JavaScript task. {t.message[:750]} Original: {old[:240]} Avoid: {str(previous[-2:])[:180]}"
-        task=create_code(Prompt(text=request))
+        from engine.extras import coding_brief, create_code
+        task=create_code(coding_brief(t.role,level,t.message,previous,old))
         return dict(**task,mode="code",modeOverride=True,kind="code",source="AI",language="javascript",
                     starter="function solve(input) {\n  \n}")
     return routing.practical(mode,t.message,previous)
@@ -588,9 +587,8 @@ def handle_message(original, llm=None):
                     entries.extend(dict(**q.model_dump(),source="AI") for q in batch)
                 for i in range(op.codingCount):
                     if not offline and llm is None and not coding(t.message,i,strict=True):
-                        from engine.extras import Prompt, create_code
-                        request=f"{t.role} {mix[len(entries)]} programming task {i+1} of {op.codingCount}. {t.message[:600]} {op.text[:200]}. Avoid these: {str(previous[-2:])[:300]}"
-                        task=create_code(Prompt(text=request))
+                        from engine.extras import coding_brief, create_code
+                        task=create_code(coding_brief(t.role,mix[len(entries)],t.message,previous))
                         if duplicate(task["text"],previous):
                             continue
                         previous.append(task["text"])

@@ -115,10 +115,37 @@ def model(name, data, schema):
         raise HTTPException(422,str(e) if type(e) is ValueError else "Invalid AI output. Retry with a more specific description.")
 
 
+def coding_brief(role, level, message, previous, original=""):
+    """Keep unrelated sections of a mixed interview out of the coding subtask."""
+    brief = message.partition("Brief: ")[2] or message
+    sections = re.split(r"[;\n]|[.!?]\s+|,\s+|\s+(?:and|aur)\s+(?=\d+|one |two |three |five )", brief, flags=re.I)
+    details = []
+    for part in sections:
+        part = re.sub(r"^.*?\b(?:coding (?:problem|question|task)|dsa question)\s+(?:on|about|using|to)\s+", "", part, flags=re.I)
+        if re.search(r"\b(?:interview|mcqs?|multiple choice|verbal|spoken|follow[- ]?ups?|questions?|minutes?|mins?)\b",part,re.I):
+            continue
+        if part.strip():
+            details.append(part.strip())
+    return Prompt(text=(f"Write one standalone {level} JavaScript algorithm task for {role}. "
+                        f"Topic context: {'; '.join(details)[:600]}. Original task: {original[:200]}. "
+                        f"Avoid repeating: {str(previous[-2:])[:180]}. Return only this task.")[:1500])
+
+
+def single_task(text):
+    return not re.search(
+        r"\b(?:interview (?:draft|plan|outline|schedule|structure)|mcqs?|multiple[- ]choice|"
+        r"(?:verbal|spoken) questions?|follow[-‑ ]?ups?|answer key|correct answer|"
+        r"reference solution)\b|\bfunction\s+solve\s*\([^)]*\)\s*\{|\bsolution\s*:",
+        text, re.I)
+
+
 def create_code(prompt: Prompt):
     feedback=""
     for attempt in range(2):
         task=model("coding",dict(request=prompt.text,feedback=feedback),Created)
+        if not single_task(task.text):
+            feedback="Return one standalone coding problem. Exclude other sections, instructions and answers."
+            continue
         if len(task.tests)<5:
             feedback="Include at least five unique cases."
             continue

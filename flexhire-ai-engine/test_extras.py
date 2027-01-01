@@ -27,6 +27,16 @@ def test_isolated_runner_with_only_packaged_dependencies():
     result = subprocess.run(command,input=json.dumps(payload).encode(),capture_output=True,timeout=6)
     assert result.returncode == 0 and json.loads(result.stdout)[0]["ok"]
 
+def test_coding_request_isolated_from_other_sections():
+    prompt=extras.coding_brief("MERN Stack Developer","easy",
+        "Create a new interview for MERN. Brief: Include one coding problem on arrays, five MCQs and two verbal questions. Ask follow-up questions.",[])
+    assert "arrays" in prompt.text
+    assert all(word not in prompt.text for word in ("MCQ","verbal","interview","follow-up"))
+    for bad in ["Interview Draft (30 minutes)", "Verbal Question (2 min)", "MCQ 1",
+                "Answer key: A", "function solve(x) { return x; }"]:
+        assert not extras.single_task(bad)
+    assert extras.single_task("Return the sum of the input array. Input [2,3], output 5.")
+
 def test_grade():
     assert levels(10,"mix").count("hard")==2
     assert similar("Explain database indexes",["What is database indexes?"])
