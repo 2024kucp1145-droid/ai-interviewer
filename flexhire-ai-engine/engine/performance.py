@@ -9,6 +9,12 @@ RATINGS = ("Met", "Partial", "Needs work", "Review", "Insufficient evidence")
 
 
 def criteria(q):
+    if q.kind=="voice" and not q.expectedPoints:
+        return {
+            "Correctness": "Answer the actual question accurately. A concise direct answer is sufficient for a factual question.",
+            "Reasoning": "Only when requested, explain how or why the answer works.",
+            "Trade-offs": "Only when requested, compare alternatives, costs or limitations."
+        }
     points = [p["criterion"] for p in grading(q.model_dump())["rubric"]]
     return {
         "Correctness": "Address the approved requirements: " + " / ".join(points),

@@ -65,6 +65,20 @@
         "check": "Proposed p95 targets in seconds are save under 1, sound under 2, report under 15. No dropped answers or double debits.",
         "stage": "Pending",
         "dependsOn": ["8.4", "V15"]
+      },
+      {
+        "id": "Q9",
+        "title": "Benchmark objective interview scoring",
+        "how": "Compare candidate verdicts with synthetic answer keys and independently calculated JavaScript results.",
+        "check": "More than 90% agreement per objective category across at least 1000 cases. Report subjective evidence separately.",
+        "stage": "Pending"
+      },
+      {
+        "id": "Q10",
+        "title": "Open the next workspace with the answer receipt",
+        "how": "Return only the authorized next turn after accepting a submission. Check retries, clock and candidate privacy.",
+        "check": "One request for each normal transition, no duplicate advancement, and live timed candidate preview on a saved plan. Report actual latency separately.",
+        "stage": "Pending"
       }
     ],
     "links": []

@@ -334,7 +334,7 @@ try {
   async function enter(action, body) {
     const response = await request(
       '/api/studio/candidate',
-      { route: 'candidate/' + action, body, token: handle },
+      { route: 'candidate/' + action, body, token: handle, openNext: true },
       200,
       '',
     );
@@ -346,14 +346,23 @@ try {
   }
   assert.equal((await enter('website', null)).count, 6);
   await enter('start', { useAI: false });
+  let workspace = await enter('ready', { turn: 0, session: 'website' });
   for (let turn = 0; turn < 6; turn++) {
-    assert.equal((await enter('ready', { turn, session: 'website' })).question.text, prompts[turn]);
-    const submitted = await enter('answer', {
+    assert.equal(workspace.question.text, prompts[turn]);
+    assert.equal(workspace.turn, turn);
+    assert.ok(workspace.clock.remaining > 0 && workspace.draftScope);
+    const payload = {
       turn,
       answer: 'I would reproduce the issue and measure the change.',
       eventId: 'answer-' + turn,
-    });
-    assert.equal(Boolean(submitted.done), turn === 5);
+    };
+    workspace = await enter('answer', payload);
+    if (turn === 0) {
+      const replay = await enter('answer', payload);
+      assert.equal(replay.turn, 1);
+      assert.equal(replay.question.text, prompts[1]);
+    }
+    assert.equal(Boolean(workspace.done), turn === 5);
   }
   console.log('AQ2 six-question save, reload, organization boundary and candidate privacy passed');
   if (process.env.TEST_CHAT === '1') {

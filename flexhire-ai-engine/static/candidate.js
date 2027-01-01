@@ -178,7 +178,7 @@ async function advance(state, backup = false) {
   stopClock();
   view.inert = false;
   view.oninput = null;
-  if (state.done) return show(state);
+  if (state.done || (state.question && state.clock)) return show(state);
   view.innerHTML = '<p role="status">Preparing the next workspace…</p>';
   try {
     await new Promise((resolve) => requestAnimationFrame(() => resolve()));
@@ -505,6 +505,7 @@ function show(data) {
     busy(async () => {
       const c = timerState;
       c.submitting = true;
+      const submittedAt = performance.now();
       $('#timerNotice').textContent = 'Reviewing your answer…';
       let result;
       try {
@@ -525,6 +526,12 @@ function show(data) {
       sessionStorage.removeItem(draftKey);
       draftKey = '';
       await advance(result);
+      if (info.rehearsal && timerState && timerState !== c) {
+        const elapsed = Math.round(performance.now() - submittedAt);
+        const timing = document.createElement('small');
+        timing.textContent = 'Preview · Next question ready in ' + elapsed + ' ms';
+        $('#step').append(document.createElement('br'), timing);
+      }
     });
   }
   $('#sendAnswer').onclick = () => submit(false);

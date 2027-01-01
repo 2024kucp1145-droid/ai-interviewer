@@ -15,6 +15,7 @@ import { commitCompletion } from '../interview/completion.js';
 import {
   studioWrite,
   initStudio,
+  loadOwnedPlan,
   loadStudio,
   storeStudio,
   runSql,
@@ -220,16 +221,19 @@ export function registerStudio(app) {
       )
         fail(404, 'Unknown action.');
       await initStudio();
-      const [owned] = await runSql(
-        pool(),
-        'SELECT id FROM jobs WHERE id=? AND org_id=? AND question_mode=?',
-        [job, req.user.org_id, 'prompt_studio'],
-      );
+      const plan = route === 'rehearse' ? await loadOwnedPlan(job, req.user.org_id) : null;
+      const [owned] =
+        route === 'rehearse'
+          ? [plan]
+          : await runSql(
+              pool(),
+              'SELECT id FROM jobs WHERE id=? AND org_id=? AND question_mode=?',
+              [job, req.user.org_id, 'prompt_studio'],
+            );
       if (!owned) fail(404, 'Interview unavailable.');
       if (route === 'rehearse') {
         const { action, ticket } = req.body;
         if (!choices.has(action) && action !== 'website') fail(404, 'Unknown preview action.');
-        const plan = await loadStudio(job);
         if (!plan || typeof req.body.tab !== 'string') fail(404, 'Preview unavailable.');
         // Only the recruiter tab holds this short-lived attempt. Never write candidate records.
         const owner = scope(req);
@@ -256,13 +260,14 @@ export function registerStudio(app) {
         const result = await dispatch({
           path: 'candidate/' + action,
           scope: owner,
+          openNext: action === 'answer' && req.body.openNext === true,
           state,
           body: action === 'website' ? null : body,
         });
         const { attempt, offset, room } = result.state;
         const data = result.data;
         if (action === 'website') data.rehearsal = true;
-        if (action === 'ready') data.draftScope = owner;
+        if (data.question) data.draftScope = owner;
         if (attempt?.done) {
           const report = room.reports.at(-1);
           data.rehearsalReport = {
@@ -406,6 +411,7 @@ export function registerStudio(app) {
         const result = await dispatch({
           path: 'candidate/' + action,
           scope: i.id,
+          openNext: action === 'answer' && req.body.openNext === true,
           body: action === 'website' ? null : body || {},
           state: plan.state,
         });
@@ -413,7 +419,7 @@ export function registerStudio(app) {
           if (result.state.attempt.done) await saveFinished(session, result.state, record?.version);
           else await storeStudio(i.job_id, i.id, result.state, record?.version, client);
         }
-        if (action === 'ready' && result.data.question) {
+        if (result.data.question) {
           const usage = result.state.attempt?.hintUsage;
           result.data.hintsUsed = usage?.turn === result.data.turn ? usage.count : 0;
           result.data.draftScope = crypto.createHash('sha256').update(i.id).digest('hex');

@@ -59,7 +59,12 @@ function tick(c) {
       $('#timerNotice').textContent = 'Time reached. Checking the last saved answer…';
     }
   }
-  if (!c.polling && performance.now() - c.pollAt > (c.frozen ? 900 : 3000)) pollClock(c);
+  if (
+    !c.polling &&
+    !c.saving &&
+    performance.now() - c.pollAt > (c.frozen ? 900 : c.clock.heartbeatMs || 3000)
+  )
+    pollClock(c);
 }
 async function pollClock(c) {
   if (c !== timerState || c.polling || c.submitting) return;

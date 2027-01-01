@@ -106,6 +106,7 @@ def status(a):
     return dict(mode=t["mode"],section=q["section"],remaining=max(0,remaining(a)),
                 totalRemaining=max(0,t["total"]-t["spent"]),closing=t["closing"],
                 graceUsed=round(t["credit"],1),aiSeconds=round(t["ai"],1),
+                heartbeatMs=3000 if t["grace"] else 12000,
                 allocated=round(t["limit"]-t["slot"],1),revision=a["revision"])
 
 

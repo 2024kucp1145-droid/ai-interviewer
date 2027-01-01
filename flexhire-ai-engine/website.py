@@ -77,6 +77,20 @@ async def dispatch(packet):
         res=await (client.get(url) if body is None else client.post(url,json=body,headers=headers))
     data=res.json()
     if res.is_error:return dict(status=res.status_code,data=data)
+    # Advance within the same authenticated snapshot. Never disclose the next
+    # workspace until the previous answer has been validated and accepted.
+    if (packet.get("openNext") and path=="candidate/answer" and snapshot
+            and data.get("awaitingReady")):
+        live=resume.attempts[body["session"]]
+        if not live["done"] and live["turn"]==data["turn"]:
+            try:
+                data=resume.ready(resume.Ready(session=body["session"],turn=data["turn"]))
+            except HTTPException:
+                # Keep the accepted answer. The normal ready UI can retry.
+                pass
+        else:
+            # A delayed replay must never re-open an already answered turn.
+            data=resume.current(live)
     if path=="approve":
         room=resume.rooms[data.pop("candidateRoom")]
         data.pop("reportKey")

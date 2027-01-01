@@ -39,6 +39,17 @@ export async function runSql(client, sql, args) {
 export const pool = () => (isPostgresConfigured() ? getPostgresPool() : null);
 export async function loadStudio(id, client = pool()) {
   const [row] = await runSql(client, 'SELECT version,payload FROM studio_records WHERE id=?', [id]);
+  return decodeRecord(id, row);
+}
+export async function loadOwnedPlan(job, org) {
+  const [row] = await runSql(
+    pool(),
+    'SELECT s.version,s.payload FROM studio_records s JOIN jobs j ON j.id=s.job_id WHERE s.id=j.id AND j.id=? AND j.org_id=? AND j.question_mode=?',
+    [job, org, 'prompt_studio'],
+  );
+  return decodeRecord(job, row);
+}
+function decodeRecord(id, row) {
   if (!row) return null;
   const record = JSON.parse(decryptApiKey(row.payload));
   if (record.id !== id) throw Error('Invalid studio record');

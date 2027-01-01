@@ -74,25 +74,31 @@ export function StudioFrame(props: Props) {
           };
         } else if (mode === 'candidate' && latest.current.rehearsal && job) {
           if (!route.startsWith('candidate/')) throw Error('Unavailable in preview.');
-          const step = pending.current.then(async () => {
+          // Preview checkpoints and heartbeats are stateless. A full answer
+          // supersedes them and must not wait for a slow heartbeat.
+          const answering = route === 'candidate/answer';
+          const step = (answering ? Promise.resolve() : pending.current).then(async () => {
             if (route === 'candidate/website' || route === 'candidate/start') {
               receipt.current = null;
             } else if (receipt.current) {
               data = receipt.current;
               return;
             }
+            const sentTicket = ticket.current;
             const result = await post<{ ticket: string | null; data: unknown }>(
               '/api/studio/review/' + encodeURIComponent(job.id),
               {
                 route: 'rehearse',
                 action: route.slice(10),
+                openNext: answering,
                 tab,
                 body,
                 ticket: ticket.current,
               },
             );
-            ticket.current = result.ticket;
             data = result.data;
+            if (!answering && ticket.current !== sentTicket) return;
+            ticket.current = result.ticket;
             if ((data as { done?: boolean })?.done) receipt.current = data;
           });
           pending.current = step.catch(() => {});
@@ -108,7 +114,12 @@ export function StudioFrame(props: Props) {
             ].includes(route)
           )
             throw Error('Resume in fullscreen to continue.');
-          data = await post('/api/studio/candidate', { route, body, token });
+          data = await post('/api/studio/candidate', {
+            route,
+            body,
+            token,
+            openNext: route === 'candidate/answer',
+          });
           if ((data as { done?: boolean })?.done) onDone?.();
         } else if (mode === 'reports' && job) {
           data = await post('/api/studio/review/' + encodeURIComponent(job.id), {

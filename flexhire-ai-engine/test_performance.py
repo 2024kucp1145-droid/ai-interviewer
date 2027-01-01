@@ -5,6 +5,15 @@ from test_controller import launch
 from test_formats import post, question, publish
 
 
+def test_criteria_respect_question_and_explicit_requirements():
+    from app import Question
+    q=Question(id="q",text="What does HTTP 404 mean?",kind="voice",minutes=2,difficulty="easy")
+    rubric=performance.criteria(q)
+    assert "trade-off" not in rubric["Correctness"] and "Only when requested" in rubric["Trade-offs"]
+    q.expectedPoints=["Compare both possible deployment choices"]
+    assert q.expectedPoints[0] in performance.criteria(q)["Correctness"]
+
+
 def simulate(monkeypatch, mode):
     calls=[]
     def model(name,p,schema):
