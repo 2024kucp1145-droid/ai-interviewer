@@ -139,47 +139,12 @@ export function useInterviewRoom(
       callbacks.current.onWarning(reason);
       setGate('interrupted');
     };
-    const captureEscape = () => {
-      // Some browsers consume Escape. Never infer a keypress from fullscreenchange.
-      void keyboard()
-        ?.lock?.(['Escape'])
-        .then(() => {
-          if (disposed || !inRoom()) keyboard()?.unlock?.();
-        })
-        .catch(() => {});
-    };
     const fullscreen = () => {
       if (ending.current) return;
-      if (inRoom()) {
-        if (!pending.current) {
-          interrupted.current = false;
-          setGate(null);
-        }
-        captureEscape();
-      } else {
-        keyboard()?.unlock?.();
-        warn('fullscreen_interruption');
+      if (inRoom() && !pending.current) {
+        interrupted.current = false;
+        setGate(null);
       }
-    };
-    const key = (event: KeyboardEvent) => {
-      if (
-        !event.isTrusted ||
-        event.key !== 'Escape' ||
-        event.repeat ||
-        event.isComposing ||
-        event.defaultPrevented ||
-        !inRoom() ||
-        interrupted.current ||
-        ending.current ||
-        document.hidden ||
-        !document.hasFocus()
-      )
-        return;
-      if (event.target instanceof HTMLSelectElement) return;
-      ending.current = true;
-      callbacks.current.onPause();
-      leave();
-      void recordExit();
     };
     const reconnect = () => {
       if (ending.current) void recordExit();
@@ -195,10 +160,7 @@ export function useInterviewRoom(
     };
 
     mic.current = () => warn('microphone_interruption');
-    if (inRoom()) captureEscape();
-    else setGate('resume');
     document.addEventListener('fullscreenchange', fullscreen);
-    document.addEventListener('keydown', key);
     document.addEventListener('visibilitychange', visibility);
     window.addEventListener('blur', blur);
     window.addEventListener('online', reconnect);
@@ -210,7 +172,6 @@ export function useInterviewRoom(
       pending.current = null;
       window.clearTimeout(blurTimer);
       document.removeEventListener('fullscreenchange', fullscreen);
-      document.removeEventListener('keydown', key);
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('blur', blur);
       window.removeEventListener('online', reconnect);

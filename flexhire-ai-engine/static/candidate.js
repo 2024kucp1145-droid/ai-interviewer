@@ -334,7 +334,7 @@ function show(data) {
       </section>
       <section class="response" aria-label="Answer workspace" tabindex="-1">${voice ? '<div class="transcriptHead"><strong>' + icons.Mic + ' Transcript</strong><small id="wordCount">0 words</small></div>' : q.mode === 'written' ? '<div class="transcriptHead"><strong>' + icons.PenLine + ' Response</strong><small id="wordCount">0 words</small></div>' : ''}${mode.render(q)}</section>
     </div>
-    <div class="submitRow" role="group" aria-label="Answer actions"><small id="autosave" role="status">Auto-save on</small><button id="skip">Skip</button><button id="sendAnswer" class="primary">Submit answer</button></div>`;
+    <div class="submitRow" role="group" aria-label="Answer actions"><small id="autosave" role="status">Auto-save on</small><button id="endEarly" type="button" style="background:#dc2626;color:#fff;border-color:#dc2626">End interview</button><button id="skip">Skip / Next question</button><button id="sendAnswer" class="primary">Submit answer</button></div>`;
   if (q.mode === 'repo') {
     const notes = $('.response > label');
     notes.className = 'reviewNotes';
@@ -480,8 +480,21 @@ function show(data) {
     });
   }
   $('#sendAnswer').onclick = () => submit(false);
-  $('#skip').onclick = () => {
-    if (confirm('Skip this question? Your current answer will be discarded.')) submit(true);
+  $('#skip').onclick = () => submit(true);
+  $('#endEarly').onclick = () => {
+    if (confirm('End this interview now?')) {
+      busy(async () => {
+        const result = await call('answer', {
+          session,
+          turn,
+          answer: '',
+          selected: [],
+          endEarly: true,
+          eventId: 'end-' + turn,
+        });
+        await advance(result);
+      });
+    }
   };
 }
 openRoom().catch((e) => {

@@ -606,11 +606,13 @@ export function useCandidatePortal() {
     }
   };
 
-  const submitAnswer = async () => {
+  const submitAnswer = async (overrideText?: string) => {
     if (blocked || room.ending.current) return;
+    const isSkip = typeof overrideText === 'string' && overrideText === 'skip';
+    const textToSend = typeof overrideText === 'string' ? overrideText : answerText;
     if (
       !resolvedToken ||
-      !answerText.trim() ||
+      !textToSend.trim() ||
       submittingAnswer ||
       finishing ||
       recording ||
@@ -619,10 +621,10 @@ export function useCandidatePortal() {
       return;
     stopAiAudio();
     setAssistance('');
-    const submitted = answerText.trim();
+    const submitted = textToSend.trim();
     setSubmittingAnswer(true);
     setErrorMsg('');
-    setAnswerText('');
+    if (!isSkip) setAnswerText('');
 
     const optimisticCandidate: InterviewTurn = {
       idx: turns.length + 1,
@@ -687,11 +689,13 @@ export function useCandidatePortal() {
         err instanceof ApiError ? err.message : 'Answer submission failed. Please retry.',
       );
       setTurns((prev) => prev.filter((t) => t !== optimisticCandidate));
-      setAnswerText(submitted);
+      if (!isSkip) setAnswerText(submitted);
     } finally {
       setSubmittingAnswer(false);
     }
   };
+
+  const skipQuestion = () => submitAnswer('skip');
 
   const toggleRecording = async () => {
     if (!resolvedToken) return;
@@ -919,6 +923,7 @@ export function useCandidatePortal() {
     toggleRecording,
     setAnswerText,
     submitAnswer,
+    skipQuestion,
     completeInterviewSession,
     turns,
     problems,

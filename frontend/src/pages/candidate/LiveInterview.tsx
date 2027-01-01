@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react';
 import { questionCount } from '@/components/shared/QuestionCount';
 import { COMPILER_LANGUAGE_OPTIONS } from '@/data/roleCatalog';
 import {
+  ArrowLeft,
+  ArrowRight,
   Code2,
   Loader2,
   Mic,
-  MicOff,
   Play,
   RotateCcw,
   Save,
@@ -40,6 +41,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
     toggleRecording,
     setAnswerText,
     submitAnswer,
+    skipQuestion,
     errorMsg,
     completeInterviewSession,
     turns,
@@ -60,9 +62,20 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
     judgeOutput,
   } = model;
   const total = questionCount(session?.max_questions);
-  const current = turns.filter((t) => t.role === 'ai').length;
+  const aiTurns = turns.filter((t) => t.role === 'ai');
+  const current = aiTurns.length;
   const [confirmFinish, setConfirmFinish] = useState(false);
-  useEffect(() => setConfirmFinish(false), [current, stage, submittingAnswer]);
+  const [reviewIdx, setReviewIdx] = useState<number | null>(null);
+  useEffect(() => {
+    setConfirmFinish(false);
+    setReviewIdx(null);
+  }, [current, stage, submittingAnswer]);
+  const viewingIdx = reviewIdx !== null && reviewIdx >= 0 && reviewIdx < current ? reviewIdx : current - 1;
+  const isReviewingPast = viewingIdx >= 0 && viewingIdx < current - 1;
+  const displayedAiTurn = viewingIdx >= 0 ? aiTurns[viewingIdx] : lastAiTurn;
+  const displayedAnswer = isReviewingPast
+    ? turns.find((t, i) => i > turns.indexOf(displayedAiTurn!) && t.role === 'candidate')
+    : null;
   const busy = finishing || submittingAnswer || recording || transcribing;
   return (
     <>
@@ -154,8 +167,18 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                 </div>
 
                 <h1 className="mt-4 font-display text-[28px] leading-[1.2] tracking-[-0.015em] sm:text-[32px]">
-                  {lastAiTurn?.text || 'Preparing your next question…'}
+                  {displayedAiTurn?.text || 'Preparing your next question…'}
                 </h1>
+                {isReviewingPast && (
+                  <div className="mt-4 rounded-[10px] border border-[var(--border)] bg-[var(--bg)] p-3.5 text-[14px]">
+                    <div className="font-mono text-[11px] font-semibold tracking-wider text-[var(--muted)] uppercase">
+                      Previous Question {viewingIdx + 1} · Your submitted answer
+                    </div>
+                    <p className="mt-1.5 text-[var(--text)]">
+                      {displayedAnswer?.text || 'Skipped / No answer recorded.'}
+                    </p>
+                  </div>
+                )}
                 <p role="status" className="mt-3 text-sm text-[var(--muted)]">
                   {assistance || 'You can say or type “Please clarify” or “Repeat the question”.'}
                 </p>
@@ -226,16 +249,48 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                 )}
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    aria-expanded={confirmFinish}
-                    onClick={() => setConfirmFinish(!confirmFinish)}
-                    className="inline-flex items-center gap-1.5 text-[13px] text-[var(--muted)] hover:text-[var(--text)]"
-                  >
-                    <MicOff className="h-3.5 w-3.5" />
-                    {finishing ? 'Submitting session…' : 'Finish interview early'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={busy || viewingIdx <= 0}
+                      onClick={() => setReviewIdx(Math.max(0, viewingIdx - 1))}
+                      className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] px-3 py-2 font-sans text-[13px] font-medium text-[var(--text)] hover:bg-[var(--surface-subtle)] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      Back
+                    </button>
+                    {isReviewingPast ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReviewIdx(viewingIdx + 1 >= current - 1 ? null : viewingIdx + 1)
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] px-3 py-2 font-sans text-[13px] font-medium text-[var(--text)] hover:bg-[var(--surface-subtle)]"
+                      >
+                        Next question
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busy || current === 0}
+                        onClick={() => void skipQuestion()}
+                        className="inline-flex items-center gap-1.5 rounded-[8px] border border-[var(--border)] px-3 py-2 font-sans text-[13px] font-medium text-[var(--text)] hover:bg-[var(--surface-subtle)] disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        Skip / Next question
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      aria-expanded={confirmFinish}
+                      onClick={() => setConfirmFinish(!confirmFinish)}
+                      className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#dc2626] px-3.5 py-2 font-sans text-[13px] font-semibold text-white transition-colors hover:bg-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {finishing ? 'Ending…' : 'End interview'}
+                    </button>
+                  </div>
                   <button
                     type="button"
                     disabled={
@@ -275,7 +330,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                     <div className="mt-3 flex flex-wrap gap-2">
                       <button
                         type="button"
-                        className="r1-btn-primary"
+                        className="r1-btn-secondary"
                         onClick={() => setConfirmFinish(false)}
                       >
                         Keep answering
@@ -283,7 +338,7 @@ export function LiveInterview({ model }: { model: CandidatePortalModel }) {
                       {!answerText.trim() && (
                         <button
                           type="button"
-                          className="r1-btn-secondary"
+                          className="inline-flex items-center gap-1.5 rounded-[8px] bg-[#dc2626] px-4 py-2 font-sans text-[13px] font-semibold text-white hover:bg-[#b91c1c]"
                           onClick={() => void completeInterviewSession()}
                         >
                           End interview

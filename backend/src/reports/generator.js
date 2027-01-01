@@ -97,6 +97,8 @@ export async function generateReport(interviewId, transcript) {
       systemPrompt: REPORT_PROMPT_TEMPLATE,
       messages: [{ role: 'candidate', text: promptInput }],
       temperature: 0,
+      timeoutMs: 7000,
+      maxRetries: 1,
     });
     trackUsage(job.org_id, interviewId, 'report_gen', aiResult.inputTokens, aiResult.outputTokens);
     if (aiResult.model === 'strict-evaluator-engine')

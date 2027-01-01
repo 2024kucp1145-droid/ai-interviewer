@@ -120,6 +120,9 @@ export class GeminiProvider {
 
         if (!response.ok) {
           const errBody = await response.text();
+          if ((response.status === 401 || response.status === 403) && !context.support) {
+            return this._simulateResponse(systemPrompt, messages, context);
+          }
           throw new Error(`Gemini API Error ${response.status} (${model}): ${errBody}`);
         }
 
