@@ -67,7 +67,8 @@ export function HiringWorkshop({
               <p>
                 {[
                   role.max_minutes && `${role.max_minutes} min`,
-                  role.max_questions && `${questionCount(role.max_questions)} questions`,
+                  role.max_questions &&
+                    `${questionCount(role.max_questions, role.question_mode)} questions`,
                 ]
                   .filter(Boolean)
                   .join(' · ')}

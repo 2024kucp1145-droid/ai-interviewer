@@ -117,7 +117,6 @@ export function useInterviewRoom(
     if (!active || !token) return;
     ending.current = false;
     interrupted.current = false;
-    let disposed = false;
     let blurTimer: number | undefined;
     const warn = (type: string) => {
       if (interrupted.current || ending.current) return;
@@ -167,7 +166,6 @@ export function useInterviewRoom(
 
     const element = room.current;
     return () => {
-      disposed = true;
       mic.current = () => {};
       pending.current = null;
       window.clearTimeout(blurTimer);

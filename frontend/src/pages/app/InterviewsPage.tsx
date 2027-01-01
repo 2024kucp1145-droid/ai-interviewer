@@ -386,7 +386,7 @@ export function InterviewsPage() {
                             {job.category || 'Software & Tech'}
                           </span>{' '}
                           · {job.purpose || 'job'} · {job.max_minutes ?? 15}m ·{' '}
-                          {questionCount(job.max_questions)}Q
+                          {questionCount(job.max_questions, job.question_mode)}Q
                         </p>
                         <h2 className="mt-1 truncate font-sans text-[18px] font-semibold text-[var(--text)]">
                           {job.title}

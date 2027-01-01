@@ -138,7 +138,7 @@ export function InterviewDetailPage() {
         setQuestionMode(j.question_mode || 'ai_adaptive');
         setCustomQuestions(j.custom_questions || '');
         setMaxMinutes(j.max_minutes || 20);
-        setMaxQuestions(questionCount(j.max_questions));
+        setMaxQuestions(questionCount(j.max_questions, j.question_mode));
         setShowTimer(j.show_timer !== 0);
         setAutoSubmitTimer(j.auto_submit_timer !== 0);
         setTerminalRequired(Boolean(j.terminal_required));

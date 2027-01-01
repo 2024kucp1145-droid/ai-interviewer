@@ -14,6 +14,7 @@ interface QuestionPreviewModalProps {
     | 'skills'
     | 'leetcode_problem'
     | 'max_questions'
+    | 'question_mode'
     | 'custom_questions'
   >;
   onClose: () => void;
@@ -23,10 +24,30 @@ export function QuestionPreviewModal({ job, onClose }: QuestionPreviewModalProps
   const [questions, setQuestions] = useState<PlannedQuestionItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const studio = job.question_mode === 'prompt_studio';
 
   const loadPreview = () => {
     setLoading(true);
     setError('');
+    if (studio) {
+      type Item = { text: string; mode?: string; kind: string; minutes: number };
+      apiFetch<{ items: Item[] }>('/api/studio/review/' + encodeURIComponent(job.id), {
+        method: 'POST',
+        body: JSON.stringify({ route: 'load' }),
+      })
+        .then((plan) => {
+          if (!plan?.items?.length) throw Error('Saved interview unavailable.');
+          setQuestions(
+            plan.items.map((q) => ({
+              question: q.text,
+              skill: (q.mode || q.kind).toUpperCase() + ' · ' + q.minutes + ' min',
+            })),
+          );
+        })
+        .catch((err) => setError(err instanceof Error ? err.message : 'Preview unavailable'))
+        .finally(() => setLoading(false));
+      return;
+    }
     apiFetch<{ questions?: PlannedQuestionItem[] }>('/api/questions/preview', {
       method: 'POST',
       skipAuth: true,
@@ -58,7 +79,9 @@ export function QuestionPreviewModal({ job, onClose }: QuestionPreviewModalProps
       <div className="flex h-dvh w-full flex-col bg-[var(--surface)]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] p-4 sm:px-8">
           <div className="min-w-0 flex-1 basis-56 break-words">
-            <p className="font-mono text-xs text-[var(--accent)]">Planned Interview Outline</p>
+            <p className="font-mono text-xs text-[var(--accent)]">
+              {studio ? 'Saved interview' : 'Planned Interview Outline'}
+            </p>
             <h2 className="mt-1 font-display text-[28px] leading-tight text-[var(--text)]">
               {job.title}
             </h2>
@@ -71,7 +94,7 @@ export function QuestionPreviewModal({ job, onClose }: QuestionPreviewModalProps
               className="r1-btn-secondary h-[34px] px-3 text-[12px]"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-              Regenerate
+              {studio ? 'Refresh' : 'Regenerate'}
             </button>
             <button
               type="button"
@@ -87,7 +110,7 @@ export function QuestionPreviewModal({ job, onClose }: QuestionPreviewModalProps
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-8">
           {loading ? (
             <p className="font-mono text-[12px] text-[var(--muted)]">
-              Generating planned interview questions...
+              {studio ? 'Loading saved questions…' : 'Generating planned interview questions...'}
             </p>
           ) : error ? (
             <p className="text-[13px]" style={{ color: 'var(--status-red-text)' }}>

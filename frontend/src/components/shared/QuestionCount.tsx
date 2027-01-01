@@ -1,5 +1,5 @@
-export function questionCount(n?: number | null) {
-  return Math.min(n || 6, 6);
+export function questionCount(n?: number | null, mode?: string) {
+  return Math.min(n || 6, mode === 'prompt_studio' ? 30 : 6);
 }
 export function QuestionCount({
   value,

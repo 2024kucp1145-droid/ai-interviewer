@@ -8,6 +8,25 @@ export class ScreenBoundary extends Component<{ children: ReactNode }> {
     return { failed: true };
   }
   componentDidCatch(error: Error) {
+    // Recover stale lazy imports after a release only on the read-only list route.
+    if (
+      location.pathname === '/app/interviews' &&
+      !location.search &&
+      /Failed to fetch dynamically imported module|Importing a module script failed/i.test(
+        error.message,
+      )
+    ) {
+      try {
+        const key = 'flexhire.interviews.chunk-retry';
+        if (Date.now() - Number(sessionStorage.getItem(key) || 0) > 60000) {
+          sessionStorage.setItem(key, String(Date.now()));
+          location.reload();
+          return;
+        }
+      } catch {
+        // Keep the manual recovery button when session storage is unavailable.
+      }
+    }
     report('render', error?.stack);
   }
   render() {
