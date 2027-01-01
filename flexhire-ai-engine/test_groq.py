@@ -46,6 +46,19 @@ def test_retry_after(configured,monkeypatch):
         handle_message(Turn(message="Who are you?"))
     assert len(calls)==1
 
+
+@pytest.mark.parametrize("status",[429,503])
+def test_live_assessment_never_blocks_on_retry(configured,monkeypatch,status):
+    from engine import controller, resume
+    calls=[]
+    def post(client,*args,**kw):
+        calls.append(client.timeout.read)
+        return httpx.Response(status,headers={"Retry-After":"7"})
+    monkeypatch.setattr(httpx.Client,"post",post)
+    monkeypatch.setattr(groq.time,"sleep",lambda _:pytest.fail("Unexpected retry delay"))
+    assert resume.model("assessment",{"answer":"Test answer"},controller.Assessment) is None
+    assert calls==[6]
+
 def test_broken_then_good(configured,monkeypatch):
     data=iter([{}, {"directAnswer":"Hello","clarification":None}])
     monkeypatch.setattr(groq,"request",lambda *args:next(data))

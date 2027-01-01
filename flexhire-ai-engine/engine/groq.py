@@ -53,7 +53,9 @@ def request(system, data, schema, limit, temperature):
         "max_completion_tokens": max(1500, limit + 900),
     }
     stats = gemini.metrics.get()
-    with httpx.Client(timeout=40, trust_env=False) as client:
+    # A live answer blocks the candidate. Keep longer retries for authoring only.
+    live = schema.get("title") == "Assessment"
+    with httpx.Client(timeout=httpx.Timeout(6,connect=2) if live else 40, trust_env=False) as client:
         for attempt in range(3):
             if stats is not None:
                 stats["calls"] += 1
@@ -62,7 +64,7 @@ def request(system, data, schema, limit, temperature):
             try:
                 res = client.post(URL, headers={"Authorization": "Bearer " + token}, json=payload)
             except (httpx.ConnectError, httpx.ConnectTimeout):
-                if attempt < 2:
+                if not live and attempt < 2:
                     time.sleep(2**attempt)
                     continue
                 raise ValueError("Groq connection interrupted. Check your network and retry.") from None
@@ -75,7 +77,7 @@ def request(system, data, schema, limit, temperature):
                 match = re.fullmatch(r"(\d{1,8}(?:\.\d+)?)s?", delay.strip())
                 seconds = math.ceil(float(match[1])) if match else 0
                 wait = max(2**attempt, seconds)
-                if attempt < 2 and wait <= 8:
+                if not live and attempt < 2 and wait <= 8:
                     time.sleep(wait)
                     continue
                 if res.status_code == 429:
@@ -96,7 +98,7 @@ def request(system, data, schema, limit, temperature):
                     stats["tokens"] += body.get("usage", {}).get("total_tokens", 0)
                 choice = body["choices"][0]
                 if choice.get("finish_reason") == "length":
-                    if attempt == 0:
+                    if not live and attempt == 0:
                         payload["max_completion_tokens"] += 1200
                         continue
                     raise RuntimeError("truncated")
