@@ -201,7 +201,9 @@ export function registerAnswersRoutes(
         }).catch((err) => console.warn('[Webhook] interview.completed failed:', err.message));
       }
 
-      const hasEmail = Boolean(interview.candidate_email && interview.candidate_email.includes('@'));
+      const hasEmail = Boolean(
+        interview.candidate_email && interview.candidate_email.includes('@'),
+      );
       if (hasEmail) {
         void sendInterviewCompletionEmail({
           email: interview.candidate_email,
