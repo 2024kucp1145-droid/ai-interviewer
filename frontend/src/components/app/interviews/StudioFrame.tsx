@@ -9,6 +9,7 @@ import { ModalDialog } from '@/components/shared/ModalDialog';
 type Props = {
   mode: 'candidate' | 'builder' | 'reports';
   token?: string;
+  rehearsal?: boolean;
   paused?: boolean;
   job?: JobRecord | null;
   preset?: { title: string; category: string } | null;
@@ -17,6 +18,8 @@ type Props = {
 };
 export function StudioFrame(props: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const ticket = useRef<string | null>(null);
+  const pending = useRef(Promise.resolve());
   const latest = useRef(props);
   latest.current = props;
   const [tab] = useState(() => crypto.randomUUID());
@@ -47,7 +50,7 @@ export function StudioFrame(props: Props) {
         apiFetch<T>(path, {
           method: 'POST',
           body: JSON.stringify(payload),
-          skipAuth: mode === 'candidate',
+          skipAuth: mode === 'candidate' && !latest.current.rehearsal,
         });
       try {
         let data: unknown;
@@ -68,6 +71,24 @@ export function StudioFrame(props: Props) {
             preset: defaults ? { ...preset, skills: defaults.skills, jd: defaults.jd } : null,
             plan,
           };
+        } else if (mode === 'candidate' && latest.current.rehearsal && job) {
+          if (!route.startsWith('candidate/')) throw Error('Unavailable in preview.');
+          const step = pending.current.then(async () => {
+            const result = await post<{ ticket: string | null; data: unknown }>(
+              '/api/studio/review/' + encodeURIComponent(job.id),
+              {
+                route: 'rehearse',
+                action: route.slice(10),
+                tab,
+                body,
+                ticket: ticket.current,
+              },
+            );
+            ticket.current = result.ticket;
+            data = result.data;
+          });
+          pending.current = step.catch(() => {});
+          await step;
         } else if (mode === 'candidate') {
           if (
             latest.current.paused &&
@@ -178,11 +199,13 @@ export function StudioModal({ onClose, ...props }: Props & { onClose: () => void
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3 text-slate-900">
           <strong>
-            {props.mode === 'reports'
-              ? 'Performance review'
-              : props.job
-                ? 'Edit interview via prompt'
-                : 'Make interview via prompt'}
+            {props.rehearsal
+              ? 'Candidate preview · Use synthetic answers only · No candidate record'
+              : props.mode === 'reports'
+                ? 'Performance review'
+                : props.job
+                  ? 'Edit interview via prompt'
+                  : 'Make interview via prompt'}
           </strong>
           <button
             type="button"

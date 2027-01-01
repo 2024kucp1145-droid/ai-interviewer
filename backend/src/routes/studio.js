@@ -1,6 +1,7 @@
 import { studioEvaluations, studioPercentage } from '../interview/studioReport.js';
 import { withTransaction } from '../db/postgres.js';
 import crypto from 'node:crypto';
+import { encryptApiKey, decryptApiKey } from '../keys/vault.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { requireAuth } from '../auth/auth.js';
@@ -206,9 +207,14 @@ export function registerStudio(app) {
       const { route, body = {} } = req.body,
         job = req.params.job;
       if (
-        !['load', 'resume/reports', 'resume/grade', 'resume/correct', 'resume/related'].includes(
-          route,
-        )
+        ![
+          'rehearse',
+          'load',
+          'resume/reports',
+          'resume/grade',
+          'resume/correct',
+          'resume/related',
+        ].includes(route)
       )
         fail(404, 'Unknown action.');
       await initStudio();
@@ -218,6 +224,69 @@ export function registerStudio(app) {
         [job, req.user.org_id, 'prompt_studio'],
       );
       if (!owned) fail(404, 'Interview unavailable.');
+      if (route === 'rehearse') {
+        const { action, ticket } = req.body;
+        if (!choices.has(action) && action !== 'website') fail(404, 'Unknown preview action.');
+        const plan = await loadStudio(job);
+        if (!plan || typeof req.body.tab !== 'string') fail(404, 'Preview unavailable.');
+        // Only the recruiter tab holds this short-lived attempt. Never write candidate records.
+        const owner = scope(req);
+        const state = { room: plan.state.room };
+        let expires = Date.now() + 7200000;
+        if (!['website', 'start'].includes(action)) {
+          let saved;
+          try {
+            saved = JSON.parse(decryptApiKey(ticket));
+          } catch {
+            fail(409, 'Restart this preview.');
+          }
+          if (
+            saved.kind !== 'rehearsal' ||
+            saved.job !== job ||
+            saved.version !== plan.version ||
+            saved.owner !== owner ||
+            saved.expires <= Date.now()
+          )
+            fail(409, 'Restart this preview.');
+          expires = saved.expires;
+          Object.assign(state, { attempt: saved.attempt, offset: saved.offset });
+        }
+        const result = await dispatch({
+          path: 'candidate/' + action,
+          scope: owner,
+          state,
+          body: action === 'website' ? null : body,
+        });
+        const { attempt, offset, room } = result.state;
+        const data = result.data;
+        if (action === 'website') data.rehearsal = true;
+        if (action === 'ready') data.draftScope = owner;
+        if (attempt?.done) {
+          const report = room.reports.at(-1);
+          data.rehearsalReport = {
+            responses: report.responses,
+            criteria: report.performance?.criteria || [],
+            turns: report.memory?.turns || [],
+          };
+        }
+        return res.json({
+          data,
+          ticket:
+            attempt && !attempt.done
+              ? encryptApiKey(
+                  JSON.stringify({
+                    kind: 'rehearsal',
+                    job,
+                    version: plan.version,
+                    owner,
+                    expires,
+                    attempt,
+                    offset,
+                  }),
+                )
+              : null,
+        });
+      }
       if (route === 'load') return res.json((await loadStudio(job))?.state.plan);
       if (route === 'resume/reports') {
         const ids = await runSql(

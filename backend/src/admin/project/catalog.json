@@ -1600,6 +1600,13 @@
         "how": "Apply the selected answer format to ambiguous conversational prompts and link directly to questions that still need setup.",
         "check": "Verify a five-question, 30-minute spoken draft through review, save and reload. Keep mixed, locked and specialist validation intact.",
         "stage": "Pending"
+      },
+      {
+        "id": "CR10",
+        "title": "Rehearse a saved interview as recruiter",
+        "how": "Run the saved plan through the candidate engine with synthetic answers in an isolated preview.",
+        "check": "Verify choice grading and adaptive feedback on a live saved interview without creating an applicant or report. Check cross-organization denial.",
+        "stage": "Pending"
       }
     ],
     "links": []

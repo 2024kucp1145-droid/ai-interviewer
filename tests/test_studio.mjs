@@ -99,6 +99,29 @@ try {
   const review = '/api/studio/review/' + job.id;
   await request(review, { route: 'load' }, 404, other);
   assert.equal((await request(review, { route: 'load' })).role, studioPlan.role);
+  let ticket;
+  const rehearse = async (action, body) => {
+    const result = await request(review, { route: 'rehearse', action, body, tab: 'test', ticket });
+    ticket = result.ticket;
+    return result.data;
+  };
+  await request(review, { route: 'rehearse', action: 'website', tab: 'test' }, 404, other);
+  assert.equal((await rehearse('website', null)).rehearsal, true);
+  await rehearse('start', { useAI: false });
+  await request(
+    review,
+    { route: 'rehearse', action: 'ready', tab: 'other', ticket, body: { turn: 0 } },
+    409,
+  );
+  assert.equal((await rehearse('ready', { turn: 0 })).question.text, studioPlan.items[0].text);
+  const rehearsal = await rehearse('answer', {
+    turn: 0,
+    answer: 'A tree reduces lookups.',
+    eventId: 'preview',
+  });
+  assert.equal(rehearsal.rehearsalReport.responses.length, 1);
+  assert.equal(ticket, null);
+  assert.deepEqual(await request(review, { route: 'resume/reports' }), []);
   const token = crypto.randomUUID();
   db.prepare(
     "INSERT INTO candidates(id,org_id,name,email) VALUES('c','org_one','Test','candidate@example.test')",

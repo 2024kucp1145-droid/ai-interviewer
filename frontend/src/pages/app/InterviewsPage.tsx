@@ -58,6 +58,7 @@ export function InterviewsPage() {
   const [shareJob, setShareJob] = useState<JobRecord | null>(null);
   const [reportJob, setReportJob] = useState<JobRecord | null>(null);
   const [previewJob, setPreviewJob] = useState<JobRecord | null>(null);
+  const [practiceJob, setPracticeJob] = useState<JobRecord | null>(null);
   const [catalogExpanded, setCatalogExpanded] = useState(true);
 
   const [closing, setClosing] = useState<JobRecord | null>(null);
@@ -515,6 +516,15 @@ export function InterviewsPage() {
                         <button
                           className="fh-role-tool"
                           type="button"
+                          onClick={() => setPracticeJob(job)}
+                        >
+                          Try as candidate
+                        </button>
+                      )}
+                      {job.question_mode === 'prompt_studio' && (
+                        <button
+                          className="fh-role-tool"
+                          type="button"
                           onClick={() => setReportJob(job)}
                         >
                           Performance review
@@ -694,6 +704,14 @@ export function InterviewsPage() {
         <ShareJobModal job={shareJob} onClose={() => setShareJob(null)} onDispatched={loadJobs} />
       )}
 
+      {practiceJob && (
+        <StudioModal
+          mode="candidate"
+          rehearsal
+          job={practiceJob}
+          onClose={() => setPracticeJob(null)}
+        />
+      )}
       {previewJob && <QuestionPreviewModal job={previewJob} onClose={() => setPreviewJob(null)} />}
     </RecruiterShell>
   );

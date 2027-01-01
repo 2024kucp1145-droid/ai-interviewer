@@ -91,9 +91,11 @@ async function openRoom() {
         esc(info.provider) +
         ' to review excerpts from the resume, questions and recent spoken or written answers for adaptive follow-ups and provisional evidence review. Leave off for the standard plan.</label>'
       : '') +
-    (window.websiteCall
-      ? '<p>Responses are saved for the hiring team. '
-      : '<p>The local studio processes extracted text and temporarily keeps skill evidence and responses for the recruiter. No PDF file is stored. ') +
+    (info.rehearsal
+      ? '<p>Practice only. This temporary session ends when you close the preview. '
+      : window.websiteCall
+        ? '<p>Responses are saved for the hiring team. '
+        : '<p>The local studio processes extracted text and temporarily keeps skill evidence and responses for the recruiter. No PDF file is stored. ') +
     (window.websiteCall
       ? ''
       : info.recovery
@@ -224,6 +226,44 @@ function show(data) {
     document.body.classList.remove('wideLab');
     $('#step').textContent = 'Complete';
     $('#track').replaceChildren();
+    if (data.rehearsalReport) {
+      const { responses, criteria, turns } = data.rehearsalReport;
+      view.innerHTML =
+        '<h1>Preview results</h1><p>No candidate record was created. AI findings are provisional.</p>' +
+        responses
+          .map(
+            (r, i) =>
+              '<section><h2>' +
+              (i + 1) +
+              '. ' +
+              esc(r.question) +
+              '</h2><p>' +
+              esc(r.answer || 'Skipped') +
+              '</p><strong>' +
+              esc(
+                r.auto ||
+                  (r.insufficient ? 'Insufficient evidence' : 'Reviewer assessment required'),
+              ) +
+              '</strong>' +
+              turns
+                .filter((t) => t.questionId === r.questionId && t.probe)
+                .map((t) => '<p>Follow-up: ' + esc(t.probe) + '</p>')
+                .join('') +
+              '<p>' +
+              esc(r.route) +
+              '</p>' +
+              criteria
+                .filter((c) => c.questionId === r.questionId)
+                .map(
+                  (c) =>
+                    '<p>' + esc(c.axis) + ' · ' + esc(c.rating) + ' · ' + esc(c.reason) + '</p>',
+                )
+                .join('') +
+              '</section>',
+          )
+          .join('');
+      return;
+    }
     view.innerHTML =
       '<h1>Thank you</h1><p>Your answers have been submitted to the hiring team.</p>';
     if (data.timedOut)
@@ -418,7 +458,7 @@ function show(data) {
   view.oninput = keep;
   if ($('#runTask')) mountEditor(q);
   if (voice || (bench && q.tools.includes('voice')))
-    releaseVoice = mountSpeech(q, !work.answer && !work.incomplete);
+    releaseVoice = mountSpeech(q, !info.rehearsal && !work.answer && !work.incomplete);
   const coaching = conversationControls(q, tools, voice, () => submit(true));
   startClock(data);
   if (local) dirtyAnswer();
