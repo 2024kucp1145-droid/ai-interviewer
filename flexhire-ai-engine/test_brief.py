@@ -97,3 +97,19 @@ def test_direct_prompt_and_followup_setting():
     changed=handle_message(Turn(message="disable follow-ups",**plan))
     assert changed["draft"]["adaptive"] is False
     assert changed["draft"]["items"]==plan["items"]
+
+def test_mixed_sections_single_generation_and_review():
+    from engine.turn import assemble
+    calls=[]
+    def model(prompt,data,schema,*args,**kwargs):
+        calls.append(schema["title"])
+        if schema["title"]=="Critique":
+            return {"reviews":[{"index":i,"pass":True,"fix":"","reasons":[]} for i in range(3)]}
+        return {"mcqs":[dict(text="Which method maps each element?",options=["map","pop","join"],
+                             correct=0,explanation="map transforms elements.")],
+                "spoken":[dict(text=text,expectedPoints=["example","tradeoffs"],followUps=["Why?"])
+                          for text in ("How does reconciliation work?","What causes a stale closure?")]}
+    rows=assemble(Turn(message=MERN,role="MERN"),["voice","mcq","voice"],[],model,["medium"]*3)
+    assert calls==["MixedBatch","Critique"]
+    assert [row["mode"] for row in rows]==["voice","mcq","voice"]
+    assert rows[1]["correct"]==[0]

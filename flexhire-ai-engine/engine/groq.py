@@ -41,7 +41,7 @@ def request(system, data, schema, limit, temperature):
     if token in text or re.search(r"gsk_[\w-]{16,}|AQ\.[\w-]{25,}|AIza[\w-]{30,}|gh[pousr]_[\w]{25,}|-----BEGIN .*PRIVATE KEY|sk-[\w-]{24,}", text):
         raise ValueError("Remove credentials from the draft before retrying.")
     # Fully required schemas allow constrained generation. ActionPlan has optional fields.
-    constrained = schema.get("title") in {"Batch","Critique","Classification","Decision","Proposal","Choices","Recommendation","Assessment"}
+    constrained = schema.get("title") in {"Batch","MixedBatch","Quiz","Critique","Classification","Decision","Proposal","Choices","Recommendation","Assessment"}
     payload = {
         "model": MODEL,
         "messages": [{"role": "system", "content": system},
