@@ -1,3 +1,5 @@
+import { commitCompletion, completionOwner } from '../interview/completion.js';
+import { preparedQuestions } from '../interview/prepared.js';
 import {
   changeInterviewSession,
   candidateScorecard,
@@ -45,10 +47,15 @@ export function registerAnswersRoutes(
         return res.status(400).json({ error: 'Please attach your resume before starting.' });
       }
 
+      // Read outside the transaction so a missing optional store can't abort a turn.
+      const prepared = await preparedQuestions(
+        db.prepare('SELECT * FROM jobs WHERE id=?').get(interview.job_id),
+      );
       const nextStep = await changeInterviewSession(rawToken, (session) =>
         processInterviewTurn({
           interviewId: session.interview.id,
           candidateText: answerText,
+          prepared,
           questionIndex: req.body.questionIndex,
           session,
         }),
@@ -85,6 +92,8 @@ export function registerAnswersRoutes(
           throw Object.assign(new Error('Interview closed.'), { status: 409 });
         const existing = await savedReport(session);
         if (existing) return { cached: true, finalReport: existing };
+        await completionOwner(session);
+        let code;
         // Auto-evaluate candidate code draft on server if candidate didn't click submit before finishing
         try {
           const ivRow = db
@@ -135,34 +144,15 @@ export function registerAnswersRoutes(
               error: autoRes.error || null,
               timestamp: new Date().toISOString(),
             };
-            db.prepare('UPDATE interviews SET dsa_result = ? WHERE id = ?').run(
-              JSON.stringify(summary),
-              interview.id,
-            );
+            code = JSON.stringify(summary);
           }
         } catch (autoEvalErr) {
           console.warn('[Finish Auto-Judge] Notice:', autoEvalErr.message);
         }
 
-        db.prepare(
-          `UPDATE interviews SET state = 'completed', ended_at = CURRENT_TIMESTAMP WHERE id = ?`,
-        ).run(interview.id);
-
-        // Generate evidence-backed report automatically
-        const report = await generateReport(interview.id, session.turns);
-        if (session.client) {
-          const row = db
-            .prepare('SELECT id, model FROM reports WHERE interview_id=?')
-            .get(interview.id);
-          await session.client.query(
-            'INSERT INTO reports(id,interview_id,json,model) VALUES($1,$2,$3,$4)',
-            [row.id, interview.id, JSON.stringify(report), row.model],
-          );
-          await session.client.query(
-            "UPDATE interviews SET state='report_ready',ended_at=COALESCE(ended_at,NOW()) WHERE id=$1",
-            [interview.id],
-          );
-        }
+        const draft = await generateReport(interview.id, session.turns, code);
+        await commitCompletion(session, { ...draft, code });
+        const { report } = draft;
         return { report, finalReport: candidateScorecard(report) };
       });
       if (finished.cached) return res.json({ success: true, finalReport: finished.finalReport });
@@ -195,7 +185,9 @@ export function registerAnswersRoutes(
         }).catch((err) => console.warn('[Webhook] interview.completed failed:', err.message));
       }
 
-      const hasEmail = Boolean(interview.candidate_email && interview.candidate_email.includes('@'));
+      const hasEmail = Boolean(
+        interview.candidate_email && interview.candidate_email.includes('@'),
+      );
       if (hasEmail) {
         void sendInterviewCompletionEmail({
           email: interview.candidate_email,

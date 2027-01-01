@@ -44,20 +44,22 @@ export async function loadStudio(id, client = pool()) {
   if (record.id !== id) throw Error('Invalid studio record');
   return { version: row.version, state: record.state };
 }
-export async function storeStudio(job, id, state, version, client = pool()) {
+// Private role drafts must never resolve as an approved Studio plan or a candidate attempt.
+export const draftId = (job) => 'adaptive:' + job;
+export function studioWrite(job, id, state, version) {
   const payload = encryptApiKey(JSON.stringify({ id, state }));
-  const rows =
-    version == null
-      ? await runSql(
-          client,
-          'INSERT INTO studio_records(id, job_id, interview_id, version,payload) VALUES(?,?,?,1,?) ON CONFLICT(id) DO NOTHING RETURNING version',
-          [id, job, id === job ? null : id, payload],
-        )
-      : await runSql(
-          client,
-          'UPDATE studio_records SET payload=?, version=version+1 WHERE id=? AND version=? RETURNING version',
-          [payload, id, version],
-        );
+  return version == null
+    ? [
+        'INSERT INTO studio_records(id, job_id, interview_id, version,payload) VALUES(?,?,?,1,?) ON CONFLICT(id) DO NOTHING RETURNING version',
+        [id, job, id === job || id === draftId(job) ? null : id, payload],
+      ]
+    : [
+        'UPDATE studio_records SET payload=?, version=version+1 WHERE id=? AND version=? RETURNING version',
+        [payload, id, version],
+      ];
+}
+export async function storeStudio(job, id, state, version, client = pool()) {
+  const rows = await runSql(client, ...studioWrite(job, id, state, version));
   if (!rows.length)
     throw Object.assign(Error('This interview has changed. Reload and retry.'), { status: 409 });
 }

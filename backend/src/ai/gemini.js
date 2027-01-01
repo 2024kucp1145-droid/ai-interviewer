@@ -100,6 +100,9 @@ export class GeminiProvider {
           contents,
           generationConfig: {
             temperature,
+            ...(context.roleDraft && model === 'gemini-3-flash-preview'
+              ? { thinkingConfig: { thinkingLevel: 'minimal' } }
+              : {}),
             ...(context.support ? { maxOutputTokens: 1024 } : {}),
             responseMimeType: 'application/json',
           },

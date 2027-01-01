@@ -64,6 +64,15 @@ export function CandidatePortalPage() {
       data-stage={live ? 'live' : stage}
       className="fh-interview flex min-h-screen flex-col bg-[var(--bg)] text-[var(--text)] [&:fullscreen]:overflow-y-auto"
     >
+      {live && room.windowed && !blocked && (
+        <button
+          type="button"
+          className="r1-btn-primary fixed bottom-16 right-4 z-50"
+          onClick={() => void room.resume()}
+        >
+          Return to fullscreen
+        </button>
+      )}
       {blocked && (
         <div
           role="alertdialog"
@@ -100,8 +109,7 @@ export function CandidatePortalPage() {
                   {room.gate === 'interrupted'
                     ? room.warning + ' This is a warning. You have not been disqualified. '
                     : ''}
-                  Continue in fullscreen. Pressing Escape to leave ends the interview and
-                  disqualifies you. The timer continues.
+                  Return to fullscreen to use interview audio. The timer keeps running.
                 </p>
                 {room.gate === 'interrupted' && (
                   <label className="mb-4 block text-sm font-medium">

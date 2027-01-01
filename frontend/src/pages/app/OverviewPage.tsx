@@ -22,9 +22,20 @@ import { ShareJobModal } from '@/components/app/interviews/ShareJobModal';
 import { RecruiterShell } from '@/components/layout/RecruiterShell';
 import MagicBento, { MagicBentoPanel } from '@/components/reactbits/MagicBento';
 import SwipeRow from '@/components/reactbits/SwipeRow';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, dashboardRead } from '@/lib/api';
 import { useDocumentHead } from '@/lib/seo';
 import type { EnrichedInterviewRow, JobRecord } from '@/types/app';
+
+interface DashboardSummary {
+  total: number;
+  completed: number;
+  average: number | null;
+  counts: Record<string, number>;
+  recent: Pick<
+    EnrichedInterviewRow,
+    'interview_id' | 'state' | 'candidate_name' | 'job_title' | 'score' | 'category'
+  >[];
+}
 
 interface UsageResponse {
   totalJobs: number;
@@ -58,7 +69,8 @@ export function OverviewPage() {
   const [usage, setUsage] = useState<UsageResponse | null>(null);
   const [balance, setBalance] = useState<BillingBalanceResponse | null>(null);
   const [jobs, setJobs] = useState<JobRecord[]>([]);
-  const [responses, setResponses] = useState<EnrichedInterviewRow[]>([]);
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const total = summary?.total ?? 0;
   const [loading, setLoading] = useState(true);
   const [rolesLoading, setRolesLoading] = useState(true);
   const requestNumber = useRef(0);
@@ -71,11 +83,11 @@ export function OverviewPage() {
   const [activeDossier, setActiveDossier] = useState<LoadedDossierPayload | null>(null);
   const [sampleBusy, setSampleBusy] = useState(false);
 
-  const loadOverview = () => {
+  const readOverview = (fresh: boolean) => {
     const request = ++requestNumber.current;
     setLoading(true);
     setRolesError('');
-    apiFetch<JobRecord[]>('/jobs')
+    dashboardRead<JobRecord[]>('/jobs', fresh)
       .then((rows) => {
         if (request === requestNumber.current) setJobs(rows);
       })
@@ -87,20 +99,21 @@ export function OverviewPage() {
       });
 
     Promise.all([
-      apiFetch<UsageResponse>('/usage').catch(() => null),
-      apiFetch<BillingBalanceResponse>('/billing/balance').catch(() => null),
-      apiFetch<EnrichedInterviewRow[]>('/org/responses').catch(() => []),
+      dashboardRead<UsageResponse>('/usage', fresh).catch(() => null),
+      dashboardRead<BillingBalanceResponse>('/billing/balance', fresh).catch(() => null),
+      dashboardRead<DashboardSummary>('/org/responses?view=overview', fresh).catch(() => null),
     ]).then(([usage, balance, responses]) => {
       if (request !== requestNumber.current) return;
       setUsage(usage);
       setBalance(balance);
-      setResponses(Array.isArray(responses) ? responses : []);
+      setSummary(responses);
       setLoading(false);
     });
   };
 
+  const loadOverview = () => readOverview(true);
   useEffect(() => {
-    loadOverview();
+    readOverview(false);
   }, []);
 
   const outcomes = [
@@ -108,16 +121,9 @@ export function OverviewPage() {
     { key: 'borderline', label: 'Borderline', color: 'var(--status-amber-text)' },
     { key: 'pending', label: 'Pending', color: 'var(--border-strong)' },
     { key: 'rejected', label: 'Rejected', color: 'var(--status-red-text)' },
-  ].map((item) => ({ ...item, count: responses.filter((r) => r.category === item.key).length }));
-  const completedCount =
-    usage?.completedInterviews ??
-    responses.filter((r) => r.state === 'completed' || r.state === 'report_ready').length;
-
-  const scoredItems = responses.filter((r) => typeof r.score === 'number');
-  const avgScore =
-    scoredItems.length > 0
-      ? Math.round(scoredItems.reduce((acc, r) => acc + (r.score || 0), 0) / scoredItems.length)
-      : null;
+  ].map((item) => ({ ...item, count: summary?.counts?.[item.key] ?? 0 }));
+  const completedCount = usage?.completedInterviews ?? summary?.completed ?? 0;
+  const avgScore = summary?.average ?? null;
 
   const openDossier = async (interviewId: string) => {
     const data = await apiFetch<LoadedDossierPayload>(
@@ -234,7 +240,7 @@ export function OverviewPage() {
     !rolesLoading &&
     !rolesError &&
     jobs.length === 0 &&
-    responses.length === 0 &&
+    total === 0 &&
     !usage?.totalJobs &&
     !completedCount;
   const totalTokens =
@@ -370,7 +376,7 @@ export function OverviewPage() {
                       {completedCount}
                     </p>
                     <p className="mt-2 font-mono text-[12px] text-[var(--muted)]">
-                      {responses.length} {responses.length === 1 ? 'response' : 'responses'}
+                      {total} {total === 1 ? 'response' : 'responses'}
                       {avgScore !== null && ` · Average ${avgScore}/100`}
                     </p>
                   </div>
@@ -432,13 +438,13 @@ export function OverviewPage() {
               </div>
             </div>
 
-            {responses.length > 0 && (
+            {total > 0 && (
               <div className="fh-outcome-track" aria-hidden="true">
                 {outcomes.map(({ key, count, color }) => (
                   <i
                     key={key}
                     style={{
-                      width: (count / responses.length) * 100 + '%',
+                      width: (count / total) * 100 + '%',
                       backgroundColor: color,
                     }}
                   />
@@ -571,13 +577,17 @@ export function OverviewPage() {
                   </Link>
                 </div>
 
-                {responses.length === 0 ? (
+                {!summary ? (
+                  <button className="r1-btn-secondary" onClick={loadOverview}>
+                    Retry loading responses
+                  </button>
+                ) : total === 0 ? (
                   <div className="p-6 text-[14px] text-[var(--muted)]">
                     Open an interview role to invite your first candidate.
                   </div>
                 ) : (
                   <div className="space-y-2 p-3">
-                    {responses.slice(0, 6).map((row) => (
+                    {summary?.recent?.map((row) => (
                       <SwipeRow
                         key={row.interview_id}
                         height={66}

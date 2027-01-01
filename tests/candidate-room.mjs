@@ -43,24 +43,31 @@ syncMode(custom, 'written');
 assert.equal(formatIssue(custom), '');
 assert.equal(custom.mode, 'written');
 assert.equal(predictMode('Review a GitHub repository', 'Spoken explanation').m, 'voice');
-for(const [toolsChoice,mode] of [['Spoken','voice'],['Written','written'],['Mixed',null]]){
- const q={text:'A web application renders slowly after the first interaction. Identify potential causes.', kind:'voice'};
- tools.prepareDraftFormat(q,toolsChoice);
- assert.equal(q.modeConfidence,'low');
- assert.equal(Boolean(q.modeOverride),!!mode);
- if(mode)assert.equal(q.mode,mode);
- else assert.match(formatIssue(q),/confirm/i);
+for (const [toolsChoice, mode] of [
+  ['Spoken', 'voice'],
+  ['Written', 'written'],
+  ['Mixed', null],
+]) {
+  const q = {
+    text: 'A web application renders slowly after the first interaction. Identify potential causes.',
+    kind: 'voice',
+  };
+  tools.prepareDraftFormat(q, toolsChoice);
+  assert.equal(q.modeConfidence, 'low');
+  assert.equal(Boolean(q.modeOverride), !!mode);
+  if (mode) assert.equal(q.mode, mode);
+  else assert.match(formatIssue(q), /confirm/i);
 }
-for(const q of [
- {kind:'voice',text:'Ambiguous prompt',mode:'written',modeOverride:true},
- {kind:'voice',text:'Ambiguous prompt',locked:true},
- {kind:'code',text:'Solve Two Sum',mode:'code',modeOverride:true},
-]){
- const initial=q.mode;
- tools.prepareDraftFormat(q,'Spoken');
- if(initial) assert.equal(q.mode,initial);
- if(q.locked)assert.match(formatIssue(q),/confirm/i);
- if(q.kind==='code')assert.match(formatIssue(q),/starter code and tests/i);
+for (const q of [
+  { kind: 'voice', text: 'Ambiguous prompt', mode: 'written', modeOverride: true },
+  { kind: 'voice', text: 'Ambiguous prompt', locked: true },
+  { kind: 'code', text: 'Solve Two Sum', mode: 'code', modeOverride: true },
+]) {
+  const initial = q.mode;
+  tools.prepareDraftFormat(q, 'Spoken');
+  if (initial) assert.equal(q.mode, initial);
+  if (q.locked) assert.match(formatIssue(q), /confirm/i);
+  if (q.kind === 'code') assert.match(formatIssue(q), /starter code and tests/i);
 }
 export async function exerciseRoom({ base, app, db, request, notice }) {
   const combined = {
@@ -255,11 +262,24 @@ export function invoiceTotal(items, discount = 0) {
         );
         assert.ok(!(await frame.getAttribute('src')).includes(token));
         await shell.evaluate(() => document.exitFullscreen());
+        // Leaving fullscreen alone is allowed. A hidden tab still pauses the frame.
+        const reenter = shell.getByRole('button', { name: 'Return to fullscreen' });
+        await reenter.waitFor();
+        assert.ok(await frame.evaluate((f) => !f.closest('main').inert));
+        assert.deepEqual(events, []);
+        await reenter.click();
+        await shell.waitForFunction(() => !!document.fullscreenElement);
+        await shell.evaluate(() => {
+          Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+          document.dispatchEvent(new Event('visibilitychange'));
+          delete document.hidden;
+          document.dispatchEvent(new Event('visibilitychange'));
+        });
         await shell.getByText('Interruption detected').waitFor();
         assert.ok(await frame.evaluate((f) => f.closest('main').inert));
         await resume.click();
         await resume.waitFor({ state: 'hidden' });
-        assert.deepEqual(events, ['fullscreen_interruption']);
+        assert.deepEqual(events, ['tab_switch']);
         assert.deepEqual(faults, []);
         await shell.close();
         console.log('React fullscreen, interruption, resume and private frame passed', width);

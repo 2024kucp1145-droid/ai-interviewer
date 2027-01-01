@@ -100,6 +100,15 @@ try {
   await request(review, { route: 'load' }, 404, other);
   assert.equal((await request(review, { route: 'load' })).role, studioPlan.role);
   let ticket;
+  const balance = () =>
+    db.prepare("SELECT included_interviews AS n FROM organizations WHERE id='org_one'").get().n;
+  const before = balance();
+  const receipts = () =>
+    db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM usage_events WHERE kind='interview_completed' AND org_id='org_one'",
+      )
+      .get().n;
   const rehearse = async (action, body) => {
     const result = await request(review, { route: 'rehearse', action, body, tab: 'test', ticket });
     ticket = result.ticket;
@@ -121,6 +130,8 @@ try {
   });
   assert.equal(rehearsal.rehearsalReport.responses.length, 1);
   assert.equal(ticket, null);
+  assert.equal(balance(), before);
+  assert.equal(receipts(), 0);
   assert.deepEqual(await request(review, { route: 'resume/reports' }), []);
   const token = crypto.randomUUID();
   db.prepare(
@@ -174,12 +185,27 @@ try {
   assert.ok(!JSON.stringify(ready).includes('PRIVATE_RUBRIC'));
   await candidate('checkpoint', { turn: 0, revision: 1, answer: 'test draft' });
   assert.equal((await candidate('ready', { turn: 0 })).draft.answer, 'test draft');
+  db.exec(
+    "CREATE TRIGGER simulate_billing_fault BEFORE UPDATE OF included_interviews ON organizations BEGIN SELECT RAISE(ABORT,'simulated'); END",
+  );
+  await candidate('answer', { turn: 0, answer: 'A tree reduces lookups.', eventId: 'test' }, 503);
+  db.exec('DROP TRIGGER simulate_billing_fault');
+  assert.equal(balance(), before);
+  assert.equal(receipts(), 0);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM reports WHERE interview_id='i'").get().n, 0);
+  assert.equal((await candidate('ready', { turn: 0 })).draft.answer, 'test draft');
   const done = await candidate('answer', {
     turn: 0,
     answer: 'A tree reduces lookups.',
     eventId: 'test',
   });
   assert.ok(done.done);
+  assert.deepEqual(
+    await candidate('answer', { turn: 0, answer: 'A tree reduces lookups.', eventId: 'test' }),
+    done,
+  );
+  assert.equal(balance(), before - 1);
+  assert.equal(receipts(), 1);
   const { candidateHistory } = await import('../backend/src/candidate/candidateReports.js');
   const scorecard = async () =>
     (await candidateHistory('candidate@example.test')).interviews[0].scorecard;

@@ -13,6 +13,7 @@ export function useInterviewRoom(
   onPause: () => void,
 ) {
   const room = useRef<HTMLDivElement>(null);
+  const [windowed, setWindowed] = useState(false);
   const [gate, setGate] = useState<Gate>(null);
   const [error, setError] = useState('');
   const callbacks = useRef({ onEnd, onWarning, onPause });
@@ -140,6 +141,7 @@ export function useInterviewRoom(
     };
     const fullscreen = () => {
       if (ending.current) return;
+      setWindowed(!inRoom());
       if (inRoom() && !pending.current) {
         interrupted.current = false;
         setGate(null);
@@ -164,6 +166,9 @@ export function useInterviewRoom(
     window.addEventListener('blur', blur);
     window.addEventListener('online', reconnect);
 
+    // A reload loses browser fullscreen and the user gesture needed for audio.
+    setWindowed(false);
+    if (!inRoom() && !pending.current) setGate('resume');
     const element = room.current;
     return () => {
       mic.current = () => {};
@@ -186,6 +191,7 @@ export function useInterviewRoom(
     enter,
     leave,
     gate,
+    windowed,
     error,
     ending,
     recordExit,
