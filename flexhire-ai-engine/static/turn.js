@@ -115,6 +115,10 @@ async function planTurn(raw, record = true) {
   input.value = '';
   if (record && result.changes) await rememberTurn(raw, result.changes);
   if (record) message(raw, 'user');
+  if (window.websiteCall && result.draft) {
+    const i = state.items.findIndex((q) => q.mode === 'sql' && !q.tableConfirmed);
+    if (i >= 0) reply += '\n' + sqlReviewPrompt(i);
+  }
   message(reply);
   conversation = { planned: true, raw, text: reply };
   activePrompt = '';

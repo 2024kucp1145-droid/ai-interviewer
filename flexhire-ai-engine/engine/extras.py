@@ -10,7 +10,7 @@ from fastapi import HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from intelligence import generate, provider
-from judge import parse, canonical
+from judge import parse, canonical, isolated_command
 from engine.quality import similar
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,8 +87,10 @@ def check(task, solution):
         raise HTTPException(429,"A verification is running. Try again shortly.")
     try:
         request = json.dumps(dict(code=clean_solution(solution),tests=task.model_dump()["tests"])).encode()
-        run = subprocess.run([sys.executable,"-I",str(ROOT/"judge.py")],input=request,
+        run = subprocess.run(isolated_command(),input=request,
                              capture_output=True,timeout=5)
+        if run.returncode:
+            raise HTTPException(503,"Coding verification is unavailable. Your draft is unchanged.")
         rows=json.loads(run.stdout)
         failed=[i+1 for i,row in enumerate(rows) if not row.get("ok")]
         if rows and all("error" in row for row in rows):

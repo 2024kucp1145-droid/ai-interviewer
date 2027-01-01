@@ -104,4 +104,15 @@ await chat('how many questions?', /5/);
 assert.equal(state.items.length, 0);
 assert.equal(state.budget, 30);
 assert.equal(ctx.websiteChat()[1], '');
-console.log('PASS recruiter chat, setup continuity, timing, limits and provider failure');
+state.items = [
+  { mode: 'sql', tables: { employees: [{ salary: 50 }] }, minutes: 10, difficulty: 'medium' },
+];
+ctx.formatIssue = (q) => !q.tableConfirmed;
+assert.match(ctx.sqlReviewPrompt(0), /employees.*salary/);
+await chat('confirm SQL Q2', /unlocked SQL/);
+assert.equal(state.items[0].tableConfirmed, undefined);
+await chat('confirm SQL Q1', /confirmed for Q1/);
+assert.equal(state.items[0].confirmed, true);
+console.log(
+  'PASS recruiter chat, SQL confirmation, setup continuity, timing, limits and provider failure',
+);

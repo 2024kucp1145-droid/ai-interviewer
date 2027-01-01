@@ -18,6 +18,15 @@ def test_code_checks():
     task.tests.append(task.tests[0])
     with pytest.raises(HTTPException):check(task,"function solve(x){return x*2}")
 
+def test_isolated_runner_with_only_packaged_dependencies():
+    import json, subprocess
+    from judge import isolated_command
+    command = isolated_command()
+    command.insert(2, "-S")  # Simulate a worker without globally installed wheels.
+    payload = dict(code="function solve(x){return x+1}",tests=[dict(input="3",expected="4")])
+    result = subprocess.run(command,input=json.dumps(payload).encode(),capture_output=True,timeout=6)
+    assert result.returncode == 0 and json.loads(result.stdout)[0]["ok"]
+
 def test_grade():
     assert levels(10,"mix").count("hard")==2
     assert similar("Explain database indexes",["What is database indexes?"])

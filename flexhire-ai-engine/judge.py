@@ -2,6 +2,17 @@
 import json, math
 import quickjs
 
+def isolated_command():
+    """Keep -I isolation while allowing the packaged QuickJS wheel on Vercel."""
+    import sys
+    from pathlib import Path
+    import _quickjs
+    package = Path(quickjs.__file__).resolve().parent.parent
+    extension = Path(_quickjs.__file__).resolve().parent
+    return [sys.executable, "-I", "-c",
+            "import runpy,sys;sys.path.extend(sys.argv[2:4]);runpy.run_path(sys.argv[1],run_name='__main__')",
+            str(Path(__file__).resolve()), str(package), str(extension)]
+
 def parse(raw):
     def check(value):
         if isinstance(value, float) and not math.isfinite(value): raise ValueError()

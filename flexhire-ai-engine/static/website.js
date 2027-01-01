@@ -86,9 +86,43 @@ function websiteReply(text, reply, intent = null) {
   conversation = intent;
   return true;
 }
+function sqlReviewPrompt(i) {
+  const q = state.items[i];
+  const tables = Object.entries(q.tables || {}).map(
+    ([name, rows]) =>
+      name + ' (' + rows.length + ' rows) ' + JSON.stringify(rows.slice(0, 3)).slice(0, 400),
+  );
+  return (
+    'Q' +
+    (i + 1) +
+    ' · SQL sample preview\n' +
+    tables.join('\n') +
+    '\nReview all rows in Edit. Type “confirm SQL Q' +
+    (i + 1) +
+    '” to use these tables.'
+  );
+}
+
 // Keep small talk read-only. Route polite requests and follow-ups to the interpreter.
 async function websiteSend(raw) {
   const text = raw.trim();
+  const confirmSql = text.match(/^confirm sql q(\d+)$/i);
+  if (confirmSql) {
+    const q = state.items[Number(confirmSql[1]) - 1];
+    if (q?.mode !== 'sql' || !Object.keys(q.tables || {}).length || q.locked)
+      return websiteReply(text, 'Choose an unlocked SQL question with sample tables.');
+    snapshot();
+    q.tableConfirmed = true;
+    q.confirmed = !!q.difficulty && q.minutes > 0 && !formatIssue(q);
+    const next = state.items.findIndex((row) => row.mode === 'sql' && !row.tableConfirmed);
+    return websiteReply(
+      text,
+      'SQL tables confirmed for Q' +
+        confirmSql[1] +
+        '.' +
+        (next < 0 ? '' : '\n' + sqlReviewPrompt(next)),
+    );
+  }
   const request =
     /^(?:(?:can|could|would) you (?:please )?|please |(?:kya )?(?:tum|aap) )?(?:add|create|generate|build|make|change|set|move|remove|delete|rewrite|lock|unlock|replace|manual|question|show (?:all )?questions)\b/i;
   const advice =

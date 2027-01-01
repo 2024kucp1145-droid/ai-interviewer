@@ -8,7 +8,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from pydantic import BaseModel, Field, ConfigDict
 from intelligence import public_repo, provider, questions, examples, generate, strings
 from planner import extract, coding, spoken, BANK
-from judge import parse
+from judge import parse, isolated_command
 
 ROOT=Path(__file__).parent
 from contextlib import asynccontextmanager, suppress
@@ -225,7 +225,9 @@ def execute(request:Run):
     if not slots.acquire(blocking=False): raise HTTPException(429,'Runner busy. Try again.')
     try:
         payload=json.dumps(request.model_dump()).encode()
-        proc=subprocess.run([sys.executable,'-I',str(ROOT/'judge.py')],input=payload,capture_output=True,timeout=6)
+        proc=subprocess.run(isolated_command(),input=payload,capture_output=True,timeout=6)
+        if proc.returncode:
+            raise HTTPException(503,"The coding runner is unavailable. Please retry.")
         return json.loads(proc.stdout)
     except (subprocess.TimeoutExpired,ValueError):
         raise HTTPException(422,'Runner stopped. Check time, recursion and memory use.')
