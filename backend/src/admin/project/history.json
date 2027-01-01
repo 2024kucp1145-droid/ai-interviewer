@@ -349,5 +349,14 @@
     "commit": "16a4647e28adcd47f6e1ed5440318cc7333580f1",
     "definition": "0c1ca4b38690e2e9f2cc2e894f3c7c2c94fa6a109706dcc9b71adb7f6341fd21",
     "evidence": "Local Chrome TEST_CHAT=1 tests/test_studio.mjs and node tests/studio-chat.mjs passed. No option chips, greetings/help read-only, invalid 31, 5 in 30, Hinglish edits, clarify, undo, provider failure. MERN 1 code + 5 MCQ + 2 voice, 30 min and adaptive saved/reloaded in memory SQLite. 153 offline pytest, npm test, typecheck, isolated Vite build passed. Live provider, expert accuracy and production not tested."
+  },
+  {
+    "id": "R02",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-01T07:57:21.757Z",
+    "commit": "ebb9f51a4ada86c6f634357b019e271e0d9682aa",
+    "definition": "0c1ca4b38690e2e9f2cc2e894f3c7c2c94fa6a109706dcc9b71adb7f6341fd21",
+    "evidence": "Production www.flexhire.live authenticated synthetic tests. Sales 3 easy spoken 15m plus Q2 hard 7m, SQL editor and confirm SQL Q1 ready, MERN 30m 1 code checked 5 MCQ 2 voice adaptive saved. Reproduced runner, mixed format, content and 6Q preview issues. After ebb9f51 reload card and saved preview both showed 8 with matching modes and times. Zero invites. 156 offline pytest, studio-chat, tsc and isolated Vite passed. Groq limits observed. No candidate run or accuracy certification."
   }
 ]
