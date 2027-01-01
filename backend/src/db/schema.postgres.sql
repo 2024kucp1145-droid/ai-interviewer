@@ -170,7 +170,7 @@ ALTER TABLE candidate_reports ENABLE ROW LEVEL SECURITY;
 
 -- 9. Usage Events (Token Consumption & Telemetry)
 CREATE TABLE IF NOT EXISTS usage_events (
-  id VARCHAR(64) PRIMARY KEY,
+  id TEXT PRIMARY KEY,
   org_id VARCHAR(64) NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
   interview_id VARCHAR(64),
   kind VARCHAR(64) NOT NULL,
@@ -486,9 +486,10 @@ ALTER TABLE jobs ADD COLUMN IF NOT EXISTS selected_threshold INTEGER DEFAULT 70;
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS borderline_threshold INTEGER DEFAULT 50;
 CREATE INDEX IF NOT EXISTS idx_fh_jobs_org_created ON jobs(org_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_fh_interviews_job_candidate ON interviews(job_id, candidate_id);
-CREATE INDEX IF NOT EXISTS idx_fh_interviews_candidate ON interviews(candidate_id);
+CREATE INDEX IF NOT EXISTS idx_pg_interviews_candidate ON interviews(candidate_id);
 CREATE INDEX IF NOT EXISTS idx_fh_turns_ordered ON turns(interview_id, idx);
-CREATE INDEX IF NOT EXISTS idx_fh_usage_org ON usage_events(org_id);
+CREATE UNIQUE INDEX IF NOT EXISTS one_interview_completion ON usage_events(interview_id) WHERE kind='interview_completed';
+CREATE INDEX IF NOT EXISTS idx_pg_usage_events_org ON usage_events(org_id);
 CREATE INDEX IF NOT EXISTS idx_pg_interviews_token ON interviews(token_hash);
 CREATE INDEX IF NOT EXISTS idx_pg_turns_interview ON turns(interview_id);
 CREATE INDEX IF NOT EXISTS idx_pg_candidates_org ON candidates(org_id);

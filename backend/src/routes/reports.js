@@ -2,7 +2,7 @@ import { history } from '../interview/consent.js';
 import crypto from 'crypto';
 import { db, isPostgresConfigured, pgExecute } from '../db/database.js';
 import { requireAuth } from '../auth/auth.js';
-import { generateReport } from '../reports/generator.js';
+
 import { hydrateInterviewFromPostgres } from '../services/supabaseLiveSync.js';
 
 export function registerReportsRoutes(app) {
@@ -41,20 +41,10 @@ export function registerReportsRoutes(app) {
 
       if (!interview) return res.status(404).json({ error: 'Interview not found' });
 
-      let reportRow = db.prepare('SELECT * FROM reports WHERE interview_id = ?').get(interview.id);
-      if (!reportRow && (interview.state === 'completed' || interview.state === 'report_ready')) {
-        try {
-          const generated = await generateReport(interview.id);
-          if (generated) {
-            reportRow = db
-              .prepare('SELECT * FROM reports WHERE interview_id = ?')
-              .get(interview.id);
-          }
-        } catch (genErr) {
-          console.warn('Auto-generate report on view notice:', genErr.message);
-        }
-      }
-
+      const reportRow = db
+        .prepare('SELECT * FROM reports WHERE interview_id = ?')
+        .get(interview.id);
+      // Reading a report must never generate an unbilled report or charge a customer.
       const turns = db
         .prepare(
           'SELECT idx, role, text, skill, level, created_at FROM turns WHERE interview_id = ? ORDER BY idx ASC',

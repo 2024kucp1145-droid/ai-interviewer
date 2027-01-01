@@ -5,12 +5,12 @@ import {
   enforceStrictScoringAudit,
 } from './questionScoring.js';
 export { enforceStrictScoringAudit };
-import crypto from 'crypto';
+
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { db } from '../db/database.js';
-import { getProviderForOrg, trackUsage } from '../interview/engine.js';
+import { getProviderForOrg } from '../interview/engine.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -65,7 +65,7 @@ export function validateEvidenceQuotes(reportJson, transcriptTurns) {
 /**
  * Generate evidence-backed structured hiring report
  */
-export async function generateReport(interviewId, transcript) {
+export async function generateReport(interviewId, transcript, code) {
   const interview = db.prepare('SELECT * FROM interviews WHERE id = ?').get(interviewId);
   if (!interview) throw new Error('Interview not found');
 
@@ -100,7 +100,7 @@ export async function generateReport(interviewId, transcript) {
       timeoutMs: 7000,
       maxRetries: 1,
     });
-    trackUsage(job.org_id, interviewId, 'report_gen', aiResult.inputTokens, aiResult.outputTokens);
+
     if (aiResult.model === 'strict-evaluator-engine')
       throw new Error('Provider returned simulated evaluation');
     const cleanedText = aiResult.text
@@ -139,9 +139,9 @@ export async function generateReport(interviewId, transcript) {
   const validatedReport = enforceStrictScoringAudit(validateEvidenceQuotes(parsedReport, turns));
 
   // Attach LeetCode & DSA Automated Judge Evaluation if available
-  if (interview.dsa_result) {
+  if (code || interview.dsa_result) {
     try {
-      const dsaData = JSON.parse(interview.dsa_result);
+      const dsaData = JSON.parse(code || interview.dsa_result);
       validatedReport.dsa_evaluation = {
         problem_id: dsaData.problemId,
         problem_title: dsaData.problemTitle || `Problem #${dsaData.problemId}`,
@@ -187,21 +187,9 @@ export async function generateReport(interviewId, transcript) {
     }
   }
 
-  // Save report in DB
-  const reportId = 'rep_' + crypto.randomUUID();
-  db.prepare(
-    `
-    INSERT INTO reports (id, interview_id, json, model)
-    VALUES (?, ?, ?, ?)
-    ON CONFLICT(interview_id) DO UPDATE SET
-      json = excluded.json,
-      model = excluded.model,
-      created_at = CURRENT_TIMESTAMP
-  `,
-  ).run(reportId, interviewId, JSON.stringify(validatedReport), aiResult?.model || 'unavailable');
-
-  // Mark interview state as report_ready
-  db.prepare(`UPDATE interviews SET state = 'report_ready' WHERE id = ?`).run(interviewId);
-
-  return validatedReport;
+  return {
+    report: validatedReport,
+    model: aiResult?.model || 'unavailable',
+    usage: aiResult && { inputTokens: aiResult.inputTokens, outputTokens: aiResult.outputTokens },
+  };
 }

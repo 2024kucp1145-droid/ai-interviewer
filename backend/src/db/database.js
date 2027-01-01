@@ -476,6 +476,7 @@ CREATE TABLE IF NOT EXISTS admin_invites (
     CREATE INDEX IF NOT EXISTS idx_fh_interviews_job_candidate ON interviews(job_id, candidate_id);
     CREATE INDEX IF NOT EXISTS idx_fh_interviews_candidate ON interviews(candidate_id);
     CREATE INDEX IF NOT EXISTS idx_fh_turns_ordered ON turns(interview_id, idx);
+    CREATE UNIQUE INDEX IF NOT EXISTS one_interview_completion ON usage_events(interview_id) WHERE kind='interview_completed';
     CREATE INDEX IF NOT EXISTS idx_fh_usage_org ON usage_events(org_id);
     CREATE INDEX IF NOT EXISTS idx_interviews_token ON interviews(token_hash);
     CREATE INDEX IF NOT EXISTS idx_turns_interview ON turns(interview_id);

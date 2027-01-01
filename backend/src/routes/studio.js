@@ -11,7 +11,15 @@ import { hiringBlocked } from '../interview/hiring.js';
 import { consentFor } from '../interview/consent.js';
 import { changeInterviewSession } from '../interview/sessionStore.js';
 import { dispatch, studioRoot } from '../interview/studioWorker.js';
-import { initStudio, loadStudio, storeStudio, runSql, pool } from '../interview/studioStore.js';
+import { commitCompletion } from '../interview/completion.js';
+import {
+  studioWrite,
+  initStudio,
+  loadStudio,
+  storeStudio,
+  runSql,
+  pool,
+} from '../interview/studioStore.js';
 
 const planners = new Set(
   'quality/outline quality/generate quality/review status draft chat parse generate catalog examples repository run proposal turn verify-code create-code followup jd/analyze jd/questions jd/map formats/recommend formats/choices formats/sql workspaces workspaces/hint resume/skills'.split(
@@ -130,10 +138,9 @@ function assets(req, res) {
   res.type(file.split('.').pop()).send(text);
 }
 
-async function saveFinished(session, state) {
-  const r = state.room.reports[0],
-    id = session.interview.id;
-  if (!r) return;
+async function saveFinished(session, state, version) {
+  const r = state.room.reports[0];
+  if (!r) fail(409, 'No report yet. Retry submission.');
   const safeReport = {
     overall_score: null,
     candidate_verdict: 'Review required',
@@ -142,16 +149,11 @@ async function saveFinished(session, state) {
     assessment_type: 'studio',
     question_evaluations: studioEvaluations(r.responses),
   };
-  await runSql(
-    session.client,
-    'INSERT INTO reports(id,interview_id,json,model) VALUES(?,?,?,?) ON CONFLICT(interview_id) DO NOTHING RETURNING id',
-    ['rep_' + crypto.randomUUID(), id, JSON.stringify(safeReport), 'prompt_studio'],
-  );
-  await runSql(
-    session.client,
-    "UPDATE interviews SET state='report_ready',ended_at=CURRENT_TIMESTAMP WHERE id=? AND state='in_progress' RETURNING id",
-    [id],
-  );
+  await commitCompletion(session, {
+    report: safeReport,
+    model: 'prompt_studio',
+    studioWrite: studioWrite(session.interview.job_id, session.interview.id, state, version),
+  });
 }
 
 export function registerStudio(app) {
@@ -408,8 +410,8 @@ export function registerStudio(app) {
           state: plan.state,
         });
         if (result.state.attempt && action !== 'website' && action !== 'practice') {
-          await storeStudio(i.job_id, i.id, result.state, record?.version, client);
-          if (result.state.attempt.done) await saveFinished(session, result.state);
+          if (result.state.attempt.done) await saveFinished(session, result.state, record?.version);
+          else await storeStudio(i.job_id, i.id, result.state, record?.version, client);
         }
         if (action === 'ready' && result.data.question) {
           const usage = result.state.attempt?.hintUsage;
