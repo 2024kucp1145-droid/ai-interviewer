@@ -358,5 +358,14 @@
     "commit": "ebb9f51a4ada86c6f634357b019e271e0d9682aa",
     "definition": "0c1ca4b38690e2e9f2cc2e894f3c7c2c94fa6a109706dcc9b71adb7f6341fd21",
     "evidence": "Production www.flexhire.live authenticated synthetic tests. Sales 3 easy spoken 15m plus Q2 hard 7m, SQL editor and confirm SQL Q1 ready, MERN 30m 1 code checked 5 MCQ 2 voice adaptive saved. Reproduced runner, mixed format, content and 6Q preview issues. After ebb9f51 reload card and saved preview both showed 8 with matching modes and times. Zero invites. 156 offline pytest, studio-chat, tsc and isolated Vite passed. Groq limits observed. No candidate run or accuracy certification."
+  },
+  {
+    "id": "CR10",
+    "action": "pass",
+    "agent": "Codex",
+    "at": "2027-01-01T13:40:35.804Z",
+    "commit": "efc3303a3e4b7af8c540ec157aa7ff8a6d9dc17d",
+    "definition": "91d0bf94b5fb77c89e66f2950944b26c02a6aeec1510007557bde1e1b9dccab1",
+    "evidence": "Production efc3303 FlexHire MERN closed role preview. Two completed synthetic runs. All 10 MCQ verdicts matched controls, JavaScript 8/8 then constant zero 3/8. Distinct trade-off and verification probes after fix. T7 and T8 evidence preserved. Q8 requires reviewer judgment. Public link showed hiring closed and real reports empty after initial run. No device or public candidate completion test. node tests/test_studio.mjs cross-org denied, 157 engine tests passed. Slow transitions observed."
   }
 ]
