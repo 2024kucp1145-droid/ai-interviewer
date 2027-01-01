@@ -307,6 +307,10 @@ try {
     assert.equal(Boolean(submitted.done), turn === 5);
   }
   console.log('AQ2 six-question save, reload, organization boundary and candidate privacy passed');
+  if (process.env.TEST_CHAT === '1') {
+    const { exerciseChat } = await import('./studio-browser.mjs');
+    await exerciseChat({ base, app, request });
+  }
   if (process.env.TEST_TEMPLATES === '1') {
     const { exerciseTemplates } = await import('./interview-templates.mjs');
     await exerciseTemplates({ base, app, db, request, notice });

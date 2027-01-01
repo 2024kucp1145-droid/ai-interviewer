@@ -5,6 +5,7 @@ from uuid import uuid4
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from engine.commands import commands
+from engine import brief as routing
 from engine.quality import grading, similar, levels
 from planner import coding, BANK, spoken
 from intelligence import generate, provider
@@ -30,6 +31,7 @@ class Turn(Strict):
     budget: int | None = Field(default=None,ge=1,le=5400)
     items: list[Item] = Field(default_factory=list,max_length=30)
     preferences: str = Field(default="",max_length=600)
+    ratings: dict[str,Literal["relevant","unclear","wrong_level","off_topic","wrong_format","wrong_answer"]] = Field(default_factory=dict,max_length=30)
     recent: list[str] = Field(default_factory=list,max_length=12)
     jobDescription: str=Field(default="",max_length=2400)
     memories: list[str] = Field(default_factory=list,max_length=4)
@@ -39,8 +41,9 @@ class Turn(Strict):
     last: str = Field(default="",max_length=80)
 
 class Op(Strict):
+    modes: list[routing.Workspace] = Field(default_factory=list,max_length=30)
     codingCount: int = Field(default=0,ge=0,le=30)
-    op: Literal["lock","unlock","create","add","rewrite","delete","reorder","time","preferences","manual",
+    op: Literal["lock","unlock","create","add","rewrite","delete","reorder","time","difficulty","environment","preferences","manual",
                 "show","undo","redo","review","reset","coding","repository"]
     ids: list[str] = Field(default_factory=list,max_length=30)
     text: str = Field(default="",max_length=3000)
@@ -48,6 +51,7 @@ class Op(Strict):
     minutes: int | None = Field(default=None,ge=1,le=5400)
 
 class ActionPlan(Strict):
+    adaptive: bool | None = None
     replyLanguage: Literal["en","hi","hinglish"]="en"
     interviewLanguage: str = Field(default="",max_length=50)
     rememberIds: list[str] = Field(default_factory=list,max_length=30)
@@ -99,7 +103,7 @@ def ask(name, schema, data, llm):
     raise ValueError(f"AI returned an invalid format while {stage}. Retry or rephrase your request.")
 
 def interpret(t, llm):
-    compact = [dict(id=q.id,position=i,locked=q.locked,kind=q.kind,minutes=q.minutes,text=q.text[:120])
+    compact = [dict(id=q.id,position=i,locked=q.locked,kind=q.kind,mode=getattr(q,"mode",q.kind),rating=t.ratings.get(q.id),minutes=q.minutes,difficulty=getattr(q,"difficulty","medium"),text=q.text[:120])
                for i,q in enumerate(t.items,1)]
     return ask("interpreter", ActionPlan, dict(LATEST_MESSAGE=t.message,role=t.role,
         MEMORY=[m[:320] for m in t.memories],PENDING=t.pending,SESSION_SUMMARY=t.summary,interviewLanguage=t.interviewLanguage,
@@ -108,6 +112,10 @@ def interpret(t, llm):
 
 def local(t):
     s = t.message.lower().strip(" .!?")
+    if s in ("reset","reset interview","start over"):
+        return ActionPlan(operations=[Op(op="reset")])
+    if s in ("review interview","preview interview","preview"):
+        return ActionPlan(operations=[Op(op="review")])
     if s in ("undo","pehle jaisa kar do","redo","done","final karo"):
         return ActionPlan(operations=[Op(op="redo" if s=="redo" else "review" if s in ("done","final karo") else "undo")])
     if s in ("interview banao","create an interview","make an interview"):
@@ -156,9 +164,11 @@ def duplicate(text, previous):
 def write(t, instruction, n, previous, llm, difficulty=None):
     difficulty=list(difficulty or levels(n,instruction))
     good=[]
+    examples = routing.retrieve(t.role+" "+t.jobDescription[:400]+" "+instruction)
+    ratings = [dict(text=q.text[:160],rating=t.ratings[q.id]) for q in t.items if q.id in t.ratings]
     feedback=[]
     for attempt in range(3):
-        batch=ask("generator",Batch,dict(role=t.role,jobDescription=t.jobDescription,interviewLanguage=t.interviewLanguage,preferences=t.preferences,
+        batch=ask("generator",Batch,dict(referenceExamples=[r[1:3] for r in examples],recruiterFeedback=ratings,role=t.role,jobDescription=t.jobDescription,interviewLanguage=t.interviewLanguage,preferences=t.preferences,
             difficulty=difficulty[:n-len(good)],request=instruction,count=n-len(good),previous=[p[:180] for p in previous[-20:]],feedback=feedback),llm)
         if len(batch.questions)!=n-len(good):
             feedback=["Wrong question count"]
@@ -188,6 +198,48 @@ def write(t, instruction, n, previous, llm, difficulty=None):
             break
     return good
 
+def exercise(mode,t,previous,llm,level,old=""):
+    if llm and mode in ("sql","notebook","whiteboard"):
+        return routing.generated_exercise(mode,t,previous,llm,level,old)
+    if mode=="code" and llm is generate and not coding(t.message,strict=True):
+        from engine.extras import Prompt, create_code
+        request=f"{t.role} {level} JavaScript task. {t.message[:750]} Original: {old[:240]} Avoid: {str(previous[-2:])[:180]}"
+        task=create_code(Prompt(text=request))
+        return dict(**task,mode="code",modeOverride=True,kind="code",source="AI",language="javascript",
+                    starter="function solve(input) {\n  \n}")
+    return routing.practical(mode,t.message,previous)
+
+
+def assemble(t,modes,previous,llm,difficulties):
+    """Assemble in requested order. A partial batch must never reach the editor."""
+    entries=[]
+    while len(entries)<len(modes):
+        start=len(entries)
+        mode=modes[start]
+        size=1
+        while size<5 and start+size<len(modes) and modes[start+size]==mode:
+            size+=1
+        if mode=="mcq":
+            rows=list(routing.quiz(t,size,previous,llm))
+        elif mode in ("voice","written"):
+            if llm:
+                content=write(t,t.message+"\nOnly generate the "+mode+" section.",size,previous.copy(),llm,difficulties[start:])
+                rows=[dict(**q.model_dump(),kind="voice",mode=mode,modeOverride=True,source="AI") for q in content]
+            else:
+                rows=[dict(text=spoken(t.role,i,False,t.message),kind="voice",mode=mode,
+                           modeOverride=True,source="Local role draft") for i in range(start,start+size)]
+        else:
+            rows=[exercise(mode,t,previous,llm,difficulties[start])]
+            size=1
+        if len(rows)!=size:
+            raise ValueError("Not enough questions passed review. Please refine the brief.")
+        for row in rows:
+            if duplicate(row["text"],previous):
+                raise ValueError("Repeated exercise. Please specify another topic.")
+            previous.append(row["text"])
+            entries.append(row)
+    return entries
+
 def allocate(t):
     if not t.budget or not t.items:
         return
@@ -202,7 +254,7 @@ def allocate(t):
         raise ValueError("Unlock questions or adjust the total time.")
     if not open_slots:
         return
-    weights=[5 if q.kind=="code" else 1 for q in free]+[1]*(slots-len(t.items))
+    weights=[{"code":5,"sql":3,"notebook":5,"whiteboard":4,"mcq":1}.get(getattr(q,"mode",q.kind),2) for q in free]+[1]*(slots-len(t.items))
     times=[1]*open_slots
     # Distribute whole minutes, favouring coding tasks without exceeding the cap.
     for _ in range(available-open_slots):
@@ -214,6 +266,12 @@ def allocate(t):
 def route_plan(t,llm=None):
     offline=llm is None and provider()=="Manual"
     advice=re.match(r"^(?:(?:how|what|why|when|which) (?:should|would|could|can) (?:we|i|our team)\b|do you recommend\b|give me advice\b|kya (?:mujhe|hume|hame)\b|don't (?:change|edit|delete)|do not (?:change|edit|delete))",t.message,re.I)
+    if re.search(r"\b(?:do not|don['’]?t|never)\s+(?:edit|change|delete|remove|move|add|modify|update|create)|\b(?:mat (?:kar\w*|hata\w*|badal\w*)|(?:delete|remove|change|add) mat)\b",t.message,re.I):
+        return ActionPlan(directAnswer="Your draft is unchanged.")
+    if re.match(r"^(what if|what happens|should (?:I|we)|agar|would it|how do I)\b",t.message,re.I):
+        advice=True
+    if advice and offline:
+        return ActionPlan(directAnswer="AI advice is unavailable right now. Your draft is unchanged.")
     if advice and not offline:
         from intelligence import strings
         reply=(llm or generate)("Give brief professional interview planning advice as FlexHire AI. Answer only. You cannot edit the draft. Do not claim to have made changes. Match the language. Return JSON with reply.",dict(message=t.message,role=t.role,preferences=t.preferences,questions=[q.text[:100] for q in t.items]),strings("reply"),400)
@@ -221,8 +279,47 @@ def route_plan(t,llm=None):
             return ActionPlan(directAnswer=reply["reply"][:1000])
         return ActionPlan(clarification="Which aspect of this interview would you like advice on?")
     pasted=re.fullmatch(r"(?:add question|manual|question)\s*:\s*(.+)",t.message,re.I|re.S)
-    if not offline and t.role and pasted:
+    if t.role and pasted:
         return ActionPlan(operations=[Op(op="manual",text=pasted[1])])
+    if not t.items and not t.role and not t.pending and llm is None and re.match(r"^(?:create|make|prepare|generate|build)\b",t.message,re.I):
+        from planner import extract
+        x=extract(t.message,"role")
+        if x["role"] and x["count"] and routing.mix(t.message):
+            return ActionPlan(operations=[Op(op="create",text=x["role"],count=x["count"],minutes=x["minutes"],modes=routing.mix(t.message))])
+    if llm is None and not t.items and not t.pending and not t.role:
+        mode = routing.intent(t.message)
+        if mode=="frontend":
+            return ActionPlan(directAnswer="This builder does not have a live frontend preview. I can prepare a written implementation task.")
+        if mode=="repo":
+            return ActionPlan(clarification="What role is this repository interview for? Please include the public GitHub URL.")
+        if mode and re.match(r"^(?:check whether|perform|reverse|write|design|clean|choose|test|implement|predict)\b",t.message,re.I):
+            roles={"notebook":"Data Analyst","sql":"SQL Developer","whiteboard":"System Designer","code":"Software Developer","mcq":"Technical Assessment"}
+            if mode in roles:
+                return ActionPlan(operations=[Op(op="create",text=roles[mode],count=1,modes=[mode],minutes=10)],
+                                  assumptions=["Role: "+roles[mode]])
+    if llm is None and not t.items and t.role and t.count and t.message.startswith("Create a new interview for "):
+        constraints = t.message.partition("Brief: ")[2]
+        modes = routing.mix(constraints)
+        language = re.search(r"\b(?:in |language |use |)(hindi|hinglish|english)\b",constraints,re.I)
+        if modes or offline:
+            per_question = re.search(r"questions in (\d+) minutes total", t.message)
+            budget = t.budget or (int(per_question[1]) if per_question else None)
+            return ActionPlan(operations=[Op(op="create",text=t.role,count=t.count,minutes=budget,modes=modes)],
+                              interviewLanguage=language[1].title() if language else "")
+    if llm is None and t.items:
+        toggle = re.fullmatch(r"(enable|disable|turn on|turn off) (?:adaptive )?follow[ -]?ups?", t.message,re.I)
+        if toggle:
+            return ActionPlan(adaptive=toggle[1].casefold() in ("enable","turn on"))
+        language = re.fullmatch(r"(?:conduct (?:the )?interview in |change (?:the )?language to |switch to |language |interview )(hindi|english|hinglish)(?: mein| me)?(?: rakho| karo)?[.!]?",t.message,re.I)
+        if language:
+            return ActionPlan(interviewLanguage=language[1].title())
+        style = re.fullmatch(r"(?:change |switch |convert |make )?q(?:uestion)?\s*(\d+) (?:to |ko |into )?(?:an? )?(sql|mcq|code|coding|notebook|whiteboard|voice|spoken|written)(?: mein| question)?(?: badlo| karo| kar do| bana do)?[.!]?",t.message,re.I)
+        if style and 1 <= int(style[1]) <= len(t.items):
+            mode = style[2].lower()
+            return ActionPlan(operations=[Op(op="environment",ids=[t.items[int(style[1])-1].id],text={"coding":"code","spoken":"voice"}.get(mode,mode))])
+        duration = re.fullmatch(r"(?:change |set )?(?:the )?(?:total |interview )?(?:time|duration)(?: to)? (\d+) *(?:min|minutes?)(?: karo| kar do)?[.!]?",t.message,re.I)
+        if duration:
+            return ActionPlan(operations=[Op(op="time",minutes=int(duration[1]))])
     parsed=commands(t) if llm is None else None
     plan=ActionPlan(**parsed) if parsed else local(t) if llm is None else None
     if not offline and plan is None:
@@ -238,13 +335,20 @@ def handle_message(original, llm=None):
     if plan.clarification or plan.directAnswer:
         last=next((k for k in plan.rememberIds if k in {q.id for q in t.items}),"")
         return {"reply":plan.clarification or plan.directAnswer,"last":last,
-                "pending":(t.message+" "+plan.clarification)[:1000] if plan.clarification else ""}
-    if not plan.operations and not plan.interviewLanguage:
+                "pending":(t.message[:490]+" "+plan.clarification)[:1000] if plan.clarification else ""}
+    if not plan.operations and not plan.interviewLanguage and plan.adaptive is None:
         raise ValueError("Please clarify the change.")
     changes=[]
+    if any(op.op=="create" for op in plan.operations):
+        if re.search(r"\b(?:no|without|disable) (?:adaptive )?follow[ -]?ups?\b",t.message,re.I):
+            plan.adaptive=False
+        elif re.search(r"\b(?:ask|enable|include|with) (?:adaptive )?follow[ -]?ups?\b",t.message,re.I):
+            plan.adaptive=True
+    if plan.adaptive is not None:
+        changes.append("Adaptive follow-ups " + ("enabled" if plan.adaptive else "disabled"))
     if plan.interviewLanguage and plan.interviewLanguage!=t.interviewLanguage:
         t.interviewLanguage=plan.interviewLanguage
-        changes.append("Interview language: "+t.interviewLanguage)
+        changes.append("Language for newly generated questions: "+t.interviewLanguage)
     confirmation=""
     removed=set()
     for op in plan.operations:
@@ -286,7 +390,26 @@ def handle_message(original, llm=None):
                 raise ValueError("Incomplete question order.")
             movable=iter(by_id[k] for k in op.ids if not by_id[k].locked)
             t.items=[q if q.locked else next(movable) for q in t.items]
+            if [q.id for q in t.items]!=op.ids:
+                raise ValueError("That move would shift a locked question. Unlock it first.")
+            if plan.rememberIds and plan.rememberIds[-1] in by_id:
+                t.last=plan.rememberIds[-1]
             changes.append("Order updated")
+        elif op.op=="difficulty":
+            if not op.ids or op.text not in ("easy","medium","hard"):
+                raise ValueError("Specify the question and its difficulty.")
+            for k in op.ids:
+                q=by_id[k]
+                if q.locked:
+                    raise ValueError("Unlock this question before changing its difficulty.")
+                # Preserve custom rubrics. Recalculate only the default point scale.
+                original_grade=grading({**q.model_dump(),"marks":None})
+                if getattr(q,"marks",None)==original_grade["marks"] and getattr(q,"rubric",None)==original_grade["rubric"]:
+                    q.marks=None
+                    q.rubric=[]
+                q.difficulty=op.text
+                changes.append(f"Q{t.items.index(q)+1} difficulty set to {op.text}")
+            t.last=op.ids[-1]
         elif op.op=="time":
             if not op.minutes:
                 raise ValueError("Specify minutes.")
@@ -304,8 +427,33 @@ def handle_message(original, llm=None):
                 t.budget=op.minutes
                 allocate(t)
             changes.append("Timing updated")
+        elif op.op=="environment":
+            if len(op.ids)!=1 or op.text not in routing.LABELS:
+                raise ValueError("Specify one question and the new workspace.")
+            old=by_id[op.ids[0]]
+            if old.locked:
+                raise ValueError("Unlock the question before replacing it.")
+            routing.validate_modes([op.text],t.preferences)
+            previous=[q.text for q in t.items if q.id!=old.id]
+            if op.text in ("voice","written") and getattr(old,"mode","voice") in ("voice","written"):
+                old.mode=op.text
+                old.modeOverride=True
+            else:
+                if op.text=="mcq":
+                    data=next(routing.quiz(t,1,previous,None if offline else llm or generate))
+                elif op.text in ("voice","written"):
+                    data=dict(text=spoken(t.role,0,False,t.preferences),kind="voice",mode=op.text,modeOverride=True)
+                else:
+                    data=exercise(op.text,t,previous,None if offline else llm or generate,getattr(old,"difficulty","medium"),old.text)
+                if duplicate(data["text"],previous):
+                    raise ValueError("That exercise is already in the draft. Specify a different topic.")
+                t.items[t.items.index(old)]=Item(id=old.id,minutes=old.minutes,
+                    difficulty=getattr(old,"difficulty","medium"),**data)
+                confirmation="Replace the question and its answer key with a new "+op.text+" exercise?"
+            t.last=old.id
+            changes.append("Workspace set to "+op.text)
         elif op.op=="rewrite":
-            if len(op.ids)!=1 or by_id[op.ids[0]].kind!="voice":
+            if len(op.ids)!=1 or by_id[op.ids[0]].kind!="voice" or getattr(by_id[op.ids[0]],"mode","voice") not in ("voice","written",None):
                 return {"reply":"Choose one spoken question to rewrite. Use Edit for coding or repository tasks."}
             old=by_id[op.ids[0]]
             if old.locked:
@@ -319,6 +467,13 @@ def handle_message(original, llm=None):
             changes.append(f"Rewrote Q{i+1}")
         else:
             if op.op=="create":
+                explicit=routing.mix(t.message.partition("Brief: ")[2] or t.message)
+                if explicit:
+                    op.modes=explicit
+                    total = re.search(r"\b(\d+) (?:total )?questions?\b",t.message.partition("Brief: ")[2] or t.message,re.I)
+                    if total and int(total[1]) < len(explicit):
+                        return {"reply":"The requested formats exceed the question count. How many questions should I use?"}
+                    op.count=int(total[1]) if total else len(explicit)
                 if not op.text or len(op.text)>120:
                     return {"reply":"Which position are you hiring for?"}
                 if t.items:
@@ -331,6 +486,13 @@ def handle_message(original, llm=None):
             if not t.role:
                 return {"reply":"Which position are you hiring for?"}
             n=t.count if op.op=="create" else 1 if op.op=="manual" else op.count or 1
+            if not 1<=n<=30:
+                raise ValueError("Specify between 1 and 30 questions.")
+            if op.op=="create" and not n<=t.budget<=n*180:
+                return {"reply":f"{n} questions need at least {n} minutes and at most {180*n}. How many minutes should I plan?"}
+            if op.modes and len(op.modes)>n:
+                raise ValueError("The format counts exceed the question count.")
+            routing.validate_modes(op.modes or (["code"] if op.codingCount else []), t.message+" "+t.preferences)
             if op.codingCount and re.search(r"\b(no dsa|no coding|without coding|dsa mat|coding mat)\b",t.preferences,re.I):
                 return {"reply":"Your saved preferences exclude coding tasks. Should I change that preference first?"}
             if op.codingCount>n or (op.codingCount and op.op=="manual"):
@@ -343,6 +505,14 @@ def handle_message(original, llm=None):
                 if op.text not in t.message or duplicate(op.text,previous):
                     raise ValueError("Paste a new question in your message.")
                 entries=[dict(text=op.text,source="Manual")]
+            elif op.modes or (offline and op.op=="create" and t.message.startswith("Create a new interview for ")):
+                modes=op.modes+["voice"]*(n-len(op.modes))
+                if not op.modes and (op.codingCount or re.search(r"\b(?:coding|dsa|compiler)\b",t.message,re.I)) and not re.search(r"\b(?:no|without) coding\b",t.message,re.I):
+                    modes[:op.codingCount or n]=["code"]*(op.codingCount or n)
+                routing.validate_modes(modes,t.message+" "+t.preferences)
+                entries=assemble(t,modes,previous,None if offline else llm or generate,mix)
+                if offline:
+                    changes.append("AI unavailable. Review the English local examples")
             else:
                 entries=[]
                 if offline:
@@ -389,12 +559,16 @@ def handle_message(original, llm=None):
         raise ValueError("Unexpected duplicated question IDs. Retry.")
     if t.budget and t.budget>5400:
         raise ValueError("Maximum interview time exceeded.")
-    if t.model_dump()==original.model_dump():
+    if t.model_dump()==original.model_dump() and plan.adaptive is None:
         return {"reply":"No draft changes needed."}
     for q in t.items:
         if not q.locked and not getattr(q,"rubric",None):
             for key,value in grading(q.model_dump()).items():
                 setattr(q,key,value)
+    if any(op.op=="create" for op in plan.operations):
+        from collections import Counter
+        breakdown=Counter(getattr(q,"mode",None) or q.kind for q in t.items)
+        changes.append(", ".join(f"{n} {key.upper() if key in ('mcq','sql') else key}" for key,n in breakdown.items()))
     if plan.assumptions:
         changes.append("Assumed " + ", ".join(plan.assumptions))
     if any(q.kind=="code" and not getattr(q,"verified",False) for q in t.items):
@@ -406,5 +580,8 @@ def handle_message(original, llm=None):
         summary=f"Draft mein {len(t.items)} sawaal hain, total {mins} min."
     if plan.replyLanguage=="hi":
         summary=f"ड्राफ़्ट में {len(t.items)} सवाल हैं, कुल {mins} मिनट।"
-    return dict(draft=t.model_dump(include={"role","items","count","budget","preferences","last","interviewLanguage"}),
+    draft=t.model_dump(include={"role","items","count","budget","preferences","last","interviewLanguage"})
+    if plan.adaptive is not None:
+        draft["adaptive"]=plan.adaptive
+    return dict(draft=draft,
                 confirm=confirmation,changes=changes,reply=details+". "+summary)

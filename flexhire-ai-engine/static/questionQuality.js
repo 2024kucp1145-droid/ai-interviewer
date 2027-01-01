@@ -168,6 +168,8 @@ const qualityRatings = {
   unclear: 'Unclear',
   wrong_level: 'Wrong level',
   off_topic: 'Off topic',
+  wrong_format: 'Wrong workspace',
+  wrong_answer: 'Incorrect answer key',
 };
 function qualityReview() {
   modal('Question quality', '<section id="qualityPanel"></section>', btn('close', 'Back to draft'));

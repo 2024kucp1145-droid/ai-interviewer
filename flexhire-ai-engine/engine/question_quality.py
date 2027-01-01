@@ -16,7 +16,7 @@ Skill = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=65)
 ]
 Level = Literal["easy", "medium", "hard"]
-Rating = Literal["relevant", "unclear", "wrong_level", "off_topic"]
+Rating = Literal["relevant", "unclear", "wrong_level", "off_topic", "wrong_format", "wrong_answer"]
 SENSITIVE = re.compile(
     r"\b(?:your (?:age|religion|caste|gender|marital status|disability|ethnicity)|"
     r"how old are you|are you (?:married|pregnant)|family plans|date of birth)\b",
@@ -392,6 +392,10 @@ def inspect_draft(req: Review):
             flags.append("Add an answer guide or scoring criteria.")
         if q.mode in ("code", "debug", "repo", "notebook") and q.minutes < 3:
             flags.append("Check if the task fits the time limit.")
+        if q.feedback=="wrong_answer":
+            flags.append("Recruiter flagged the answer key. Verify the reference before approval.")
+        if q.feedback=="wrong_format":
+            flags.append("Recruiter flagged the workspace. Check the expected answer format.")
         rows.append(dict(skills=skills, flags=flags))
         previous.append(text)
     votes = [q.feedback for q in req.items if q.feedback]

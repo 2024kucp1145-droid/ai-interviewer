@@ -31,6 +31,13 @@ const ctx = vm.createContext({
   activePrompt: '',
   stage: () => (!state.role ? 'role' : !state.count ? 'count' : 'build'),
   snapshot() {},
+  async buildFromText(text, parsed) {
+    if (parsed.count > 30) throw Error('Maximum 30 questions.');
+    state.count = parsed.count;
+    state.budget = parsed.minutes;
+    ctx.message(text, 'user');
+    ctx.message(parsed.count + ' questions in ' + parsed.minutes + ' min');
+  },
   message: (t, who = 'ai') => state.history.push([who, t]),
   api: async (route, { text }) => {
     calls.push(route);
@@ -82,26 +89,19 @@ state.role = 'Sales Manager';
 await chat('how r u?', /ready/i);
 await chat('hello', /Sales Manager/);
 await chat('what can you do?', /interview/i);
-assert.equal(ctx.setupField()[0], 'purpose');
+assert.equal(ctx.websiteChat()[1], '');
 assert.equal(calls.length, 0);
+await assert.rejects(ctx.websiteSend('31 questions'), /30/);
+assert.equal(state.count, null);
 await chat('5 questions in 30 minutes', /5.*30/);
 assert.equal(state.count, 5);
 assert.equal(state.budget, 30);
-assert.equal(ctx.setupField()[0], 'purpose');
-await assert.rejects(ctx.websiteSend('31 questions'), /30/);
-assert.equal(state.count, 5);
-await ctx.websiteSend('Internship');
-assert.equal(state.hiring.purpose, 'internship');
 await chat('what is my role?', /Sales Manager/);
-assert.equal(ctx.setupField()[0], 'experience_required');
 ctx.model = 'Groq';
 await chat('Explain lead scoring', /ranks prospective customers/);
-assert.equal(ctx.setupField()[0], 'experience_required');
 await chat('What is consultative selling?', /retry|unavailable|reach|connect/i);
-assert.equal(ctx.setupField()[0], 'experience_required');
-await ctx.websiteSend('2–5 years');
-assert.equal(state.hiring.experience_required, '2–5 years');
-state.setupComplete = true;
 await chat('how many questions?', /5/);
 assert.equal(state.items.length, 0);
+assert.equal(state.budget, 30);
+assert.equal(ctx.websiteChat()[1], '');
 console.log('PASS recruiter chat, setup continuity, timing, limits and provider failure');

@@ -19,16 +19,33 @@ def number(s):
 
 def extract(text, stage):
     s = text.lower().strip()
+    s = re.sub(r"(\d+)-(minute|hour)\b",r"\1 \2",s)
     s = re.sub(r"twenty[- ](one|two|three|four|five|six|seven|eight|nine)\b",lambda m:str(20+WORDS[m[1]]),s)
+    s = re.sub(r"\b(thirty|forty|fifty)[- ](one|two|three|four|five|six|seven|eight|nine)\b",
+               lambda m: str({"thirty":30,"forty":40,"fifty":50}[m[1]]+WORDS[m[2]]),s)
+    s = re.sub(r"\b(?:half (?:an? )?hour|aadha ghanta)\b","30 minutes",s)
+    s = re.sub(r"\b(\d+) (?:hours?|hrs?|ghante?) (?:and |aur )?(\d+) (?:minutes?|mins?)\b",
+               lambda m: str(int(m[1])*60+int(m[2]))+" minutes",s)
+    s = re.sub(r"\b\d+\s+(?:nahi|nhi)\s*,?\s*(?=\d+)","",s)
     timing = re.search(NUM+TIME,s)
     minutes = number(timing[1])*(60 if timing[2].startswith(('h','g')) else 1) if timing else None
     rest = re.sub(NUM+TIME,' ',s)
-    count = re.search(NUM+r"\s+(?:[\w-]+\s+){0,3}?"+Q+r"(?!\w)",rest)
+    rest = re.sub(r"\b\d+(?:[-–]\d+)?\+?\s*(?:years?|yrs?|saal)\b"," ",rest)
+    count = re.search(NUM+r"\s*"+Q+r"(?!\w)",rest)
+    if not count:
+        count = re.search(NUM+r"\s+(?:[\w-]+\s+){0,3}?"+Q+r"(?!\w)",rest)
     if not count:
         count = re.search(Q+r"\s*(?:=|:|ho|of|rakho)?\s*"+NUM,rest)
     if not count and stage=='count':
         count = re.search(NUM,rest)
     n = number(count[1]) if count else None
+    if stage in ("role","count"):
+        from engine.brief import mix
+        modes = mix(s)
+        if modes and not re.search(r"\b(?:including|include|among|of which|jisme|isme)\b",s):
+            n = len(modes)
+        elif modes and not re.search(NUM+r"\s+(?:total )?"+Q+r"\b",s):
+            n = len(modes)
     kind = 'repo' if re.search(r'github|repo(?:sitory)?\b',s) else 'code' if re.search(r'\b(dsa|coding|compiler|code editor|leetcode|algorithm|programming challenge|कोडिंग)\b',s) else 'voice'
     if re.search(r'(without|no|nahi|bina)\s+(?:a )?(?:coding|compiler|dsa)|compiler nahi',s):
         kind='voice'
@@ -44,9 +61,13 @@ def extract(text, stage):
             role=''
         if not role or re.fullmatch(r'(?:basic|dsa|compiler|coding|general|interview|technical|\d+|question|sawal|questions|\s)+',role):
             role=''
-        caps={'ai':'AI','ml':'ML','qa':'QA','hr':'HR','ui':'UI','ux':'UX','ui/ux':'UI/UX','sde':'SDE','devops':'DevOps','javascript':'JavaScript','ios':'iOS','sql':'SQL','it':'IT'}
+        role=re.split(r"\s+\d+(?:[-–]\d+)?\+?\s*(?:years?|yrs?|saal)\b",role)[0]
+        if re.fullmatch(r"(?:(?:give me|ask|only|include|prepare|generate|create|make|please|i want|mujhe)\s+)*"+NUM+r"\s+(?:mcqs?|spoken|verbal|coding|sql|objective|written)(?: questions?)?(?: in .*)?",role):
+            role=''
+        caps={'mern':'MERN','ai':'AI','ml':'ML','qa':'QA','hr':'HR','ui':'UI','ux':'UX','ui/ux':'UI/UX','sde':'SDE','devops':'DevOps','javascript':'JavaScript','ios':'iOS','sql':'SQL','it':'IT'}
         role=' '.join(caps.get(w,w.capitalize()) for w in role.split())
-    total=bool(re.search(r'\b(total|overall|poora|pura|entire)\b',s) or (stage in ('role','count') and minutes and n and n>1 and not re.search(r'each|per question|har|every|q\d',s)))
+    total=bool(re.search(r'\b(total|overall|poora|pura|entire)\b',s) or
+               (stage in ("role","count") and minutes and not re.search(r"each|per question|\bhar\b|every|q\d",s)))
     return dict(role=role,count=n,minutes=minutes,kind=kind,total=total,
                 basic=bool(re.search(r'\b(basic|simple|beginner|easy|fresher)\b',s)))
 

@@ -447,8 +447,10 @@ async function beginQuestions() {
     else await planTurn(request, false);
   } catch (error) {
     if (!state.items.length && state.creationMode === 'ai') {
-      state.creationMode = 'choose';
-      message(error.message);
+      if (!window.websiteCall) {
+        state.creationMode = 'choose';
+        message(error.message);
+      }
     }
     throw error;
   }
@@ -459,6 +461,7 @@ async function buildFromText(raw, parsed) {
   let x = parsed || (await api('parse', { text: raw, stage: stage() }));
   const parts = mix(raw);
   if (
+    !window.websiteCall &&
     parts.voice &&
     parts.code &&
     !/\b(?:including|include|among|of which|jisme|isme)\b/i.test(raw)
@@ -468,7 +471,11 @@ async function buildFromText(raw, parsed) {
   if (stage() === 'role' && (!x.role || x.role.length > 120))
     throw Error('Please give a position name of up to 120 characters.');
   if (stage() === 'count' && !x.count) throw Error('Try a number, like 5, five or paanch.');
-  if (stage() === 'build') return instruction(raw, x);
+  if (
+    stage() === 'build' &&
+    !(window.websiteCall && !state.items.length && state.creationMode === 'ai')
+  )
+    return instruction(raw, x);
   if (state.jd && x.count && x.count < missingSkills().length)
     throw Error(
       'Choose at least ' + missingSkills().length + ' questions for the required skills.',
@@ -501,27 +508,16 @@ async function buildFromText(raw, parsed) {
       state.hiring ||= {};
       const purpose = raw.match(/\b(internship|campus|freelance|trainee|promotion)\b/i);
       if (purpose) state.hiring.purpose = purpose[1].toLowerCase();
+      const skills = raw.match(/\b(?:focus on|skills?[: ]|cover|topics?[: ])\s*([^.!?\n]{2,200})/i);
+      if (skills) state.hiring.skills = skills[1].trim();
       const years = raw.match(/\b\d+(?:[-–]\d+)?\+?\s*(?:years?|yrs?)\b/i);
       if (years) state.hiring.experience_required = years[0];
-      if (/\b(coding|compiler|dsa)\b/i.test(raw)) state.hiring.tools = 'JavaScript compiler';
+      if (/\b(no|without|avoid) coding\b/i.test(raw)) state.hiring.tools = 'Spoken';
+      else if (/\b(coding|compiler|dsa)\b/i.test(raw)) state.hiring.tools = 'JavaScript compiler';
       else if (/\bwritten\b/i.test(raw)) state.hiring.tools = 'Written';
     }
     state.creationMode = window.websiteCall ? 'ai' : 'choose';
     if (!window.websiteCall || !state.count) return;
-    try {
-      if (model === 'Manual' || model === 'Offline') throw Error('AI is offline.');
-      await beginQuestions();
-    } catch (err) {
-      if (state.items.length) return;
-      const rows = await api('draft', {
-        role: state.role,
-        brief: state.brief,
-        tools: state.hiring?.tools,
-        count: state.count,
-      });
-      addItems(rows.map((q, i) => build(q, i)));
-    }
-    return;
   }
   if (state.creationMode) return beginQuestions();
   if (state.count)

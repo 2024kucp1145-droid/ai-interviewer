@@ -15,6 +15,7 @@ async function planTurn(raw, record = true) {
     count: state.count,
     budget: state.budget,
     items: state.items,
+    ratings: Object.fromEntries(Object.entries(qualityVotes()).map(([id, v]) => [id, v.rating])),
     preferences: (state.preferences || '').slice(0, 600),
     jobDescription: state.jd
       ? state.jd.skills
@@ -79,13 +80,14 @@ async function planTurn(raw, record = true) {
       if (!old) prepareDraftFormat(q, draftTools);
       else prepareFormat(q);
       q.confirmed =
-        !!old?.confirmed &&
-        q.minutes === old.minutes &&
-        q.difficulty === old.difficulty &&
-        q.text === old.text;
+        (window.websiteCall && q.minutes > 0 && !!q.difficulty && !formatIssue(q)) ||
+        (!!old?.confirmed &&
+          q.minutes === old.minutes &&
+          q.difficulty === old.difficulty &&
+          q.text === old.text);
       if (old && q.text !== old.text) {
-        delete q.expectedAnswer;
-        if (isChoice(q.mode)) q.correct = [];
+        if (q.expectedAnswer === old.expectedAnswer) delete q.expectedAnswer;
+        if (isChoice(q.mode) && q.options?.join() === old.options?.join()) q.correct = [];
         if (q.expectedPoints?.join() === old.expectedPoints?.join()) delete q.expectedPoints;
       }
     }
@@ -96,9 +98,16 @@ async function planTurn(raw, record = true) {
       ...(result.draft.role === state.role ? state : blank()),
       ...result.draft,
       history: state.history,
+      ...(window.websiteCall ? { creationMode: 'ai' } : {}),
     };
   }
-  if (result.draft && state.items.some(needsReview)) reviewTimes();
+  if (window.websiteCall && result.draft && state.items.length) {
+    const modes = new Set(state.items.map((q) => q.mode));
+    state.hiring ||= {};
+    if (modes.size > 1) state.hiring.tools = 'Mixed';
+    else state.hiring.tools = modeNames[state.items[0].mode] || state.hiring.tools;
+  }
+  if (result.draft && !window.websiteCall && state.items.some(needsReview)) reviewTimes();
   state.pending = result.pending || '';
   if (result.changes && !state.memoryOff)
     state.summary = [state.summary, ...result.changes].filter(Boolean).join(' · ').slice(-1000);

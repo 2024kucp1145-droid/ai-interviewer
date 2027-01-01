@@ -116,8 +116,8 @@ function answerFor(raw, plan, step, previous) {
   )
     return reply(
       say(
-        'I can suggest interview formats, explain coding tasks, check timing and summarize your plan. Try “What would you recommend?” or “How much time is left?”',
-        'Main interview format suggest kar sakta hoon, coding task samjha sakta hoon aur timing check kar sakta hoon. “Mera plan batao” ya “Kitna time bacha hai?” pooch kar dekho.',
+        'I can build an interview, edit questions, switch workspaces and adjust timing. Try “Move Q3 first and give it 7 minutes.”',
+        'Main interview bana sakta hoon aur questions, workspace aur timing badal sakta hoon. Jaise “Q3 ko first pe le aao aur uska time 7 min rakho.”',
       ),
       'help',
     );

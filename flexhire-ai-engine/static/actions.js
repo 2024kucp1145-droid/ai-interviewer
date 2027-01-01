@@ -319,11 +319,11 @@ document.onclick = async (e) => {
       case 'removeOption':
         return pending(() => choiceAction(a, i), b, 'Preparing…');
       case 'unlockFormat':
-        if(!state.items[i]?.locked || !formatIssue(state.items[i])) return;
+        if (!state.items[i]?.locked || !formatIssue(state.items[i])) return;
         snapshot();
         state.items[i].locked = false;
         render();
-        return openEditor(state.items[i].kind,i);
+        return openEditor(state.items[i].kind, i);
       case 'edit':
         if (state.items[i].locked) return toast('Unlock this question before editing.');
         return openEditor(state.items[i].kind, i);
@@ -453,6 +453,8 @@ document.onclick = async (e) => {
             const adaptive = $('#adaptive').checked;
             const plan = await api('approve', {
               adaptive,
+              interviewLanguage: state.interviewLanguage,
+              preferences: state.preferences,
               hiring: state.hiring,
               companyScenario: state.companyScenario,
               qualityVotes: qualityVotes(),

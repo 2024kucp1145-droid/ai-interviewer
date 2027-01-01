@@ -3,43 +3,15 @@ const websiteParams = new URLSearchParams(location.search);
 const websiteMode = websiteParams.get('view');
 const websiteTab = websiteParams.get('tab');
 const studioFields = [
-  [
-    'purpose',
-    'What is this interview for?',
-    ['Full-time job', 'Internship', 'Campus', 'Freelance', 'Trainee', 'Promotion'],
-  ],
-  [
-    'experience_required',
-    'What experience should applicants have?',
-    ['Fresher', '0–2 years', '2–5 years', '5+ years'],
-  ],
-  [
-    'qualifications',
-    'Which qualifications are required?',
-    ['No degree required', 'Bachelor’s or equivalent'],
-  ],
-  [
-    'skills',
-    'Which skills should the questions cover? Type a list or use the role.',
-    ['Use role skills'],
-  ],
-  ['jd_text', 'Describe the work or attach a job description.', ['Use role and skills']],
-  [
-    'assessment_rules',
-    'Which instructions should candidates see?',
-    ['No outside assistance', 'Open book', 'No extra instructions'],
-  ],
-  [
-    'tools',
-    'Which assessment tools should I prepare?',
-    ['Spoken', 'Written', 'JavaScript compiler', 'SQL', 'Python notebook', 'Mixed'],
-  ],
-  [
-    'duration',
-    'How many minutes should the whole interview last?',
-    ['15 minutes', '30 minutes', '45 minutes', '60 minutes'],
-  ],
-  ['count', 'How many questions should I prepare?', ['3', '5', '8', '10']],
+  'purpose',
+  'experience_required',
+  'qualifications',
+  'skills',
+  'jd_text',
+  'assessment_rules',
+  'tools',
+  'duration',
+  'count',
 ];
 function websiteCall(route, body, event) {
   if (
@@ -83,36 +55,21 @@ window.fetch = async (url, opt = {}) => {
 };
 const websiteAttempts = new Map();
 const websiteInit = websiteCall('init');
-function setupField() {
-  return null;
-}
-function websiteChat(prompt, options) {
-  if (!state.role && !state.items.length) {
+function websiteChat() {
+  if (conversation || state.pending) return ['', ''];
+  if (!state.role)
     return [
-      'What kind of interview would you like to create? Tell me the role, skills, experience level, duration, or anything you have in mind.',
+      'What role are you hiring for? Include any skills, timing or questions you have in mind.',
       '',
     ];
-  }
-  if (state.role && !state.count) {
-    return [
-      'Got it — ' + esc(state.role) + '. How many questions and how many minutes should this interview be?',
-      '',
-    ];
-  }
-  if (state.role && !state.items.length && state.count) {
-    return ['Tell me what topics or questions you want for ' + esc(state.role) + '.', ''];
-  }
-  if (state.role && state.items.length) {
-    return [
-      remaining() ? 'Tell me what to add or change next.' : prompt,
-      readyToFinish() ? btn('review', 'Review interview', 'CheckCheck', 'mainChoice') : formatFixButton(),
-    ];
-  }
-  return [prompt, ''];
+  if (!state.count) return ['How many questions should I prepare for ' + state.role + '?', ''];
+  if (!state.items.length)
+    return ['Tell me what to cover for ' + state.role + ', or type “go ahead”.', ''];
+  return ['', ''];
 }
 function setupSummary() {
   return studioFields
-    .map(([k]) =>
+    .map((k) =>
       k === 'duration'
         ? state.budget + ' min'
         : k === 'count'
@@ -129,177 +86,135 @@ function websiteReply(text, reply, intent = null) {
   conversation = intent;
   return true;
 }
-async function websiteConversation(text) {
-  const intent = answerFor(text, state, stage(), conversation);
-  if (!intent) return false;
-  if (intent.topic === 'idea' && !intent.text) return converse(text);
-  if (intent.text && intent.topic !== 'unknown') return websiteReply(text, intent.text, intent);
-  if (intent.topic !== 'unknown' || (intent.offer === 'question' && !setupField())) return false;
-  // During setup, a question is a read-only turn, never a value for a hiring field.
-  if (
-    !/[?？]$|^(?:what|why|how|where|when|which|who|kya|kaise|kyun|batao|explain|can you|could you|tell me about)\b/i.test(
+// Keep small talk read-only. Route polite requests and follow-ups to the interpreter.
+async function websiteSend(raw) {
+  const text = raw.trim();
+  const request =
+    /^(?:(?:can|could|would) you (?:please )?|please |(?:kya )?(?:tum|aap) )?(?:add|create|generate|build|make|change|set|move|remove|delete|rewrite|lock|unlock|replace|manual|question|show (?:all )?questions)\b/i;
+  const advice =
+    /^(?:what if|what happens|how (?:can|do|should) I|should (?:I|we)|why|explain|tell me about|agar|kya mujhe)\b/i;
+  const practical =
+    /^(?:check whether|perform|reverse|write|design|clean|choose|test|implement|predict|find bugs)\b/i.test(
       text,
-    )
-  )
-    return false;
-  if (/^(?:can|could|would) you (?:add|create|change|remove|generate|set|make)\b/i.test(text))
-    return false;
-  if (model === 'Manual')
+    );
+  const action =
+    !advice.test(text) &&
+    (practical ||
+      /^(?:undo|redo|reset|done|final karo|review interview|go ahead|proceed|show q\d+|q\d+|start)$/i.test(
+        text,
+      ) ||
+      request.test(text) ||
+      /\d+\s+(?:nahi|nhi)\s*,?\s*\d+|\b(?:banao|bana do|kar do|karo|rakho|hatao|hata do|daal do|le aao|chahiye)\b/i.test(
+        text,
+      ));
+  const intent = answerFor(text, state, stage(), conversation);
+  if (!action && intent?.text && intent.topic !== 'unknown') {
+    if (intent.topic === 'plan') {
+      const ref = text.match(/\b(?:q|qsn|question|sawal)\s*#?(\d+)/i);
+      if (ref) state.last = state.items[Number(ref[1]) - 1]?.id || '';
+    }
+    return websiteReply(text, intent.text, intent);
+  }
+  if (!action && intent?.topic === 'idea') return converse(text);
+  const asking =
+    advice.test(text) ||
+    /[?？]$|^(?:what|how|where|when|which|who|kya|kaise|kyun|batao|can you|could you)\b/i.test(
+      text,
+    );
+  if (!action && asking && !state.items.length && !state.pending) {
+    let reply;
+    if (!['Manual', 'Offline'].includes(model)) {
+      try {
+        const data = await api('chat', {
+          text: text.slice(0, 3000),
+          role: state.role,
+          history: state.history.slice(-6).map(([who, t]) => [who, t.slice(0, 350)]),
+        });
+        reply = data.reply?.trim();
+      } catch {
+        // A failed conversation must never become a job title.
+      }
+    }
     return websiteReply(
       text,
-      'AI generation is not configured here. I can help with the interview format, question count or timing. Your draft is unchanged.',
+      reply || 'AI is unavailable right now. Your draft is unchanged. Please retry.',
     );
-  let reply;
-  if (!['Manual', 'Offline'].includes(model)) {
-    try {
-      const result = await api('chat', {
-        text: text.slice(0, 3000),
-        role: state.role,
-        history: state.history.slice(-6).map(([who, t]) => [who, t.slice(0, 350)]),
-      });
-      reply = result.reply?.trim();
-    } catch {
-      // Keep the pending field and provide a visible answer even on provider failure.
+  }
+  if (state.creationMode === 'choose') state.creationMode = 'ai';
+  const proceed = /^(?:go ahead|start|generate questions|banao|bana do|haan|yes|proceed)$/i.test(
+    text,
+  );
+  if (
+    state.role &&
+    !state.items.length &&
+    !state.jd &&
+    !state.pending &&
+    !/^(?:manual|add question|question)\s*:/i.test(text) &&
+    (proceed || (!state.count && !asking && !/^(?:undo|redo|reset)$/i.test(text)))
+  ) {
+    const parsed = await api('parse', { text, stage: 'count' });
+    if (parsed.count || proceed) {
+      parsed.count ||= state.count || Math.min(5, state.budget || 5);
+      state.creationMode = 'ai';
+      await buildFromText(text, parsed);
+      return true;
+    }
+    if (parsed.minutes) {
+      validateNumbers(parsed.minutes, 1, 5400, 'Duration');
+      snapshot();
+      state.budget = parsed.minutes;
+      state.brief = ((state.brief || '') + ' ' + text).trim().slice(0, 3000);
+      return websiteReply(
+        text,
+        parsed.minutes + ' minutes total. How many questions should I prepare?',
+      );
     }
   }
-  return websiteReply(
-    text,
-    reply ||
-      'I couldn’t reach the AI for that question. Your draft is unchanged. Retry, or ask about the current role, timing or question count.',
-  );
-}
-async function websiteSend(text, fromTemplates = false) {
-  if (!fromTemplates) return false;
-  if (/^change setup$/i.test(text)) {
-    snapshot();
-    state.setupComplete = false;
-    state.hiring = { category: state.hiring?.category };
-    state.budget = null;
-    conversation = null;
-    input.value = '';
-    return true;
-  }
-  if (!fromTemplates && !field && !/^generate questions$/i.test(text)) return false;
-  if (field) {
-    const [k] = field;
-    const defaults = /^use defaults$/i.test(text);
-    const meta = state.hiring || {};
-    let value = text.trim();
-    // A recruiter can specify the count and duration before reaching those prompts.
-    if (
-      !choice &&
-      !state.items.length &&
-      !/[?？]/.test(text) &&
-      /\b(?:questions?|qsns?|sawaal|sawal|minutes?|mins?|hours?|hrs?)\b/i.test(text)
-    ) {
-      const parsed = await api('parse', { stage: 'role', text });
-      if (parsed.count != null || parsed.minutes != null) {
-        const count = parsed.count ?? state.count;
-        const each = /\b(?:each|per question|har|every)\b/i.test(text);
-        if (each && !count)
-          throw Error('Tell me the question count before setting time per question.');
-        const budget = parsed.minutes == null ? state.budget : parsed.minutes * (each ? count : 1);
-        if (count != null && (!Number.isInteger(count) || count < 1 || count > 30))
-          throw Error('Choose between 1 and 30 questions.');
-        if (budget != null && (!Number.isInteger(budget) || budget < (count || 1) || budget > 180))
-          throw Error('Allow at least one minute per question and no more than 180 minutes total.');
-        snapshot();
-        state.count = count;
-        state.budget = budget;
-        if (parsed.minutes != null) state.duration = each ? parsed.minutes : null;
-        websiteReply(
-          text,
-          'Updated the plan for ' +
-            state.role +
-            ': ' +
-            [count && count + ' questions', budget && budget + ' minutes total']
-              .filter(Boolean)
-              .join(', ') +
-            '.',
-        );
+  if (!state.role && !state.pending && !asking && !practical && !state.items.length) {
+    if (state.awaitingRole) {
+      const role = await api('parse', { text, stage: 'role' });
+      if (role.role && !action && !role.count) {
+        const parsed = await api('parse', { text: state.awaitingRole, stage: 'count' });
+        state.brief = state.awaitingRole;
+        delete state.awaitingRole;
+        await buildFromText(text, { ...parsed, role: role.role });
         return true;
       }
     }
-    if (k === 'purpose' && !defaults) {
-      const match = ['internship', 'campus', 'freelance', 'trainee', 'promotion', 'job'].find((x) =>
-        value.toLowerCase().includes(x),
+    const parsed = await api('parse', { text, stage: 'role' });
+    if (
+      parsed.role &&
+      /\b(?:developer|engineer|analyst|designer|manager|intern|scientist|specialist|executive|architect|lead|recruiter|dev|accountant|teacher|consultant)\b/i.test(
+        parsed.role,
+      )
+    ) {
+      await buildFromText(text, parsed);
+      return true;
+    }
+    if (parsed.count && !parsed.role) {
+      validateNumbers(parsed.count, 1, 30, 'Question count');
+      state.awaitingRole = text;
+      return websiteReply(text, 'Which role should I prepare these questions for?');
+    }
+  }
+  if (
+    state.items.length ||
+    state.pending ||
+    action ||
+    asking ||
+    state.count ||
+    !['Manual', 'Offline'].includes(model)
+  ) {
+    if (await planTurn(text)) return true;
+    if (state.items.length || asking || state.pending || practical || action)
+      return websiteReply(
+        text,
+        state.role
+          ? 'I couldn’t apply that request. Your draft is unchanged. Which question should I work on?'
+          : 'Which role should I prepare the interview for?',
       );
-      if (!match && !/full.?time|hiring/i.test(value))
-        throw Error('Choose the hiring purpose above.');
-      value = match || 'job';
-    }
-    if (!defaults && ['duration', 'count'].includes(k)) {
-      const n =
-        k === 'count'
-          ? (await api('parse', { stage: 'count', text })).count
-          : Number(value.match(/\d+/)?.[0]);
-      if (!Number.isInteger(n) || n < 1 || n > (k === 'count' ? 30 : 180))
-        throw Error('Enter a valid ' + k + '.');
-      if (k === 'count' && state.budget < n) throw Error('Allow at least one minute per question.');
-      value = n;
-    }
-    snapshot();
-    input.value = '';
-    conversation = null;
-    if (activePrompt !== field[1]) message(field[1]);
-    message(text, 'user');
-    state.hiring = meta;
-    if (defaults) {
-      state.hiring = {
-        purpose: 'job',
-        experience_required: '0–2 years',
-        qualifications: 'No degree required',
-        skills: state.role,
-        jd_text: state.role,
-        assessment_rules: 'No outside assistance',
-        tools: fromTemplates ? 'Mixed' : 'Spoken',
-        ...meta,
-      };
-      state.count ||= Math.min(5, state.budget || 5);
-      state.budget ||= Math.max(30, state.count);
-    } else if (k === 'duration') state.budget = value;
-    else if (k === 'count') state.count = value;
-    else
-      meta[k] =
-        value === 'Use role skills'
-          ? state.role
-          : value === 'Use role and skills'
-            ? state.role + ' · ' + meta.skills
-            : value;
-    if (setupField()) return true;
   }
-  state.creationMode = 'ai';
-  state.setupComplete = true;
-  state.preferences = setupSummary().slice(0, 600);
-  state.brief = (state.preferences + ' ' + (state.brief || '')).slice(0, 2400);
-  if (state.items.length) {
-    message('Updated setup. ' + setupSummary());
-    return true;
-  }
-  if (fromTemplates) {
-    state.creationMode = 'manual';
-    message('Choose a template and review its tools. ' + setupSummary());
-    return true;
-  }
-  message('Preparing ' + state.count + ' questions. ' + setupSummary());
-  try {
-    if (model === 'Manual' || model === 'Offline') throw Error('AI is offline.');
-    await beginQuestions();
-  } catch (error) {
-    if (state.items.length || state.jd) throw error;
-    if (/sql|notebook/i.test(state.hiring?.tools || ''))
-      throw Error('AI is unavailable for this workspace. Retry generation when connected.');
-    state.creationMode = 'ai';
-    const rows = await api('draft', {
-      role: state.role,
-      brief: state.brief,
-      tools: state.hiring?.tools,
-      count: state.count,
-    });
-    message('AI is unavailable. Review this local role-based draft before saving.');
-    addItems(rows.map((q, i) => build(q, i)));
-  }
-  return true;
+  return false;
 }
 async function websiteOpen() {
   const { job, preset, plan } = await websiteInit;
@@ -324,7 +239,7 @@ async function websiteOpen() {
       state.hiring.jd_text = preset.jd;
     }
     if (job) {
-      for (const [key] of studioFields) if (job[key]) state.hiring[key] = job[key];
+      for (const key of studioFields) if (job[key]) state.hiring[key] = job[key];
       state.budget = job.max_minutes;
       state.count = job.max_questions;
       state.brief = job.custom_questions || job.jd_text || '';

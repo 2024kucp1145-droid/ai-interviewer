@@ -83,10 +83,8 @@ function browseTemplates(previous = null) {
   const picker = document.createElement('dialog');
   picker.className = 'templateLibrary';
   picker.setAttribute('aria-label', 'Question templates');
-  const setup = window.websiteCall && setupField();
   picker.innerHTML = `<div class="row"><h2 class="grow">Question templates</h2><button class="icon" type="button" aria-label="Close templates">${icons.X}</button></div>
  <p>These examples are public. Adapt the question, tests and answer key for your interview.</p>
- ${setup ? `<div class="templateSetup"><label>Questions<input id="templateCount" type="number" min="1" max="30" required value="${state.count || Math.min(5, state.budget || 5)}"></label><label>Total minutes<input id="templateMinutes" type="number" min="1" max="180" required value="${state.budget || Math.max(30, state.count || 1)}"></label></div><small>Unanswered setup questions use defaults. You can change these later.</small>` : ''}
  <label>Find a template<input type="search" placeholder="Search by question, tool or format"></label>
  <div class="templateList">${templateList
    .map((sample, i) => {
@@ -117,17 +115,6 @@ function browseTemplates(previous = null) {
     )
       return;
     try {
-      if (setup) {
-        const count = $('#templateCount'),
-          minutes = $('#templateMinutes');
-        if (!count.reportValidity() || !minutes.reportValidity()) return;
-        if (minutes.valueAsNumber < count.valueAsNumber)
-          throw Error('Allow at least one minute per question.');
-        state.count = count.valueAsNumber;
-        state.budget = minutes.valueAsNumber;
-        await websiteSend('Use defaults', true);
-        render();
-      }
       editor = { i: previous?.i ?? -1, item: templateQuestion(sample, previous?.item), url: '' };
       drawEditor();
       picker.close();
